@@ -2,7 +2,19 @@
 
 ## Purpose
 
-This document describes how the BFF layer works in this repository and records current rules for auth/cookie behavior.
+This document describes the existing Next.js BFF and its remaining legacy auth/cookie behavior. Paths below are relative to `web/` unless stated otherwise.
+
+As of 2026-11-29, the own NestJS backend implements only the three public registration endpoints listed below, plus health/readiness. Login, logout, current-user sessions, OAuth and the other legacy product APIs are not implemented there. A frontend route or form is not proof that its backend scenario works.
+
+## Agreed migration direction
+
+The owner approved retiring the custom BFF gradually; see the [decision](docs/DECISIONS.md#2026-11-29-постепенный-отказ-от-bff). The target browser contract is `/api/v1/*` on the application's origin, routed by a proxy to NestJS. This proxy contract and session authentication are planned, not active replacements for today's routes.
+
+NestJS will own authorization, persistent HttpOnly session cookies, session renewal/revocation and CSRF protection. The browser will hold an opaque session secret in its cookie; PostgreSQL will hold its hash. The accepted policy is renewal during use and expiry after 90 days without activity; the cookie, activity and concurrency details still need implementation and verification.
+
+Migrate one complete scenario at a time, beginning with login, logout and the current user. Implement its backend contract, update browser callers and any SSR cookie forwarding, verify the complete flow, then remove the obsolete BFF routes. Check persistence across browser restarts, logout/revocation and compatibility with registration/confirmation. Do not add a dedicated Next handler merely to duplicate a new backend endpoint.
+
+All existing BFF routes remain until their replacement is ready. Keep shared token/refresh helpers while unmigrated consumers use them; OAuth, admin and realtime require their own migration contracts. This documentation change removes no routes or runtime code.
 
 Scope:
 
@@ -42,6 +54,8 @@ Scope:
 
 ## Route Map
 
+The map records existing frontend contracts, including legacy integrations. Except for registration/confirmation/resending, it does not describe implemented own-backend endpoints.
+
 Auth routes:
 
 - `POST /api/auth/login` -> backend `/api/v1/auth/login`
@@ -69,7 +83,7 @@ The three registration routes are public and call `bffFetch` with `withAuth: fal
 
 Validation errors use `{ error: { code, message, fields? } }`, where `fields` can contain `email`, `password` or `userName` messages. An unavailable username returns `409` with `USERNAME_UNAVAILABLE`. The frontend handles this shape locally; the legacy login error contract remains separate. Rate limiting and temporary unavailability are reported by the backend as `429` and `503`.
 
-After signup, the localized `/email-verification?email=...` screen explains that a confirmation email may arrive and offers resending. Emailed `/email-verification?code=...` links display an explicit confirmation button: loading a page never consumes the code. The legacy home-page `?code=...` handler follows the same rule. Successful confirmation displays a sign-in action and does not establish a session.
+After signup, the localized `/email-verification?email=...` screen explains that a confirmation email may arrive and offers resending. Emailed `/email-verification?code=...` links display an explicit confirmation button: loading a page never consumes the code. The legacy home-page `?code=...` handler follows the same rule. Successful confirmation displays a sign-in action and does not establish a session. The sign-in form still targets the legacy login contract; it cannot authenticate against the own backend yet. The user flow and manual check are documented in [registration](docs/features/registration.md).
 
 Other routes:
 
@@ -83,9 +97,9 @@ Other routes:
 - `GET /api/notifications` -> backend `/api/v1/notifications` or `/api/v1/notifications/:cursor`
 - `PUT /api/notifications/mark-as-read` -> backend `/api/v1/notifications/mark-as-read`
 
-## Refresh Path Rules (Important)
+## Legacy Refresh Path Rules
 
-There are two different refresh paths and they must not be mixed:
+These rules describe the retained access/refresh implementation, not the planned server-session model. There are two different refresh paths and they must not be mixed:
 
 - BFF route path (inside Next app): `/api/auth/update`
 - Backend path (inside API_URL service): `/api/v1/auth/update`
@@ -111,18 +125,20 @@ Expected effect:
 
 - After access token expires, BFF refresh uses correct backend endpoint and session remains authenticated when refresh token is valid.
 
-## Socket.IO Note
+## Legacy Socket.IO Note
 
 - Notifications use REST as the source of truth and Socket.IO as a realtime trigger.
 - Because the current app stores the access token in HttpOnly cookie, `GET /api/auth/socket-token` exists as a narrow bridge for Socket.IO client bootstrap.
 - If socket bootstrap fails, frontend falls back to polling and continues to use REST notification endpoints.
 
-## Operational Rules For New BFF Endpoints
+## Operational Rules For Unmigrated BFF Endpoints
 
-When adding or editing BFF endpoints:
+While maintaining an existing BFF scenario:
 
 1. Proxy backend calls through `bffFetch`.
 2. Normalize responses via `buildJsonResponse`.
 3. Preserve `Set-Cookie` using `forwardSetCookie`.
 4. Keep token/cookie logic server-side only unless a task explicitly requires a narrow client bridge.
-5. Update this document when route map or auth/cookie behavior changes.
+5. Update this document when route map or auth/cookie behavior changes, identifying migrated routes and remaining legacy consumers.
+
+New own-backend scenarios follow the migration direction above; these maintenance rules do not require creating another BFF wrapper.

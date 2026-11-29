@@ -4,7 +4,7 @@ Project-specific operating guide for coding agents in this repository (v2 strict
 
 ## Scope
 
-- Applies to the entire repository (`/frontend`) unless a nested `AGENTS.md` overrides it.
+- Applies to the entire repository unless a nested `AGENTS.md` overrides it. Frontend paths and layer rules below are relative to `web/` unless stated otherwise.
 
 ## Operating Mode
 
@@ -70,6 +70,7 @@ Project-specific operating guide for coding agents in this repository (v2 strict
 - Work sequentially: one task branch, push, PR, owner merge, then the next task from updated main. Do not accumulate unrelated tasks in one branch or open dependent PRs in parallel.
 - Commit each completed and verified stage with a focused message. Check the staged diff and let Git hooks pass before publishing.
 - Do not implement the next task before the current PR is merged. Read-only investigation and planning may continue.
+- If the owner explicitly extends an open PR's scope, add the related changes in that PR's branch and update its title, description, acceptance criteria, and linked cards.
 - Never push directly to main or merge a PR without the owner's explicit instruction.
 
 ### GitHub Projects
@@ -99,8 +100,8 @@ Project-specific operating guide for coding agents in this repository (v2 strict
 
 - Stack: Next.js (App Router), React 19, TypeScript, Sass modules, Zustand, TanStack Query, Intlayer.
 - Package manager: npm (`package-lock.json` is present).
-- Main source root: `src/`.
-- Routing root: `app/` (localized routes under `app/[locale]/...`).
+- Web source root: `web/src/`; routing root: `web/app/` (localized routes under `app/[locale]/...` inside web).
+- Other workspaces: `admin/`, shared `packages/`, and the NestJS + PostgreSQL/Drizzle server in `backend/`.
 - API layer: existing Next route handlers under `app/api/...` proxy through shared BFF helpers. These are being retired scenario by scenario in favor of the NestJS API behind a same-origin proxy.
 
 ## Repository Layout
