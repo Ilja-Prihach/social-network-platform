@@ -63,6 +63,73 @@
 4. UUID оставить строкой. Точечно проверить потребителей MeResponse: header/notifications, profile general-information, profile viewer/resolver. Не делать `Number(UUID)`, фиктивный числовой ID или массовую миграцию контрактов профиля/постов. Для старых числовых контрактов оставить отдельную границу типов. На `/profile`, `/my-profile`, `/profile/<uuid>` и профильных настройках UUID-аккаунта показывать одно переиспользуемое локализованное состояние «Полный профиль ещё не подключён», без редиректа в числовой resolver и без старых profile-запросов; не строить новое API профилей. Для UUID-аккаунта не запускать неподдерживаемые legacy Socket.IO/notification запросы. Секрет сессии не добавлять в `/api/auth/socket-token`.
 5. После поиска всех потребителей удалить только `web/app/api/auth/{login,logout,me}/route.ts`. Регистрация, update, OAuth, devices, socket-token и общие BFF helpers остаются до своего этапа; админский GraphQL не менять.
 
+## Карта файлов для реализации
+
+Пути от корня репозитория. Это перечень ожидаемых изменений, не уже написанный код; условные правки делаются только при подтверждённом потребителе или ошибке типов.
+
+### Backend: существующий identity, без нового модуля
+
+| Файл                                                          | Изменение                                                                                                                                                                    |
+| ------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `backend/src/modules/identity/sessions.controller.ts` — новый | Четыре тонких обработчика login/me/logout/renew, HTTP-статусы, cookie и CSRF через общий helper                                                                              |
+| `backend/src/modules/identity/sessions.service.ts` — новый    | Проверка credentials, короткая транзакция входа, чтение/отзыв/суточное продление сессии; SQL через существующий DatabaseService, без дополнительного абстрактного repository |
+| `backend/src/modules/identity/session-http.ts` — новый        | Маленькие чистые функции только для этого HTTP-контракта: поля login, своя cookie, Origin/CSRF; не универсальный auth-framework                                              |
+| `backend/src/modules/identity/identity.module.ts`             | Подключить контроллер и сервис к существующему модулю                                                                                                                        |
+| `backend/src/config/env.ts`                                   | Разделить доверенный web origin и почтовые настройки, согласовать имя/Secure cookie с HTTPS origin                                                                           |
+| `backend/src/app/app.module.ts`                               | Передать auth-конфигурацию в IdentityModule                                                                                                                                  |
+| `backend/src/modules/identity/password-hasher.ts`             | Общий предел двух scrypt для hash и verify, без очереди                                                                                                                      |
+| `backend/src/modules/identity/registration.service.ts`        | Убрать ставший дублирующим локальный счётчик scrypt; регистрация использует общий предел                                                                                     |
+| `backend/src/modules/identity/registration-limiter.ts`        | Переиспользовать существующий limiter для login; менять реализацию только при конкретной необходимости, не заводить вторую Map                                               |
+
+Схему `schema.ts`, AccountsRepository и миграции не менять заранее: нужные таблицы/индексы уже есть, а существующий запрос создания аккаунта не требует нового auth-слоя.
+
+### Web: новые URL и правильное состояние входа
+
+| Файл                                                        | Изменение                                                                                                                                                         |
+| ----------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `web/next.config.ts`                                        | Один внешний rewrite `/api/v1/:path*` к NestJS                                                                                                                    |
+| `web/src/entities/auth/api/authApi.ts`                      | Web login/logout/renew через существующий baseApi; CSRF-заголовок только новым POST                                                                               |
+| `web/src/entities/user/api/me.ts`                           | Новый URL, UUID строкой, явный guest null только для 401                                                                                                          |
+| `web/src/shared/api/server/serverApi.ts`                    | Небольшой явный режим session-auth: direct backend fetch, только своя cookie и no-store; оставить legacy-режим и общий разбор ответа, не копировать второй клиент |
+| `web/src/entities/user/api/me.server.ts`                    | Выбрать session-режим для SSR /me без продления                                                                                                                   |
+| `web/src/features/auth/model/useMe.ts`                      | Убрать минутный polling/автоматическое фоновое продление, согласовать тип guest/error                                                                             |
+| `web/src/features/auth/model/useSessionActivity.ts` — новый | Один небольшой hook активности и суточного renew, подключённый к существующему AppShell; без нового provider/store/таймера                                        |
+| `web/src/features/auth/sign-in-form/model/useSignIn.ts`     | Выбрать web-login, проверить результат /me до успеха, обновить SSR/переход на главную                                                                             |
+| `web/src/features/auth/sign-out/model/useSignOut.ts`        | Не скрывать отказ сервера; после успешного отзыва очистить пользовательский кеш, обновить SSR                                                                     |
+| `web/src/app/providers/AppShell.tsx`                        | Подключить activity-hook; различать отсутствующие данные и явного гостя, не восстанавливать stale initialMe                                                       |
+| `web/src/widgets/header/ui/Header/Header.tsx`               | Та же корректная guest-логика; не монтировать старые уведомления для UUID-сессии                                                                                  |
+
+`packages/auth-core`, admin и клиентский baseApi сохраняются: общую логику формы переиспользуем, контракт старого GraphQL не меняем.
+
+### Граница профиля, без реализации профиля
+
+| Файл                                                                                                                                                          | Изменение                                                                                                                                                |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `web/src/entities/user/ui/ProfileUnavailable.tsx` и `web/src/entities/user/profile-unavailable.content.ts` — новые                                            | Одно переиспользуемое локализованное состояние по выбранному варианту 1; использовать существующие UI/styles                                             |
+| `web/src/pages/profile/ui/ProfilePage.tsx` и `web/src/pages/my-profile/ui/MyProfilePage.tsx`                                                                  | Для новой сессии показать это состояние вместо редиректа в числовой профиль                                                                              |
+| `web/src/pages/profile-id/ui/ProfileDetailsPage.tsx`                                                                                                          | Обработать UUID до Number(raw) и до старых profile/post-запросов                                                                                         |
+| `web/src/pages/my-profile/settings/layout.tsx`                                                                                                                | Общая граница для неподключённых настроек; дочерние legacy-запросы не запускать                                                                          |
+| `web/src/pages/profile-id/ui/ProfileDetailsPageClient.tsx` и `web/src/pages/my-profile/settings/general-information/model/useGeneralInformationController.ts` | Только если требуется typecheck: явно отделить новый UUID от legacy numeric ID; не расширять все модели профилей/постов до бесконтрольного string/number |
+| Существующие sign-in/sign-out `*.content.ts`                                                                                                                  | Только если понадобятся новые сообщения об ошибках; не переписывать все словари                                                                          |
+
+### Удаление BFF после переключения потребителей
+
+Удалить только `web/app/api/auth/login/route.ts`, `web/app/api/auth/logout/route.ts`, `web/app/api/auth/me/route.ts`. Подтвердить поиск старых URL. Неиспользуемый `web/src/entities/auth/model/useAuthStatus.ts` удалить только после проверки отсутствия импортов. Остальные обработчики и общие helpers сохраняются.
+
+### Проверки и документация
+
+| Файл                                                                    | Изменение                                                                                                                                         |
+| ----------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `backend/tests/config.test.ts`, `backend/tests/password-hasher.test.ts` | Config-независимость от SMTP и общий предел hash/verify                                                                                           |
+| `backend/tests/session-http.test.ts` — новый                            | Cookie/CSRF/границы входных данных без БД                                                                                                         |
+| `backend/tests/sessions.integration.test.ts` — новый                    | Реальная PostgreSQL: вход, отзыв, сутки/expiry, состояние аккаунта и конкурентность                                                               |
+| `backend/package.json`                                                  | Только добавить новый unit-файл в явный список test; integration wildcard уже подхватывает новый integration-файл. Зависимости/lockfile не менять |
+| `BFF.md`, `docs/project-status.md`, `docs/verification-history.md`      | Фактически перенесённые endpoints, текущий результат и доказательства проверок                                                                    |
+| `docs/features/session-auth.md` — новый, `docs/README.md`               | Пользовательский сценарий входа/выхода, ручная проверка и ссылка из индекса                                                                       |
+| `backend/README.md`, `docs/DECISIONS.md`                                | Согласовать реальную конфигурацию и реализованный контракт, не переписывать историю принятых решений                                              |
+
+Количество файлов объясняется существующим распределением одного auth-сценария между backend, клиентом, SSR, профильными потребителями и BFF. Цель минимальности — переиспользование и короткие изменения в этих местах, а не пропуск проверок или сжатие всего в один файл.
+
 ## Порядок реализации и проверки
 
 - [ ] Сначала config/cookie/CSRF, общий бюджет scrypt и backend login/me/logout/renew; существующие миграции переиспользуются. Проверенные backend-изменения — отдельный коммит в этой ветке.
