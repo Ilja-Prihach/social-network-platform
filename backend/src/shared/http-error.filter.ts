@@ -1,6 +1,7 @@
 import { ArgumentsHost, Catch, HttpException, Logger } from '@nestjs/common';
 import type { ExceptionFilter } from '@nestjs/common';
 import { HttpAdapterHost } from '@nestjs/core';
+import { PublicHttpError } from './public-http-error';
 
 @Catch()
 export class HttpErrorFilter implements ExceptionFilter {
@@ -9,6 +10,14 @@ export class HttpErrorFilter implements ExceptionFilter {
   constructor(private readonly adapterHost: HttpAdapterHost) {}
 
   catch(error: unknown, host: ArgumentsHost) {
+    if (error instanceof PublicHttpError) {
+      this.adapterHost.httpAdapter.reply(
+        host.switchToHttp().getResponse(),
+        error.getResponse(),
+        error.getStatus(),
+      );
+      return;
+    }
     const status = error instanceof HttpException ? error.getStatus() : 500;
     const code = status >= 500 ? 'INTERNAL_ERROR' : `HTTP_${status}`;
     // Do not expose exception messages: they may contain configuration or database details.

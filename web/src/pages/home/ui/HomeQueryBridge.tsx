@@ -8,5 +8,5 @@ export function HomeQueryBridge() {
   const code = searchParams?.get('code') ?? undefined;
   const email = searchParams?.get('email') ?? undefined;
 
-  return <RegistrationConfirmationHandler code={code} email={email} />;
+  return <RegistrationConfirmationHandler key={code} code={code} email={email} />;
 }

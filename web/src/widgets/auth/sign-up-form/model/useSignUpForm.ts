@@ -2,10 +2,10 @@ import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import { useSignUpMutation } from '@/entities/auth/model/useSignUpMutation';
-import { ApiError, isApiError } from '@/shared/api/types';
-import { AuthErrorResponse } from '@/entities/auth/api/authApi';
+import { getRegistrationError } from '@/entities/auth/api/registrationErrors';
+import { getLocalizedUrl } from 'intlayer';
+import { useDictionary, useLocale } from 'next-intlayer';
 import { showAlert } from '@/shared/ui/Alert/Alert';
-import { useDictionary } from 'next-intlayer';
 import signUpFormContent from '../sign-up-form.content';
 
 type FormErrors = {
@@ -15,12 +15,6 @@ type FormErrors = {
   passwordConfirm: string;
   agree: boolean;
 };
-
-type ServerErrorFields = {
-  [K in keyof FormErrors]: FormErrors[K] extends string ? K : never;
-}[keyof FormErrors];
-
-type FormField = ServerErrorFields;
 
 const initialErrors: FormErrors = {
   userName: '',
@@ -32,6 +26,7 @@ const initialErrors: FormErrors = {
 
 export function useSignUpForm() {
   const content = useDictionary(signUpFormContent);
+  const { locale } = useLocale();
   const [userName, setUserName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -43,10 +38,17 @@ export function useSignUpForm() {
   const router = useRouter();
 
   const validate = () => {
+    const passwordError = /[\uD800-\uDFFF]/u.test(password)
+      ? content.passwordInvalid.value
+      : new TextEncoder().encode(password).length > 1024
+        ? content.passwordTooLong.value
+        : Array.from(password).length >= 8 && /\p{L}/u.test(password) && /\p{Nd}/u.test(password)
+          ? ''
+          : content.passwordMin.value;
     const nextErrors: FormErrors = {
-      userName: userName ? '' : content.userNameRequired.value,
-      email: /\S+@\S+\.\S+/.test(email) ? '' : content.invalidEmail.value,
-      password: password.length >= 6 ? '' : content.passwordMin.value,
+      userName: /^[A-Za-z0-9_]{3,30}$/.test(userName) ? '' : content.userNameRequired.value,
+      email: /^\S+@\S+\.\S+$/.test(email) ? '' : content.invalidEmail.value,
+      password: passwordError,
       passwordConfirm: password === passwordConfirm ? '' : content.passwordMismatch.value,
       agree: !agree,
     };
@@ -55,28 +57,6 @@ export function useSignUpForm() {
 
     return !Object.values(nextErrors).some(Boolean);
   };
-
-  const applyServerErrors = (apiError: ApiError<AuthErrorResponse>) => {
-    const messages = apiError.data.messages;
-    if (!Array.isArray(messages) || !messages.length) return;
-
-    setErrors((prev) => {
-      const next: FormErrors = { ...prev };
-
-      messages.forEach(({ field, message }) => {
-        if (field in next) {
-          next[field as FormField] = message;
-        }
-      });
-
-      return next;
-    });
-  };
-
-  const getApiErrorMessage = (apiError: ApiError<AuthErrorResponse>) =>
-    Array.isArray(apiError.data.messages)
-      ? apiError.data.messages[0]?.message || apiError.data.error || 'Registration failed'
-      : apiError.data.messages || apiError.data.error || 'Registration failed';
 
   const submit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -90,16 +70,12 @@ export function useSignUpForm() {
         password,
       });
 
-      router.push('/congratulations');
+      const query = new URLSearchParams({ email });
+      router.push(`${getLocalizedUrl('/email-verification', locale)}?${query.toString()}`);
     } catch (err) {
-      if (isApiError<AuthErrorResponse>(err)) {
-        applyServerErrors(err);
-        showAlert(getApiErrorMessage(err), 'error');
-        return;
-      }
-
-      const message = err instanceof Error ? err.message : 'Registration failed';
-      showAlert(message, 'error');
+      const error = getRegistrationError(err, content.registrationFailed.value);
+      setErrors((previous) => ({ ...previous, ...error.fields }));
+      showAlert(error.message, 'error');
     }
   };
 

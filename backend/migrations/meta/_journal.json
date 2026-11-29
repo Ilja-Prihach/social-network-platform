@@ -8,6 +8,13 @@
       "when": 1795792291123,
       "tag": "0000_identity_foundation",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1795968911344,
+      "tag": "0001_registration_delivery",
+      "breakpoints": true
     }
   ]
 }

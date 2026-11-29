@@ -1,0 +1,1 @@
+export const REGISTRATION_CONFIG = Symbol('REGISTRATION_CONFIG');

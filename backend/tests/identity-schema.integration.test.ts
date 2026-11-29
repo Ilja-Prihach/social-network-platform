@@ -48,13 +48,20 @@ test('identity migration and PostgreSQL integrity constraints', async (t) => {
     const journal = await database.query(
       'SELECT count(*)::integer AS count FROM drizzle.__drizzle_migrations',
     );
-    assert.deepEqual(journal.rows, [{ count: 1 }]);
+    assert.deepEqual(journal.rows, [{ count: 2 }]);
     const tables = await database.query(
       "SELECT table_name FROM information_schema.tables WHERE table_schema = 'public' ORDER BY table_name",
     );
     assert.deepEqual(
       tables.rows.map((row: { table_name: string }) => row.table_name),
-      ['accounts', 'email_verifications', 'password_credentials', 'sessions'],
+      [
+        'accounts',
+        'email_verifications',
+        'password_credentials',
+        'profiles',
+        'registration_mail_outbox',
+        'sessions',
+      ],
     );
 
     const client = await database.connect();

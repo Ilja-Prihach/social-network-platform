@@ -5,11 +5,10 @@ export interface SignUpRequest {
   userName: string;
   email: string;
   password: string;
-  baseUrl?: string;
 }
 
 export interface SignUpResponse {
-  userId: string;
+  ok: true;
 }
 
 export type SessionItem = {
@@ -51,11 +50,7 @@ export interface RegistrationConfirmationRequest {
   code: string;
 }
 
-export type {
-  AuthErrorResponse,
-  LoginRequest,
-  LoginResponse,
-} from '@auth-core/authApi';
+export type { AuthErrorResponse, LoginRequest, LoginResponse } from '@auth-core/authApi';
 
 export type RecoverPasswordPayload = {
   email: string;
