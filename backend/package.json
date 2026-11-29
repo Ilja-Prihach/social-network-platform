@@ -9,7 +9,7 @@
     "typecheck": "tsc --noEmit",
     "lint": "eslint src tests",
     "test": "npm run build && node --test dist/tests/app.test.js dist/tests/config.test.js",
-    "test:integration": "npm run build && node --test dist/tests/database.integration.test.js",
+    "test:integration": "npm run build && node --test dist/tests/*.integration.test.js",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "npm run build && node dist/src/infrastructure/database/migrate.js"
   },
