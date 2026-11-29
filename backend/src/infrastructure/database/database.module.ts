@@ -6,6 +6,7 @@ import { DatabaseService } from './database.service';
 export class DatabaseModule {
   static register(databaseUrl: string): DynamicModule {
     return {
+      global: true,
       module: DatabaseModule,
       providers: [{ provide: DatabaseService, useFactory: () => new DatabaseService(databaseUrl) }],
       exports: [DatabaseService],

@@ -8,7 +8,7 @@
     "start": "node dist/src/main.js",
     "typecheck": "tsc --noEmit",
     "lint": "eslint src tests",
-    "test": "npm run build && node --test dist/tests/app.test.js dist/tests/config.test.js",
+    "test": "npm run build && node --test dist/tests/app.test.js dist/tests/config.test.js dist/tests/password-hasher.test.js",
     "test:integration": "npm run build && node --test dist/tests/*.integration.test.js",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "npm run build && node dist/src/infrastructure/database/migrate.js"
