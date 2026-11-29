@@ -64,6 +64,31 @@ Project-specific operating guide for coding agents in this repository (v2 strict
 5. **Document Results**: Add review section to `tasks/todo.md`
 6. **Capture Lessons**: Update `tasks/lessons.md` after corrections
 
+### Branches, commits, and pull requests
+
+- Every new task starts in a new dedicated branch from the latest `origin/main`.
+- Work sequentially: one task branch, push, PR, owner merge, then the next task from updated main. Do not accumulate unrelated tasks in one branch or open dependent PRs in parallel.
+- Commit each completed and verified stage with a focused message. Check the staged diff and let Git hooks pass before publishing.
+- Do not implement the next task before the current PR is merged. Read-only investigation and planning may continue.
+- Never push directly to main or merge a PR without the owner's explicit instruction.
+
+### GitHub Projects
+
+- Track every task on [Social Network Delivery](https://github.com/users/Ilja-Prihach/projects/2). Local `tasks/todo.md` supplements the board; it does not replace it.
+- Before implementation, find or create the task card, record its scope and acceptance criteria, and move it to `В работе`.
+- When the PR is open, link it on the card and move the card to `Проверка`.
+- Move the card to `Завершено` only after merge and verification of its acceptance criteria.
+- Keep partially implemented broader tasks open. Do not mark an entire feature complete because one stage is merged.
+- Check the actual board and PR state at session start and before reporting completion. If board access fails, report it and record pending updates locally; never claim they were applied.
+
+### Documentation maintenance
+
+- Start with `docs/README.md`; keep it as the documentation index rather than creating competing entry points.
+- Update the relevant documentation in the same PR as behavior changes: current state in `docs/project-status.md`, architecture in `docs/architecture.md`, decisions in `docs/DECISIONS.md`, and API/BFF behavior in `BFF.md`.
+- Distinguish implemented and verified behavior from plans and legacy frontend integrations. A visible UI control does not prove that its backend scenario works.
+- Keep the current-state summary concise; preserve decision history and detailed verification evidence in their relevant documents, task cards, or PRs.
+- Add feature guides and runbooks when a concrete scenario needs them; avoid empty documentation trees, duplicated descriptions, and broad moves unrelated to the task.
+
 ## Core Principles
 
 - **Simplicity First**: Make every change as simple as possible. Impact minimal code.
@@ -76,7 +101,7 @@ Project-specific operating guide for coding agents in this repository (v2 strict
 - Package manager: npm (`package-lock.json` is present).
 - Main source root: `src/`.
 - Routing root: `app/` (localized routes under `app/[locale]/...`).
-- API layer: Next route handlers under `app/api/...`, proxying to backend through shared BFF helpers.
+- API layer: existing Next route handlers under `app/api/...` proxy through shared BFF helpers. These are being retired scenario by scenario in favor of the NestJS API behind a same-origin proxy.
 
 ## Repository Layout
 
@@ -109,12 +134,13 @@ Project-specific operating guide for coding agents in this repository (v2 strict
 
 ## API/BFF Conventions
 
-- Prefer server route handlers in `app/api/*` as backend proxies instead of direct client-side sensitive calls.
-- Use `bffFetch` from `src/shared/api/server/bffFetch.ts` for backend communication.
-- Preserve cookie forwarding behavior with `forwardSetCookie` and response shaping with `buildJsonResponse`.
-- Keep auth token/cookie logic server-side; do not move it into client components.
-- Before creating/changing routes in `app/api/**` or client requests that depend on BFF endpoints, read and follow `BFF.md`.
-- Keep `BFF.md` updated when adding/removing/changing BFF routes, auth flows, or cookie/refresh behavior.
+- Agreed direction: gradually retire the custom Next.js BFF. The browser will call `/api/v1/*` on the application's origin, with a proxy routing those requests to NestJS. Do not add a dedicated Next route handler merely to duplicate a new backend endpoint.
+- NestJS owns authentication, authorization, persistent HttpOnly session cookies, session renewal/revocation, and CSRF protection. Do not move session secrets into client components or browser storage.
+- Migrate one complete scenario at a time in its own task branch and PR. First implement its replacement, update callers and any SSR cookie forwarding, and verify the complete flow; then remove its obsolete BFF routes and unused helpers in that same scoped migration.
+- Begin with login, logout, and current-user sessions. Verify persistence across browser restarts, logout/revocation, and registration/confirmation compatibility before migrating further scenarios.
+- Keep unmigrated BFF routes working. For those routes, continue to use `bffFetch`, `forwardSetCookie`, and `buildJsonResponse`; remove shared legacy token/refresh logic only after its remaining consumers have migrated.
+- Before changing an API/BFF scenario, read `BFF.md` as the description of the existing implementation. Update it in the same PR to identify migrated routes, remaining legacy routes, auth/cookie behavior, and the replacement proxy contract.
+- Do not remove the entire BFF at once or treat this direction as authorization for unrelated infrastructure, dependency, or environment changes. Keep each migration within the task's scope and run the stronger auth/API validation below.
 
 ## Sensitive Areas
 
