@@ -6,7 +6,8 @@
     "admin",
     "packages/auth-ui",
     "packages/auth-core",
-    "packages/i18n-ui"
+    "packages/i18n-ui",
+    "backend"
   ],
   "scripts": {
     "dev": "npm run dev --workspace web",
@@ -19,6 +20,17 @@
     "lint": "npm run lint --workspace web",
     "lint:admin": "npm run lint --workspace admin",
     "stylelint": "npm run stylelint --workspace web",
-    "stylelint:fix": "npm run stylelint:fix --workspace web"
+    "stylelint:fix": "npm run stylelint:fix --workspace web",
+    "dev:backend": "npm run dev --workspace backend",
+    "build:backend": "npm run build --workspace backend",
+    "start:backend": "npm run start --workspace backend",
+    "lint:backend": "npm run lint --workspace backend",
+    "typecheck:backend": "npm run typecheck --workspace backend",
+    "test:backend": "npm run test --workspace backend",
+    "db:up": "docker compose -f compose.postgres.yml up -d --wait",
+    "db:down": "docker compose -f compose.postgres.yml down",
+    "db:generate": "npm run db:generate --workspace backend",
+    "db:migrate": "npm run db:migrate --workspace backend",
+    "test:integration:backend": "npm run test:integration --workspace backend"
   }
 }

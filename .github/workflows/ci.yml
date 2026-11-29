@@ -17,6 +17,20 @@ jobs:
     name: Checks
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: social
+          POSTGRES_DB: social_test
+          POSTGRES_PASSWORD: ${{ github.run_id }}
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U social -d social_test"
+          --health-interval 2s
+          --health-timeout 3s
+          --health-retries 20
     env:
       NEXT_PUBLIC_API_URL: http://127.0.0.1:4000
       NEXT_TELEMETRY_DISABLED: '1'
@@ -41,3 +55,13 @@ jobs:
         run: npm run build
       - name: Build admin
         run: npm run build:admin
+      - name: Lint backend
+        run: npm run lint:backend
+      - name: Typecheck backend
+        run: npm run typecheck:backend
+      - name: Test and build backend
+        run: npm run test:backend
+      - name: Test backend with PostgreSQL
+        env:
+          TEST_DATABASE_URL: postgresql://social:${{ github.run_id }}@127.0.0.1:5432/social_test
+        run: npm run test:integration:backend

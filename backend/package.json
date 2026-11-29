@@ -1,0 +1,36 @@
+{
+  "name": "social-network-backend",
+  "private": true,
+  "version": "0.0.0",
+  "scripts": {
+    "build": "tsc",
+    "dev": "npm run build && npm start",
+    "start": "node dist/src/main.js",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint src tests",
+    "test": "npm run build && node --test dist/tests/app.test.js dist/tests/config.test.js",
+    "test:integration": "npm run build && node --test dist/tests/database.integration.test.js",
+    "db:generate": "drizzle-kit generate",
+    "db:migrate": "npm run build && node dist/src/infrastructure/database/migrate.js"
+  },
+  "dependencies": {
+    "@nestjs/common": "^12.6.3",
+    "@nestjs/core": "^12.6.3",
+    "@nestjs/platform-express": "^12.6.3",
+    "drizzle-orm": "^0.45.4",
+    "pg": "^8.23.1",
+    "reflect-metadata": "^0.2.2",
+    "rxjs": "^7.8.2"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.4",
+    "@types/pg": "^8.23.1",
+    "drizzle-kit": "^0.31.11",
+    "eslint": "^9.39.5",
+    "typescript": "^5.9.3",
+    "typescript-eslint": "^8.74.0"
+  },
+  "engines": {
+    "node": ">=24 <25"
+  }
+}
