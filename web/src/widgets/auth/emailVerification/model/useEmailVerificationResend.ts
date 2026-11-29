@@ -5,6 +5,7 @@ import { useParams, useSearchParams } from 'next/navigation';
 import { showModal } from '@/shared/ui/ModalWindow/ModalWindow';
 import { useResendVerification } from '@/features/emailVerification/model/useResendVerification';
 import { useRecoverPassword } from '@/features/auth/forgot-password/model/useRecoverPassword';
+import { getRegistrationError } from '@/entities/auth/api/registrationErrors';
 
 type Variant = 'sign-up' | 'password-recovery';
 
@@ -14,6 +15,7 @@ type Copy = {
   modalTitle: string;
   ok: string;
   errorTitle: string;
+  resendFailed: string;
 };
 
 type Params = {
@@ -80,7 +82,10 @@ export const useEmailVerificationResend = ({ variant, email: emailProp, copy }: 
       onError: (error: unknown) => {
         showModal({
           title: copy.errorTitle,
-          description: (error as Error).message,
+          description:
+            error instanceof Error
+              ? error.message
+              : getRegistrationError(error, copy.resendFailed).message,
           confirmText: copy.ok,
         });
       },

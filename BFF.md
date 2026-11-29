@@ -59,6 +59,18 @@ Auth routes:
 - `POST /api/auth/github/accept` -> local cookie set from provided access token
 - `POST /api/auth/google/login` -> backend `/api/v1/auth/google/login`
 
+### Registration and email confirmation (own backend)
+
+The three registration routes are public and call `bffFetch` with `withAuth: false`: they do not attach an access token or attempt the legacy refresh flow. Existing cookie forwarding is preserved, although these endpoints issue no authentication cookies.
+
+- Registration forwards only `{ email, password, userName }`. The BFF neither accepts nor derives an email-link `baseUrl`; the backend uses its configured `PUBLIC_WEB_URL`. A new registration and an existing email both return `202 { ok: true }` without exposing an account ID.
+- Confirmation forwards only `{ confirmationCode }` and preserves the backend's empty `204` response. Invalid, expired or already consumed codes return `400` with code `INVALID_CONFIRMATION`.
+- Resending forwards only `{ email }` and preserves generic `202 { ok: true }` responses, including addresses that do not need another email and cooldown cases.
+
+Validation errors use `{ error: { code, message, fields? } }`, where `fields` can contain `email`, `password` or `userName` messages. An unavailable username returns `409` with `USERNAME_UNAVAILABLE`. The frontend handles this shape locally; the legacy login error contract remains separate. Rate limiting and temporary unavailability are reported by the backend as `429` and `503`.
+
+After signup, the localized `/email-verification?email=...` screen explains that a confirmation email may arrive and offers resending. Emailed `/email-verification?code=...` links display an explicit confirmation button: loading a page never consumes the code. The legacy home-page `?code=...` handler follows the same rule. Successful confirmation displays a sign-in action and does not establish a session.
+
 Other routes:
 
 - `GET /api/public-user` -> backend `/api/v1/public-user`

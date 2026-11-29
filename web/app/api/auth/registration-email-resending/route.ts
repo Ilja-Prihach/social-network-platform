@@ -3,11 +3,12 @@ import { forwardSetCookie } from '@/shared/api/server/cookies';
 import { buildJsonResponse } from '@/shared/api/server/bffResponse';
 
 export async function POST(req: Request) {
-  const body = (await req.json()) as Record<string, unknown>;
+  const body = (await req.json().catch(() => null)) as Record<string, unknown> | null;
 
   const { res, setCookie } = await bffFetch('/api/v1/auth/registration-email-resending', {
     method: 'POST',
-    json: body,
+    json: { email: body?.email },
+    withAuth: false,
   });
 
   const nextResponse = await buildJsonResponse(res);

@@ -16,17 +16,20 @@ type Props = {
 
 export function EmailVerificationWidget({ variant, email: emailProp }: Props) {
   const content = useDictionary(emailVerificationContent);
-  const { email, setEmail, isSignUp, isDisabled, handleResend } = useEmailVerificationResend({
-    variant,
-    email: emailProp,
-    copy: {
-      confirmEmailPrefix: content.confirmEmailPrefix.value,
-      recoveryPrefix: content.recoveryPrefix.value,
-      modalTitle: content.modalTitle.value,
-      ok: content.ok.value,
-      errorTitle: content.errorTitle.value,
-    },
-  });
+  const { email, setEmail, isSignUp, isPending, isDisabled, handleResend } =
+    useEmailVerificationResend({
+      variant,
+      email: emailProp,
+      copy: {
+        confirmEmailPrefix: content.confirmEmailPrefix.value,
+        recoveryPrefix: content.recoveryPrefix.value,
+        modalTitle:
+          variant === 'sign-up' ? content.requestAccepted.value : content.modalTitle.value,
+        ok: content.ok.value,
+        errorTitle: content.errorTitle.value,
+        resendFailed: content.resendFailed.value,
+      },
+    });
 
   const title = isSignUp ? content.titleSignUp : content.titleRecovery;
 
@@ -35,15 +38,18 @@ export function EmailVerificationWidget({ variant, email: emailProp }: Props) {
       <div className={styles.container}>
         <div className={styles.verif}>
           <h2 className={styles.verif_title}>{title}</h2>
-          <p className={styles.verif_text}>{content.description}</p>
+          <p className={styles.verif_text}>
+            {isSignUp ? content.signUpDescription : content.description}
+          </p>
           <div className={styles.verification}>
             {isSignUp && (
               <Input
-                type="text"
+                type="email"
                 placeholder={content.emailPlaceholder.value}
                 label={content.emailLabel.value}
                 value={email}
                 onChange={setEmail}
+                disabled={isPending}
               />
             )}
             <Button
