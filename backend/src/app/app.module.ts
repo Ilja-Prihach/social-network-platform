@@ -11,7 +11,11 @@ export class AppModule {
   static register(config: AppConfig): DynamicModule {
     return {
       module: AppModule,
-      imports: [HealthModule, DatabaseModule.register(config.databaseUrl), IdentityModule],
+      imports: [
+        HealthModule,
+        DatabaseModule.register(config.databaseUrl),
+        IdentityModule.register(config.registration),
+      ],
       controllers: [ReadyController],
     };
   }

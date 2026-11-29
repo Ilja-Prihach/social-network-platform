@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { readConfig, readDatabaseUrl } from '../src/config/env';
+import { readConfig, readDatabaseUrl, readRegistrationConfig } from '../src/config/env';
 
 const databaseUrl = 'postgresql://test@127.0.0.1:55432/test';
 
@@ -15,6 +15,30 @@ test('local defaults and explicit configuration', () => {
     host: '0.0.0.0',
     databaseUrl,
   });
+});
+
+test('registration configuration is all-or-nothing and never leaks supplied values', () => {
+  const valid = {
+    PUBLIC_WEB_URL: 'http://localhost:3000',
+    SMTP_URL: 'smtp://127.0.0.1:5525',
+    MAIL_FROM: 'no-reply@example.test',
+    MAIL_OUTBOX_KEY: Buffer.alloc(32, 7).toString('base64'),
+  };
+  assert.equal(readRegistrationConfig({}), undefined);
+  assert.equal(readRegistrationConfig(valid)?.webUrl, 'http://localhost:3000');
+  for (const env of [
+    { PUBLIC_WEB_URL: valid.PUBLIC_WEB_URL },
+    { ...valid, MAIL_OUTBOX_KEY: 'secret-key' },
+    { ...valid, PUBLIC_WEB_URL: 'http://external.example.test' },
+    { ...valid, PUBLIC_WEB_URL: 'https://user:secret@external.example.test' },
+    { ...valid, PUBLIC_WEB_URL: 'https://external.example.test/path' },
+    { ...valid, SMTP_URL: 'smtp://localhost:25?debug=true' },
+    { ...valid, MAIL_FROM: 'sender@example.test\nBcc: victim@example.test' },
+  ])
+    assert.throws(() => readRegistrationConfig(env), {
+      message:
+        'Registration requires valid PUBLIC_WEB_URL, SMTP_URL, MAIL_FROM and a base64 32-byte MAIL_OUTBOX_KEY',
+    });
 });
 
 test('invalid configuration fails without exposing its value', () => {
