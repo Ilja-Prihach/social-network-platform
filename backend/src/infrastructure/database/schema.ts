@@ -3,6 +3,7 @@ import {
   check,
   index,
   inet,
+  integer,
   pgTable,
   text,
   timestamp,
@@ -112,5 +113,44 @@ export const sessions = pgTable(
       'sessions_revoked',
       sql`${table.revokedAt} IS NULL OR ${table.revokedAt} >= ${table.createdAt}`,
     ),
+  ],
+);
+
+export const profiles = pgTable(
+  'profiles',
+  {
+    accountId: uuid('account_id')
+      .primaryKey()
+      .references(() => accounts.id, { onDelete: 'restrict' }),
+    userName: text('user_name').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    uniqueIndex('profiles_username_unique').on(sql`lower(${table.userName})`),
+    check('profiles_username_format', sql`${table.userName} ~ '^[A-Za-z0-9_]{3,30}$'`),
+  ],
+);
+
+export const registrationMailOutbox = pgTable(
+  'registration_mail_outbox',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    verificationId: uuid('verification_id')
+      .notNull()
+      .references(() => emailVerifications.id, { onDelete: 'restrict' }),
+    encryptedPayload: text('encrypted_payload').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+    nextAttemptAt: timestamp('next_attempt_at', { withTimezone: true }).defaultNow().notNull(),
+    lockedUntil: timestamp('locked_until', { withTimezone: true }),
+    deliveredAt: timestamp('delivered_at', { withTimezone: true }),
+    attempts: integer('attempts').default(0).notNull(),
+  },
+  (table) => [
+    uniqueIndex('registration_mail_outbox_verification_unique').on(table.verificationId),
+    index('registration_mail_outbox_pending_idx')
+      .on(table.nextAttemptAt)
+      .where(sql`${table.deliveredAt} IS NULL`),
+    check('registration_mail_outbox_attempts_nonnegative', sql`${table.attempts} >= 0`),
+    check('registration_mail_outbox_payload_nonempty', sql`length(${table.encryptedPayload}) > 0`),
   ],
 );
