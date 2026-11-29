@@ -1,27 +1,32 @@
 # Social Network Platform
 
-> A production-oriented social network frontend built by a six-person team. The project combines a multilingual user application, a separate administration console, shared workspace packages, a Backend-for-Frontend layer, real-time notifications, and AI-assisted post translation.
+> A social network monorepo based on a six-person team frontend, now being extended with its own NestJS backend. It includes a multilingual user application, a separate administration console, shared workspace packages, and the original frontend integrations.
 
 [![Next.js](https://img.shields.io/badge/Next.js-16-black?logo=next.js)](https://nextjs.org/)
 [![React](https://img.shields.io/badge/React-19-149ECA?logo=react)](https://react.dev/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.9-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
-[![Portfolio archive](https://img.shields.io/badge/status-portfolio%20archive-6C63FF)](#project-status)
+[![Backend in development](https://img.shields.io/badge/status-backend%20in%20development-6C63FF)](#project-status)
 
-This repository is a security-sanitized portfolio edition of the original team project. It preserves the authors, timestamps, commit messages, and merge history while excluding secrets, generated output, and private deployment configuration.
+This repository started as a security-sanitized portfolio edition of the original team project. It preserves the authors, timestamps, commit messages, and merge history while excluding secrets, generated output, and private deployment configuration. Development now continues with a local NestJS + PostgreSQL backend.
+
+**Working with the current backend:** registration, email confirmation, and confirmation-email resending. **Not yet implemented:** login/logout, current-user authentication, session creation/renewal, OAuth, and the remaining product backend. Existing screens and API clients for those features do not establish a working end-to-end flow.
+
+Start with the [documentation index](docs/README.md), [current project state](docs/project-status.md), [backend setup](backend/README.md), and [registration guide](docs/features/registration.md).
 
 ## At a glance
 
 |                      |                                                                              |
 | -------------------- | ---------------------------------------------------------------------------- |
-| Applications         | User-facing web app and a separate admin app                                 |
-| Architecture         | Next.js App Router, BFF route handlers, layered feature architecture         |
+| Applications         | User-facing web app, a separate admin app, and a NestJS backend              |
+| Architecture         | Next.js App Router, existing BFF routes, modular NestJS backend              |
 | Product scope        | Authentication, profiles, posts, media, notifications, payments, moderation  |
 | Internationalization | English, Russian, French, Spanish, Italian, and Hebrew with RTL support      |
-| Data layer           | TanStack Query, Zustand, Apollo Client, GraphQL, REST                        |
+| Data layer           | PostgreSQL, Drizzle, TanStack Query, Zustand, legacy Apollo/GraphQL clients  |
 | Repository           | npm workspaces with shared authentication, localization, and layout packages |
-| Scale                | 370 TypeScript/TSX files, 80 Sass files, and 30 content dictionaries         |
 
 ## Product functionality
+
+The sections below describe frontend coverage inherited from the team project. Except for registration, confirmation, and resending, their backend integrations still target the previous external contracts. They have not been implemented by the new NestJS backend.
 
 ### Authentication and account security
 
@@ -34,7 +39,7 @@ This repository is a security-sanitized portfolio edition of the original team p
 - Active device sessions with individual and bulk termination
 - Account-management settings
 
-Authentication is routed through the Next.js BFF. The browser talks to same-origin route handlers, while server-side utilities forward requests to the backend and manage access-token cookies. This keeps backend credentials and token handling out of feature components.
+Registration, confirmation, and resending currently reach NestJS through the Next.js BFF. They issue no session cookie; the sign-in link after confirmation leads to an existing form, but login is not yet supported by this backend. The remaining authentication screens and legacy BFF token/refresh handling await migration. The agreed target is a same-origin proxy to NestJS, which will own persistent HttpOnly session cookies; that migration has not started.
 
 ### Profiles and social content
 
@@ -50,16 +55,18 @@ Authentication is routed through the Next.js BFF. The browser talks to same-orig
 
 ### AI-assisted translation
 
-Users can request an on-demand translation of a post into the active interface language and switch between the translated and original versions. The feature includes:
+The frontend offers on-demand post translation into the active interface language and switching between the translated and original versions. Its integration includes:
 
 - language-aware request parameters;
 - loading, retry, unavailable, and unchanged-text states;
 - TanStack Query caching to avoid repeated translation calls;
-- a BFF endpoint that isolates the backend translation service from the browser.
+- a Next.js endpoint that keeps provider calls on the server.
 
-The repository contains the frontend integration and interaction logic. The language model or translation provider is owned by the external backend and is not included here.
+The repository contains the frontend integration and a Next.js route that calls external translation providers. Provider configuration is required; translation has not been migrated into the NestJS backend.
 
 ### Real-time notifications
+
+The existing client integration expects the legacy REST and Socket.IO services:
 
 - Authenticated Socket.IO connection using a short-lived socket token
 - Infinite notification history loading
@@ -74,7 +81,7 @@ The profile settings area displays paginated payment history, subscription perio
 
 ### Administration console
 
-The admin workspace has its own application shell, authentication flow, GraphQL client, and route tree. The implemented user-management area supports:
+The admin workspace has its own application shell, authentication screens, GraphQL client, and route tree. Its existing user-management UI provides:
 
 - user search and status filtering;
 - sortable columns and URL-backed query state;
@@ -82,7 +89,7 @@ The admin workspace has its own application shell, authentication flow, GraphQL 
 - user details navigation;
 - ban, unban, and delete actions with confirmation dialogs.
 
-Routes for statistics, posts, payments, and detailed user views remain scaffolded from the original roadmap. They are intentionally not presented as completed modules.
+These operations require the legacy GraphQL backend; the new NestJS backend does not implement them. Routes for statistics, posts, payments, and detailed user views remain scaffolded from the original roadmap.
 
 ## Architecture
 
@@ -91,15 +98,22 @@ flowchart LR
     Browser[Browser] --> Web[Next.js web app]
     Browser --> Admin[Next.js admin app]
     Web --> BFF[Same-origin BFF route handlers]
-    BFF --> REST[External REST API]
-    Web --> Socket[Socket.IO notifications]
-    Admin --> GraphQL[External GraphQL API]
+    BFF -->|Registration and email confirmation| Backend[NestJS backend]
+    Backend --> Database[(PostgreSQL / Drizzle)]
+    Backend --> Mail[SMTP / local Mailpit]
+    BFF -.->|Legacy contracts| REST[External REST API]
+    Web -.-> Socket[Legacy Socket.IO service]
+    Admin -.-> GraphQL[Legacy GraphQL API]
     Web --> Shared[Shared workspace packages]
     Admin --> Shared
 ```
 
+The solid backend path is implemented and locally verified for registration. Dashed paths describe legacy integrations, whose presence does not imply a running service. The planned same-origin proxy is described in [architecture](docs/architecture.md).
+
 ```text
 .
+├── backend/                 NestJS, Drizzle schema, migrations, and tests
+├── docs/                    Current state, decisions, guides, and verification history
 ├── web/
 │   ├── app/                 Next.js routes and BFF endpoints
 │   └── src/
@@ -135,7 +149,9 @@ ESLint boundary rules enforce these imports. Domain API code stays near its enti
 
 ### Backend-for-Frontend
 
-More than 30 route handlers cover authentication, sessions, profiles, posts, uploads, notifications, payments, and translation. Shared server utilities provide consistent request forwarding, cookie propagation, error normalization, and response handling.
+Existing route handlers cover authentication, sessions, profiles, posts, uploads, notifications, payments, and translation. Most still describe legacy backend contracts. Shared server utilities forward requests, propagate cookies, normalize errors, and handle responses.
+
+The custom BFF will be retired one scenario at a time: implement and verify its NestJS replacement, update browser/SSR callers, then remove the obsolete routes and unused helpers. Login, logout, and current-user sessions are the first planned migration. See [BFF.md](BFF.md) for the current behavior and migration boundary.
 
 ### Server and client data
 
@@ -162,6 +178,7 @@ Intlayer dictionaries are colocated with their components instead of being kept 
 | Area               | Technology                                           |
 | ------------------ | ---------------------------------------------------- |
 | Framework          | Next.js 16, React 19, TypeScript 5.9                 |
+| Backend            | NestJS, PostgreSQL 17, Drizzle, SMTP outbox          |
 | Server integration | App Router route handlers, REST BFF, secure cookies  |
 | Client data        | TanStack Query, Apollo Client, GraphQL               |
 | Local state        | Zustand, React Hook Form                             |
@@ -174,29 +191,35 @@ Intlayer dictionaries are colocated with their components instead of being kept 
 
 ### Requirements
 
-- Node.js 20 or newer
-- npm 10 or newer
-- A compatible backend exposing the REST and GraphQL contracts used by the applications
+- Node.js 24.x (required by the backend workspace)
+- npm
+- Docker for local PostgreSQL and Mailpit
+- The legacy REST/GraphQL services only if testing integrations not yet migrated to the new backend
 
-Install the monorepo and create local environment files:
+Install the monorepo:
 
 ```bash
 npm ci
-cp web/.env.example web/.env.local
+```
+
+Follow [backend/README.md](backend/README.md) to start PostgreSQL and Mailpit, apply migrations, set the backend environment, and start NestJS. The backend does not automatically load `.env` files.
+
+Start the user application in another terminal:
+
+```bash
+API_URL=http://127.0.0.1:4000 npm run dev
+```
+
+Open [registration](http://localhost:3000/en/sign-up) and check confirmation emails in [Mailpit](http://localhost:5580). Mailpit captures mail locally; it does not deliver it to the real mailbox. Full steps and expected results are in the [registration guide](docs/features/registration.md). Login is still unavailable after confirmation.
+
+The admin app requires `NEXT_PUBLIC_API_URL` for its legacy GraphQL client. Copy its placeholder configuration and set that variable to a compatible API before starting it on port `3001` in another terminal:
+
+```bash
 cp admin/.env.example admin/.env.local
-```
-
-Start the user application:
-
-```bash
-npm run dev
-```
-
-Start the admin application on port `3001` in a second terminal:
-
-```bash
 npm run dev:admin
 ```
+
+The current NestJS backend does not provide the admin GraphQL API or admin authentication. Pointing admin at the local backend does not make those operations work.
 
 ### Environment variables
 
@@ -207,19 +230,24 @@ npm run dev:admin
 | `NEXT_PUBLIC_GOOGLE_CLIENT_ID`   | Web           | Google OAuth client identifier                        |
 | `NEXT_PUBLIC_RECAPTCHA_SITE_KEY` | Web           | Optional reCAPTCHA site key                           |
 
-The example files contain placeholders only. Never commit real tokens, credentials, or environment values.
+The example files contain placeholders only. Backend variables, including `DATABASE_URL`, `PUBLIC_WEB_URL`, `SMTP_URL`, `MAIL_FROM`, and `MAIL_OUTBOX_KEY`, are documented in [backend/README.md](backend/README.md). Never commit real tokens, credentials, or environment values.
 
 ## Available commands
 
-| Command               | Purpose                                  |
-| --------------------- | ---------------------------------------- |
-| `npm run dev`         | Start the user application               |
-| `npm run dev:admin`   | Start the admin application on port 3001 |
-| `npm run build`       | Build the user application               |
-| `npm run build:admin` | Build the admin application              |
-| `npm run lint`        | Lint the user workspace                  |
-| `npm run lint:admin`  | Lint the admin workspace                 |
-| `npm run stylelint`   | Validate Sass styles                     |
+| Command                            | Purpose                                                        |
+| ---------------------------------- | -------------------------------------------------------------- |
+| `npm run dev`                      | Start the user application                                     |
+| `npm run dev:admin`                | Start the admin application on port 3001                       |
+| `npm run build`                    | Build the user application                                     |
+| `npm run build:admin`              | Build the admin application                                    |
+| `npm run lint`                     | Lint the user workspace                                        |
+| `npm run lint:admin`               | Lint the admin workspace                                       |
+| `npm run stylelint`                | Validate Sass styles                                           |
+| `npm run db:up`                    | Start local PostgreSQL and Mailpit; requires POSTGRES_PASSWORD |
+| `npm run db:migrate`               | Apply backend database migrations; requires DATABASE_URL       |
+| `npm run dev:backend`              | Build and start the backend                                    |
+| `npm run test:backend`             | Run backend unit tests                                         |
+| `npm run test:integration:backend` | Run backend integration tests against TEST_DATABASE_URL        |
 
 ## Team and attribution
 
@@ -235,6 +263,8 @@ The portfolio preparation only removed generated files, environment configuratio
 
 ## Project status
 
-The original team project is no longer under active development. This repository is maintained as an archived technical case study, so several roadmap screens are present as scaffolding and the applications require the original backend contract for full end-to-end operation.
+The original frontend team project is preserved with its history, while development of the new backend is active. Registration and email confirmation have been tested locally; the remaining backend scenarios are still planned. Several screens remain scaffolds, and legacy integrations require services that are not supplied by the new backend.
+
+Use [current state](docs/project-status.md) for implemented behavior, [verification history](docs/verification-history.md) for dated evidence, and the [delivery board](https://github.com/users/Ilja-Prihach/projects/2) for task progress.
 
 No open-source license is granted at this time. The source is publicly available for portfolio review; copyright remains with the respective contributors.
