@@ -9,9 +9,9 @@
 
 This repository started as a security-sanitized portfolio edition of the original team project. It preserves the authors, timestamps, commit messages, and merge history while excluding secrets, generated output, and private deployment configuration. Development now continues with a local NestJS + PostgreSQL backend.
 
-**Working with the current backend:** registration, email confirmation, and confirmation-email resending. **Not yet implemented:** login/logout, current-user authentication, session creation/renewal, OAuth, and the remaining product backend. Existing screens and API clients for those features do not establish a working end-to-end flow.
+**Implemented by the current backend:** registration, email confirmation/resending, login/logout, current-user lookup, and persistent server sessions with daily renewal during activity. Backend checks, a clean production web build, and local HTTP/HTTPS browser checks have passed. **Not yet implemented:** OAuth, password recovery, full profiles, devices, and the remaining product backend. Existing screens and API clients for those features do not establish a working end-to-end flow.
 
-Start with the [documentation index](docs/README.md), [current project state](docs/project-status.md), [backend setup](backend/README.md), and [registration guide](docs/features/registration.md).
+Start with the [documentation index](docs/README.md), [current project state](docs/project-status.md), [backend setup](backend/README.md), and [registration guide](docs/features/registration.md), and [session guide](docs/features/session-auth.md).
 
 ## At a glance
 
@@ -26,7 +26,7 @@ Start with the [documentation index](docs/README.md), [current project state](do
 
 ## Product functionality
 
-The sections below describe frontend coverage inherited from the team project. Except for registration, confirmation, and resending, their backend integrations still target the previous external contracts. They have not been implemented by the new NestJS backend.
+The sections below describe frontend coverage inherited from the team project. Except for registration, confirmation, resending, and the login/current-session flow, their backend integrations still target the previous external contracts. They have not been implemented by the new NestJS backend.
 
 ### Authentication and account security
 
@@ -39,7 +39,7 @@ The sections below describe frontend coverage inherited from the team project. E
 - Active device sessions with individual and bulk termination
 - Account-management settings
 
-Registration, confirmation, and resending currently reach NestJS through the Next.js BFF. They issue no session cookie; the sign-in link after confirmation leads to an existing form, but login is not yet supported by this backend. The remaining authentication screens and legacy BFF token/refresh handling await migration. The agreed target is a same-origin proxy to NestJS, which will own persistent HttpOnly session cookies; that migration has not started.
+Registration, confirmation, and resending still reach NestJS through the Next.js BFF and issue no session cookie. Login, logout, `/me`, and renewal now use `/api/v1/auth/*` through one same-origin rewrite directly to NestJS. NestJS issues a persistent HttpOnly cookie and stores only its secret hash in PostgreSQL. Renewal writes occur at most daily during activity; `/me` and SSR do not renew. The other legacy token/refresh consumers remain until their scenarios migrate.
 
 ### Profiles and social content
 
@@ -99,6 +99,7 @@ flowchart LR
     Browser --> Admin[Next.js admin app]
     Web --> BFF[Same-origin BFF route handlers]
     BFF -->|Registration and email confirmation| Backend[NestJS backend]
+    Web -->|Session API via same-origin rewrite| Backend
     Backend --> Database[(PostgreSQL / Drizzle)]
     Backend --> Mail[SMTP / local Mailpit]
     BFF -.->|Legacy contracts| REST[External REST API]
@@ -108,7 +109,7 @@ flowchart LR
     Admin --> Shared
 ```
 
-The solid backend path is implemented and locally verified for registration. Dashed paths describe legacy integrations, whose presence does not imply a running service. The planned same-origin proxy is described in [architecture](docs/architecture.md).
+The solid paths describe the implemented registration and session APIs. Registration was previously verified end to end; production-web and browser validation of the session flow is in progress. Dashed paths describe retained legacy contracts. See [architecture](docs/architecture.md) and the [verification history](docs/verification-history.md) for the distinction between implementation and verification.
 
 ```text
 .
@@ -151,7 +152,7 @@ ESLint boundary rules enforce these imports. Domain API code stays near its enti
 
 Existing route handlers cover authentication, sessions, profiles, posts, uploads, notifications, payments, and translation. Most still describe legacy backend contracts. Shared server utilities forward requests, propagate cookies, normalize errors, and handle responses.
 
-The custom BFF will be retired one scenario at a time: implement and verify its NestJS replacement, update browser/SSR callers, then remove the obsolete routes and unused helpers. Login, logout, and current-user sessions are the first planned migration. See [BFF.md](BFF.md) for the current behavior and migration boundary.
+The custom BFF will be retired one scenario at a time: implement and verify its NestJS replacement, update browser/SSR callers, then remove the obsolete routes and unused helpers. Login, logout, and current-user sessions are the first implemented migration; their three BFF wrappers have been removed. See [BFF.md](BFF.md) for the current behavior and migration boundary.
 
 ### Server and client data
 
@@ -210,7 +211,7 @@ Start the user application in another terminal:
 API_URL=http://127.0.0.1:4000 npm run dev
 ```
 
-Open [registration](http://localhost:3000/en/sign-up) and check confirmation emails in [Mailpit](http://localhost:5580). Mailpit captures mail locally; it does not deliver it to the real mailbox. Full steps and expected results are in the [registration guide](docs/features/registration.md). Login is still unavailable after confirmation.
+Open [registration](http://localhost:3000/en/sign-up) and check confirmation emails in [Mailpit](http://localhost:5580). Mailpit captures mail locally; it does not deliver it to the real mailbox. Full steps and expected results are in the [registration guide](docs/features/registration.md), and [session guide](docs/features/session-auth.md). After confirmation, use the sign-in form; see the [session guide](docs/features/session-auth.md) for restart/logout checks and the current validation status.
 
 The admin app requires `NEXT_PUBLIC_API_URL` for its legacy GraphQL client. Copy its placeholder configuration and set that variable to a compatible API before starting it on port `3001` in another terminal:
 
