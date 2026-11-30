@@ -1,0 +1,3 @@
+ALTER TABLE "profiles" ADD COLUMN "public_id" integer NOT NULL GENERATED ALWAYS AS IDENTITY (sequence name "profiles_public_id_seq" INCREMENT BY 1 MINVALUE 1 MAXVALUE 2147483647 START WITH 1 CACHE 1);--> statement-breakpoint
+CREATE UNIQUE INDEX "profiles_public_id_unique" ON "profiles" USING btree ("public_id");--> statement-breakpoint
+ALTER TABLE "profiles" ADD CONSTRAINT "profiles_public_id_positive" CHECK ("profiles"."public_id" > 0);

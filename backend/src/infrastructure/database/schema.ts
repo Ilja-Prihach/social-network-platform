@@ -119,6 +119,7 @@ export const sessions = pgTable(
 export const profiles = pgTable(
   'profiles',
   {
+    publicId: integer('public_id').generatedAlwaysAsIdentity().notNull(),
     accountId: uuid('account_id')
       .primaryKey()
       .references(() => accounts.id, { onDelete: 'restrict' }),
@@ -126,6 +127,8 @@ export const profiles = pgTable(
     createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
   },
   (table) => [
+    uniqueIndex('profiles_public_id_unique').on(table.publicId),
+    check('profiles_public_id_positive', sql`${table.publicId} > 0`),
     uniqueIndex('profiles_username_unique').on(sql`lower(${table.userName})`),
     check('profiles_username_format', sql`${table.userName} ~ '^[A-Za-z0-9_]{3,30}$'`),
   ],

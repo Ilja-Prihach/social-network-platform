@@ -17,6 +17,7 @@ const digest = (secret: string) => createHash('sha256').update(secret).digest('h
 
 interface AccountFixture {
   id: string;
+  profileId: number;
   email: string;
   userName: string;
 }
@@ -96,14 +97,23 @@ test('server sessions: authentication, expiry, renewal, revocation and HTTP boun
     });
   }
 
+  function profileExists(profileId: number | string, cookie?: string) {
+    return fetch(`${base}/api/v1/profiles/${profileId}`, {
+      method: 'HEAD',
+      headers: cookie ? { Cookie: cookie } : {},
+      signal: AbortSignal.timeout(10000),
+    });
+  }
+
   async function seed(options: { email?: string; verified?: boolean; blocked?: boolean } = {}) {
     sequence++;
     const account: AccountFixture = {
       id: randomUUID(),
+      profileId: 0,
       email: options.email ?? `User_${sequence}@example.test`,
       userName: `SessionUser_${sequence}`,
     };
-    await data!.query(
+    const profile = await data!.query<{ public_id: number }>(
       `WITH account AS (
         INSERT INTO accounts (id,email,email_verified_at,blocked_at)
         VALUES ($1,$2,CASE WHEN $3 THEN now() ELSE NULL END,CASE WHEN $4 THEN now() ELSE NULL END)
@@ -111,7 +121,7 @@ test('server sessions: authentication, expiry, renewal, revocation and HTTP boun
       ), credential AS (
         INSERT INTO password_credentials (account_id,password_hash)
         SELECT id,$5 FROM account
-      ) INSERT INTO profiles (account_id,user_name) SELECT id,$6 FROM account`,
+      ) INSERT INTO profiles (account_id,user_name) SELECT id,$6 FROM account RETURNING public_id`,
       [
         account.id,
         account.email,
@@ -121,6 +131,7 @@ test('server sessions: authentication, expiry, renewal, revocation and HTTP boun
         account.userName,
       ],
     );
+    account.profileId = profile.rows[0].public_id;
     return account;
   }
 
@@ -194,6 +205,7 @@ test('server sessions: authentication, expiry, renewal, revocation and HTTP boun
         assert.equal(current.headers.get('set-cookie'), null);
         assert.deepEqual(await current.json(), {
           userId: account.id,
+          profileId: account.profileId,
           userName: account.userName,
           email: account.email,
           isBlocked: false,
@@ -208,6 +220,100 @@ test('server sessions: authentication, expiry, renewal, revocation and HTTP boun
           503,
           'Auth origin alone must not enable unconfigured email delivery',
         );
+      },
+    );
+
+    await t.test(
+      'profile existence reveals no private data and never renews the session',
+      async () => {
+        const owner = await seed();
+        const other = await seed();
+        assert.ok(Number.isInteger(owner.profileId) && owner.profileId > 0);
+        assert.notEqual(owner.profileId, other.profileId);
+        const cookie = await agedSession(owner);
+        const before = await row(cookie);
+        for (const target of [owner, other]) {
+          const response = await profileExists(target.profileId, cookie);
+          assert.equal(response.status, 200);
+          assert.equal(await response.text(), '');
+          assert.equal(response.headers.get('cache-control'), 'no-store');
+          assert.equal(response.headers.get('set-cookie'), null);
+          const headers = JSON.stringify([...response.headers]);
+          for (const privateValue of [target.email, target.userName, target.id, secretFrom(cookie)])
+            assert.ok(
+              !headers.includes(privateValue),
+              'HEAD must not disclose identity or secrets',
+            );
+        }
+        assert.deepEqual(
+          await row(cookie),
+          before,
+          'Existence checks must not renew or write sessions',
+        );
+        for (const invalid of [
+          '0',
+          '-1',
+          '1.5',
+          '1e2',
+          'abc',
+          '2147483648',
+          '9'.repeat(100),
+          randomUUID(),
+        ]) {
+          const response = await profileExists(invalid, cookie);
+          assert.equal(response.status, 404, invalid);
+          assert.equal(response.headers.get('cache-control'), 'no-store');
+          assert.equal(await response.text(), '');
+        }
+        const missing = await profileExists(2147483647, cookie);
+        assert.equal(missing.status, 404);
+        assert.equal(missing.headers.get('cache-control'), 'no-store');
+        assert.equal(await missing.text(), '');
+      },
+    );
+
+    await t.test(
+      'profile existence requires a live session and hides inactive target accounts',
+      async () => {
+        const owner = await seed();
+        const target = await seed();
+        const cookie = await agedSession(owner);
+        for (const options of [{ blocked: true }, { verified: false }]) {
+          const inactive = await seed(options);
+          const response = await profileExists(inactive.profileId, cookie);
+          assert.equal(response.status, 404);
+          assert.equal(response.headers.get('cache-control'), 'no-store');
+          assert.equal(await response.text(), '');
+        }
+        for (const invalidCookie of [undefined, 'session=bad', `${cookie}; ${cookie}`]) {
+          for (const targetId of [target.profileId, 'invalid']) {
+            const response = await profileExists(targetId, invalidCookie);
+            assert.equal(response.status, 401);
+            assert.equal(response.headers.get('cache-control'), 'no-store');
+            assert.equal(await response.text(), '');
+          }
+        }
+        for (const kind of ['expired', 'revoked', 'blocked', 'unverified']) {
+          const actor = await seed();
+          const actorCookie = await agedSession(actor);
+          if (kind === 'expired')
+            await data!.query(
+              "UPDATE sessions SET created_at=now()-interval '92 days',last_active_at=now()-interval '91 days',expires_at=now()-interval '1 second' WHERE token_hash=$1",
+              [digest(secretFrom(actorCookie))],
+            );
+          if (kind === 'revoked')
+            await data!.query('UPDATE sessions SET revoked_at=now() WHERE token_hash=$1', [
+              digest(secretFrom(actorCookie)),
+            ]);
+          if (kind === 'blocked')
+            await data!.query('UPDATE accounts SET blocked_at=now() WHERE id=$1', [actor.id]);
+          if (kind === 'unverified')
+            await data!.query('UPDATE accounts SET email_verified_at=NULL WHERE id=$1', [actor.id]);
+          const response = await profileExists(target.profileId, actorCookie);
+          assert.equal(response.status, 401, kind);
+          assert.equal(response.headers.get('cache-control'), 'no-store');
+          assert.equal(await response.text(), '');
+        }
       },
     );
 
@@ -530,6 +636,10 @@ test('server sessions: authentication, expiry, renewal, revocation and HTTP boun
         const response = await post('logout', {}, cookie);
         assert.ok(response.status >= 500);
         assert.equal(response.headers.get('set-cookie'), null);
+        const existence = await profileExists(2147483647, cookie);
+        assert.ok(existence.status >= 500, 'Database failure is not a missing profile');
+        assert.equal(existence.headers.get('cache-control'), 'no-store');
+        assert.equal(await existence.text(), '');
       } finally {
         for (const client of clients) client.release();
       }

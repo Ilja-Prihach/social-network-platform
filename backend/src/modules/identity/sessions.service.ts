@@ -21,6 +21,7 @@ const invalidCredentials = () =>
 
 export interface SessionUser {
   userId: string;
+  profileId: number;
   userName: string;
   email: string;
   isBlocked: false;
@@ -104,6 +105,7 @@ export class SessionsService {
     const [session] = await this.database.db
       .select({
         userId: accounts.id,
+        profileId: profiles.publicId,
         userName: profiles.userName,
         email: accounts.email,
         expiresAt: sessions.expiresAt,
@@ -129,6 +131,7 @@ export class SessionsService {
     const session = await this.activeSession(secret);
     return {
       userId: session.userId,
+      profileId: session.profileId,
       userName: session.userName,
       email: session.email,
       isBlocked: false,

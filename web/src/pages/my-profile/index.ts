@@ -1,8 +1,7 @@
-import type { Metadata } from "next";
+import type { Metadata } from 'next';
 
 export const metadata: Metadata = {
-  title: "My Profile",
-  description: "My profile stub page",
+  title: 'Profile',
 };
 
-export { MyProfilePage as default } from "./ui/MyProfilePage";
+export { MyProfilePage as default } from './ui/MyProfilePage';

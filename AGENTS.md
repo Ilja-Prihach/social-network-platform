@@ -90,6 +90,15 @@ Project-specific operating guide for coding agents in this repository (v2 strict
 - Keep the current-state summary concise; preserve decision history and detailed verification evidence in their relevant documents, task cards, or PRs.
 - Add feature guides and runbooks when a concrete scenario needs them; avoid empty documentation trees, duplicated descriptions, and broad moves unrelated to the task.
 
+### Backend learning format
+
+- This project is also the owner's backend learning project. Keep the teaching format across sessions, including when implementation is authorized.
+- Work through one small, complete conceptual step at a time: goal → relevant files and request/data flow → reasoning and tradeoffs → code → verification → focused commit.
+- Before changing code, explain the step in plain Russian, introduce unfamiliar terms, and connect each change to its purpose. After verification, explain what the result proves and what remains unverified.
+- Leave room for the owner's questions before starting the next conceptual step. A request to proceed authorizes the agreed step; it does not replace teaching with a large autonomous implementation and a retrospective summary.
+- Subagents may support bounded research, review, and verification. Do not use parallel implementation to skip the owner's learning steps or run ahead of the current explanation.
+- Keep planning, written code, tested behavior, commits, and an open PR clearly distinguished. Preserve the existing branch, board, security, and validation rules while teaching.
+
 ## Core Principles
 
 - **Simplicity First**: Make every change as simple as possible. Impact minimal code.

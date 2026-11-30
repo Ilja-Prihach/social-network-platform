@@ -15,6 +15,13 @@
       "when": 1795968911344,
       "tag": "0001_registration_delivery",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796065117851,
+      "tag": "0002_profile_public_id",
+      "breakpoints": true
     }
   ]
 }

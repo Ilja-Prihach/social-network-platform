@@ -12,6 +12,8 @@ import { RegistrationService } from './registration.service';
 import { SessionsController } from './sessions.controller';
 import { SessionsService } from './sessions.service';
 import { SESSION_ORIGIN } from './session-http';
+import { ProfilesController } from './profiles.controller';
+import { ProfilesService } from './profiles.service';
 
 @Module({})
 export class IdentityModule {
@@ -23,13 +25,14 @@ export class IdentityModule {
         PasswordHasher,
         RegistrationService,
         SessionsService,
+        ProfilesService,
         { provide: SESSION_ORIGIN, useValue: webOrigin ?? config?.webUrl ?? null },
         VerificationTokens,
         RegistrationMailWorker,
         RegistrationLimiter,
         { provide: REGISTRATION_CONFIG, useValue: config ?? null },
       ],
-      controllers: [RegistrationController, SessionsController],
+      controllers: [RegistrationController, SessionsController, ProfilesController],
       exports: [RegistrationService, SessionsService],
     };
   }

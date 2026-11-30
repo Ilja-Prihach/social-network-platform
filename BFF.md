@@ -4,7 +4,7 @@
 
 This document describes the existing Next.js BFF and its remaining legacy auth/cookie behavior. Paths below are relative to `web/` unless stated otherwise.
 
-As of 2026-11-30, NestJS implements registration/confirmation/resending, login/logout/current-user sessions with renewal, and health/readiness. Backend checks, a clean production web build and local HTTP/HTTPS browser validation passed. OAuth, full profiles, devices and the other legacy product APIs are not implemented there.
+As of 2026-11-30, NestJS implements registration/confirmation/resending, login/logout/current-user sessions with renewal, and health/readiness. Backend checks, a clean production web build and local HTTP/HTTPS browser validation passed. The current branch adds owner-only profile viewing with numeric public IDs. OAuth, profile editing, devices and the other legacy product APIs are not implemented there.
 
 ## Agreed migration direction
 
@@ -75,7 +75,7 @@ Remaining BFF auth routes:
 | Browser/backend endpoint          | Response                                                                                                               |
 | --------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
 | `POST /api/v1/auth/login`         | `200 {ok:true}` + new session cookie; generic `401 INVALID_CREDENTIALS` for invalid credentials or unavailable account |
-| `GET /api/v1/auth/me`             | `{userId:string,userName,email,isBlocked:false}`; no access is `401 UNAUTHENTICATED`                                   |
+| `GET /api/v1/auth/me`             | `{userId:string,profileId:number,userName,email,isBlocked:false}`; no access is `401 UNAUTHENTICATED`                  |
 | `POST /api/v1/auth/logout`        | Idempotent `204`, current-session revocation and expired cookie; database failure is not successful logout             |
 | `POST /api/v1/auth/session/renew` | `200 {renewAfterSeconds}`; `Set-Cookie` only when the server actually extends the session                              |
 
@@ -156,3 +156,11 @@ While maintaining an existing BFF scenario:
 5. Update this document when route map or auth/cookie behavior changes, identifying migrated routes and remaining legacy consumers.
 
 New own-backend scenarios follow the migration direction above; these maintenance rules do not require creating another BFF wrapper.
+
+## Own profile with a numeric address
+
+`/profile/<profileId>` uses the existing session `/me`, where `userId` remains the internal UUID and `profileId` is the separately generated positive PostgreSQL integer. `/profile` and `/my-profile` lead to the current account’s numeric address. The numeric page and metadata no longer fall back to the old public-user/posts API. Remaining BFF profile routes are kept for their unmigrated consumers; this does not migrate profile editing or public profile viewing.
+
+`HEAD /api/v1/profiles/:profileId` uses the same rewrite, without a new Next handler. With an active session it returns `200` with no body for a verified, unblocked profile, `404` for missing/hidden profiles or invalid numeric IDs, and `401` without valid authentication. Success and errors are `no-store`; database failure remains 5xx. It discloses existence to authenticated users, which the owner accepts. It never returns email, username or session secrets and never renews the session. There is no matching profile GET endpoint.
+
+SSR session requests support only GET/HEAD, forward session cookies and use `no-store`; mutations remain browser requests with CSRF protection. The owner page checks the requested ID against `/me.profileId`, including after client cache changes. Foreign existing profiles display a localized unavailable message; missing ones display 404. Deployment requires migration `0002_profile_public_id.sql` before the new backend. See the [profile plan](docs/plans/own-profile-uuid.md).
