@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
+import { copyFile, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
 import { resolve } from 'node:path';
 import { test } from 'node:test';
 import { drizzle } from 'drizzle-orm/node-postgres';
@@ -37,18 +39,86 @@ test('identity migration and PostgreSQL integrity constraints', async (t) => {
   databaseUrl.pathname = `/${databaseName}`;
   let database: Pool | undefined;
   let created = false;
+  const previousMigrations = await mkdtemp(resolve(tmpdir(), 'profile-migrations-'));
   try {
     await admin.query(`CREATE DATABASE "${databaseName}"`);
     created = true;
-    database = new Pool({ connectionString: databaseUrl.toString(), max: 1 });
+    database = new Pool({ connectionString: databaseUrl.toString(), max: 4 });
     const db = drizzle({ client: database });
     const migrationsFolder = resolve(__dirname, '../../migrations');
+    const journalSource = JSON.parse(
+      await readFile(resolve(migrationsFolder, 'meta/_journal.json'), 'utf8'),
+    ) as { entries: Array<{ idx: number; tag: string }> };
+    await mkdir(resolve(previousMigrations, 'meta'));
+    const oldEntries = journalSource.entries.filter((entry) => entry.idx < 2);
+    assert.equal(oldEntries.length, 2);
+    await writeFile(
+      resolve(previousMigrations, 'meta/_journal.json'),
+      JSON.stringify({ ...journalSource, entries: oldEntries }),
+    );
+    for (const entry of oldEntries)
+      await copyFile(
+        resolve(migrationsFolder, `${entry.tag}.sql`),
+        resolve(previousMigrations, `${entry.tag}.sql`),
+      );
+    await migrate(db, { migrationsFolder: previousMigrations });
+    const existing = await database.query(
+      `WITH account AS (
+        INSERT INTO accounts (email) VALUES ('Migrated@example.test') RETURNING id
+      ) INSERT INTO profiles (account_id,user_name)
+        SELECT id,'MigratedUser' FROM account RETURNING account_id,user_name,created_at`,
+    );
     await migrate(db, { migrationsFolder });
+    const upgraded = await database.query(
+      'SELECT account_id,user_name,created_at,public_id FROM profiles WHERE account_id=$1',
+      [existing.rows[0].account_id],
+    );
+    const { public_id: backfilledId, ...preservedProfile } = upgraded.rows[0];
+    assert.deepEqual(
+      preservedProfile,
+      existing.rows[0],
+      'Migration must preserve existing profile data',
+    );
+    assert.ok(Number.isInteger(backfilledId) && backfilledId > 0);
     await migrate(db, { migrationsFolder });
+    assert.deepEqual(
+      (
+        await database.query('SELECT public_id FROM profiles WHERE account_id=$1', [
+          existing.rows[0].account_id,
+        ])
+      ).rows,
+      [{ public_id: backfilledId }],
+      'Reapplying migrations must preserve public identifiers',
+    );
+    await t.test(
+      'database allocates distinct positive profile IDs during concurrent inserts',
+      async () => {
+        const createdProfiles = await Promise.all(
+          Array.from({ length: 8 }, (_, index) =>
+            database!.query<{ public_id: number }>(
+              `WITH account AS (
+            INSERT INTO accounts (email) VALUES ($1) RETURNING id
+          ) INSERT INTO profiles (account_id,user_name)
+            SELECT id,$2 FROM account RETURNING public_id`,
+              [`Concurrent_${index}@example.test`, `Concurrent_${index}`],
+            ),
+          ),
+        );
+        const ids = createdProfiles.map((result) => result.rows[0].public_id);
+        assert.equal(new Set([backfilledId, ...ids]).size, ids.length + 1);
+        assert.ok(ids.every((id) => Number.isInteger(id) && id > backfilledId));
+        const column = await database!.query(
+          "SELECT is_identity,identity_generation,is_nullable FROM information_schema.columns WHERE table_schema='public' AND table_name='profiles' AND column_name='public_id'",
+        );
+        assert.deepEqual(column.rows, [
+          { is_identity: 'YES', identity_generation: 'ALWAYS', is_nullable: 'NO' },
+        ]);
+      },
+    );
     const journal = await database.query(
       'SELECT count(*)::integer AS count FROM drizzle.__drizzle_migrations',
     );
-    assert.deepEqual(journal.rows, [{ count: 2 }]);
+    assert.deepEqual(journal.rows, [{ count: 3 }]);
     const tables = await database.query(
       "SELECT table_name FROM information_schema.tables WHERE table_schema = 'public' ORDER BY table_name",
     );
@@ -84,6 +154,33 @@ test('identity migration and PostgreSQL integrity constraints', async (t) => {
           }
         });
       }
+
+      await scenario('public profile identifiers are unique and positive', async (accountId) => {
+        const profile = await client.query(
+          "INSERT INTO profiles (account_id,user_name) VALUES ($1,'ConstraintUser') RETURNING public_id",
+          [accountId],
+        );
+        const publicId = profile.rows[0].public_id;
+        assert.ok(Number.isInteger(publicId) && publicId > 0);
+        const other = await client.query(
+          "INSERT INTO accounts (email) VALUES ('OtherId@example.test') RETURNING id",
+        );
+        await rejected(
+          client,
+          "INSERT INTO profiles (account_id,user_name,public_id) OVERRIDING SYSTEM VALUE VALUES ($1,'DuplicateIdUser',$2)",
+          [other.rows[0].id, publicId],
+          '23505',
+          'profiles_public_id_unique',
+        );
+        for (const invalidId of [0, -1])
+          await rejected(
+            client,
+            "INSERT INTO profiles (account_id,user_name,public_id) OVERRIDING SYSTEM VALUE VALUES ($1,'InvalidIdUser',$2)",
+            [other.rows[0].id, invalidId],
+            '23514',
+            'profiles_public_id_positive',
+          );
+      });
 
       await scenario('account email and password credentials integrity', async (accountId) => {
         for (const email of [
@@ -283,6 +380,7 @@ test('identity migration and PostgreSQL integrity constraints', async (t) => {
         if (created) await admin.query(`DROP DATABASE "${databaseName}"`);
       } finally {
         await admin.end();
+        await rm(previousMigrations, { recursive: true, force: true });
       }
     }
   }
