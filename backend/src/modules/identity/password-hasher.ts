@@ -1,5 +1,6 @@
 import { randomBytes, scrypt, timingSafeEqual } from 'node:crypto';
 import { Injectable } from '@nestjs/common';
+import { PublicHttpError } from '../../shared/public-http-error';
 
 const cost = 2 ** 17;
 const blockSize = 8;
@@ -33,11 +34,23 @@ function derive(password: string, salt: Buffer): Promise<Buffer> {
 
 @Injectable()
 export class PasswordHasher {
+  private active = 0;
+
+  private async derive(password: string, salt: Buffer): Promise<Buffer> {
+    if (this.active >= 2) throw new PublicHttpError(429, 'AUTH_BUSY', 'Please try again shortly');
+    this.active++;
+    try {
+      return await derive(password, salt);
+    } finally {
+      this.active--;
+    }
+  }
+
   async hash(password: string): Promise<string> {
     if (!validPassword(password))
       throw new Error('Password must be valid Unicode, nonempty and at most 1024 UTF-8 bytes');
     const salt = randomBytes(saltLength);
-    const key = await derive(password, salt);
+    const key = await this.derive(password, salt);
     return `scrypt$${cost}$${blockSize}$${parallelism}$${salt.toString('base64url')}$${key.toString('base64url')}`;
   }
 
@@ -49,7 +62,7 @@ export class PasswordHasher {
     const expected = Buffer.from(match[2], 'base64url');
     if (salt.toString('base64url') !== match[1] || expected.toString('base64url') !== match[2])
       return false;
-    const actual = await derive(password, salt);
+    const actual = await this.derive(password, salt);
     return timingSafeEqual(actual, expected);
   }
 }

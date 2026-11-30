@@ -9,23 +9,28 @@ import { RegistrationLimiter } from './registration-limiter';
 import { AccountsRepository } from './accounts.repository';
 import { PasswordHasher } from './password-hasher';
 import { RegistrationService } from './registration.service';
+import { SessionsController } from './sessions.controller';
+import { SessionsService } from './sessions.service';
+import { SESSION_ORIGIN } from './session-http';
 
 @Module({})
 export class IdentityModule {
-  static register(config?: RegistrationConfig): DynamicModule {
+  static register(config?: RegistrationConfig, webOrigin?: string): DynamicModule {
     return {
       module: IdentityModule,
       providers: [
         AccountsRepository,
         PasswordHasher,
         RegistrationService,
+        SessionsService,
+        { provide: SESSION_ORIGIN, useValue: webOrigin ?? config?.webUrl ?? null },
         VerificationTokens,
         RegistrationMailWorker,
         RegistrationLimiter,
         { provide: REGISTRATION_CONFIG, useValue: config ?? null },
       ],
-      controllers: [RegistrationController],
-      exports: [RegistrationService],
+      controllers: [RegistrationController, SessionsController],
+      exports: [RegistrationService, SessionsService],
     };
   }
 }

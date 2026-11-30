@@ -25,7 +25,6 @@ export interface RegisterAccountCommand {
 
 @Injectable()
 export class RegistrationService {
-  private hashing = 0;
   constructor(
     private readonly accounts: AccountsRepository,
     private readonly passwords: PasswordHasher,
@@ -45,19 +44,8 @@ export class RegistrationService {
         'Email must be nonempty and contain no surrounding whitespace or control characters',
       );
     }
-    const passwordHash = await this.hashPassword(command.password);
+    const passwordHash = await this.passwords.hash(command.password);
     return this.accounts.createWithPassword(command.email, passwordHash);
-  }
-
-  private async hashPassword(password: string): Promise<string> {
-    if (this.hashing >= 2)
-      throw new AuthRequestError(429, 'REGISTRATION_BUSY', 'Please try again shortly');
-    this.hashing++;
-    try {
-      return await this.passwords.hash(password);
-    } finally {
-      this.hashing--;
-    }
   }
 
   async registerPublic(input: RegisterAccountCommand & { userName: string }): Promise<void> {
@@ -72,7 +60,7 @@ export class RegistrationService {
       throw new AuthRequestError(409, 'USERNAME_UNAVAILABLE', 'User name is unavailable', {
         userName: 'User name is unavailable',
       });
-    const passwordHash = await this.hashPassword(input.password);
+    const passwordHash = await this.passwords.hash(input.password);
     const verification = this.tokens.create(input.email);
     try {
       await this.accounts.createWithPassword(input.email, passwordHash, {

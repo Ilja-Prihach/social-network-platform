@@ -1,0 +1,557 @@
+import assert from 'node:assert/strict';
+import { createHash, randomBytes, randomUUID } from 'node:crypto';
+import { resolve } from 'node:path';
+import { test } from 'node:test';
+import { drizzle } from 'drizzle-orm/node-postgres';
+import { migrate } from 'drizzle-orm/node-postgres/migrator';
+import { Pool } from 'pg';
+import type { PoolClient } from 'pg';
+import { createApp } from '../src/app/create-app';
+import { readConfig } from '../src/config/env';
+import { DatabaseService } from '../src/infrastructure/database/database.service';
+import { PasswordHasher } from '../src/modules/identity/password-hasher';
+
+const origin = 'http://localhost:3000';
+const password = 'Password123!';
+const digest = (secret: string) => createHash('sha256').update(secret).digest('hex');
+
+interface AccountFixture {
+  id: string;
+  email: string;
+  userName: string;
+}
+
+interface SessionRow {
+  id: string;
+  token_hash: string;
+  created_at: Date;
+  last_active_at: Date;
+  expires_at: Date;
+  revoked_at: Date | null;
+  version: string;
+}
+
+function sessionCookie(response: Response, name = 'session'): string {
+  const header = response.headers.getSetCookie().find((value) => value.startsWith(`${name}=`));
+  assert.ok(header, 'Successful login must set its HttpOnly session cookie');
+  return header.split(';', 1)[0];
+}
+
+function secretFrom(cookie: string): string {
+  const secret = cookie.slice(cookie.indexOf('=') + 1);
+  assert.match(secret, /^[A-Za-z0-9_-]{43}$/);
+  assert.equal(Buffer.from(secret, 'base64url').length, 32);
+  return secret;
+}
+
+test('server sessions: authentication, expiry, renewal, revocation and HTTP boundaries', async (t) => {
+  assert.ok(process.env.TEST_DATABASE_URL, 'Set TEST_DATABASE_URL to isolated PostgreSQL');
+  const admin = new Pool({
+    connectionString: process.env.TEST_DATABASE_URL,
+    max: 1,
+    connectionTimeoutMillis: 3000,
+  });
+  const databaseName = `sessions_${randomUUID().replaceAll('-', '')}`;
+  const databaseUrl = new URL(process.env.TEST_DATABASE_URL);
+  databaseUrl.pathname = `/${databaseName}`;
+  let created = false;
+  let data: Pool | undefined;
+  let app: Awaited<ReturnType<typeof createApp>> | undefined;
+  let base = '';
+  let fixtureHash = '';
+  let sequence = 0;
+
+  async function start(webOrigin = origin) {
+    app = await createApp(
+      readConfig({ DATABASE_URL: databaseUrl.toString(), PUBLIC_WEB_URL: webOrigin }),
+    );
+    await app.listen(0, '127.0.0.1');
+    base = await app.getUrl();
+  }
+
+  function post(
+    path: string,
+    body: unknown = {},
+    cookie?: string,
+    headers: Record<string, string> = {},
+  ) {
+    return fetch(`${base}/api/v1/auth/${path}`, {
+      method: 'POST',
+      signal: AbortSignal.timeout(10000),
+      headers: {
+        Origin: origin,
+        'Content-Type': 'application/json',
+        'X-CSRF-Protection': '1',
+        ...(cookie ? { Cookie: cookie } : {}),
+        ...headers,
+      },
+      body: JSON.stringify(body),
+    });
+  }
+
+  function me(cookie?: string) {
+    return fetch(`${base}/api/v1/auth/me`, {
+      headers: cookie ? { Cookie: cookie } : {},
+      signal: AbortSignal.timeout(10000),
+    });
+  }
+
+  async function seed(options: { email?: string; verified?: boolean; blocked?: boolean } = {}) {
+    sequence++;
+    const account: AccountFixture = {
+      id: randomUUID(),
+      email: options.email ?? `User_${sequence}@example.test`,
+      userName: `SessionUser_${sequence}`,
+    };
+    await data!.query(
+      `WITH account AS (
+        INSERT INTO accounts (id,email,email_verified_at,blocked_at)
+        VALUES ($1,$2,CASE WHEN $3 THEN now() ELSE NULL END,CASE WHEN $4 THEN now() ELSE NULL END)
+        RETURNING id
+      ), credential AS (
+        INSERT INTO password_credentials (account_id,password_hash)
+        SELECT id,$5 FROM account
+      ) INSERT INTO profiles (account_id,user_name) SELECT id,$6 FROM account`,
+      [
+        account.id,
+        account.email,
+        options.verified ?? true,
+        options.blocked ?? false,
+        fixtureHash,
+        account.userName,
+      ],
+    );
+    return account;
+  }
+
+  async function login(account: AccountFixture, previous?: string) {
+    const response = await post('login', { email: account.email, password }, previous);
+    assert.equal(response.status, 200);
+    assert.deepEqual(await response.json(), { ok: true });
+    assert.equal(response.headers.get('cache-control'), 'no-store');
+    return sessionCookie(response);
+  }
+
+  async function row(cookie: string): Promise<SessionRow> {
+    const result = await data!.query<SessionRow>(
+      'SELECT *,xmin::text AS version FROM sessions WHERE token_hash=$1',
+      [digest(secretFrom(cookie))],
+    );
+    assert.equal(result.rowCount, 1);
+    return result.rows[0];
+  }
+
+  async function agedSession(account: AccountFixture) {
+    const secret = randomBytes(32).toString('base64url');
+    await data!.query(
+      `INSERT INTO sessions (account_id,token_hash,created_at,last_active_at,expires_at)
+       VALUES ($1,$2,now()-interval '2 days',now()-interval '25 hours',now()+interval '89 days')`,
+      [account.id, digest(secret)],
+    );
+    return `session=${secret}`;
+  }
+
+  try {
+    await admin.query(`CREATE DATABASE "${databaseName}"`);
+    created = true;
+    data = new Pool({
+      connectionString: databaseUrl.toString(),
+      max: 2,
+      connectionTimeoutMillis: 3000,
+    });
+    await migrate(drizzle(data), { migrationsFolder: resolve(__dirname, '../../migrations') });
+    fixtureHash = await new PasswordHasher().hash(password);
+    t.beforeEach(() => start());
+    t.afterEach(async () => {
+      await app?.close();
+      app = undefined;
+    });
+
+    await t.test(
+      'login works without SMTP, creates a private cookie and reads UUID identity',
+      async () => {
+        const account = await seed();
+        const response = await post('login', { email: account.email, password });
+        assert.equal(response.status, 200);
+        assert.deepEqual(await response.json(), { ok: true });
+        const cookie = sessionCookie(response);
+        const header = response.headers.getSetCookie()[0];
+        assert.match(header, /;\s*HttpOnly/i);
+        assert.match(header, /;\s*SameSite=Lax/i);
+        assert.match(header, /;\s*Path=\//i);
+        assert.doesNotMatch(header, /;\s*(Domain|Secure)(?:=|;|$)/i);
+        const maxAge = Number(/Max-Age=(\d+)/i.exec(header)?.[1]);
+        assert.ok(maxAge >= 90 * 86400 - 5 && maxAge <= 90 * 86400);
+        const record = await row(cookie);
+        assert.equal(record.token_hash, digest(secretFrom(cookie)));
+        assert.notEqual(record.token_hash, secretFrom(cookie));
+        assert.equal(record.revoked_at, null);
+        assert.ok(record.expires_at.getTime() - record.created_at.getTime() <= 90 * 86400_000);
+        assert.ok(record.expires_at.getTime() - record.created_at.getTime() > 89 * 86400_000);
+        const current = await me(cookie);
+        assert.equal(current.status, 200);
+        assert.equal(current.headers.get('cache-control'), 'no-store');
+        assert.equal(current.headers.get('set-cookie'), null);
+        assert.deepEqual(await current.json(), {
+          userId: account.id,
+          userName: account.userName,
+          email: account.email,
+          isBlocked: false,
+        });
+        const signup = await post('registration', {
+          email: 'NoMail@example.test',
+          userName: 'NoMail',
+          password,
+        });
+        assert.equal(
+          signup.status,
+          503,
+          'Auth origin alone must not enable unconfigured email delivery',
+        );
+      },
+    );
+
+    await t.test(
+      'bad, unknown, unverified and blocked credentials have the same public denial',
+      async () => {
+        const valid = await seed();
+        const pending = await seed({ verified: false });
+        const blocked = await seed({ blocked: true });
+        let expected: unknown;
+        for (const input of [
+          { email: valid.email, password: 'Incorrect123' },
+          { email: 'Unknown@example.test', password },
+          { email: pending.email, password },
+          { email: blocked.email, password },
+        ]) {
+          const response = await post('login', input);
+          assert.equal(response.status, 401);
+          assert.equal(response.headers.get('set-cookie'), null);
+          const body = (await response.json()) as { error: { code: string } };
+          assert.equal(body.error.code, 'INVALID_CREDENTIALS');
+          if (expected) assert.deepEqual(body, expected);
+          expected = body;
+        }
+        const records = await data!.query(
+          'SELECT count(*)::integer AS total FROM sessions WHERE account_id=ANY($1::uuid[])',
+          [[valid.id, pending.id, blocked.id]],
+        );
+        assert.equal(records.rows[0].total, 0);
+      },
+    );
+
+    await t.test('email domains ignore case while local parts preserve it', async () => {
+      const upper = await seed({ email: 'CaseUser@example.test' });
+      const lower = await seed({ email: 'caseuser@example.test' });
+      for (const account of [upper, lower]) {
+        const response = await post('login', {
+          email: account.email.replace('example.test', 'EXAMPLE.TEST'),
+          password,
+        });
+        assert.equal(response.status, 200);
+        assert.equal(
+          ((await (await me(sessionCookie(response))).json()) as { userId: string }).userId,
+          account.id,
+        );
+      }
+      assert.equal((await post('login', { email: 'CASEUSER@example.test', password })).status, 401);
+    });
+
+    await t.test('login attempts are bounded per email identity and per client IP', async () => {
+      const account = await seed();
+      for (let attempt = 0; attempt < 5; attempt++) {
+        const email =
+          attempt % 2 ? account.email.replace('example.test', 'EXAMPLE.TEST') : account.email;
+        assert.equal((await post('login', { email, password: 'WrongPassword1' })).status, 401);
+      }
+      assert.equal((await post('login', { email: account.email, password })).status, 429);
+      for (let attempt = 0; attempt < 4; attempt++) {
+        assert.equal(
+          (await post('login', { email: `Unknown_${attempt}@example.test`, password })).status,
+          401,
+        );
+      }
+      assert.equal(
+        (await post('login', { email: 'AnotherUnknown@example.test', password })).status,
+        429,
+      );
+      const records = await data!.query(
+        'SELECT count(*)::integer AS total FROM sessions WHERE account_id=$1',
+        [account.id],
+      );
+      assert.equal(records.rows[0].total, 0);
+    });
+
+    await t.test(
+      '/me is pure reading; renewal writes daily and returns the remaining server cooldown',
+      async () => {
+        const cookie = await agedSession(await seed());
+        const before = await row(cookie);
+        assert.equal((await me(cookie)).status, 200);
+        assert.deepEqual(await row(cookie), before, '/me must not touch the row or its expiry');
+        const renewed = await post('session/renew', {}, cookie);
+        assert.equal(renewed.status, 200);
+        const renewedBody = (await renewed.json()) as { renewAfterSeconds: number };
+        assert.ok(renewedBody.renewAfterSeconds >= 86395 && renewedBody.renewAfterSeconds <= 86400);
+        const after = await row(cookie);
+        assert.ok(after.last_active_at > before.last_active_at);
+        assert.ok(after.expires_at > before.expires_at);
+        assert.equal(after.expires_at.getTime() - after.last_active_at.getTime(), 90 * 86400_000);
+        const maxAge = Number(/Max-Age=(\d+)/i.exec(renewed.headers.get('set-cookie') ?? '')?.[1]);
+        assert.ok(maxAge > 89 * 86400 && maxAge <= 90 * 86400);
+        const repeated = await Promise.all([
+          post('session/renew', {}, cookie),
+          post('session/renew', {}, cookie),
+        ]);
+        assert.ok(repeated.every((response) => response.status === 200));
+        assert.deepEqual(
+          await row(cookie),
+          after,
+          'Parallel tabs must not bypass the daily write cap',
+        );
+        await data!.query(
+          "UPDATE sessions SET last_active_at=now()-interval '12 hours' WHERE token_hash=$1",
+          [digest(secretFrom(cookie))],
+        );
+        const halfway = await row(cookie);
+        const noOp = await post('session/renew', {}, cookie);
+        assert.equal(noOp.status, 200);
+        assert.equal(noOp.headers.get('set-cookie'), null);
+        const remaining = (await noOp.json()) as { renewAfterSeconds: number };
+        assert.ok(remaining.renewAfterSeconds >= 43195 && remaining.renewAfterSeconds <= 43200);
+        assert.deepEqual(await row(cookie), halfway);
+      },
+    );
+
+    await t.test(
+      'expiry, revocation and account state are checked on every read and renewal',
+      async () => {
+        for (const kind of ['expired', 'revoked', 'blocked', 'unverified']) {
+          const account = await seed();
+          const cookie = await agedSession(account);
+          if (kind === 'expired')
+            await data!.query(
+              "UPDATE sessions SET created_at=now()-interval '92 days',last_active_at=now()-interval '91 days',expires_at=now()-interval '1 second' WHERE token_hash=$1",
+              [digest(secretFrom(cookie))],
+            );
+          if (kind === 'revoked')
+            await data!.query('UPDATE sessions SET revoked_at=now() WHERE token_hash=$1', [
+              digest(secretFrom(cookie)),
+            ]);
+          if (kind === 'blocked')
+            await data!.query('UPDATE accounts SET blocked_at=now() WHERE id=$1', [account.id]);
+          if (kind === 'unverified')
+            await data!.query('UPDATE accounts SET email_verified_at=NULL WHERE id=$1', [
+              account.id,
+            ]);
+          const before = await row(cookie);
+          assert.equal((await me(cookie)).status, 401, kind);
+          assert.equal((await post('session/renew', {}, cookie)).status, 401, kind);
+          assert.deepEqual(
+            await row(cookie),
+            before,
+            'Rejected renew must not modify or revive the row',
+          );
+        }
+        for (const cookie of [
+          undefined,
+          'session=bad',
+          `session=${randomBytes(32).toString('base64url')}`,
+        ]) {
+          assert.equal((await me(cookie)).status, 401);
+          assert.equal((await post('session/renew', {}, cookie)).status, 401);
+        }
+      },
+    );
+
+    await t.test(
+      'logout revokes the server session, clears the cookie and is idempotent',
+      async () => {
+        const cookie = await login(await seed());
+        const response = await post('logout', {}, cookie);
+        assert.equal(response.status, 204);
+        assert.match(response.headers.get('set-cookie') ?? '', /session=;.*Max-Age=0/i);
+        assert.ok((await row(cookie)).revoked_at instanceof Date);
+        assert.equal((await me(cookie)).status, 401);
+        assert.equal((await post('session/renew', {}, cookie)).status, 401);
+        assert.equal((await post('logout', {}, cookie)).status, 204);
+        assert.equal((await post('logout')).status, 204);
+      },
+    );
+
+    await t.test(
+      're-login replaces the presented session and concurrent account swaps do not deadlock',
+      async () => {
+        const first = await seed();
+        const second = await seed();
+        const firstCookie = await login(first);
+        const secondCookie = await login(second);
+        const responses = await Promise.all([
+          post('login', { email: first.email, password }, secondCookie),
+          post('login', { email: second.email, password }, firstCookie),
+        ]);
+        for (const response of responses) assert.equal(response.status, 200);
+        const newCookies = responses.map((response) => sessionCookie(response));
+        assert.ok(newCookies.every((cookie) => cookie !== firstCookie && cookie !== secondCookie));
+        assert.equal((await me(firstCookie)).status, 401);
+        assert.equal((await me(secondCookie)).status, 401);
+        for (const cookie of newCookies) assert.equal((await me(cookie)).status, 200);
+        const same = await Promise.all([
+          post('login', { email: first.email, password }, newCookies[0]),
+          post('login', { email: first.email, password }, newCookies[0]),
+        ]);
+        assert.ok(same.every((response) => response.status === 200));
+        assert.equal((await me(newCookies[0])).status, 401);
+      },
+    );
+
+    await t.test('a credential change during scrypt prevents session creation', async (context) => {
+      const account = await seed();
+      const hasher = app!.get(PasswordHasher);
+      const verify = hasher.verify.bind(hasher);
+      let verified!: () => void;
+      let resume!: () => void;
+      const entered = new Promise<void>((resolve) => {
+        verified = resolve;
+      });
+      const continuation = new Promise<void>((resolve) => {
+        resume = resolve;
+      });
+      context.mock.method(hasher, 'verify', async (candidate: string, encoded: string) => {
+        const result = await verify(candidate, encoded);
+        verified();
+        await continuation;
+        return result;
+      });
+      const pending = post('login', { email: account.email, password });
+      try {
+        await Promise.race([
+          entered,
+          pending.then(() => assert.fail('Login completed without the password-check barrier')),
+        ]);
+        await data!.query(
+          "UPDATE password_credentials SET password_hash=password_hash||'changed',updated_at=now() WHERE account_id=$1",
+          [account.id],
+        );
+      } finally {
+        resume();
+      }
+      assert.equal((await pending).status, 401);
+      assert.equal(
+        (
+          await data!.query('SELECT count(*)::integer AS total FROM sessions WHERE account_id=$1', [
+            account.id,
+          ])
+        ).rows[0].total,
+        0,
+      );
+    });
+
+    await t.test('renewal racing logout never restores access', async () => {
+      const cookie = await agedSession(await seed());
+      const lock = await data!.connect();
+      let responses: Promise<Response[]> | undefined;
+      try {
+        await lock.query('BEGIN');
+        await lock.query('SELECT id FROM sessions WHERE token_hash=$1 FOR UPDATE', [
+          digest(secretFrom(cookie)),
+        ]);
+        responses = Promise.all([post('session/renew', {}, cookie), post('logout', {}, cookie)]);
+        let blocked = false;
+        for (let attempt = 0; attempt < 100; attempt++) {
+          const waiting = await data!.query(
+            "SELECT count(*)::integer AS total FROM pg_stat_activity WHERE datname=current_database() AND application_name='social-network-backend' AND wait_event_type='Lock'",
+          );
+          if (waiting.rows[0].total >= 2) {
+            blocked = true;
+            break;
+          }
+          await new Promise((resolve) => setTimeout(resolve, 10));
+        }
+        assert.ok(blocked, 'Both HTTP operations must overlap while waiting on the session lock');
+      } finally {
+        await lock.query('ROLLBACK');
+        lock.release();
+      }
+      assert.ok(responses);
+      const [renewed, logout] = await responses;
+      assert.ok([200, 401].includes(renewed.status));
+      assert.equal(logout.status, 204);
+      assert.ok((await row(cookie)).revoked_at);
+      assert.equal((await me(cookie)).status, 401);
+      assert.equal((await post('session/renew', {}, cookie)).status, 401);
+    });
+
+    await t.test(
+      'CSRF, cookie ambiguity and HTTPS cookie attributes enforce the browser boundary',
+      async () => {
+        const account = await seed();
+        const cookie = await login(account);
+        const deniedHeaders: Array<Record<string, string>> = [
+          { Origin: '' },
+          { Origin: 'null' },
+          { Origin: 'https://attacker.example.test', 'X-Forwarded-Host': 'localhost:3000' },
+          { 'X-CSRF-Protection': '' },
+        ];
+        for (const path of ['login', 'logout', 'session/renew']) {
+          for (const headers of deniedHeaders)
+            assert.equal(
+              (await post(path, { email: account.email, password }, cookie, headers)).status,
+              403,
+            );
+        }
+        const duplicate = `${cookie}; ${cookie}`;
+        assert.equal((await me(duplicate)).status, 401);
+        assert.equal((await post('session/renew', {}, duplicate)).status, 401);
+        await app!.close();
+        app = undefined;
+        await start('https://social.example.test');
+        const secure = await post('login', { email: account.email, password }, undefined, {
+          Origin: 'https://social.example.test',
+        });
+        assert.equal(secure.status, 200);
+        const header = secure.headers
+          .getSetCookie()
+          .find((value) => value.startsWith('__Host-session='));
+        assert.ok(header);
+        assert.match(header, /;\s*Secure/i);
+        assert.match(header, /;\s*HttpOnly/i);
+        assert.match(header, /;\s*Path=\//i);
+        assert.doesNotMatch(header, /;\s*Domain=/i);
+      },
+    );
+
+    await t.test('database failure cannot be reported as successful server logout', async () => {
+      const cookie = await login(await seed());
+      const pool = app!.get(DatabaseService).pool;
+      const clients: PoolClient[] = [];
+      try {
+        for (let index = 0; index < pool.options.max!; index++) clients.push(await pool.connect());
+        const response = await post('logout', {}, cookie);
+        assert.ok(response.status >= 500);
+        assert.equal(response.headers.get('set-cookie'), null);
+      } finally {
+        for (const client of clients) client.release();
+      }
+      assert.equal(
+        (await me(cookie)).status,
+        200,
+        'Failed logout must not silently destroy client identity',
+      );
+    });
+  } finally {
+    try {
+      await app?.close();
+    } finally {
+      try {
+        await data?.end();
+      } finally {
+        try {
+          if (created) await admin.query(`DROP DATABASE "${databaseName}"`);
+        } finally {
+          await admin.end();
+        }
+      }
+    }
+  }
+});
