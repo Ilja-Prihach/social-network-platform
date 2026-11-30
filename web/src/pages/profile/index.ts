@@ -1,9 +1,7 @@
-import type { Metadata } from "next";
-import { ProfilePage } from "./ui/ProfilePage";
+import type { Metadata } from 'next';
 
 export const metadata: Metadata = {
-  title: "Profile redirect",
-  description: "Profile redirect stub",
+  title: 'Profile',
 };
 
-export { ProfilePage as default };
+export { ProfilePage as default } from './ui/ProfilePage';

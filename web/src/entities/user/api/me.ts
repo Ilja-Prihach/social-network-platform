@@ -3,6 +3,7 @@ import { isApiError } from '@/shared/api/types';
 
 export type MeResponse = {
   userId: string;
+  profileId: number;
   userName: string;
   email: string;
   isBlocked: false;

@@ -1,31 +1,16 @@
-'use client';
+import { redirect } from 'next/navigation';
+import { getLocalizedUrl } from 'intlayer';
+import { getMeServerSafe } from '@/entities/user/api/me.server';
+import type { MeResponse } from '@/entities/user/api/me';
+import { ProfileLoadError } from '@/entities/user/ui/ProfileUnavailable';
 
-import styles from './MyProfilePage.module.scss';
-import { useMe } from '@/features/auth/model/useMe';
-import { ProfileUnavailable, ProfileLoadError } from '@/entities/user/ui/ProfileUnavailable';
-import { Button } from '@/shared/ui/Button';
-
-export function MyProfilePage() {
-  const { data: me, isPending, isError } = useMe();
-
-  if (me) return <ProfileUnavailable />;
-  if (isError) return <ProfileLoadError />;
-
-  if (isPending) {
-    return (
-      <section className={styles.page}>
-        <p className={styles.description}>Loading your profile...</p>
-      </section>
-    );
+export async function MyProfilePage({ params }: { params: Promise<{ locale: string }> }) {
+  const { locale } = await params;
+  let me: MeResponse | null;
+  try {
+    me = await getMeServerSafe();
+  } catch {
+    return <ProfileLoadError />;
   }
-
-  return (
-    <section className={styles.page}>
-      <h1 className={styles.title}>Authorization required</h1>
-      <p className={styles.description}>Sign in to open your personal profile page.</p>
-      <Button href="/sign-in" variant="primary">
-        Sign In
-      </Button>
-    </section>
-  );
+  redirect(getLocalizedUrl(me ? `/profile/${me.profileId}` : '/sign-in', locale));
 }

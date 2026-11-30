@@ -4,7 +4,7 @@ import { headers as requestHeaders } from 'next/headers';
 
 import { bffFetch } from './bffFetch';
 
-type HttpMethod = 'GET' | 'POST' | 'PUT' | 'DELETE';
+type HttpMethod = 'GET' | 'HEAD' | 'POST' | 'PUT' | 'DELETE';
 
 type ServerRequestOptions = {
   method?: HttpMethod;
@@ -17,6 +17,9 @@ type ServerRequestOptions = {
 export async function serverApi<T>(path: string, options: ServerRequestOptions = {}): Promise<T> {
   let res: Response;
   if (options.session) {
+    const method = options.method ?? 'GET';
+    if (method !== 'GET' && method !== 'HEAD')
+      throw new Error('Session SSR requests must be read-only');
     const cookie = (await requestHeaders())
       .get('cookie')
       ?.split(';')
@@ -28,7 +31,7 @@ export async function serverApi<T>(path: string, options: ServerRequestOptions =
     if (!apiUrl) throw new Error('API_URL is not configured');
     if (!path.startsWith('/api/v1/')) throw new Error('Invalid session API path');
     res = await fetch(`${apiUrl}${path}`, {
-      method: 'GET',
+      method,
       headers: { Cookie: cookie },
       cache: 'no-store',
     });
