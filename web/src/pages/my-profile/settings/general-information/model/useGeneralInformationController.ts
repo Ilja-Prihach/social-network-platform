@@ -16,6 +16,7 @@ const toText = (value: DictionaryText): string => (typeof value === 'string' ? v
 
 export const useGeneralInformationController = (content: Record<string, DictionaryText>) => {
   const { data: me } = useMe();
+  const legacyUserId = typeof me?.userId === 'number' ? me.userId : undefined;
   const queryClient = useQueryClient();
   const formState = useGeneralInfoFormState();
 
@@ -25,6 +26,7 @@ export const useGeneralInformationController = (content: Record<string, Dictiona
   const myProfileQuery = useQuery<MyProfile, ApiError>({
     queryKey: myProfileQueryKey,
     queryFn: getMyProfile,
+    enabled: legacyUserId !== undefined,
     retry: false,
   });
 
@@ -64,7 +66,7 @@ export const useGeneralInformationController = (content: Record<string, Dictiona
 
   const avatarController = useProfileAvatarController({
     profileAvatars: profileData?.avatars,
-    userId: me?.userId,
+    userId: legacyUserId,
     invalidateProfileQueries,
     texts: {
       uploadSuccess: toText(content.avatarUpdatedSuccess),
@@ -79,7 +81,7 @@ export const useGeneralInformationController = (content: Record<string, Dictiona
     },
   });
   const { onSave, isUpdatePending } = useGeneralInfoSave({
-    userId: me?.userId,
+    userId: legacyUserId,
     invalidateProfileQueries,
     setDateOfBirthAgeError,
     messages: {

@@ -2,21 +2,25 @@
 
 import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
+import { useLocale } from 'next-intlayer';
+import { getLocalizedUrl } from 'intlayer';
 import styles from './ProfilePage.module.scss';
+import { ProfileUnavailable, ProfileLoadError } from '@/entities/user/ui/ProfileUnavailable';
 import { useMe } from '@/features/auth/model/useMe';
 
 export function ProfilePage() {
   const router = useRouter();
-  const { data: me, isPending } = useMe();
+  const { locale } = useLocale();
+  const { data: me, isPending, isError } = useMe();
+  const userId = me?.userId;
 
   useEffect(() => {
-    if (isPending) return;
-    if (me?.userId) {
-      router.replace(`/profile/${me.userId}`);
-      return;
-    }
-    router.replace('/sign-in');
-  }, [isPending, me?.userId, router]);
+    if (isPending || isError || userId) return;
+    router.replace(getLocalizedUrl('/sign-in', locale));
+  }, [isPending, isError, userId, router, locale]);
+
+  if (me) return <ProfileUnavailable />;
+  if (isError) return <ProfileLoadError />;
 
   return (
     <section className={styles.page}>

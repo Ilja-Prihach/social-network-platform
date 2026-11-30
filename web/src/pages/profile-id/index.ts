@@ -13,6 +13,7 @@ type ProfileDetailsPageProps = {
 
 const normalizeId = (params: PageParams): number | null => {
   const raw = Array.isArray(params.id) ? params.id[0] : params.id;
+  if (!raw || !/^[0-9]+$/.test(raw)) return null;
   const parsed = Number(raw);
   return Number.isFinite(parsed) && parsed > 0 ? parsed : null;
 };

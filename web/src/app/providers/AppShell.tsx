@@ -9,6 +9,7 @@ import { ModalWindow } from '@/shared/ui/ModalWindow';
 import { Header } from '@/widgets/header/ui/Header';
 import { Sidebar } from '@/widgets/sidebar/ui/Sidebar';
 import { useMe } from '@/features/auth/model/useMe';
+import { useSessionActivity } from '@/features/auth/model/useSessionActivity';
 import styles from './AppShell.module.scss';
 import type { MeResponse } from '@/entities/user/api/me';
 
@@ -24,8 +25,9 @@ type AppShellContentProps = PropsWithChildren<{ initialMe?: MeResponse | null }>
 
 const AppShellContent = ({ children, initialMe }: AppShellContentProps) => {
   const { data: me, isPending } = useMe();
-  const resolvedMe = me ?? initialMe ?? undefined;
+  const resolvedMe = me === undefined ? initialMe : me;
   const authResolved = initialMe !== undefined || !isPending;
+  useSessionActivity(me);
   const showSidebar = Boolean(resolvedMe);
   const showSidebarSkeleton = !authResolved;
 

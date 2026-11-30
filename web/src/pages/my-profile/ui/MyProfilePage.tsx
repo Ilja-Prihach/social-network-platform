@@ -1,23 +1,17 @@
 'use client';
 
-import { useEffect } from 'react';
-import { useRouter } from 'next/navigation';
 import styles from './MyProfilePage.module.scss';
 import { useMe } from '@/features/auth/model/useMe';
+import { ProfileUnavailable, ProfileLoadError } from '@/entities/user/ui/ProfileUnavailable';
 import { Button } from '@/shared/ui/Button';
 
 export function MyProfilePage() {
-  const router = useRouter();
-  const { data: me, isPending } = useMe();
+  const { data: me, isPending, isError } = useMe();
 
-  console.log(me);
+  if (me) return <ProfileUnavailable />;
+  if (isError) return <ProfileLoadError />;
 
-  useEffect(() => {
-    if (!me?.userId) return;
-    router.replace(`/profile/${me.userId}`);
-  }, [me?.userId, router]);
-
-  if (isPending || me?.userId) {
+  if (isPending) {
     return (
       <section className={styles.page}>
         <p className={styles.description}>Loading your profile...</p>

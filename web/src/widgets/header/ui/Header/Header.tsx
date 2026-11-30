@@ -17,14 +17,14 @@ type HeaderProps = {
 
 export const Header = ({ initialMe }: HeaderProps) => {
   const content = useDictionary(headerContent);
-  const { data: me, isPending } = useMe();
+  const { data: me, isPending, isError } = useMe();
   const pathname = usePathname();
   const hideAuthActions = Boolean(
     pathname?.includes('/sign-in') ||
     pathname?.includes('/sign-up') ||
     pathname?.includes('/forgot-password'),
   );
-  const resolvedMe = me ?? initialMe ?? undefined;
+  const resolvedMe = me === undefined ? initialMe : me;
   const authResolved = initialMe !== undefined || !isPending;
   const showAuthSkeleton = !authResolved && !hideAuthActions;
 
@@ -33,7 +33,9 @@ export const Header = ({ initialMe }: HeaderProps) => {
       logo={<p>SocialNetwork-AI</p>}
       controls={
         <>
-          {resolvedMe && <HeaderNotifications userId={resolvedMe.userId} />}
+          {resolvedMe && typeof resolvedMe.userId === 'number' && (
+            <HeaderNotifications userId={resolvedMe.userId} />
+          )}
           <LanguageSelect />
           {showAuthSkeleton && (
             <div className={styles.actions} aria-hidden>
@@ -42,7 +44,7 @@ export const Header = ({ initialMe }: HeaderProps) => {
               <div className={styles.header_skeleton_button} />
             </div>
           )}
-          {!resolvedMe && !isPending && !hideAuthActions && (
+          {!resolvedMe && !isPending && !isError && !hideAuthActions && (
             <div className={styles.actions}>
               <Button href="/sign-in" variant="text" className={styles.action_button}>
                 {content.logIn}

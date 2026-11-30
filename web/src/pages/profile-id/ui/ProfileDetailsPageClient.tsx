@@ -54,7 +54,8 @@ export function ProfileDetailsPageClient({
   const profileQuery = usePublicProfileQuery(profileId, initialProfile);
   const postsQuery = useProfilePostsInfiniteQuery(profileId, true, initialPostsPage);
 
-  const isOwner = me?.userId === profileId;
+  const legacyUserId = typeof me?.userId === 'number' ? me.userId : undefined;
+  const isOwner = legacyUserId === profileId;
   const scrollContainerRef = useRef<HTMLDivElement | null>(null);
   const { hasNextPage, isFetchingNextPage, fetchNextPage } = postsQuery;
 
@@ -90,7 +91,7 @@ export function ProfileDetailsPageClient({
   const avatarUrl = pickProfileAvatar(profile.avatars);
   const viewer = usePostViewer<ProfilePostsPage['items'][number]>({
     items: posts,
-    currentUserId: me?.userId,
+    currentUserId: legacyUserId,
     getId: (item) => item.id,
     mapToPost: mapProfilePostToViewerPost,
     getAuthorId: () => profileId,

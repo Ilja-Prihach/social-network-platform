@@ -1,5 +1,7 @@
 import { baseApi } from '@/shared/api/baseApi';
-import { createAuthApi } from '@auth-core/authApi';
+import type { LoginRequest, LoginResponse } from '@auth-core/authApi';
+
+const sessionHeaders = { 'X-CSRF-Protection': '1' };
 
 export interface SignUpRequest {
   userName: string;
@@ -70,7 +72,28 @@ export function signUp(data: SignUpRequest) {
   });
 }
 
-export const { login } = createAuthApi(baseApi);
+export const login = (data: LoginRequest) =>
+  baseApi<LoginResponse>('/api/v1/auth/login', {
+    method: 'POST',
+    body: data,
+    headers: sessionHeaders,
+  });
+
+export async function renewSession(): Promise<{ renewAfterSeconds: number }> {
+  const result = await baseApi<{ renewAfterSeconds: number }>('/api/v1/auth/session/renew', {
+    method: 'POST',
+    body: {},
+    headers: sessionHeaders,
+  });
+  if (
+    !Number.isInteger(result?.renewAfterSeconds) ||
+    result.renewAfterSeconds < 1 ||
+    result.renewAfterSeconds > 86400
+  ) {
+    throw new Error('Invalid session renewal response');
+  }
+  return result;
+}
 
 export function acceptGithubAccessToken(data: GithubAcceptRequest) {
   return baseApi<{ ok: boolean }>('/api/auth/github/accept', {
@@ -100,8 +123,10 @@ export function confirmRegistration(data: RegistrationConfirmationRequest) {
 }
 
 export function logout() {
-  return baseApi<void>('/api/auth/logout', {
+  return baseApi<void>('/api/v1/auth/logout', {
     method: 'POST',
+    body: {},
+    headers: sessionHeaders,
   });
 }
 
