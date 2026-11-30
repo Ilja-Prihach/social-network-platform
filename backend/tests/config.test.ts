@@ -27,7 +27,7 @@ test('registration configuration is all-or-nothing and never leaks supplied valu
   assert.equal(readRegistrationConfig({}), undefined);
   assert.equal(readRegistrationConfig(valid)?.webUrl, 'http://localhost:3000');
   for (const env of [
-    { PUBLIC_WEB_URL: valid.PUBLIC_WEB_URL },
+    { SMTP_URL: valid.SMTP_URL },
     { ...valid, MAIL_OUTBOX_KEY: 'secret-key' },
     { ...valid, PUBLIC_WEB_URL: 'http://external.example.test' },
     { ...valid, PUBLIC_WEB_URL: 'https://user:secret@external.example.test' },
@@ -65,4 +65,26 @@ test('database configuration is required and errors never include the input', ()
     });
   }
   assert.equal(readDatabaseUrl({ DATABASE_URL: databaseUrl }), databaseUrl);
+});
+
+test('trusted auth origin is available without SMTP while partial mail settings still fail', () => {
+  const config = readConfig({ DATABASE_URL: databaseUrl, PUBLIC_WEB_URL: 'https://example.test' });
+  assert.equal(config.webOrigin, 'https://example.test');
+  assert.equal(config.registration, undefined);
+  assert.equal(readRegistrationConfig({ PUBLIC_WEB_URL: 'http://localhost:3000' }), undefined);
+  assert.throws(() =>
+    readConfig({
+      DATABASE_URL: databaseUrl,
+      PUBLIC_WEB_URL: 'https://example.test',
+      SMTP_URL: 'smtp://localhost:25',
+    }),
+  );
+  for (const origin of [
+    'http://example.test',
+    'https://user:secret@example.test',
+    'https://example.test/path',
+    'null',
+  ]) {
+    assert.throws(() => readConfig({ DATABASE_URL: databaseUrl, PUBLIC_WEB_URL: origin }));
+  }
 });

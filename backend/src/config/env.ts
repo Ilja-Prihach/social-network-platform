@@ -10,16 +10,17 @@ export interface AppConfig {
   host: string;
   databaseUrl: string;
   registration?: RegistrationConfig;
+  webOrigin?: string;
 }
 
-export function readRegistrationConfig(env: NodeJS.ProcessEnv): RegistrationConfig | undefined {
-  const values = [env.PUBLIC_WEB_URL, env.SMTP_URL, env.MAIL_FROM, env.MAIL_OUTBOX_KEY];
-  if (values.every((value) => value === undefined)) return undefined;
+export function readWebOrigin(env: NodeJS.ProcessEnv): string | undefined {
+  if (env.PUBLIC_WEB_URL === undefined) return undefined;
   try {
-    if (values.some((value) => !value || value !== value.trim())) throw new Error();
-    const web = new URL(env.PUBLIC_WEB_URL!);
-    const smtp = new URL(env.SMTP_URL!);
+    const value = env.PUBLIC_WEB_URL;
+    const web = new URL(value);
     if (
+      !value ||
+      value !== value.trim() ||
       !['http:', 'https:'].includes(web.protocol) ||
       web.username ||
       web.password ||
@@ -29,6 +30,22 @@ export function readRegistrationConfig(env: NodeJS.ProcessEnv): RegistrationConf
       (!['localhost', '127.0.0.1', '[::1]'].includes(web.hostname) && web.protocol !== 'https:')
     )
       throw new Error();
+    return web.origin;
+  } catch {
+    throw new Error(
+      'PUBLIC_WEB_URL must be a root HTTPS origin (HTTP is allowed only on loopback)',
+    );
+  }
+}
+
+export function readRegistrationConfig(env: NodeJS.ProcessEnv): RegistrationConfig | undefined {
+  const mailValues = [env.SMTP_URL, env.MAIL_FROM, env.MAIL_OUTBOX_KEY];
+  try {
+    const webOrigin = readWebOrigin(env);
+    if (mailValues.every((value) => value === undefined)) return undefined;
+    if (!webOrigin || mailValues.some((value) => !value || value !== value.trim()))
+      throw new Error();
+    const smtp = new URL(env.SMTP_URL!);
     if (
       !['smtp:', 'smtps:'].includes(smtp.protocol) ||
       !smtp.hostname ||
@@ -41,7 +58,7 @@ export function readRegistrationConfig(env: NodeJS.ProcessEnv): RegistrationConf
     const key = Buffer.from(env.MAIL_OUTBOX_KEY!, 'base64');
     if (key.length !== 32 || key.toString('base64') !== env.MAIL_OUTBOX_KEY) throw new Error();
     return {
-      webUrl: web.origin,
+      webUrl: webOrigin,
       smtpUrl: env.SMTP_URL!,
       from: env.MAIL_FROM!,
       outboxKey: env.MAIL_OUTBOX_KEY!,
@@ -82,10 +99,12 @@ export function readConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     throw new Error('HOST must be a non-empty hostname or address without whitespace');
   }
   const registration = readRegistrationConfig(env);
+  const webOrigin = readWebOrigin(env);
   return {
     port: Number(rawPort),
     host,
     databaseUrl: readDatabaseUrl(env),
     ...(registration ? { registration } : {}),
+    ...(webOrigin ? { webOrigin } : {}),
   };
 }

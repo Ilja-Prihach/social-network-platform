@@ -4,6 +4,7 @@ import {
 } from '@/entities/profile/api/profileApi.server';
 import type { ProfilePostsPage, PublicProfile } from '@/entities/profile';
 import { isApiError } from '@/shared/api/types';
+import { ProfileUnavailable } from '@/entities/user/ui/ProfileUnavailable';
 import { notFound } from 'next/navigation';
 import { ProfileDetailsPageClient } from './ProfileDetailsPageClient';
 import { getPublicPostServer } from '@/entities/post/api/postApi.server';
@@ -35,14 +36,17 @@ const resolvePostId = (
 
 export async function ProfileDetailsPage({ params, searchParams }: ProfileDetailsPageProps) {
   const resolvedParams = (await params) as PageParams;
+  const rawId = Array.isArray(resolvedParams.id) ? resolvedParams.id[0] : resolvedParams.id;
+  if (rawId && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(rawId)) {
+    return <ProfileUnavailable />;
+  }
   const profileId = resolveProfileId(resolvedParams);
   if (!profileId) {
     notFound();
   }
 
   const resolvedSearchParams = (await searchParams) as
-    | Record<string, string | string[] | undefined>
-    | undefined;
+    Record<string, string | string[] | undefined> | undefined;
 
   const postId = resolvePostId(resolvedSearchParams);
 

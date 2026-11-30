@@ -1,36 +1,38 @@
 'use client';
 
-import { createAuthApi } from '@auth-core/authApi';
 import { useSignIn as useSignInCore } from '@auth-core/useSignIn';
 import { useQueryClient } from '@tanstack/react-query';
 import { showAlert } from '@/shared/ui/Alert';
-import { baseApi } from '@/shared/api/baseApi';
+import { login } from '@/entities/auth/api/authApi';
 import { useRouter } from 'next/navigation';
 import { useAuthStore } from '@/features/auth/model/store';
 import { useMe } from '@/features/auth/model/useMe';
-import { useDictionary } from 'next-intlayer';
+import { useDictionary, useLocale } from 'next-intlayer';
+import { getLocalizedUrl } from 'intlayer';
 import signInFormContent from '../sign-in-form.content';
 
 export const useSignIn = () => {
   const router = useRouter();
+  const { locale } = useLocale();
   const setAuth = useAuthStore((s) => s.setAuth);
   const { refetch: refetchMe } = useMe();
   const content = useDictionary(signInFormContent);
   const queryClient = useQueryClient();
-  const { login } = createAuthApi(baseApi);
 
   return useSignInCore({
     login,
     onAuthSuccess: async () => {
-      await refetchMe();
+      const result = await refetchMe({ throwOnError: true });
+      if (!result.data?.userId) throw new Error('Session could not be verified');
       setAuth(true);
+      router.refresh();
     },
     onInvalidate: () =>
       queryClient.invalidateQueries({
         queryKey: ['home-posts'],
         refetchType: 'active',
       }),
-    onSuccessRedirect: () => router.replace('/'),
+    onSuccessRedirect: () => router.replace(getLocalizedUrl('/', locale)),
     showAlert,
     messages: {
       loginSuccess: content.loginSuccess.value,

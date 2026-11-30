@@ -14,7 +14,7 @@ export class AppModule {
       imports: [
         HealthModule,
         DatabaseModule.register(config.databaseUrl),
-        IdentityModule.register(config.registration),
+        IdentityModule.register(config.registration, config.webOrigin),
       ],
       controllers: [ReadyController],
     };

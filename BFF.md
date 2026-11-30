@@ -4,17 +4,17 @@
 
 This document describes the existing Next.js BFF and its remaining legacy auth/cookie behavior. Paths below are relative to `web/` unless stated otherwise.
 
-As of 2026-11-29, the own NestJS backend implements only the three public registration endpoints listed below, plus health/readiness. Login, logout, current-user sessions, OAuth and the other legacy product APIs are not implemented there. A frontend route or form is not proof that its backend scenario works.
+As of 2026-11-30, NestJS implements registration/confirmation/resending, login/logout/current-user sessions with renewal, and health/readiness. Backend checks, a clean production web build and local HTTP/HTTPS browser validation passed. OAuth, full profiles, devices and the other legacy product APIs are not implemented there.
 
 ## Agreed migration direction
 
-The owner approved retiring the custom BFF gradually; see the [decision](docs/DECISIONS.md#2026-11-29-постепенный-отказ-от-bff). The target browser contract is `/api/v1/*` on the application's origin, routed by a proxy to NestJS. This proxy contract and session authentication are planned, not active replacements for today's routes.
+The owner approved retiring the custom BFF gradually; see the [decision](docs/DECISIONS.md#2026-11-29-постепенный-отказ-от-bff). The target browser contract is `/api/v1/*` on the application's origin, routed by a proxy to NestJS. The first stage is implemented: one external Next rewrite routes `/api/v1/*` to `${API_URL}/api/v1/*`; login/logout/me/renew use it without per-endpoint BFF handlers. Other scenarios remain on the old BFF.
 
-NestJS will own authorization, persistent HttpOnly session cookies, session renewal/revocation and CSRF protection. The browser will hold an opaque session secret in its cookie; PostgreSQL will hold its hash. The accepted policy is renewal during use and expiry after 90 days without activity; the cookie, activity and concurrency details still need implementation and verification.
+NestJS owns persistent HttpOnly session cookies, session checks/renewal/revocation and CSRF protection for the new routes. The browser holds an opaque secret only in its cookie; PostgreSQL holds SHA-256. Renewal writes occur at most daily during foreground activity, with up to one day of idle-accounting granularity. GET `/me` and SSR never renew. The cookie expires 90 days from the last recorded renewal; revocation and account state are checked independently of renewal frequency.
 
 Migrate one complete scenario at a time, beginning with login, logout and the current user. Implement its backend contract, update browser callers and any SSR cookie forwarding, verify the complete flow, then remove the obsolete BFF routes. Check persistence across browser restarts, logout/revocation and compatibility with registration/confirmation. Do not add a dedicated Next handler merely to duplicate a new backend endpoint.
 
-All existing BFF routes remain until their replacement is ready. Keep shared token/refresh helpers while unmigrated consumers use them; OAuth, admin and realtime require their own migration contracts. This documentation change removes no routes or runtime code.
+The three obsolete Next handlers `app/api/auth/{login,logout,me}/route.ts` and the unused `useAuthStatus` hook have been removed. Their callers use the new session API. Registration, update, OAuth, devices, socket-token and shared token/refresh helpers remain until their scenarios migrate; admin/realtime are not migrated by this stage.
 
 Scope:
 
@@ -54,13 +54,10 @@ Scope:
 
 ## Route Map
 
-The map records existing frontend contracts, including legacy integrations. Except for registration/confirmation/resending, it does not describe implemented own-backend endpoints.
+The remaining BFF map records legacy frontend contracts plus implemented public registration. New session routes below bypass these handlers through the rewrite. Do not send a new opaque session secret to the old socket-token or Bearer/refresh flows.
 
-Auth routes:
+Remaining BFF auth routes:
 
-- `POST /api/auth/login` -> backend `/api/v1/auth/login`
-- `POST /api/auth/logout` -> backend `/api/v1/auth/logout`
-- `GET /api/auth/me` -> backend `/api/v1/auth/me`
 - `GET /api/auth/socket-token` -> returns current access token from HttpOnly cookie to bootstrap Socket.IO on the client
 - `POST /api/auth/update` -> backend `/api/v1/auth/update`
 - `POST /api/auth/registration` -> backend `/api/v1/auth/registration`
@@ -73,6 +70,23 @@ Auth routes:
 - `POST /api/auth/github/accept` -> local cookie set from provided access token
 - `POST /api/auth/google/login` -> backend `/api/v1/auth/google/login`
 
+### Session API through the same-origin rewrite
+
+| Browser/backend endpoint          | Response                                                                                                               |
+| --------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `POST /api/v1/auth/login`         | `200 {ok:true}` + new session cookie; generic `401 INVALID_CREDENTIALS` for invalid credentials or unavailable account |
+| `GET /api/v1/auth/me`             | `{userId:string,userName,email,isBlocked:false}`; no access is `401 UNAUTHENTICATED`                                   |
+| `POST /api/v1/auth/logout`        | Idempotent `204`, current-session revocation and expired cookie; database failure is not successful logout             |
+| `POST /api/v1/auth/session/renew` | `200 {renewAfterSeconds}`; `Set-Cookie` only when the server actually extends the session                              |
+
+Mutations require the exact configured `PUBLIC_WEB_URL` Origin, `X-CSRF-Protection: 1` and JSON content type. Missing/null/foreign Origin is rejected; no credentialed cross-origin CORS is enabled. Headers such as Host/X-Forwarded-Host do not establish the trusted origin. Responses use `Cache-Control: no-store`.
+
+For HTTPS the host-only cookie is `__Host-session; Secure; HttpOnly; SameSite=Lax; Path=/`; local HTTP uses `session` without Secure. The cookie contains a random 32-byte secret; no session secret appears in JSON or client storage. `PUBLIC_WEB_URL` alone enables session auth without SMTP. Without it, session endpoints return `503`.
+
+SSR calls NestJS directly in the explicit `serverApi` session mode, forwarding only the session cookie with `cache: no-store`; it does not run legacy refresh or renew cookies. Browser login succeeds only after `/me` is confirmed. Logout network errors are reported instead of replacing the user with a guest; explicit guest null cannot fall back to stale SSR initial data.
+
+The activity hook has no polling timer. It uses foreground entry/focus/trusted input and the server's remaining cooldown, including no-op responses, so a browser restart does not restart a full daily delay. The database independently limits writes across tabs. Account blocking, expiry and revocation are checked during authorization; a late renew response cannot revive a revoked row. See the [session guide](docs/features/session-auth.md).
+
 ### Registration and email confirmation (own backend)
 
 The three registration routes are public and call `bffFetch` with `withAuth: false`: they do not attach an access token or attempt the legacy refresh flow. Existing cookie forwarding is preserved, although these endpoints issue no authentication cookies.
@@ -83,7 +97,7 @@ The three registration routes are public and call `bffFetch` with `withAuth: fal
 
 Validation errors use `{ error: { code, message, fields? } }`, where `fields` can contain `email`, `password` or `userName` messages. An unavailable username returns `409` with `USERNAME_UNAVAILABLE`. The frontend handles this shape locally; the legacy login error contract remains separate. Rate limiting and temporary unavailability are reported by the backend as `429` and `503`.
 
-After signup, the localized `/email-verification?email=...` screen explains that a confirmation email may arrive and offers resending. Emailed `/email-verification?code=...` links display an explicit confirmation button: loading a page never consumes the code. The legacy home-page `?code=...` handler follows the same rule. Successful confirmation displays a sign-in action and does not establish a session. The sign-in form still targets the legacy login contract; it cannot authenticate against the own backend yet. The user flow and manual check are documented in [registration](docs/features/registration.md).
+After signup, the localized `/email-verification?email=...` screen explains that a confirmation email may arrive and offers resending. Emailed `/email-verification?code=...` links display an explicit confirmation button: loading a page never consumes the code. The legacy home-page `?code=...` handler follows the same rule. Successful confirmation displays a sign-in action and does not establish a session. The sign-in form now calls the own session API below; email confirmation itself still creates no session. The user flow and manual check are documented in [registration](docs/features/registration.md).
 
 Other routes:
 

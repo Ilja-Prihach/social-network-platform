@@ -5,6 +5,10 @@ const nextConfig: NextConfig = {
   experimental: {
     externalDir: true,
   },
+  async rewrites() {
+    const apiUrl = process.env.API_URL?.replace(/\/$/, '');
+    return apiUrl ? [{ source: '/api/v1/:path*', destination: `${apiUrl}/api/v1/:path*` }] : [];
+  },
   images: {
     remotePatterns: [
       {

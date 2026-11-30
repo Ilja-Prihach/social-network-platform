@@ -43,3 +43,22 @@ test('password input is bounded in UTF-8 bytes without silently replacing malfor
     assert.equal(await hasher.verify(password, 'invalid-hash'), false);
   }
 });
+
+test('hash and verify share a bounded budget and release it after completion', async () => {
+  const hasher = new PasswordHasher();
+  const dummy = `scrypt$131072$8$1$${Buffer.alloc(16).toString('base64url')}$${Buffer.alloc(64).toString('base64url')}`;
+  const hashing = hasher.hash('password123');
+  const verification = hasher.verify('wrong password', dummy);
+  await assert.rejects(hasher.hash('another123'), (error: unknown) => {
+    return (
+      typeof error === 'object' &&
+      error !== null &&
+      'getStatus' in error &&
+      typeof error.getStatus === 'function' &&
+      error.getStatus() === 429
+    );
+  });
+  await assert.rejects(hasher.verify('another123', dummy));
+  const [encoded] = await Promise.all([hashing, verification]);
+  assert.equal(await hasher.verify('password123', encoded), true);
+});

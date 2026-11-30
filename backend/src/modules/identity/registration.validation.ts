@@ -22,7 +22,7 @@ function objectBody(body: unknown): Record<string, unknown> {
   return body as Record<string, unknown>;
 }
 
-function validEmail(value: unknown): value is string {
+export function validEmail(value: unknown): value is string {
   return (
     typeof value === 'string' &&
     value === value.trim() &&
