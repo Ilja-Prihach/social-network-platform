@@ -4,6 +4,7 @@ import { createHash } from 'node:crypto';
 import { PublicHttpError } from '../../shared/public-http-error';
 import { RegistrationLimiter } from './registration-limiter';
 import { SessionsService } from './sessions.service';
+import type { SessionUser } from './sessions.service';
 import {
   assertSessionMutation,
   readSessionSecret,
@@ -65,7 +66,7 @@ export class SessionsController {
 
   @Get('me')
   @Header('Cache-Control', 'no-store')
-  async me(@Req() request: SessionRequest) {
+  async me(@Req() request: SessionRequest): Promise<SessionUser> {
     return this.sessions.me(this.secret(request, this.origin()));
   }
 

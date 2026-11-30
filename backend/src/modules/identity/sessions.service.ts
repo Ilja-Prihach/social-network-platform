@@ -33,7 +33,10 @@ export class SessionsService {
     private readonly passwords: PasswordHasher,
   ) {}
 
-  async login(input: { email: string; password: string }, previousSecret?: string) {
+  async login(
+    input: { email: string; password: string },
+    previousSecret?: string,
+  ): Promise<{ secret: string; expiresAt: Date }> {
     const separator = input.email.lastIndexOf('@');
     const local = input.email.slice(0, separator);
     const domain = input.email.slice(separator + 1).toLowerCase();
