@@ -32,110 +32,9 @@ import { CreatePostEditorContent } from './components/CreatePostEditorContent';
 import { CreatePostHeader } from './components/CreatePostHeader';
 import createPostFlowContent from '@/features/create-post/model/create-post-flow.content';
 import styles from './CreatePostFlowWidget.module.scss';
-
-type LocalProfileAvatar = {
-  url: string;
-  width?: number;
-  height?: number;
-};
-
-type LocalProfile = {
-  userName: string;
-  avatars: LocalProfileAvatar[];
-};
-
-type RawProfile = {
-  userName?: string;
-  username?: string;
-  avatar?: string | null;
-  avatarUrl?: string | null;
-  avatars?: Array<{
-    url?: string;
-    width?: number;
-    height?: number;
-  }>;
-  profile?: {
-    userName?: string;
-    username?: string;
-    avatar?: string | null;
-    avatarUrl?: string | null;
-    avatars?: Array<{
-      url?: string;
-      width?: number;
-      height?: number;
-    }>;
-  };
-};
+import { getMyProfile, type MyProfile } from '@/entities/profile';
 
 const myProfileQueryKey = ['my-profile-create-post'] as const;
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null;
-
-const normalizeAvatars = (value: unknown): LocalProfileAvatar[] => {
-  if (!Array.isArray(value)) return [];
-
-  return value
-    .filter((item): item is { url?: string; width?: number; height?: number } => isRecord(item))
-    .map((item) => ({
-      url: typeof item.url === 'string' ? item.url : '',
-      width: typeof item.width === 'number' ? item.width : undefined,
-      height: typeof item.height === 'number' ? item.height : undefined,
-    }))
-    .filter((item) => item.url.length > 0);
-};
-
-const normalizeProfile = (raw: RawProfile): LocalProfile => {
-  const userName =
-    raw.userName ?? raw.username ?? raw.profile?.userName ?? raw.profile?.username ?? '';
-  const avatars = normalizeAvatars(raw.avatars);
-  const profileAvatars = normalizeAvatars(raw.profile?.avatars);
-  const directAvatar = raw.avatarUrl ?? raw.avatar ?? raw.profile?.avatarUrl ?? raw.profile?.avatar;
-  const fallbackAvatar =
-    typeof directAvatar === 'string' && directAvatar.length > 0 ? [{ url: directAvatar }] : [];
-
-  return {
-    userName,
-    avatars: avatars.length ? avatars : profileAvatars.length ? profileAvatars : fallbackAvatar,
-  };
-};
-
-const fetchCreatePostProfile = async (): Promise<LocalProfile> => {
-  const response = await fetch('/api/v1/users/profile');
-  const text = await response.text();
-  let payload: unknown = null;
-  if (text) {
-    try {
-      payload = JSON.parse(text) as unknown;
-    } catch {
-      payload = { message: text };
-    }
-  }
-
-  if (!response.ok) {
-    throw {
-      status: response.status,
-      data: payload,
-    } satisfies ApiError;
-  }
-
-  if (!isRecord(payload)) return { userName: '', avatars: [] };
-
-  const candidates: unknown[] = [];
-  if (isRecord(payload.data)) candidates.push(payload.data);
-  if (isRecord(payload.profile)) candidates.push(payload.profile);
-  candidates.push(payload);
-
-  for (const candidate of candidates) {
-    if (!isRecord(candidate)) continue;
-    const normalized = normalizeProfile(candidate as RawProfile);
-    if (normalized.userName || normalized.avatars.length) {
-      return normalized;
-    }
-  }
-
-  return { userName: '', avatars: [] };
-};
 
 const ALLOWED_IMAGE_TYPES = new Set(['image/jpeg', 'image/jpg', 'image/png', 'image/webp']);
 
@@ -214,9 +113,9 @@ export function CreatePostFlowWidget() {
     });
   const active_filter = filters.find((item) => item.id === filter_id)?.css ?? 'none';
   const crop_ratio = aspect_ratio === 'original' ? null : ratio_to_value[aspect_ratio];
-  const myProfileQuery = useQuery<LocalProfile, ApiError>({
+  const myProfileQuery = useQuery<MyProfile, ApiError>({
     queryKey: myProfileQueryKey,
-    queryFn: fetchCreatePostProfile,
+    queryFn: getMyProfile,
     retry: false,
   });
   const profile = myProfileQuery.data;

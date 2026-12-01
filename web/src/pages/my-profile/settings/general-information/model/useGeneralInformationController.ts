@@ -10,7 +10,6 @@ import { buildLocationOptions, type DictionaryText } from './locationOptions';
 import { useGeneralInfoFormState } from './useGeneralInfoFormState';
 import { useGeneralInfoDerivedValues } from './useGeneralInfoDerivedValues';
 import { useGeneralInfoSave } from './useGeneralInfoSave';
-import { useProfileAvatarController } from './useProfileAvatarController';
 
 const toText = (value: DictionaryText): string => (typeof value === 'string' ? value : value.value);
 
@@ -73,16 +72,13 @@ export const useGeneralInformationController = (
     dateOfBirthUnder13ErrorText,
   });
 
-  const invalidateProfileQueries = async () => {
-    await queryClient.invalidateQueries(
-      { queryKey: myProfileQueryKey, exact: true },
-      { throwOnError: true },
-    );
-  };
   const onSaved = async () => {
     if (!sameAccount()) return false;
     await Promise.all([
-      invalidateProfileQueries(),
+      queryClient.invalidateQueries(
+        { queryKey: myProfileQueryKey, exact: true },
+        { throwOnError: true },
+      ),
       queryClient.invalidateQueries({ queryKey: ['me'], exact: true }, { throwOnError: true }),
     ]);
     if (!sameAccount()) return false;
@@ -95,22 +91,6 @@ export const useGeneralInformationController = (
     return true;
   };
 
-  const avatarController = useProfileAvatarController({
-    profileAvatars: profileData?.avatars,
-    userId: undefined,
-    invalidateProfileQueries,
-    texts: {
-      uploadSuccess: toText(content.avatarUpdatedSuccess),
-      deleteSuccess: toText(content.avatarDeletedSuccess),
-      deleteFailed: toText(content.avatarDeleteFailed),
-      uploadFormatError: toText(content.avatarUploadFormatError),
-      uploadSizeError: toText(content.avatarUploadSizeError),
-      deleteModalTitle: toText(content.avatarDeleteModalTitle),
-      deleteModalDescription: toText(content.avatarDeleteModalDescription),
-      deleteModalYes: toText(content.avatarDeleteModalYes),
-      deleteModalNo: toText(content.avatarDeleteModalNo),
-    },
-  });
   const { onSave, isUpdatePending, updateError } = useGeneralInfoSave({
     onSaved,
     onUnauthorized,
@@ -144,7 +124,6 @@ export const useGeneralInformationController = (
       toText(content.profileFieldInvalid),
       toText(content.profileUsernameUnavailable),
     ),
-    avatarController,
     myProfileQuery,
     onSave,
     country_options,

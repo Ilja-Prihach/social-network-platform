@@ -16,7 +16,6 @@ import generalInformationContent from '../general-information.content';
 import { type CityValue, type CountryValue, type DictionaryText } from '../model/locationOptions';
 import { useGeneralInformationController } from '../model/useGeneralInformationController';
 import { AvatarSection } from './avatar/AvatarSection';
-import { AvatarUploadModal } from './avatar/AvatarUploadModal';
 import { DateOfBirthField } from './date-of-birth/DateOfBirthField';
 import styles from './MyProfileSettingsPage.module.scss';
 
@@ -25,7 +24,7 @@ const toText = (value: DictionaryText): string => (typeof value === 'string' ? v
 export function MyProfileSettingsPage() {
   const { data: me, isError } = useMe();
   const text = useDictionary(profileGateContent);
-  if (isError) return <ProfileLoadError />;
+  if (!me && isError) return <ProfileLoadError />;
   if (me === undefined) return <p role="status">{text.loading}</p>;
   if (!me)
     return (
@@ -34,10 +33,10 @@ export function MyProfileSettingsPage() {
         <Button href="/sign-in">{text.signIn}</Button>
       </section>
     );
-  return <GeneralInformationForm key={me.userId} user={me} />;
+  return <GeneralInformationForm key={me.userId} user={me} authError={isError} />;
 }
 
-function GeneralInformationForm({ user }: { user: MeResponse }) {
+function GeneralInformationForm({ user, authError }: { user: MeResponse; authError: boolean }) {
   const content = useDictionary(generalInformationContent);
   const { locale } = useLocale();
   const controller = useGeneralInformationController(content, user);
@@ -58,6 +57,7 @@ function GeneralInformationForm({ user }: { user: MeResponse }) {
     (controller.dateOfBirthFormatError ?? controller.fieldErrors.dateOfBirth)
   );
 
+  if (authError) return <ProfileLoadError />;
   if (controller.myProfileQuery.isError) return <p role="alert">{content.profileLoadError}</p>;
   if (controller.myProfileQuery.isPending) return <p role="status">{content.profileLoading}</p>;
 
@@ -67,14 +67,8 @@ function GeneralInformationForm({ user }: { user: MeResponse }) {
         <div>
           <AvatarSection
             disabled
-            avatarUrl={controller.avatarController.avatarUrl}
-            fileInputRef={controller.avatarController.fileInputRef}
-            isAvatarUploadPending={controller.avatarController.isAvatarUploadPending}
-            isAvatarDeletePending={controller.avatarController.isAvatarDeletePending}
+            avatarUrl={null}
             selectPhotoText={toText(content.selectProfilePhoto)}
-            onPhotoChange={controller.avatarController.onPhotoChange}
-            onSelectPhotoClick={controller.avatarController.onSelectPhotoClick}
-            onDeleteAvatar={controller.avatarController.onDeleteAvatar}
           />
           <p>{content.avatarUnavailable}</p>
         </div>
@@ -184,20 +178,6 @@ function GeneralInformationForm({ user }: { user: MeResponse }) {
           {toText(content.saveChanges)}
         </Button>
       </div>
-
-      <AvatarUploadModal
-        isOpen={controller.avatarController.isAvatarModalOpen}
-        title={toText(content.avatarAddModalTitle)}
-        saveButtonText={toText(content.avatarSaveButton)}
-        modalPreviewUrl={controller.avatarController.modalPreviewUrl}
-        avatarModalError={controller.avatarController.avatarModalError}
-        isAvatarUploadPending={controller.avatarController.isAvatarUploadPending}
-        closeButtonAriaLabel={toText(content.avatarModalCloseAriaLabel)}
-        previewAriaLabel={toText(content.avatarModalPreviewAriaLabel)}
-        onCloseAvatarModal={controller.avatarController.onCloseAvatarModal}
-        pendingFile={controller.avatarController.pendingAvatarFile}
-        onSaveAvatar={controller.avatarController.onSaveAvatar}
-      />
     </>
   );
 }
