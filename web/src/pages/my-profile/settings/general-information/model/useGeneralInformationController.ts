@@ -1,11 +1,8 @@
 import { useMemo } from 'react';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQueryClient } from '@tanstack/react-query';
 import type { MeResponse } from '@/entities/user/api/me';
-import { isApiError } from '@/shared/api/types';
+import { myProfileQueryKey, useMyProfileQuery } from '@/features/profile/model/useMyProfileQuery';
 import { getProfileFieldErrors } from './profileUpdateError';
-import { getMyProfile } from '@/entities/profile';
-import type { MyProfile } from '@/entities/profile';
-import type { ApiError } from '@/shared/api/types';
 import { buildLocationOptions, type DictionaryText } from './locationOptions';
 import { useGeneralInfoFormState } from './useGeneralInfoFormState';
 import { useGeneralInfoDerivedValues } from './useGeneralInfoDerivedValues';
@@ -17,7 +14,7 @@ export const useGeneralInformationController = (
   content: Record<string, DictionaryText>,
   user: Pick<MeResponse, 'userId' | 'profileId'>,
 ) => {
-  const myProfileQueryKey = ['my-profile-settings', user.userId] as const;
+  const profileQueryKey = myProfileQueryKey(user.userId);
   const queryClient = useQueryClient();
   const formState = useGeneralInfoFormState();
   const sameAccount = () =>
@@ -30,23 +27,7 @@ export const useGeneralInformationController = (
     if (sameAccount()) queryClient.setQueryData(['me'], null);
   };
 
-  const myProfileQuery = useQuery<MyProfile, ApiError>({
-    queryKey: myProfileQueryKey,
-    queryFn: async () => {
-      try {
-        const profile = await getMyProfile();
-        if (profile.id !== user.profileId) {
-          if (sameAccount()) void queryClient.invalidateQueries({ queryKey: ['me'], exact: true });
-          throw { status: 409, data: null };
-        }
-        return profile;
-      } catch (error) {
-        if (isApiError(error) && error.status === 401) onUnauthorized();
-        throw error;
-      }
-    },
-    retry: false,
-  });
+  const myProfileQuery = useMyProfileQuery(user);
 
   const profileData = myProfileQuery.data;
   const dateOfBirthUnder13ErrorText = toText(content.dateOfBirthUnder13Error);
@@ -76,7 +57,7 @@ export const useGeneralInformationController = (
     if (!sameAccount()) return false;
     await Promise.all([
       queryClient.invalidateQueries(
-        { queryKey: myProfileQueryKey, exact: true },
+        { queryKey: profileQueryKey, exact: true },
         { throwOnError: true },
       ),
       queryClient.invalidateQueries({ queryKey: ['me'], exact: true }, { throwOnError: true }),
