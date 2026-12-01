@@ -21,13 +21,14 @@ export function getPublicProfile(profileId: number) {
 }
 
 export function getMyProfile() {
-  return baseApi<MyProfile>('/api/users/profile');
+  return baseApi<MyProfile>('/api/v1/users/profile');
 }
 
 export function updateProfile(data: UpdateProfileRequest) {
-  return baseApi<void>('/api/users/profile', {
+  return baseApi<void>('/api/v1/users/profile', {
     method: 'PUT',
     body: data,
+    headers: { 'X-CSRF-Protection': '1' },
   });
 }
 

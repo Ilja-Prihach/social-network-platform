@@ -36,7 +36,6 @@
 | GET | `/api/public-user` | `/api/v1/public-user` |
 | GET | `/api/subscriptions/my-payments` | `/api/v1/subscriptions/my-payments?${query}` |
 | POST, DELETE | `/api/users/profile/avatar` | `/api/v1/users/profile/avatar` |
-| GET, PUT | `/api/users/profile` | `/api/v1/users/profile` |
 
 Примечания к построителям и локальной логике:
 
@@ -70,3 +69,5 @@
 Socket.IO в `web/src/entities/notification/realtime/socketAdapter.ts` подключается к старому хосту, передаёт accessToken в query и слушает событие `notifications`. Событие инвалидирует REST-кеш; предусмотрены polling и BroadcastChannel. Формат защищённого подключения и доставка после переподключения требуют нового решения.
 
 Поиск мест в редакторе обращается к Nominatim (`useLocationSuggestions.ts`). OAuth, почта, перевод и платёжные провайдеры требуют отдельного описания конфигурации, ошибок и доступности; наличие UI не подтверждает работающую интеграцию.
+
+Общие данные своего профиля перенесены с BFF `/api/users/profile` на прямые `GET/PUT /api/v1/users/profile` через same-origin rewrite. Владелец определяется session-cookie, PUT требует CSRF/Origin; старый GET/PUT handler удалён после переноса формы и прямого потребителя в create-post widget. Аватар остаётся отдельным неперенесённым сценарием.

@@ -1,24 +1,25 @@
 import type { Dispatch, SetStateAction } from 'react';
 import { showAlert } from '@/shared/ui/Alert';
-import { getOptionTitleByValue } from './profileLocationMapping';
 import type { DateOfBirthValidationResult } from './useDateOfBirthValidation';
 import { useProfileUpdateMutation } from './useProfileUpdateMutation';
-import type { CityValue, CountryValue, SelectOption } from './locationOptions';
+import type { CityValue, CountryValue } from './locationOptions';
 
 type UseGeneralInfoSaveParams = {
-  userId?: number;
-  invalidateProfileQueries: (userId?: number) => Promise<void>;
+  onSaved: () => Promise<boolean>;
+  onUnauthorized: () => void;
+  isCurrentAccount: () => boolean;
   setDateOfBirthAgeError: Dispatch<SetStateAction<string | null>>;
   messages: {
     success: string;
     dateOfBirthFormatError: string;
     dateOfBirthUnder13Error: string;
     errorServerUnavailable: string;
+    invalid: string;
+    usernameUnavailable: string;
+    refreshError: string;
   };
   values: {
     dateOfBirthValidation: DateOfBirthValidationResult;
-    countryOptions: SelectOption<CountryValue>[];
-    cityOptions: SelectOption<CityValue>[];
     selectedCountryValue: CountryValue | null;
     selectedCityValue: CityValue | null;
     userName: string;
@@ -30,17 +31,22 @@ type UseGeneralInfoSaveParams = {
 };
 
 export const useGeneralInfoSave = ({
-  userId,
-  invalidateProfileQueries,
+  onSaved,
+  onUnauthorized,
+  isCurrentAccount,
   setDateOfBirthAgeError,
   messages,
   values,
 }: UseGeneralInfoSaveParams) => {
   const updateMutation = useProfileUpdateMutation({
-    userId,
-    invalidateProfileQueries,
+    onSaved,
+    onUnauthorized,
+    isCurrentAccount,
     successMessage: messages.success,
     errorMessage: messages.errorServerUnavailable,
+    invalidMessage: messages.invalid,
+    usernameUnavailable: messages.usernameUnavailable,
+    refreshError: messages.refreshError,
   });
 
   const onSave = () => {
@@ -55,17 +61,14 @@ export const useGeneralInfoSave = ({
       return;
     }
 
-    const countryTitle = getOptionTitleByValue(values.countryOptions, values.selectedCountryValue);
-    const cityTitle = getOptionTitleByValue(values.cityOptions, values.selectedCityValue);
-
     updateMutation.mutate({
       userName: values.userName.trim(),
       firstName: values.firstName.trim(),
       lastName: values.lastName.trim(),
-      city: cityTitle,
-      country: countryTitle,
+      city: values.selectedCityValue,
+      country: values.selectedCountryValue,
       region: values.region ?? '',
-      dateOfBirth: values.dateOfBirthValidation.parsedDateIso ?? undefined,
+      dateOfBirth: values.dateOfBirthValidation.parsedDateIso?.slice(0, 10) ?? null,
       aboutMe: values.aboutMe.trim(),
     });
   };
@@ -73,5 +76,6 @@ export const useGeneralInfoSave = ({
   return {
     onSave,
     isUpdatePending: updateMutation.isPending,
+    updateError: updateMutation.error,
   };
 };

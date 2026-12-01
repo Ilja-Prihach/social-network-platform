@@ -10,9 +10,9 @@ export type DateOfBirthValidationResult = {
 
 const getAge = (date: Date): number => {
   const today = new Date();
-  let age = today.getFullYear() - date.getUTCFullYear();
-  const monthDiff = today.getMonth() - date.getUTCMonth();
-  const dayDiff = today.getDate() - date.getUTCDate();
+  let age = today.getUTCFullYear() - date.getUTCFullYear();
+  const monthDiff = today.getUTCMonth() - date.getUTCMonth();
+  const dayDiff = today.getUTCDate() - date.getUTCDate();
 
   if (monthDiff < 0 || (monthDiff === 0 && dayDiff < 0)) {
     age -= 1;

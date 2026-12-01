@@ -9,7 +9,6 @@ import type { GeneralInfoFormState } from './useGeneralInfoFormState';
 type UseGeneralInfoDerivedValuesParams = {
   formState: GeneralInfoFormState;
   profileData?: MyProfile;
-  meUserName?: string;
   countryOptions: SelectOption<CountryValue>[];
   cityOptionsByCountry: Record<CountryValue, SelectOption<CityValue>[]>;
   dateOfBirthUnder13ErrorText: string;
@@ -18,7 +17,6 @@ type UseGeneralInfoDerivedValuesParams = {
 export const useGeneralInfoDerivedValues = ({
   formState,
   profileData,
-  meUserName,
   countryOptions,
   cityOptionsByCountry,
   dateOfBirthUnder13ErrorText,
@@ -28,7 +26,8 @@ export const useGeneralInfoDerivedValues = ({
     [countryOptions, profileData?.country],
   );
 
-  const selectedCountryValue = formState.selectedCountry ?? fallbackCountry;
+  const selectedCountryValue =
+    formState.selectedCountry === undefined ? fallbackCountry : formState.selectedCountry;
   const cityOptions = useMemo(
     () => (selectedCountryValue ? cityOptionsByCountry[selectedCountryValue] : []),
     [cityOptionsByCountry, selectedCountryValue],
@@ -38,13 +37,12 @@ export const useGeneralInfoDerivedValues = ({
     return resolveFallbackCity(cityOptions, profileData?.city);
   }, [cityOptions, profileData?.city, selectedCountryValue]);
 
-  const selectedCityValue = formState.countryChanged
-    ? formState.selectedCity
-    : (formState.selectedCity ?? fallbackCity);
+  const selectedCityValue =
+    formState.selectedCity === undefined ? fallbackCity : formState.selectedCity;
 
   const userNameValue = formState.touched.userName
     ? formState.draft.userName
-    : (profileData?.userName ?? meUserName ?? '');
+    : (profileData?.userName ?? '');
   const firstNameValue = formState.touched.firstName
     ? formState.draft.firstName
     : (profileData?.firstName ?? '');

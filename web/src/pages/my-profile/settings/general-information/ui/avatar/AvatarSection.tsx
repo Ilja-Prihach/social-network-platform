@@ -4,6 +4,7 @@ import { Icon } from '@/shared/ui/Icon';
 import styles from './AvatarSection.module.scss';
 
 type AvatarSectionProps = {
+  disabled?: boolean;
   avatarUrl: string | null;
   fileInputRef: RefObject<HTMLInputElement | null>;
   isAvatarUploadPending: boolean;
@@ -15,6 +16,7 @@ type AvatarSectionProps = {
 };
 
 export const AvatarSection = ({
+  disabled = false,
   avatarUrl,
   fileInputRef,
   isAvatarUploadPending,
@@ -41,7 +43,7 @@ export const AvatarSection = ({
             className={styles.avatar_delete_button}
             onClick={onDeleteAvatar}
             aria-label="Delete profile photo"
-            disabled={isAvatarDeletePending}
+            disabled={disabled || isAvatarDeletePending}
           >
             <Icon iconId="avatar-delete-close" width="16" height="16" viewBox="0 0 16 16" />
           </button>
@@ -53,13 +55,14 @@ export const AvatarSection = ({
         type="file"
         accept="image/png,image/jpeg"
         onChange={onPhotoChange}
+        disabled={disabled}
       />
       <Button
         type="button"
         variant="outline"
         className={styles.photo_button}
         onClick={onSelectPhotoClick}
-        disabled={isAvatarUploadPending}
+        disabled={disabled || isAvatarUploadPending}
       >
         {selectPhotoText}
       </Button>

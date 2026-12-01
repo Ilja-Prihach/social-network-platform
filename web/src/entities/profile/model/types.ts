@@ -58,10 +58,10 @@ export type MyProfile = {
   userName: string;
   firstName: string;
   lastName: string;
-  city: string;
-  country: string;
+  city: string | null;
+  country: string | null;
   region: string;
-  dateOfBirth?: string | null;
+  dateOfBirth: string | null;
   aboutMe: string;
   avatars: ProfileAvatar[];
   createdAt: string;
@@ -71,10 +71,10 @@ export type UpdateProfileRequest = {
   userName: string;
   firstName: string;
   lastName: string;
-  city: string;
-  country: string;
+  city: string | null;
+  country: string | null;
   region: string;
-  dateOfBirth?: string;
+  dateOfBirth: string | null;
   aboutMe: string;
 };
 

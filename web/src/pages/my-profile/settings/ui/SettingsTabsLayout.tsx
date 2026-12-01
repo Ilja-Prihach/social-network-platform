@@ -8,6 +8,7 @@ import { usePathname } from 'next/navigation';
 import type { PropsWithChildren } from 'react';
 import settingsTabsContent from '../settings-tabs.content';
 import styles from './SettingsTabsLayout.module.scss';
+import { ProfileUnavailable } from '@/entities/user/ui/ProfileUnavailable';
 
 type DictionaryText = string | { value: string };
 const toText = (value: DictionaryText): string => (typeof value === 'string' ? value : value.value);
@@ -56,7 +57,11 @@ export function SettingsTabsLayout({ children }: PropsWithChildren) {
         })}
       </div>
 
-      {children}
+      {tabs.slice(1).some((tab) => pathname === getLocalizedUrl(tab.href, locale)) ? (
+        <ProfileUnavailable />
+      ) : (
+        children
+      )}
     </section>
   );
 }

@@ -101,7 +101,7 @@ const normalizeProfile = (raw: RawProfile): LocalProfile => {
 };
 
 const fetchCreatePostProfile = async (): Promise<LocalProfile> => {
-  const response = await fetch('/api/users/profile');
+  const response = await fetch('/api/v1/users/profile');
   const text = await response.text();
   let payload: unknown = null;
   if (text) {

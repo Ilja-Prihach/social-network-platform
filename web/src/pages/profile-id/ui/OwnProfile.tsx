@@ -6,6 +6,7 @@ import { useDictionary } from 'next-intlayer';
 import { useMe } from '@/features/auth/model/useMe';
 import type { MeResponse } from '@/entities/user/api/me';
 import content from '@/entities/user/profile-unavailable.content';
+import profileHeaderContent from '@/widgets/profile-header/profile-header.content';
 import { Button } from '@/shared/ui/Button';
 import styles from './ProfileDetailsPage.module.scss';
 
@@ -16,6 +17,7 @@ type OwnProfileProps = {
 
 export function OwnProfile({ profileId, initialMe }: OwnProfileProps) {
   const text = useDictionary(content);
+  const profileText = useDictionary(profileHeaderContent);
   const { data: me, isError } = useMe();
   const router = useRouter();
   const refreshedUser = useRef<string | null>(null);
@@ -50,6 +52,9 @@ export function OwnProfile({ profileId, initialMe }: OwnProfileProps) {
           <dd>{resolvedMe.email}</dd>
         </dl>
         <p>{text.privateEmail}</p>
+        <Button href="/my-profile/settings" variant="secondary">
+          {profileText.profileSettings}
+        </Button>
       </>
     );
   }

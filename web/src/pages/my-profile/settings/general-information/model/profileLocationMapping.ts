@@ -8,7 +8,7 @@ import {
 
 const findOptionValueByTitle = <TValue extends string>(
   options: SelectOption<TValue>[],
-  title?: string,
+  title?: string | null,
 ): TValue | null => {
   if (!title?.trim()) return null;
   const normalizedTitle = title.trim().toLowerCase();
@@ -20,7 +20,7 @@ const findOptionValueByTitle = <TValue extends string>(
 
 export const resolveFallbackCountry = (
   countryOptions: SelectOption<CountryValue>[],
-  profileCountry?: string,
+  profileCountry?: string | null,
 ): CountryValue | null => {
   if (isCountryValue(profileCountry)) {
     return countryOptions.some((option) => option.value === profileCountry) ? profileCountry : null;
@@ -31,7 +31,7 @@ export const resolveFallbackCountry = (
 
 export const resolveFallbackCity = (
   cityOptions: SelectOption<CityValue>[],
-  profileCity?: string,
+  profileCity?: string | null,
 ): CityValue | null => {
   if (isCityValue(profileCity) && cityOptions.some((option) => option.value === profileCity)) {
     return profileCity;
