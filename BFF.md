@@ -164,3 +164,9 @@ New own-backend scenarios follow the migration direction above; these maintenanc
 `HEAD /api/v1/profiles/:profileId` uses the same rewrite, without a new Next handler. With an active session it returns `200` with no body for a verified, unblocked profile, `404` for missing/hidden profiles or invalid numeric IDs, and `401` without valid authentication. Success and errors are `no-store`; database failure remains 5xx. It discloses existence to authenticated users, which the owner accepts. It never returns email, username or session secrets and never renews the session. There is no matching profile GET endpoint.
 
 SSR session requests support only GET/HEAD, forward session cookies and use `no-store`; mutations remain browser requests with CSRF protection. The owner page checks the requested ID against `/me.profileId`, including after client cache changes. Foreign existing profiles display a localized unavailable message; missing ones display 404. Deployment requires migration `0002_profile_public_id.sql` before the new backend. See the [profile plan](docs/plans/own-profile-uuid.md).
+
+## General information: backend read step
+
+`GET /api/v1/users/profile` now reads the authenticated owner’s general information, with session-cookie authorization and no-store on success/errors. It returns the existing form fields using numeric `id`, stable nullable country/city codes and a nullable YYYY-MM-DD birth date, without email or session secrets. Account selection uses only the UUID from the current session; query parameters do not select another owner. GET does not renew or write the session. Migration0003 is required first.
+
+This step does not implement PUT or connect the settings form. The old `GET/PUT /api/users/profile` handler and avatar handlers remain until their consumers migrate; no new per-endpoint BFF is added.

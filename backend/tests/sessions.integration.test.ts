@@ -105,6 +105,13 @@ test('server sessions: authentication, expiry, renewal, revocation and HTTP boun
     });
   }
 
+  function ownProfile(cookie?: string, query = '') {
+    return fetch(`${base}/api/v1/users/profile${query}`, {
+      headers: cookie ? { Cookie: cookie } : {},
+      signal: AbortSignal.timeout(10000),
+    });
+  }
+
   async function seed(options: { email?: string; verified?: boolean; blocked?: boolean } = {}) {
     sequence++;
     const account: AccountFixture = {
@@ -224,6 +231,82 @@ test('server sessions: authentication, expiry, renewal, revocation and HTTP boun
     );
 
     await t.test(
+      'own profile is selected only by the session and reads without writes',
+      async () => {
+        const owner = await seed();
+        const other = await seed();
+        const cookie = await agedSession(owner);
+        const before = await row(cookie);
+        const initial = await ownProfile(cookie);
+        assert.equal(initial.status, 200);
+        const defaults = await initial.json();
+        assert.deepEqual(defaults, {
+          id: owner.profileId,
+          userName: owner.userName,
+          firstName: '',
+          lastName: '',
+          country: null,
+          city: null,
+          region: '',
+          dateOfBirth: null,
+          aboutMe: '',
+          avatars: [],
+          createdAt: defaults.createdAt,
+        });
+        assert.ok(Number.isFinite(Date.parse(defaults.createdAt)));
+        await data!.query(
+          `UPDATE profiles SET first_name='Иван',last_name='Иванов',country='belarus',city='minsk',
+         region='',date_of_birth='2000-02-29',about_me='О себе' WHERE account_id=$1`,
+          [owner.id],
+        );
+        for (const query of [
+          '',
+          `?accountId=${other.id}&profileId=${other.profileId}&userId=${other.id}`,
+        ]) {
+          const response = await ownProfile(cookie, query);
+          assert.equal(response.status, 200);
+          assert.equal(response.headers.get('cache-control'), 'no-store');
+          assert.equal(response.headers.get('set-cookie'), null);
+          const payload = await response.text();
+          assert.deepEqual(JSON.parse(payload), {
+            ...defaults,
+            firstName: 'Иван',
+            lastName: 'Иванов',
+            country: 'belarus',
+            city: 'minsk',
+            dateOfBirth: '2000-02-29',
+            aboutMe: 'О себе',
+          });
+          for (const privateValue of [
+            owner.email,
+            other.email,
+            other.userName,
+            owner.id,
+            secretFrom(cookie),
+            fixtureHash,
+          ])
+            assert.ok(
+              !payload.includes(privateValue),
+              'Profile must not disclose unrelated identity or credentials',
+            );
+        }
+        assert.deepEqual(
+          await row(cookie),
+          before,
+          'Profile GET must not renew or write the session',
+        );
+        for (const invalidCookie of [undefined, 'session=bad', `${cookie}; ${cookie}`]) {
+          const response = await ownProfile(invalidCookie);
+          assert.equal(response.status, 401);
+          assert.equal(response.headers.get('cache-control'), 'no-store');
+          assert.deepEqual(await response.json(), {
+            error: { code: 'UNAUTHENTICATED', message: 'Authentication is required' },
+          });
+        }
+      },
+    );
+
+    await t.test(
       'profile existence reveals no private data and never renews the session',
       async () => {
         const owner = await seed();
@@ -313,6 +396,9 @@ test('server sessions: authentication, expiry, renewal, revocation and HTTP boun
           assert.equal(response.status, 401, kind);
           assert.equal(response.headers.get('cache-control'), 'no-store');
           assert.equal(await response.text(), '');
+          const own = await ownProfile(actorCookie);
+          assert.equal(own.status, 401, kind);
+          assert.equal(own.headers.get('cache-control'), 'no-store');
         }
       },
     );
@@ -636,10 +722,16 @@ test('server sessions: authentication, expiry, renewal, revocation and HTTP boun
         const response = await post('logout', {}, cookie);
         assert.ok(response.status >= 500);
         assert.equal(response.headers.get('set-cookie'), null);
-        const existence = await profileExists(2147483647, cookie);
+        const [existence, own] = await Promise.all([
+          profileExists(2147483647, cookie),
+          ownProfile(cookie),
+        ]);
         assert.ok(existence.status >= 500, 'Database failure is not a missing profile');
         assert.equal(existence.headers.get('cache-control'), 'no-store');
         assert.equal(await existence.text(), '');
+        assert.ok(own.status >= 500, 'Database failure is not a guest or missing own profile');
+        assert.equal(own.headers.get('cache-control'), 'no-store');
+        assert.equal(own.headers.get('set-cookie'), null);
       } finally {
         for (const client of clients) client.release();
       }

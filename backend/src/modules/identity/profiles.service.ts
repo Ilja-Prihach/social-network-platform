@@ -4,9 +4,43 @@ import { DatabaseService } from '../../infrastructure/database/database.service'
 import { accounts, profiles } from '../../infrastructure/database/schema';
 import { PublicHttpError } from '../../shared/public-http-error';
 
+export interface OwnProfile {
+  id: number;
+  userName: string;
+  firstName: string;
+  lastName: string;
+  country: string | null;
+  city: string | null;
+  region: string;
+  dateOfBirth: string | null;
+  aboutMe: string;
+  avatars: [];
+  createdAt: string;
+}
+
 @Injectable()
 export class ProfilesService {
   constructor(private readonly database: DatabaseService) {}
+
+  async getOwnProfile(accountId: string): Promise<OwnProfile> {
+    const [profile] = await this.database.db
+      .select({
+        id: profiles.publicId,
+        userName: profiles.userName,
+        firstName: profiles.firstName,
+        lastName: profiles.lastName,
+        country: profiles.country,
+        city: profiles.city,
+        region: profiles.region,
+        dateOfBirth: profiles.dateOfBirth,
+        aboutMe: profiles.aboutMe,
+        createdAt: profiles.createdAt,
+      })
+      .from(profiles)
+      .where(eq(profiles.accountId, accountId));
+    if (!profile) throw new PublicHttpError(404, 'PROFILE_NOT_FOUND', 'Profile not found');
+    return { ...profile, createdAt: profile.createdAt.toISOString(), avatars: [] };
+  }
 
   async requireVisibleProfile(rawId: string): Promise<void> {
     const id = /^[1-9][0-9]*$/.test(rawId) ? Number(rawId) : NaN;
