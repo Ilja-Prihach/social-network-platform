@@ -7,26 +7,45 @@ import { showAlert } from '@/shared/ui/Alert';
 import { getProfileUpdateError, type ProfileUpdateErrorResponse } from './profileUpdateError';
 
 type UseProfileUpdateMutationParams = {
-  userId?: number;
-  invalidateProfileQueries: (userId?: number) => Promise<void>;
+  onSaved: () => Promise<boolean>;
+  onUnauthorized: () => void;
+  isCurrentAccount: () => boolean;
   successMessage: string;
   errorMessage: string;
+  invalidMessage: string;
+  usernameUnavailable: string;
+  refreshError: string;
 };
 
 export const useProfileUpdateMutation = ({
-  userId,
-  invalidateProfileQueries,
+  onSaved,
+  onUnauthorized,
+  isCurrentAccount,
   successMessage,
   errorMessage,
+  invalidMessage,
+  usernameUnavailable,
+  refreshError,
 }: UseProfileUpdateMutationParams) => {
   return useMutation<void, ApiError<ProfileUpdateErrorResponse>, UpdateProfileRequest>({
     mutationFn: updateProfile,
     onSuccess: async () => {
-      showAlert(successMessage, 'success');
-      await invalidateProfileQueries(userId);
+      try {
+        if (await onSaved()) showAlert(successMessage, 'success');
+      } catch {
+        if (isCurrentAccount()) showAlert(refreshError, 'error');
+      }
     },
     onError: (error) => {
-      showAlert(getProfileUpdateError(error, errorMessage), 'error');
+      if (!isCurrentAccount()) return;
+      if (error.status === 401) return onUnauthorized();
+      const message =
+        error.status === 409
+          ? usernameUnavailable
+          : error.status === 400
+            ? invalidMessage
+            : getProfileUpdateError(error, errorMessage);
+      showAlert(message, 'error');
     },
   });
 };

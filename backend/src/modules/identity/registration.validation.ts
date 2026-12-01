@@ -50,7 +50,7 @@ function validPassword(value: unknown): value is string {
   );
 }
 
-function validUserName(value: unknown): value is string {
+export function validUserName(value: unknown): value is string {
   return (
     typeof value === 'string' &&
     value.length >= 3 &&

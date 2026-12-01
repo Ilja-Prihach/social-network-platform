@@ -3,23 +3,27 @@ import { Button } from '@/shared/ui/Button';
 import { Icon } from '@/shared/ui/Icon';
 import styles from './AvatarSection.module.scss';
 
-type AvatarSectionProps = {
-  avatarUrl: string | null;
+type AvatarControls = {
   fileInputRef: RefObject<HTMLInputElement | null>;
   isAvatarUploadPending: boolean;
   isAvatarDeletePending: boolean;
-  selectPhotoText: string;
   onPhotoChange: ChangeEventHandler<HTMLInputElement>;
   onSelectPhotoClick: () => void;
   onDeleteAvatar: () => void;
 };
 
+type AvatarSectionProps = {
+  avatarUrl: string | null;
+  selectPhotoText: string;
+} & (({ disabled: true } & Partial<AvatarControls>) | ({ disabled?: false } & AvatarControls));
+
 export const AvatarSection = ({
+  disabled = false,
   avatarUrl,
-  fileInputRef,
-  isAvatarUploadPending,
-  isAvatarDeletePending,
   selectPhotoText,
+  fileInputRef,
+  isAvatarUploadPending = false,
+  isAvatarDeletePending = false,
   onPhotoChange,
   onSelectPhotoClick,
   onDeleteAvatar,
@@ -35,7 +39,7 @@ export const AvatarSection = ({
         >
           {!avatarUrl && <Icon iconId="image-outline" className={styles.avatar_placeholder_icon} />}
         </div>
-        {avatarUrl && (
+        {avatarUrl && !disabled && (
           <button
             type="button"
             className={styles.avatar_delete_button}
@@ -47,19 +51,21 @@ export const AvatarSection = ({
           </button>
         )}
       </div>
-      <input
-        ref={fileInputRef}
-        className={styles.avatar_input}
-        type="file"
-        accept="image/png,image/jpeg"
-        onChange={onPhotoChange}
-      />
+      {!disabled && (
+        <input
+          ref={fileInputRef}
+          className={styles.avatar_input}
+          type="file"
+          accept="image/png,image/jpeg"
+          onChange={onPhotoChange}
+        />
+      )}
       <Button
         type="button"
         variant="outline"
         className={styles.photo_button}
-        onClick={onSelectPhotoClick}
-        disabled={isAvatarUploadPending}
+        onClick={disabled ? undefined : onSelectPhotoClick}
+        disabled={disabled || isAvatarUploadPending}
       >
         {selectPhotoText}
       </Button>

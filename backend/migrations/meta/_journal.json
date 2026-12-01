@@ -22,6 +22,13 @@
       "when": 1796065117851,
       "tag": "0002_profile_public_id",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1796138157134,
+      "tag": "0003_profile_general_information",
+      "breakpoints": true
     }
   ]
 }

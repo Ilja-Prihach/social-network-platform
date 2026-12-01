@@ -12,6 +12,7 @@ type DateOfBirthFieldProps = {
   value: string;
   placeholder: string;
   error?: ReactNode;
+  disabled?: boolean;
   onChange: (value: string) => void;
 };
 
@@ -20,13 +21,14 @@ export const DateOfBirthField = ({
   value,
   placeholder,
   error,
+  disabled = false,
   onChange,
 }: DateOfBirthFieldProps) => {
   const [isDatePickerOpen, setIsDatePickerOpen] = useState(false);
   const selectedDate = useMemo(() => parseDateOfBirthInputValue(value), [value]);
 
   const onDateSelect = (nextValue: { start: Date | null; end: Date | null }) => {
-    if (!nextValue.start) return;
+    if (disabled || !nextValue.start) return;
     onChange(formatDateOfBirthInputValue(nextValue.start));
   };
 
@@ -38,16 +40,18 @@ export const DateOfBirthField = ({
         onChange={onChange}
         placeholder={placeholder}
         error={error}
-        readonly
+        disabled={disabled}
         rightIcon={<Icon iconId="calendar-outline" width="20" height="20" />}
-        onRightIconClick={() => setIsDatePickerOpen(true)}
+        onRightIconClick={() => {
+          if (!disabled) setIsDatePickerOpen(true);
+        }}
       />
       <DatePicker
         className={styles.date_picker_popup}
         value={{ start: selectedDate, end: null }}
         onChange={onDateSelect}
         selectionMode="single"
-        isOpen={isDatePickerOpen}
+        isOpen={isDatePickerOpen && !disabled}
         onOpenChange={setIsDatePickerOpen}
         renderTrigger={false}
       />

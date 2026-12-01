@@ -32,9 +32,21 @@ export const useGeneralInfoFormState = () => {
     dateOfBirth: false,
     aboutMe: false,
   });
-  const [selectedCountry, setSelectedCountry] = useState<CountryValue | null>(null);
-  const [selectedCity, setSelectedCity] = useState<CityValue | null>(null);
-  const [countryChanged, setCountryChanged] = useState(false);
+  const [selectedCountry, setSelectedCountry] = useState<CountryValue | null>();
+  const [selectedCity, setSelectedCity] = useState<CityValue | null>();
+
+  const reset = () => {
+    setDraft({ userName: '', firstName: '', lastName: '', dateOfBirth: '', aboutMe: '' });
+    setTouched({
+      userName: false,
+      firstName: false,
+      lastName: false,
+      dateOfBirth: false,
+      aboutMe: false,
+    });
+    setSelectedCountry(undefined);
+    setSelectedCity(undefined);
+  };
 
   const setField = <TField extends keyof FormDraft>(field: TField, value: FormDraft[TField]) => {
     setTouched((prev) => ({ ...prev, [field]: true }));
@@ -49,7 +61,6 @@ export const useGeneralInfoFormState = () => {
 
   const onCountryChange = (value: CountryValue | null) => {
     setSelectedCountry(value);
-    setCountryChanged(true);
     setSelectedCity(null);
   };
 
@@ -62,7 +73,7 @@ export const useGeneralInfoFormState = () => {
     touched,
     selectedCountry,
     selectedCity,
-    countryChanged,
+    reset,
     setUserName,
     setFirstName,
     setLastName,
