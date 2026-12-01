@@ -59,7 +59,10 @@ export class SessionsController {
     const emailKey =
       input.email.slice(0, separator + 1) + input.email.slice(separator + 1).toLowerCase();
     this.limiter.check(`login-email:${createHash('sha256').update(emailKey).digest('hex')}`, 5);
-    const session = await this.sessions.login(input, this.secret(request, origin));
+    const session = await this.sessions.login(input, this.secret(request, origin), {
+      ipAddress: ip,
+      userAgent: request.headers['user-agent'],
+    });
     response.setHeader('Set-Cookie', sessionCookie(origin, session.secret, session.expiresAt));
     return { ok: true };
   }

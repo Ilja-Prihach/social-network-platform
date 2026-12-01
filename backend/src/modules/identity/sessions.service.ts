@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { createHash, randomBytes } from 'node:crypto';
+import { isIP } from 'node:net';
 import { and, eq, gt, isNotNull, isNull, sql } from 'drizzle-orm';
 import { DatabaseService } from '../../infrastructure/database/database.service';
 import {
@@ -37,6 +38,7 @@ export class SessionsService {
   async login(
     input: { email: string; password: string },
     previousSecret?: string,
+    metadata: { ipAddress?: string; userAgent?: string } = {},
   ): Promise<{ secret: string; expiresAt: Date }> {
     const separator = input.email.lastIndexOf('@');
     const local = input.email.slice(0, separator);
@@ -94,7 +96,12 @@ export class SessionsService {
       }
       const [created] = await tx
         .insert(sessions)
-        .values({ accountId: current.id, tokenHash: tokenHash(secret) })
+        .values({
+          accountId: current.id,
+          tokenHash: tokenHash(secret),
+          ipAddress: metadata.ipAddress && isIP(metadata.ipAddress) ? metadata.ipAddress : null,
+          userAgent: metadata.userAgent?.slice(0, 512) || null,
+        })
         .returning({ expiresAt: sessions.expiresAt });
       return { secret, expiresAt: created.expiresAt };
     });

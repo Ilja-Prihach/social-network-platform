@@ -24,6 +24,8 @@ interface AccountFixture {
 
 interface SessionRow {
   id: string;
+  ip_address: string | null;
+  user_agent: string | null;
   token_hash: string;
   created_at: Date;
   last_active_at: Date;
@@ -217,6 +219,24 @@ test('server sessions: authentication, expiry, renewal, revocation and HTTP boun
       await app?.close();
       app = undefined;
     });
+
+    await t.test(
+      'login stores bounded connection metadata without trusting forwarded IP',
+      async () => {
+        const account = await seed();
+        for (const agent of ['Test browser', 'x'.repeat(700), '']) {
+          const response = await post('login', { email: account.email, password }, undefined, {
+            'User-Agent': agent,
+            'X-Forwarded-For': '203.0.113.42',
+          });
+          assert.equal(response.status, 200);
+          assert.deepEqual(await response.json(), { ok: true });
+          const record = await row(sessionCookie(response));
+          assert.equal(record.ip_address, '127.0.0.1');
+          assert.equal(record.user_agent, agent.slice(0, 512) || null);
+        }
+      },
+    );
 
     await t.test(
       'login works without SMTP, creates a private cookie and reads UUID identity',
