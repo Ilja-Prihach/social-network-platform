@@ -99,6 +99,13 @@ test('server sessions: authentication, expiry, renewal, revocation and HTTP boun
     });
   }
 
+  function listSessions(cookie?: string, query = '') {
+    return fetch(`${base}/api/v1/sessions${query}`, {
+      headers: cookie ? { Cookie: cookie } : {},
+      signal: AbortSignal.timeout(10000),
+    });
+  }
+
   function profileExists(profileId: number | string, cookie?: string) {
     return fetch(`${base}/api/v1/profiles/${profileId}`, {
       method: 'HEAD',
@@ -234,6 +241,74 @@ test('server sessions: authentication, expiry, renewal, revocation and HTTP boun
           const record = await row(sessionCookie(response));
           assert.equal(record.ip_address, '127.0.0.1');
           assert.equal(record.user_agent, agent.slice(0, 512) || null);
+        }
+      },
+    );
+
+    await t.test(
+      'session list isolates owners, keeps UUID identities and never writes',
+      async () => {
+        const owner = await seed();
+        const foreign = await seed();
+        const cookie = await login(owner);
+        const second = await login(owner);
+        const old = await agedSession(owner);
+        await agedSession(foreign);
+        const expired = await agedSession(owner);
+        const revoked = await agedSession(owner);
+        await data!.query(
+          "UPDATE sessions SET created_at=now()-interval '92 days',last_active_at=now()-interval '91 days',expires_at=now()-interval '1 second' WHERE token_hash=$1",
+          [digest(secretFrom(expired))],
+        );
+        await data!.query('UPDATE sessions SET revoked_at=now() WHERE token_hash=$1', [
+          digest(secretFrom(revoked)),
+        ]);
+        const before = await Promise.all([row(cookie), row(second), row(old)]);
+        const response = await listSessions(cookie, `?accountId=${foreign.id}`);
+        assert.equal(response.status, 200);
+        assert.equal(response.headers.get('cache-control'), 'no-store');
+        assert.equal(response.headers.get('set-cookie'), null);
+        const body = await response.json();
+        assert.deepEqual(body, {
+          current: {
+            id: before[0].id,
+            ip: before[0].ip_address,
+            userAgent: before[0].user_agent,
+            lastActive: before[0].last_active_at.toISOString(),
+          },
+          others: before.slice(1).map((record) => ({
+            id: record.id,
+            ip: record.ip_address,
+            userAgent: record.user_agent,
+            lastActive: record.last_active_at.toISOString(),
+          })),
+        });
+        assert.equal(body.current.ip, body.others[0].ip);
+        assert.equal(body.current.userAgent, body.others[0].userAgent);
+        assert.equal(body.others[1].ip, null);
+        assert.equal(body.others[1].userAgent, null);
+        assert.deepEqual(await Promise.all([row(cookie), row(second), row(old)]), before);
+        const swapped = await listSessions(second);
+        assert.equal((await swapped.json()).current.id, before[1].id);
+        await data!.query(
+          `INSERT INTO sessions(account_id,token_hash)
+         SELECT $1::uuid,md5($1::text || n::text) || md5(n::text || $1::text)
+         FROM generate_series(1,128) AS n`,
+          [owner.id],
+        );
+        assert.equal((await (await listSessions(cookie)).json()).others.length, 130);
+      },
+    );
+
+    await t.test(
+      'session list rejects absent or malformed cookies without private data',
+      async () => {
+        for (const cookie of [undefined, 'session=bad']) {
+          const response = await listSessions(cookie);
+          assert.equal(response.status, 401);
+          assert.equal(response.headers.get('cache-control'), 'no-store');
+          assert.equal(response.headers.get('set-cookie'), null);
+          assert.equal((await response.json()).error.code, 'UNAUTHENTICATED');
         }
       },
     );
@@ -573,6 +648,9 @@ test('server sessions: authentication, expiry, renewal, revocation and HTTP boun
           const own = await ownProfile(actorCookie);
           assert.equal(own.status, 401, kind);
           assert.equal(own.headers.get('cache-control'), 'no-store');
+          const listed = await listSessions(actorCookie);
+          assert.equal(listed.status, 401, kind);
+          assert.equal(listed.headers.get('cache-control'), 'no-store');
           const deniedUpdate = await putProfile(profileInput(actor), actorCookie);
           assert.equal(deniedUpdate.status, 401, kind);
           assert.equal(deniedUpdate.headers.get('cache-control'), 'no-store');
@@ -901,10 +979,11 @@ test('server sessions: authentication, expiry, renewal, revocation and HTTP boun
         const response = await post('logout', {}, cookie);
         assert.ok(response.status >= 500);
         assert.equal(response.headers.get('set-cookie'), null);
-        const [existence, own, update] = await Promise.all([
+        const [existence, own, update, listed] = await Promise.all([
           profileExists(2147483647, cookie),
           ownProfile(cookie),
           putProfile(profileInput(account), cookie),
+          listSessions(cookie),
         ]);
         assert.ok(existence.status >= 500, 'Database failure is not a missing profile');
         assert.equal(existence.headers.get('cache-control'), 'no-store');
@@ -914,6 +993,9 @@ test('server sessions: authentication, expiry, renewal, revocation and HTTP boun
         assert.equal(own.headers.get('set-cookie'), null);
         assert.ok(update.status >= 500, 'Database failure is not a successful profile save');
         assert.equal(update.headers.get('cache-control'), 'no-store');
+        assert.ok(listed.status >= 500, 'Database failure is not an empty session list');
+        assert.equal(listed.headers.get('cache-control'), 'no-store');
+        assert.equal(listed.headers.get('set-cookie'), null);
       } finally {
         for (const client of clients) client.release();
       }

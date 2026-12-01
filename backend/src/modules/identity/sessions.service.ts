@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { createHash, randomBytes } from 'node:crypto';
 import { isIP } from 'node:net';
-import { and, eq, gt, isNotNull, isNull, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, gt, isNotNull, isNull, sql } from 'drizzle-orm';
 import { DatabaseService } from '../../infrastructure/database/database.service';
 import {
   accounts,
@@ -26,6 +26,18 @@ export interface SessionUser {
   userName: string;
   email: string;
   isBlocked: false;
+}
+
+export interface SessionSummary {
+  id: string;
+  ip: string | null;
+  userAgent: string | null;
+  lastActive: string;
+}
+
+export interface SessionsList {
+  current: SessionSummary;
+  others: SessionSummary[];
 }
 
 @Injectable()
@@ -111,6 +123,7 @@ export class SessionsService {
     if (!secret) throw unauthenticated();
     const [session] = await this.database.db
       .select({
+        sessionId: sessions.id,
         userId: accounts.id,
         profileId: profiles.publicId,
         userName: profiles.userName,
@@ -143,6 +156,33 @@ export class SessionsService {
       email: session.email,
       isBlocked: false,
     };
+  }
+
+  async list(secret?: string): Promise<SessionsList> {
+    const actor = await this.activeSession(secret);
+    const rows = await this.database.db
+      .select({
+        id: sessions.id,
+        ip: sessions.ipAddress,
+        userAgent: sessions.userAgent,
+        lastActive: sessions.lastActiveAt,
+      })
+      .from(sessions)
+      .innerJoin(accounts, eq(accounts.id, sessions.accountId))
+      .where(
+        and(
+          eq(sessions.accountId, actor.userId),
+          isNull(sessions.revokedAt),
+          gt(sessions.expiresAt, sql`now()`),
+          isNull(accounts.blockedAt),
+          isNotNull(accounts.emailVerifiedAt),
+        ),
+      )
+      .orderBy(desc(sessions.lastActiveAt), asc(sessions.id));
+    const items = rows.map((row) => ({ ...row, lastActive: row.lastActive.toISOString() }));
+    const current = items.find((item) => item.id === actor.sessionId);
+    if (!current) throw unauthenticated();
+    return { current, others: items.filter((item) => item.id !== current.id) };
   }
 
   async renew(secret?: string): Promise<{ renewAfterSeconds: number; expiresAt?: Date }> {

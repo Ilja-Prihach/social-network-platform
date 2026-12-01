@@ -44,3 +44,7 @@
 | `POST /api/v1/auth/session/renew` | `200 {renewAfterSeconds}`; cookie только при продлении            |
 
 Путь входа: [контроллер](../../backend/src/modules/identity/sessions.controller.ts) принимает HTTP/CSRF/лимиты → [сервис](../../backend/src/modules/identity/sessions.service.ts) проверяет пароль и сохраняет сессию → [HTTP-helper](../../backend/src/modules/identity/session-http.ts) формирует cookie. [Интеграционные тесты](../../backend/tests/sessions.integration.test.ts) проверяют PostgreSQL и конкурентные сценарии; [unit-тесты](../../backend/tests/session-http.test.ts) — cookie, Origin и поля входа. Оставшийся BFF и границы миграции — в [BFF.md](../../BFF.md).
+
+## Просмотр действующих сессий
+
+Backend предоставляет `GET /api/v1/sessions`: `{current, others}` с полями `{id:UUID, ip:string|null, userAgent:string|null, lastActive:ISO}`. Владелец и текущая сессия определяются cookie. Возвращаются все действующие сессии аккаунта, без пагинации; истёкшие и отозванные исключаются. GET не пишет в БД, не продлевает вход и не ставит cookie; успехи и ошибки имеют `Cache-Control:no-store`. Секреты и хеши не возвращаются. Недействующая сессия —401, отказ БД —5xx. Отзыв входов этим этапом не реализован; подключение вкладки следует отдельным коммитом этой ветки.

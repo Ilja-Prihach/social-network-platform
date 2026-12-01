@@ -4,7 +4,7 @@ import { createHash } from 'node:crypto';
 import { PublicHttpError } from '../../shared/public-http-error';
 import { RegistrationLimiter } from './registration-limiter';
 import { SessionsService } from './sessions.service';
-import type { SessionUser } from './sessions.service';
+import type { SessionUser, SessionsList } from './sessions.service';
 import {
   assertSessionMutation,
   readSessionSecret,
@@ -24,7 +24,7 @@ interface SessionResponse {
   setHeader(name: string, value: string): void;
 }
 
-@Controller('api/v1/auth')
+@Controller('api/v1')
 export class SessionsController {
   constructor(
     private readonly sessions: SessionsService,
@@ -42,7 +42,7 @@ export class SessionsController {
     return readSessionSecret(request.headers.cookie, sessionCookieName(origin));
   }
 
-  @Post('login')
+  @Post('auth/login')
   @HttpCode(200)
   @Header('Cache-Control', 'no-store')
   async login(
@@ -67,13 +67,13 @@ export class SessionsController {
     return { ok: true };
   }
 
-  @Get('me')
+  @Get('auth/me')
   @Header('Cache-Control', 'no-store')
   async me(@Req() request: SessionRequest): Promise<SessionUser> {
     return this.sessions.me(this.secret(request, this.origin()));
   }
 
-  @Post('logout')
+  @Post('auth/logout')
   @HttpCode(204)
   @Header('Cache-Control', 'no-store')
   async logout(
@@ -86,7 +86,7 @@ export class SessionsController {
     response.setHeader('Set-Cookie', sessionCookie(origin));
   }
 
-  @Post('session/renew')
+  @Post('auth/session/renew')
   @HttpCode(200)
   @Header('Cache-Control', 'no-store')
   async renew(
@@ -100,5 +100,14 @@ export class SessionsController {
     if (renewed.expiresAt)
       response.setHeader('Set-Cookie', sessionCookie(origin, secret, renewed.expiresAt));
     return { renewAfterSeconds: renewed.renewAfterSeconds };
+  }
+
+  @Get('sessions')
+  async list(
+    @Req() request: SessionRequest,
+    @Res({ passthrough: true }) response: SessionResponse,
+  ): Promise<SessionsList> {
+    response.setHeader('Cache-Control', 'no-store');
+    return this.sessions.list(this.secret(request, this.origin()));
   }
 }
