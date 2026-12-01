@@ -4,6 +4,7 @@ import { useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { useDictionary } from 'next-intlayer';
 import { useMe } from '@/features/auth/model/useMe';
+import { useMyProfileQuery } from '@/features/profile/model/useMyProfileQuery';
 import type { MeResponse } from '@/entities/user/api/me';
 import content from '@/entities/user/profile-unavailable.content';
 import profileHeaderContent from '@/widgets/profile-header/profile-header.content';
@@ -51,6 +52,7 @@ export function OwnProfile({ profileId, initialMe }: OwnProfileProps) {
           <dt>{text.email}</dt>
           <dd>{resolvedMe.email}</dd>
         </dl>
+        <OwnProfileDescription key={resolvedMe.userId} user={resolvedMe} />
         <p>{text.privateEmail}</p>
         <Button href="/my-profile/settings" variant="secondary">
           {profileText.profileSettings}
@@ -66,4 +68,15 @@ export function OwnProfile({ profileId, initialMe }: OwnProfileProps) {
       </div>
     </section>
   );
+}
+
+function OwnProfileDescription({ user }: { user: MeResponse }) {
+  const text = useDictionary(content);
+  const profile = useMyProfileQuery(user);
+
+  if (profile.isError || (profile.data && profile.data.id !== user.profileId)) {
+    return <p role="alert">{text.loadError}</p>;
+  }
+  if (profile.isPending) return <p role="status">{text.loading}</p>;
+  return profile.data.aboutMe ? <p>{profile.data.aboutMe}</p> : null;
 }
