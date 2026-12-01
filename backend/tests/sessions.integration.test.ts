@@ -112,6 +112,39 @@ test('server sessions: authentication, expiry, renewal, revocation and HTTP boun
     });
   }
 
+  function profileInput(account: AccountFixture) {
+    return {
+      userName: account.userName,
+      firstName: 'Иван',
+      lastName: 'Иванов',
+      country: 'belarus',
+      city: 'minsk',
+      region: '',
+      dateOfBirth: '2000-02-29',
+      aboutMe: 'О себе',
+    };
+  }
+
+  function putProfile(
+    body: unknown,
+    cookie?: string,
+    headers: Record<string, string> = {},
+    query = '',
+  ) {
+    return fetch(`${base}/api/v1/users/profile${query}`, {
+      method: 'PUT',
+      signal: AbortSignal.timeout(10000),
+      headers: {
+        Origin: origin,
+        'Content-Type': 'application/json',
+        'X-CSRF-Protection': '1',
+        ...(cookie ? { Cookie: cookie } : {}),
+        ...headers,
+      },
+      body: JSON.stringify(body),
+    });
+  }
+
   async function seed(options: { email?: string; verified?: boolean; blocked?: boolean } = {}) {
     sequence++;
     const account: AccountFixture = {
@@ -307,6 +340,127 @@ test('server sessions: authentication, expiry, renewal, revocation and HTTP boun
     );
 
     await t.test(
+      'profile PUT updates only its owner, clears fields and preserves session/identity',
+      async () => {
+        const owner = await seed();
+        const other = await seed();
+        const cookie = await agedSession(owner);
+        const sessionBefore = await row(cookie);
+        const before = await (await ownProfile(cookie)).json();
+        const otherBefore = (
+          await data!.query('SELECT * FROM profiles WHERE account_id=$1', [other.id])
+        ).rows;
+        const updatedName = `Updated_${sequence}`;
+        const response = await putProfile(
+          { ...profileInput(owner), userName: updatedName },
+          cookie,
+          {},
+          `?accountId=${other.id}&profileId=${other.profileId}`,
+        );
+        assert.equal(response.status, 204);
+        assert.equal(await response.text(), '');
+        assert.equal(response.headers.get('cache-control'), 'no-store');
+        assert.equal(response.headers.get('set-cookie'), null);
+        const after = await (await ownProfile(cookie)).json();
+        assert.deepEqual(after, { ...before, ...profileInput(owner), userName: updatedName });
+        assert.equal((await (await me(cookie)).json()).userName, updatedName);
+        assert.deepEqual(
+          (await data!.query('SELECT * FROM profiles WHERE account_id=$1', [other.id])).rows,
+          otherBefore,
+        );
+        const invalid = await putProfile(
+          { ...profileInput(owner), accountId: other.id, email: other.email },
+          cookie,
+        );
+        assert.equal(invalid.status, 400);
+        assert.deepEqual(await (await ownProfile(cookie)).json(), after);
+        assert.equal(
+          (
+            await putProfile(
+              { userName: updatedName, firstName: 'Иван', lastName: 'Иванов' },
+              cookie,
+            )
+          ).status,
+          204,
+        );
+        const cleared = await (await ownProfile(cookie)).json();
+        assert.equal(cleared.dateOfBirth, null);
+        assert.equal(cleared.country, null);
+        assert.equal(cleared.city, null);
+        assert.equal(cleared.aboutMe, '');
+        assert.deepEqual(await row(cookie), sessionBefore);
+      },
+    );
+
+    await t.test(
+      'profile PUT rejects guest, CSRF, invalid fields and taken names without partial writes',
+      async () => {
+        const owner = await seed();
+        const other = await seed();
+        const cookie = await agedSession(owner);
+        const before = await (await ownProfile(cookie)).json();
+        assert.equal((await putProfile(profileInput(owner))).status, 401);
+        assert.equal((await putProfile(profileInput(owner), 'session=bad')).status, 401);
+        const csrfHeaders: Array<Record<string, string>> = [
+          { Origin: '' },
+          { Origin: 'null' },
+          { Origin: 'https://attacker.example.test' },
+          { 'X-CSRF-Protection': '' },
+        ];
+        for (const headers of csrfHeaders) {
+          const response = await putProfile(profileInput(owner), cookie, headers);
+          assert.equal(response.status, 403);
+          assert.equal(response.headers.get('cache-control'), 'no-store');
+        }
+        assert.equal(
+          (await putProfile(profileInput(owner), cookie, { 'Content-Type': 'text/plain' })).status,
+          415,
+        );
+        const invalid = await putProfile(
+          { ...profileInput(owner), firstName: ' ', country: 'poland', city: 'minsk' },
+          cookie,
+        );
+        assert.equal(invalid.status, 400);
+        const fields = (await invalid.json()).error.fields;
+        assert.ok(fields.firstName && fields.city);
+        const conflict = await putProfile(
+          { ...profileInput(owner), userName: other.userName.toLowerCase() },
+          cookie,
+        );
+        assert.equal(conflict.status, 409);
+        assert.equal(conflict.headers.get('cache-control'), 'no-store');
+        assert.equal((await conflict.json()).error.code, 'USERNAME_UNAVAILABLE');
+        assert.deepEqual(await (await ownProfile(cookie)).json(), before);
+      },
+    );
+
+    await t.test(
+      'concurrent profile username claims have one winner and one complete rollback',
+      async () => {
+        const first = await seed();
+        const second = await seed();
+        const cookies = await Promise.all([agedSession(first), agedSession(second)]);
+        const sharedName = `Shared_${sequence}`;
+        const responses = await Promise.all(
+          [first, second].map((account, index) =>
+            putProfile({ ...profileInput(account), userName: sharedName }, cookies[index]),
+          ),
+        );
+        assert.deepEqual(responses.map((r) => r.status).sort(), [204, 409]);
+        for (let index = 0; index < 2; index++) {
+          const profile = await (await ownProfile(cookies[index])).json();
+          if (responses[index].status === 204) {
+            assert.equal(profile.userName, sharedName);
+            assert.equal(profile.firstName, 'Иван');
+          } else {
+            assert.equal(profile.userName, [first, second][index].userName);
+            assert.equal(profile.firstName, '');
+          }
+        }
+      },
+    );
+
+    await t.test(
       'profile existence reveals no private data and never renews the session',
       async () => {
         const owner = await seed();
@@ -399,6 +553,9 @@ test('server sessions: authentication, expiry, renewal, revocation and HTTP boun
           const own = await ownProfile(actorCookie);
           assert.equal(own.status, 401, kind);
           assert.equal(own.headers.get('cache-control'), 'no-store');
+          const deniedUpdate = await putProfile(profileInput(actor), actorCookie);
+          assert.equal(deniedUpdate.status, 401, kind);
+          assert.equal(deniedUpdate.headers.get('cache-control'), 'no-store');
         }
       },
     );
@@ -714,7 +871,9 @@ test('server sessions: authentication, expiry, renewal, revocation and HTTP boun
     );
 
     await t.test('database failure cannot be reported as successful server logout', async () => {
-      const cookie = await login(await seed());
+      const account = await seed();
+      const cookie = await login(account);
+      const profileBefore = await (await ownProfile(cookie)).json();
       const pool = app!.get(DatabaseService).pool;
       const clients: PoolClient[] = [];
       try {
@@ -722,9 +881,10 @@ test('server sessions: authentication, expiry, renewal, revocation and HTTP boun
         const response = await post('logout', {}, cookie);
         assert.ok(response.status >= 500);
         assert.equal(response.headers.get('set-cookie'), null);
-        const [existence, own] = await Promise.all([
+        const [existence, own, update] = await Promise.all([
           profileExists(2147483647, cookie),
           ownProfile(cookie),
+          putProfile(profileInput(account), cookie),
         ]);
         assert.ok(existence.status >= 500, 'Database failure is not a missing profile');
         assert.equal(existence.headers.get('cache-control'), 'no-store');
@@ -732,9 +892,12 @@ test('server sessions: authentication, expiry, renewal, revocation and HTTP boun
         assert.ok(own.status >= 500, 'Database failure is not a guest or missing own profile');
         assert.equal(own.headers.get('cache-control'), 'no-store');
         assert.equal(own.headers.get('set-cookie'), null);
+        assert.ok(update.status >= 500, 'Database failure is not a successful profile save');
+        assert.equal(update.headers.get('cache-control'), 'no-store');
       } finally {
         for (const client of clients) client.release();
       }
+      assert.deepEqual(await (await ownProfile(cookie)).json(), profileBefore);
       assert.equal(
         (await me(cookie)).status,
         200,

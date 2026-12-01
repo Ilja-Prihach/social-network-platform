@@ -3,6 +3,8 @@ import { and, eq, isNotNull, isNull } from 'drizzle-orm';
 import { DatabaseService } from '../../infrastructure/database/database.service';
 import { accounts, profiles } from '../../infrastructure/database/schema';
 import { PublicHttpError } from '../../shared/public-http-error';
+import { isUniqueConflict } from './accounts.repository';
+import type { ProfileUpdate } from './profile.validation';
 
 export interface OwnProfile {
   id: number;
@@ -21,6 +23,23 @@ export interface OwnProfile {
 @Injectable()
 export class ProfilesService {
   constructor(private readonly database: DatabaseService) {}
+
+  async updateOwnProfile(accountId: string, input: ProfileUpdate): Promise<void> {
+    try {
+      const [updated] = await this.database.db
+        .update(profiles)
+        .set(input)
+        .where(eq(profiles.accountId, accountId))
+        .returning({ id: profiles.publicId });
+      if (!updated) throw new PublicHttpError(404, 'PROFILE_NOT_FOUND', 'Profile not found');
+    } catch (error) {
+      if (isUniqueConflict(error, 'profiles_username_unique'))
+        throw new PublicHttpError(409, 'USERNAME_UNAVAILABLE', 'User name is unavailable', {
+          userName: 'This user name is already taken',
+        });
+      throw error;
+    }
+  }
 
   async getOwnProfile(accountId: string): Promise<OwnProfile> {
     const [profile] = await this.database.db

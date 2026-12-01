@@ -30,7 +30,7 @@ interface RegistrationExtras {
   encryptedPayload: string;
 }
 
-function isUniqueConflict(error: unknown, constraint: string): boolean {
+export function isUniqueConflict(error: unknown, constraint: string): boolean {
   // Drizzle wraps the driver's SQLSTATE in a cause; never match human-readable error text.
   let current = error;
   for (let depth = 0; depth < 8 && typeof current === 'object' && current !== null; depth++) {

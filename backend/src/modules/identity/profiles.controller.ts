@@ -1,11 +1,28 @@
-import { Controller, Get, Head, HttpCode, Inject, Param, Req, Res } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  Head,
+  HttpCode,
+  Inject,
+  Param,
+  Put,
+  Req,
+  Res,
+} from '@nestjs/common';
 import type { IncomingHttpHeaders } from 'node:http';
 import { PublicHttpError } from '../../shared/public-http-error';
 import { ProfilesService } from './profiles.service';
 import type { OwnProfile } from './profiles.service';
 import { SessionsService } from './sessions.service';
 import type { SessionUser } from './sessions.service';
-import { readSessionSecret, SESSION_ORIGIN, sessionCookieName } from './session-http';
+import {
+  assertSessionMutation,
+  readSessionSecret,
+  SESSION_ORIGIN,
+  sessionCookieName,
+} from './session-http';
+import { validateProfileUpdate } from './profile.validation';
 
 type ProfileRequest = { headers: IncomingHttpHeaders };
 type ProfileResponse = { setHeader(name: string, value: string): void };
@@ -18,13 +35,29 @@ export class ProfilesController {
     @Inject(SESSION_ORIGIN) private readonly webOrigin: string | null,
   ) {}
 
+  private origin(): string {
+    if (!this.webOrigin)
+      throw new PublicHttpError(503, 'SESSION_UNAVAILABLE', 'Authentication is unavailable');
+    return this.webOrigin;
+  }
+
   private currentUser(request: ProfileRequest, response: ProfileResponse): Promise<SessionUser> {
     // Set before authentication/querying, so failures cannot be cached either.
     response.setHeader('Cache-Control', 'no-store');
-    if (!this.webOrigin)
-      throw new PublicHttpError(503, 'SESSION_UNAVAILABLE', 'Authentication is unavailable');
-    const secret = readSessionSecret(request.headers.cookie, sessionCookieName(this.webOrigin));
+    const secret = readSessionSecret(request.headers.cookie, sessionCookieName(this.origin()));
     return this.sessions.me(secret);
+  }
+
+  @Put('users/profile')
+  @HttpCode(204)
+  async update(
+    @Body() body: unknown,
+    @Req() request: ProfileRequest,
+    @Res({ passthrough: true }) response: ProfileResponse,
+  ): Promise<void> {
+    const user = await this.currentUser(request, response);
+    assertSessionMutation(request.headers, this.origin());
+    await this.profiles.updateOwnProfile(user.userId, validateProfileUpdate(body));
   }
 
   @Get('users/profile')
