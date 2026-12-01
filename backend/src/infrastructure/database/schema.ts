@@ -1,6 +1,7 @@
 import { sql } from 'drizzle-orm';
 import {
   check,
+  date,
   index,
   inet,
   integer,
@@ -124,6 +125,13 @@ export const profiles = pgTable(
       .primaryKey()
       .references(() => accounts.id, { onDelete: 'restrict' }),
     userName: text('user_name').notNull(),
+    firstName: text('first_name').default('').notNull(),
+    lastName: text('last_name').default('').notNull(),
+    country: text('country'),
+    city: text('city'),
+    region: text('region').default('').notNull(),
+    dateOfBirth: date('date_of_birth', { mode: 'string' }),
+    aboutMe: text('about_me').default('').notNull(),
     createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
   },
   (table) => [
@@ -131,6 +139,11 @@ export const profiles = pgTable(
     check('profiles_public_id_positive', sql`${table.publicId} > 0`),
     uniqueIndex('profiles_username_unique').on(sql`lower(${table.userName})`),
     check('profiles_username_format', sql`${table.userName} ~ '^[A-Za-z0-9_]{3,30}$'`),
+    check('profiles_about_me_length', sql`char_length(${table.aboutMe}) <= 200`),
+    check(
+      'profiles_city_requires_country',
+      sql`${table.city} IS NULL OR ${table.country} IS NOT NULL`,
+    ),
   ],
 );
 

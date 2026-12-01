@@ -4,10 +4,12 @@ import { copyFile, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promi
 import { tmpdir } from 'node:os';
 import { resolve } from 'node:path';
 import { test } from 'node:test';
+import { eq } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/node-postgres';
 import { migrate } from 'drizzle-orm/node-postgres/migrator';
 import { Pool } from 'pg';
 import type { PoolClient } from 'pg';
+import { profiles } from '../src/infrastructure/database/schema';
 
 const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 const token = 'a'.repeat(64);
@@ -68,6 +70,21 @@ test('identity migration and PostgreSQL integrity constraints', async (t) => {
       ) INSERT INTO profiles (account_id,user_name)
         SELECT id,'MigratedUser' FROM account RETURNING account_id,user_name,created_at`,
     );
+    // Apply the previously released public-ID migration before adding the new fields.
+    const publicIdEntry = journalSource.entries.find((entry) => entry.idx === 2)!;
+    await copyFile(
+      resolve(migrationsFolder, `${publicIdEntry.tag}.sql`),
+      resolve(previousMigrations, `${publicIdEntry.tag}.sql`),
+    );
+    await writeFile(
+      resolve(previousMigrations, 'meta/_journal.json'),
+      JSON.stringify({ ...journalSource, entries: [...oldEntries, publicIdEntry] }),
+    );
+    await migrate(db, { migrationsFolder: previousMigrations });
+    const beforeNewFields = await database.query(
+      'SELECT public_id FROM profiles WHERE account_id=$1',
+      [existing.rows[0].account_id],
+    );
     await migrate(db, { migrationsFolder });
     const upgraded = await database.query(
       'SELECT account_id,user_name,created_at,public_id FROM profiles WHERE account_id=$1',
@@ -80,6 +97,27 @@ test('identity migration and PostgreSQL integrity constraints', async (t) => {
       'Migration must preserve existing profile data',
     );
     assert.ok(Number.isInteger(backfilledId) && backfilledId > 0);
+    assert.equal(backfilledId, beforeNewFields.rows[0].public_id);
+    assert.deepEqual(
+      (
+        await database.query(
+          'SELECT first_name,last_name,country,city,region,date_of_birth,about_me FROM profiles WHERE account_id=$1',
+          [existing.rows[0].account_id],
+        )
+      ).rows,
+      [
+        {
+          first_name: '',
+          last_name: '',
+          country: null,
+          city: null,
+          region: '',
+          date_of_birth: null,
+          about_me: '',
+        },
+      ],
+      'Existing profiles must remain valid without inventing personal information',
+    );
     await migrate(db, { migrationsFolder });
     assert.deepEqual(
       (
@@ -118,7 +156,7 @@ test('identity migration and PostgreSQL integrity constraints', async (t) => {
     const journal = await database.query(
       'SELECT count(*)::integer AS count FROM drizzle.__drizzle_migrations',
     );
-    assert.deepEqual(journal.rows, [{ count: 3 }]);
+    assert.deepEqual(journal.rows, [{ count: 4 }]);
     const tables = await database.query(
       "SELECT table_name FROM information_schema.tables WHERE table_schema = 'public' ORDER BY table_name",
     );
@@ -154,6 +192,62 @@ test('identity migration and PostgreSQL integrity constraints', async (t) => {
           }
         });
       }
+
+      await scenario(
+        'general information preserves dates and supports clearing optional fields',
+        async (accountId) => {
+          await client.query(
+            `INSERT INTO profiles (account_id,user_name,first_name,last_name,country,city,region,date_of_birth,about_me)
+           VALUES ($1,'GeneralInfoUser','Иван','Иванов','belarus','minsk','','2000-02-29','О себе')`,
+            [accountId],
+          );
+          const profileDb = drizzle({ client });
+          for (const zone of ['Pacific/Kiritimati', 'America/Los_Angeles']) {
+            await client.query("SELECT set_config('TimeZone',$1,true)", [zone]);
+            const [profile] = await profileDb
+              .select({
+                dateOfBirth: profiles.dateOfBirth,
+                country: profiles.country,
+                city: profiles.city,
+              })
+              .from(profiles)
+              .where(eq(profiles.accountId, accountId));
+            assert.deepEqual(profile, {
+              dateOfBirth: '2000-02-29',
+              country: 'belarus',
+              city: 'minsk',
+            });
+          }
+          await rejected(
+            client,
+            'UPDATE profiles SET about_me=$1 WHERE account_id=$2',
+            ['x'.repeat(201), accountId],
+            '23514',
+            'profiles_about_me_length',
+          );
+          await rejected(
+            client,
+            'UPDATE profiles SET country=NULL WHERE account_id=$1',
+            [accountId],
+            '23514',
+            'profiles_city_requires_country',
+          );
+          await client.query(
+            "UPDATE profiles SET country=NULL,city=NULL,date_of_birth=NULL,about_me='' WHERE account_id=$1",
+            [accountId],
+          );
+          const [cleared] = await profileDb
+            .select({
+              dateOfBirth: profiles.dateOfBirth,
+              country: profiles.country,
+              city: profiles.city,
+              aboutMe: profiles.aboutMe,
+            })
+            .from(profiles)
+            .where(eq(profiles.accountId, accountId));
+          assert.deepEqual(cleared, { dateOfBirth: null, country: null, city: null, aboutMe: '' });
+        },
+      );
 
       await scenario('public profile identifiers are unique and positive', async (accountId) => {
         const profile = await client.query(

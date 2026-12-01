@@ -11,6 +11,14 @@ Project-specific operating guide for coding agents in this repository (v2 strict
 - Default mode: strict..
 - Principle: everything is allowed only when in-task and explicitly requested or clearly required to complete the task.
 
+### Current phase: restore existing application behavior
+
+- The current objective is to restore the existing application's working scenarios with our backend, not to expand the product. Do not invent new features, screens, fields, or user flows during this phase.
+- Start each task from the existing UI, code, documentation, and the owner's agreed behavior. Identify what is broken or disconnected and restore that specific scenario. An existing interface is a reference for intent, not proof that its backend already works.
+- Reuse existing components and contracts where practical. Add backend endpoints, schema changes, validation, or other technical code only when necessary to restore the agreed scenario safely and correctly; explain why they are needed.
+- Do not redesign working behavior, add speculative abstractions, or implement adjacent capabilities as part of a restoration task. A new product capability requires an explicit request and an agreed task scope.
+- If intended behavior is unclear or conflicts with the existing implementation, investigate first and discuss the concrete choice with the owner before inventing a replacement. Preserve decisions already explicitly agreed in this session.
+
 ## Workflow Orchestration
 
 ### 1. Plan Node Default
@@ -40,6 +48,9 @@ Project-specific operating guide for coding agents in this repository (v2 strict
 - Diff behavior between main and your changes when relevant
 - Ask yourself: "Would a staff engineer approve this?"
 - Run tests, check logs, demonstrate correctness
+- Run the smallest required checks once for the changed code. Reuse recorded successful results while that code is unchanged; repeat or broaden checks only after relevant edits, a failure, a concrete unresolved concern, or an explicit owner request.
+- Documentation-only edits do not require rebuilding or retesting unchanged application code. Keep local validation and automatic CI results distinct; do not manually duplicate successful CI without a concrete reason.
+- Batch independent reads and checks. Avoid repeated status polling and repeated reviews of the same evidence; fetch a result when it is needed for the next action. Do not create extra commits merely to record check or CI status.
 
 ### 5. Demand Elegance (Balanced)
 
@@ -69,9 +80,12 @@ Project-specific operating guide for coding agents in this repository (v2 strict
 - Every new task starts in a new dedicated branch from the latest `origin/main`.
 - Work sequentially: one task branch, push, PR, owner merge, then the next task from updated main. Do not accumulate unrelated tasks in one branch or open dependent PRs in parallel.
 - Commit each completed and verified stage with a focused message. Check the staged diff and let Git hooks pass before publishing.
+- Commit only changes directly required by the current task. Review every staged file and hunk; exclude generated files, local notes, temporary artifacts, unrelated fixes, speculative code, and cosmetic churn.
+- Keep commits meaningful: do not create separate commits merely for planning chatter, checklist/status updates, or trivial wording changes. Include necessary documentation with the relevant verified stage; a specifically requested documentation task may have its own focused commit.
 - Do not implement the next task before the current PR is merged. Read-only investigation and planning may continue.
 - If the owner explicitly extends an open PR's scope, add the related changes in that PR's branch and update its title, description, acceptance criteria, and linked cards.
 - Never push directly to main or merge a PR without the owner's explicit instruction.
+- Treat the owner's statement that they merged a PR as confirmation of the merge. Do not query GitHub again to verify that statement or repeat already completed checks. Updating local main and moving the card are normal follow-up actions; investigate only a concrete conflict, failure, or an explicit request to verify.
 
 ### GitHub Projects
 
@@ -80,7 +94,7 @@ Project-specific operating guide for coding agents in this repository (v2 strict
 - When the PR is open, link it on the card and move the card to `Проверка`.
 - Move the card to `Завершено` only after merge and verification of its acceptance criteria.
 - Keep partially implemented broader tasks open. Do not mark an entire feature complete because one stage is merged.
-- Check the actual board and PR state at session start and before reporting completion. If board access fails, report it and record pending updates locally; never claim they were applied.
+- Check the actual board at session start and before reporting completion. Check PR state when needed, but do not recheck a merge already confirmed by the owner. If board access fails, report it and record pending updates locally; never claim they were applied.
 
 ### Documentation maintenance
 
