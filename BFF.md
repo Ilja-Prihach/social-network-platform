@@ -4,7 +4,7 @@
 
 This document describes the existing Next.js BFF and its remaining legacy auth/cookie behavior. Paths below are relative to `web/` unless stated otherwise.
 
-As of 2026-12-01, NestJS implements registration/confirmation/resending, login/logout/current-user sessions with renewal, and health/readiness. Backend checks, a clean production web build and local HTTP/HTTPS browser validation passed. The current branch adds owner-only profile viewing with numeric public IDs. Owner-only general-information editing is now connected; avatar uploads, OAuth, devices and the other legacy product APIs are not implemented there.
+As of 2026-12-01, NestJS implements registration/confirmation/resending, login/logout/current-user sessions with renewal, and health/readiness. Backend checks, a clean production web build and local HTTP/HTTPS browser validation passed. The current branch adds owner-only profile viewing with numeric public IDs. Owner-only general-information editing is now connected; devices now use the same-origin NestJS API; avatar uploads, OAuth and the other legacy product APIs remain separate restoration tasks.
 
 ## Agreed migration direction
 
@@ -175,4 +175,4 @@ The existing settings form calls GET/PUT directly through the same-origin rewrit
 
 ## Active sessions migration
 
-NestJS implements owner-only `GET /api/v1/sessions` through the existing same-origin rewrite. It returns `{current, others}` with UUID, nullable connection IP/User-Agent and recorded activity; no secret/hash, no renewal or cookie writes, no-store including errors. This backend stage preserves the old `/api/v1/auth/*` URLs. The devices UI and legacy `GET /api/auth/sessions` are still awaiting migration in the next commit; both legacy DELETE handlers remain unimplemented by NestJS and must not be called by the restored read-only view.
+NestJS implements owner-only `GET /api/v1/sessions` through the existing same-origin rewrite. It returns `{current, others}` with UUID, nullable connection IP/User-Agent and recorded activity; no secret/hash, no renewal or cookie writes, no-store including errors. This backend stage preserves the old `/api/v1/auth/*` URLs. The existing devices cards and both termination actions now use this API. `DELETE /api/v1/sessions/:sessionId` revokes an owned other session; `DELETE /api/v1/sessions/terminate-all` preserves the current login. Both enforce Origin/CSRF/JSON; clients send X-Session-Id from the displayed current entry to reject stale cross-tab actions with409. The three legacy `/api/auth/sessions*` handlers (GET, DELETE-one, DELETE-all) are removed after migrating their callers. UUIDs remain identifiers, not credentials. The account-scoped query/mutations hide prior data after logout/account changes; failures of revocation or list refresh are visible, with no false success.

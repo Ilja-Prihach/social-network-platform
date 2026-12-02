@@ -1,5 +1,8 @@
 'use client';
 
+import { useMe } from '@/features/auth/model/useMe';
+import gateContent from '@/entities/user/profile-unavailable.content';
+import { ProfileLoadError } from '@/entities/user/ui/ProfileUnavailable';
 import { useDevicesSessions } from '../model/useDevicesSessions';
 import {
   buildSessionsView,
@@ -17,6 +20,15 @@ type DictionaryText = string | { value: string };
 const toText = (value: DictionaryText): string => (typeof value === 'string' ? value : value.value);
 
 export function DevicesSettingsPage() {
+  const { data: me, isError } = useMe();
+  const text = useDictionary(gateContent);
+  if (isError) return <ProfileLoadError />;
+  if (me === undefined) return <p role="status">{text.loading}</p>;
+  if (!me) return <Button href="/sign-in">{text.signIn}</Button>;
+  return <DevicesList key={me.userId} userId={me.userId} />;
+}
+
+function DevicesList({ userId }: { userId: string }) {
   const content = useDictionary(devicesSettingsContent);
   const sessionTexts: DevicesTexts = {
     na: toText(content.na),
@@ -35,7 +47,8 @@ export function DevicesSettingsPage() {
     terminateSession,
     isTerminatingAll,
     isTerminatingOne,
-  } = useDevicesSessions();
+    mutationError,
+  } = useDevicesSessions(userId);
 
   const sessions_view = buildSessionsView(currentSession, otherSessions);
 
@@ -48,12 +61,24 @@ export function DevicesSettingsPage() {
           variant="text"
           className={styles.terminate_all_button}
           onClick={terminateAllOtherSessions}
-          disabled={!sessions_view.others.length || isTerminatingAll || isTerminatingOne}
+          disabled={
+            isLoading ||
+            isError ||
+            !sessions_view.others.length ||
+            isTerminatingAll ||
+            isTerminatingOne
+          }
         >
           {content.terminateAllOtherSessions}
         </Button>
       </header>
 
+      <p className={styles.state_text}>{content.activityAccuracy}</p>
+      {mutationError && (
+        <p role="alert" className={styles.state_text}>
+          {content.terminateFailed}
+        </p>
+      )}
       {isLoading && <p className={styles.state_text}>{content.loadingSessions}</p>}
       {isError && <p className={styles.state_text}>{content.failedToLoadSessions}</p>}
       {!isLoading && !isError && sessions_view.current && (
@@ -96,7 +121,7 @@ export function DevicesSettingsPage() {
                 type="button"
                 variant="text"
                 className={styles.terminate_button}
-                disabled={session.deviceId <= 0}
+                disabled={isTerminatingAll || isTerminatingOne}
                 onClick={() => terminateSession(session.deviceId)}
               >
                 {content.terminate}

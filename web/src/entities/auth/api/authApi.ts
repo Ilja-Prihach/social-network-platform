@@ -14,15 +14,10 @@ export interface SignUpResponse {
 }
 
 export type SessionItem = {
-  deviceId: number;
-  ip: string;
+  deviceId: string;
+  ip: string | null;
   lastActive: string;
-  browserName: string;
-  browserVersion: string;
-  deviceName: string;
-  osName: string;
-  osVersion: string;
-  deviceType: string;
+  userAgent: string | null;
 };
 
 export type SessionsResponse = {
@@ -130,21 +125,24 @@ export function logout() {
   });
 }
 
-export function getSessions() {
-  return baseApi<SessionsResponse>('/api/auth/sessions', {
-    method: 'GET',
+export async function getSessions(): Promise<SessionsResponse> {
+  type Summary = Omit<SessionItem, 'deviceId'> & { id: string };
+  const data = await baseApi<{ current: Summary; others: Summary[] }>('/api/v1/sessions');
+  const adapt = ({ id, ...item }: Summary): SessionItem => ({ ...item, deviceId: id });
+  return { current: adapt(data.current), others: data.others.map(adapt) };
+}
+
+export function terminateAllSessions(currentSessionId: string) {
+  return baseApi<void>('/api/v1/sessions/terminate-all', {
+    method: 'DELETE',
+    headers: { ...sessionHeaders, 'X-Session-Id': currentSessionId },
   });
 }
 
-export function terminateAllSessions() {
-  return baseApi<void>('/api/auth/sessions/terminate-all', {
+export function terminateSessionByDeviceId(deviceId: string, currentSessionId: string) {
+  return baseApi<void>(`/api/v1/sessions/${encodeURIComponent(deviceId)}`, {
     method: 'DELETE',
-  });
-}
-
-export function terminateSessionByDeviceId(deviceId: number) {
-  return baseApi<void>(`/api/auth/sessions/${deviceId}`, {
-    method: 'DELETE',
+    headers: { ...sessionHeaders, 'X-Session-Id': currentSessionId },
   });
 }
 
