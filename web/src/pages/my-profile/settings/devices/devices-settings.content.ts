@@ -99,6 +99,22 @@ const devicesSettingsContent = {
       ru: 'Загрузка сессий...',
       it: 'Caricamento sessioni...',
     }),
+    activityAccuracy: t({
+      en: 'Recorded activity may lag by up to a day.',
+      ru: 'Погрешность учёта активности — до суток.',
+      he: 'רישום הפעילות עשוי להתעכב עד יום.',
+      fr: 'L’activité enregistrée peut avoir un décalage d’un jour.',
+      es: 'La actividad registrada puede llevar hasta un día de retraso.',
+      it: 'L’attività registrata può avere un ritardo fino a un giorno.',
+    }),
+    terminateFailed: t({
+      en: 'Could not confirm session termination or refresh the list. Reload the page.',
+      ru: 'Не удалось подтвердить завершение сессии или обновить список. Обновите страницу.',
+      he: 'לא ניתן לאשר את סיום ההפעלה או לרענן את הרשימה. טענו את הדף מחדש.',
+      fr: 'Impossible de confirmer la fin de session ou d’actualiser la liste. Rechargez la page.',
+      es: 'No se pudo confirmar el cierre de sesión o actualizar la lista. Recarga la página.',
+      it: 'Impossibile confermare la chiusura della sessione o aggiornare l’elenco. Ricarica la pagina.',
+    }),
     failedToLoadSessions: t({
       en: 'Failed to load sessions.',
       he: 'Failed to load sessions.',

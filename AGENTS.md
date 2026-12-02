@@ -13,6 +13,10 @@ Project-specific operating guide for coding agents in this repository (v2 strict
 
 ### Current phase: restore existing application behavior
 
+- Restore the full functionality of the existing frontend by implementing its backend. Existing screens, controls, and user flows define the restoration target; a backend stage is not a completed frontend scenario while its existing actions are disabled or unavailable.
+- Preserve the existing frontend by default. Do not redesign, simplify, replace with placeholders, hide, disable, or delete its functionality merely because the corresponding backend is not implemented yet. Any temporary restriction requires the owner's explicit agreement and remains tracked as unfinished restoration work.
+- Prefer adapting the backend to the existing frontend contract. Change frontend code only where necessary to connect our API/authentication or fix a confirmed incompatibility; explain the specific reason before changing it and preserve the screen's existing behavior. Do not use API migration as authorization to rewrite components or remove working controls.
+- Before deleting frontend code, trace its consumers and verify that the replacement preserves the existing scenario. Retire a legacy request or BFF handler only after its complete replacement is connected and verified. Keep unrelated functionality and modules intact.
 - The current objective is to restore the existing application's working scenarios with our backend, not to expand the product. Do not invent new features, screens, fields, or user flows during this phase.
 - Start each task from the existing UI, code, documentation, and the owner's agreed behavior. Identify what is broken or disconnected and restore that specific scenario. An existing interface is a reference for intent, not proof that its backend already works.
 - Reuse existing components and contracts where practical. Add backend endpoints, schema changes, validation, or other technical code only when necessary to restore the agreed scenario safely and correctly; explain why they are needed.

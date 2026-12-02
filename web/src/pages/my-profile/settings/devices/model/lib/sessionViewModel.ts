@@ -13,10 +13,7 @@ export type SessionsView = {
   others: SessionItem[];
 };
 
-export const getSessionFingerprint = (session: SessionItem): string => {
-  if (session.deviceId > 0) return `id:${session.deviceId}`;
-  return `fp:${session.ip}|${session.lastActive}|${session.browserName}|${session.deviceName}`;
-};
+export const getSessionFingerprint = (session: SessionItem): string => session.deviceId;
 
 export const formatLastActive = (iso: string, texts: DevicesTexts): string => {
   if (!iso) return texts.na;
@@ -26,51 +23,26 @@ export const formatLastActive = (iso: string, texts: DevicesTexts): string => {
 };
 
 export const toSessionTitle = (session: SessionItem, texts: DevicesTexts): string => {
-  const browser = session.browserName || texts.unknownBrowser;
-  const os = `${session.osName || texts.unknownOs} ${session.osVersion || texts.na}`.trim();
-  const device = session.deviceName || texts.unknownDevice;
-
-  return `${browser} ${device} (${os})`;
-};
-
-const isUnknownLike = (value: string): boolean => {
-  const normalized = (value || '').toLowerCase();
-  return !normalized || normalized === 'n/a' || normalized.includes('unknown');
-};
-
-const hasDisplayData = (session: SessionItem): boolean => {
-  return (
-    !isUnknownLike(session.browserName) ||
-    !isUnknownLike(session.deviceName) ||
-    !isUnknownLike(session.osName)
+  const agent = session.userAgent ?? '';
+  const browser = [/Edg\//, /Firefox\//, /Chrome\//, /Version\/.*Safari\//].findIndex((pattern) =>
+    pattern.test(agent),
   );
-};
-
-const isSameSession = (a: SessionItem, b: SessionItem): boolean => {
-  if (a.deviceId > 0 && b.deviceId > 0) return a.deviceId === b.deviceId;
-  return a.ip === b.ip && a.lastActive === b.lastActive;
+  const browserName = ['Edge', 'Firefox', 'Chrome', 'Safari'][browser] ?? texts.unknownBrowser;
+  const os = /(Windows NT|Android|(?:iPhone|CPU) OS|Mac OS X)[ /]([\d_.]+)/.exec(agent);
+  const osName = os?.[1] ?? (/Linux/.test(agent) ? 'Linux' : texts.unknownOs);
+  const osVersion = os?.[2].replaceAll('_', '.') ?? texts.na;
+  const device = /Mobile|Android|iPhone|iPad/.test(agent)
+    ? 'Mobile'
+    : /Windows NT|Mac OS X|Linux/.test(agent)
+      ? 'Desktop'
+      : texts.unknownDevice;
+  return `${browserName} ${device} (${osName} ${osVersion})`;
 };
 
 export const buildSessionsView = (
   currentSession: SessionItem | undefined,
   otherSessions: SessionItem[],
-): SessionsView => {
-  if (!currentSession) return { current: null, others: [] };
-
-  const othersWithoutCurrent = otherSessions.filter(
-    (session) => !isSameSession(session, currentSession),
-  );
-  const replacement = othersWithoutCurrent.find(
-    (session) => session.ip === currentSession.ip && hasDisplayData(session),
-  );
-  const current = hasDisplayData(currentSession) ? currentSession : (replacement ?? currentSession);
-  const others =
-    replacement && isSameSession(current, replacement)
-      ? othersWithoutCurrent.filter((session) => !isSameSession(session, replacement))
-      : othersWithoutCurrent;
-
-  return {
-    current,
-    others,
-  };
-};
+): SessionsView => ({
+  current: currentSession ?? null,
+  others: otherSessions.filter((session) => session.deviceId !== currentSession?.deviceId),
+});

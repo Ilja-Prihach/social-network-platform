@@ -57,7 +57,7 @@ export function SettingsTabsLayout({ children }: PropsWithChildren) {
         })}
       </div>
 
-      {tabs.slice(1).some((tab) => pathname === getLocalizedUrl(tab.href, locale)) ? (
+      {tabs.slice(2).some((tab) => pathname === getLocalizedUrl(tab.href, locale)) ? (
         <ProfileUnavailable />
       ) : (
         children

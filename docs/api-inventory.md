@@ -71,3 +71,6 @@ Socket.IO в `web/src/entities/notification/realtime/socketAdapter.ts` подк�
 Поиск мест в редакторе обращается к Nominatim (`useLocationSuggestions.ts`). OAuth, почта, перевод и платёжные провайдеры требуют отдельного описания конфигурации, ошибок и доступности; наличие UI не подтверждает работающую интеграцию.
 
 Общие данные своего профиля перенесены с BFF `/api/users/profile` на прямые `GET/PUT /api/v1/users/profile` через same-origin rewrite. Владелец определяется session-cookie, PUT требует CSRF/Origin; старый GET/PUT handler удалён после переноса формы и прямого потребителя в create-post widget. Аватар остаётся отдельным неперенесённым сценарием.
+
+
+Вкладка «Устройства» перенесена: `GET /api/v1/sessions`, `DELETE /api/v1/sessions/:sessionId` и `DELETE /api/v1/sessions/terminate-all` обслуживаются NestJS через существующий rewrite. Три прежних sessions BFF из исторического снимка выше удалены; готовые действия UI сохранены. Контракт и ограничения — в [серверных сессиях](features/session-auth.md).
