@@ -4,15 +4,19 @@ import { useDictionary, useLocale } from 'next-intlayer';
 import profileHeaderContent from '../profile-header.content';
 import styles from './ProfileMeta.module.scss';
 
+export type ProfileHeaderData = Pick<PublicProfile, 'userName' | 'aboutMe'> &
+  Partial<Pick<PublicProfile, 'userMetadata'>>;
+
 type ProfileMetaProps = {
-  profile: PublicProfile;
+  profile: ProfileHeaderData;
   isOwner: boolean;
 };
 
 export function ProfileMeta({ profile, isOwner }: ProfileMetaProps) {
   const content = useDictionary(profileHeaderContent);
   const { locale } = useLocale();
-  const formatCount = (value: number) => new Intl.NumberFormat(locale).format(value);
+  const formatCount = (value?: number) =>
+    value === undefined ? '—' : new Intl.NumberFormat(locale).format(value);
 
   return (
     <div className={styles.profile_meta}>
@@ -31,15 +35,15 @@ export function ProfileMeta({ profile, isOwner }: ProfileMetaProps) {
 
       <ul className={styles.stats}>
         <li className={styles.stat_item}>
-          <strong>{formatCount(profile.userMetadata.following)}</strong>
+          <strong>{formatCount(profile.userMetadata?.following)}</strong>
           <span>{content.following.value}</span>
         </li>
         <li className={styles.stat_item}>
-          <strong>{formatCount(profile.userMetadata.followers)}</strong>
+          <strong>{formatCount(profile.userMetadata?.followers)}</strong>
           <span>{content.followers.value}</span>
         </li>
         <li className={styles.stat_item}>
-          <strong>{formatCount(profile.userMetadata.publications)}</strong>
+          <strong>{formatCount(profile.userMetadata?.publications)}</strong>
           <span>{content.publications.value}</span>
         </li>
       </ul>

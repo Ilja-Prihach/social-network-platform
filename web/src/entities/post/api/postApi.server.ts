@@ -33,6 +33,7 @@ const mapPostViewerPost = (raw: unknown): PostViewerPost | null => {
 
   return {
     id: String(id),
+    ownerId: toNumber(candidate.ownerId) ?? undefined,
     createdAt:
       typeof candidate.createdAt === 'string' ? candidate.createdAt : new Date().toISOString(),
     text,

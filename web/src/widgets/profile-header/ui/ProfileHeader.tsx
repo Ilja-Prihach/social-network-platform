@@ -1,11 +1,10 @@
-import type { PublicProfile } from '@/entities/profile';
 import { ProfileAvatar } from './ProfileAvatar';
-import { ProfileMeta } from './ProfileMeta';
+import { ProfileMeta, type ProfileHeaderData } from './ProfileMeta';
 import styles from './ProfileHeader.module.scss';
 
 type ProfileHeaderProps = {
-  profile: PublicProfile;
-  avatarUrl: string;
+  profile: ProfileHeaderData;
+  avatarUrl?: string;
   isOwner: boolean;
 };
 
