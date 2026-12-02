@@ -10,6 +10,7 @@ import { createApp } from '../src/app/create-app';
 import { readConfig } from '../src/config/env';
 import { DatabaseService } from '../src/infrastructure/database/database.service';
 import { PasswordHasher } from '../src/modules/identity/password-hasher';
+import { SessionsService } from '../src/modules/identity/sessions.service';
 
 const origin = 'http://localhost:3000';
 const password = 'Password123!';
@@ -103,6 +104,20 @@ test('server sessions: authentication, expiry, renewal, revocation and HTTP boun
     return fetch(`${base}/api/v1/sessions${query}`, {
       headers: cookie ? { Cookie: cookie } : {},
       signal: AbortSignal.timeout(10000),
+    });
+  }
+
+  function terminateSessions(path: string, cookie?: string, headers: Record<string, string> = {}) {
+    return fetch(`${base}/api/v1/sessions/${path}`, {
+      method: 'DELETE',
+      signal: AbortSignal.timeout(10000),
+      headers: {
+        Origin: origin,
+        'Content-Type': 'application/json',
+        'X-CSRF-Protection': '1',
+        ...(cookie ? { Cookie: cookie } : {}),
+        ...headers,
+      },
     });
   }
 
@@ -297,6 +312,109 @@ test('server sessions: authentication, expiry, renewal, revocation and HTTP boun
           [owner.id],
         );
         assert.equal((await (await listSessions(cookie)).json()).others.length, 130);
+      },
+    );
+
+    await t.test(
+      'session revocation is owner-only and preserves current and foreign sessions',
+      async () => {
+        const owner = await seed();
+        const cookie = await agedSession(owner);
+        const other = await agedSession(owner);
+        const third = await agedSession(owner);
+        const foreign = await agedSession(await seed());
+        const currentBefore = await row(cookie);
+        const foreignBefore = await row(foreign);
+        const target = (await row(other)).id;
+        for (const id of [(await row(foreign)).id, randomUUID()])
+          assert.equal((await terminateSessions(id, cookie)).status, 404);
+        for (const id of ['bad', currentBefore.id.toUpperCase()])
+          assert.equal((await terminateSessions(id, cookie)).status, 400);
+        for (let attempt = 0; attempt < 2; attempt++) {
+          const response = await terminateSessions(target, cookie);
+          assert.equal(response.status, 204);
+          assert.equal(response.headers.get('cache-control'), 'no-store');
+          assert.equal(response.headers.get('set-cookie'), null);
+          assert.equal(await response.text(), '');
+        }
+        assert.equal((await me(other)).status, 401);
+        assert.equal((await me(third)).status, 200);
+        assert.equal((await terminateSessions('terminate-all', cookie)).status, 204);
+        assert.equal((await terminateSessions('terminate-all', cookie)).status, 204);
+        assert.equal((await me(third)).status, 401);
+        assert.equal((await me(cookie)).status, 200);
+        assert.equal((await me(foreign)).status, 200);
+        assert.deepEqual(await row(cookie), currentBefore);
+        assert.deepEqual(await row(foreign), foreignBefore);
+        assert.equal((await (await listSessions(cookie)).json()).others.length, 0);
+      },
+    );
+
+    await t.test('session revocation requires Origin, CSRF, JSON and a live session', async () => {
+      const owner = await seed();
+      const cookie = await agedSession(owner);
+      const other = await agedSession(owner);
+      const before = await row(other);
+      assert.equal(
+        (await terminateSessions('terminate-all', cookie, { 'X-Session-Id': randomUUID() })).status,
+        409,
+      );
+      assert.equal(
+        (await terminateSessions(before.id, cookie, { 'X-Session-Id': randomUUID() })).status,
+        409,
+      );
+      for (const path of ['terminate-all', before.id]) {
+        for (const headers of [
+          { Origin: '' },
+          { Origin: 'https://other.example' },
+          { 'X-CSRF-Protection': '' },
+        ] as Record<string, string>[]) {
+          const response = await terminateSessions(path, cookie, headers);
+          assert.equal(response.status, 403);
+          assert.equal(response.headers.get('cache-control'), 'no-store');
+        }
+        assert.equal(
+          (await terminateSessions(path, cookie, { 'Content-Type': 'text/plain' })).status,
+          415,
+        );
+        assert.equal((await terminateSessions(path)).status, 401);
+      }
+      assert.deepEqual(await row(other), before);
+    });
+
+    await t.test(
+      'revocation returns 401 when current session is revoked between authorization and update',
+      async (context) => {
+        const service = app!.get(SessionsService) as unknown as {
+          activeSession(secret?: string): Promise<unknown>;
+        };
+        const original = service.activeSession.bind(service);
+        for (const bulk of [false, true]) {
+          const owner = await seed();
+          const cookie = await agedSession(owner);
+          const other = await agedSession(owner);
+          const target = await row(other);
+          let authorized = false;
+          const stub = context.mock.method(service, 'activeSession', async (secret?: string) => {
+            const actor = await original(secret);
+            if (!authorized) {
+              authorized = true;
+              await data!.query('UPDATE sessions SET revoked_at=now() WHERE token_hash=$1', [
+                digest(secretFrom(cookie)),
+              ]);
+            }
+            return actor;
+          });
+          try {
+            assert.equal(
+              (await terminateSessions(bulk ? 'terminate-all' : target.id, cookie)).status,
+              401,
+            );
+            assert.equal((await row(other)).revoked_at, null);
+          } finally {
+            stub.mock.restore();
+          }
+        }
       },
     );
 
@@ -651,6 +769,8 @@ test('server sessions: authentication, expiry, renewal, revocation and HTTP boun
           const listed = await listSessions(actorCookie);
           assert.equal(listed.status, 401, kind);
           assert.equal(listed.headers.get('cache-control'), 'no-store');
+          assert.equal((await terminateSessions('terminate-all', actorCookie)).status, 401, kind);
+          assert.equal((await terminateSessions(randomUUID(), actorCookie)).status, 401, kind);
           const deniedUpdate = await putProfile(profileInput(actor), actorCookie);
           assert.equal(deniedUpdate.status, 401, kind);
           assert.equal(deniedUpdate.headers.get('cache-control'), 'no-store');
@@ -979,11 +1099,13 @@ test('server sessions: authentication, expiry, renewal, revocation and HTTP boun
         const response = await post('logout', {}, cookie);
         assert.ok(response.status >= 500);
         assert.equal(response.headers.get('set-cookie'), null);
-        const [existence, own, update, listed] = await Promise.all([
+        const [existence, own, update, listed, terminateOne, terminateAll] = await Promise.all([
           profileExists(2147483647, cookie),
           ownProfile(cookie),
           putProfile(profileInput(account), cookie),
           listSessions(cookie),
+          terminateSessions(randomUUID(), cookie),
+          terminateSessions('terminate-all', cookie),
         ]);
         assert.ok(existence.status >= 500, 'Database failure is not a missing profile');
         assert.equal(existence.headers.get('cache-control'), 'no-store');
@@ -996,6 +1118,11 @@ test('server sessions: authentication, expiry, renewal, revocation and HTTP boun
         assert.ok(listed.status >= 500, 'Database failure is not an empty session list');
         assert.equal(listed.headers.get('cache-control'), 'no-store');
         assert.equal(listed.headers.get('set-cookie'), null);
+        for (const failed of [terminateOne, terminateAll]) {
+          assert.ok(failed.status >= 500, 'Database failure is not successful revocation');
+          assert.equal(failed.headers.get('cache-control'), 'no-store');
+          assert.equal(failed.headers.get('set-cookie'), null);
+        }
       } finally {
         for (const client of clients) client.release();
       }

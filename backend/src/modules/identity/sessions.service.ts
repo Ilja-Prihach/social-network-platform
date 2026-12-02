@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { createHash, randomBytes } from 'node:crypto';
 import { isIP } from 'node:net';
-import { and, asc, desc, eq, gt, isNotNull, isNull, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, gt, isNotNull, isNull, ne, sql } from 'drizzle-orm';
 import { DatabaseService } from '../../infrastructure/database/database.service';
 import {
   accounts,
@@ -183,6 +183,35 @@ export class SessionsService {
     const current = items.find((item) => item.id === actor.sessionId);
     if (!current) throw unauthenticated();
     return { current, others: items.filter((item) => item.id !== current.id) };
+  }
+
+  async terminate(secret?: string, targetId?: string, expectedSessionId?: string): Promise<void> {
+    const actor = await this.activeSession(secret);
+    if (expectedSessionId !== undefined && expectedSessionId !== actor.sessionId)
+      throw new PublicHttpError(409, 'SESSION_CHANGED', 'The current session has changed');
+    if (targetId !== undefined) {
+      if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(targetId))
+        throw new PublicHttpError(400, 'INVALID_SESSION_ID', 'Invalid session identifier');
+      targetId = targetId.toLowerCase();
+      if (targetId === actor.sessionId)
+        throw new PublicHttpError(400, 'CURRENT_SESSION', 'Use logout for the current session');
+    }
+    const updated = await this.database.db
+      .update(sessions)
+      .set({ revokedAt: sql`coalesce(${sessions.revokedAt}, now())` })
+      .where(
+        and(
+          eq(sessions.accountId, actor.userId),
+          ne(sessions.id, actor.sessionId),
+          targetId ? eq(sessions.id, targetId) : isNull(sessions.revokedAt),
+          targetId ? undefined : gt(sessions.expiresAt, sql`now()`),
+          sql`exists (select 1 from ${sessions} as current_session join ${accounts} on ${accounts.id} = current_session.account_id where current_session.id = ${actor.sessionId} and current_session.revoked_at is null and current_session.expires_at > now() and ${accounts.blockedAt} is null and ${accounts.emailVerifiedAt} is not null)`,
+        ),
+      );
+    if (!updated.rowCount) {
+      await this.activeSession(secret);
+      if (targetId) throw new PublicHttpError(404, 'SESSION_NOT_FOUND', 'Session not found');
+    }
   }
 
   async renew(secret?: string): Promise<{ renewAfterSeconds: number; expiresAt?: Date }> {

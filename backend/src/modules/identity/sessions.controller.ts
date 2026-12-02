@@ -1,4 +1,16 @@
-import { Body, Controller, Get, Header, HttpCode, Inject, Post, Req, Res } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  Header,
+  HttpCode,
+  Inject,
+  Param,
+  Post,
+  Req,
+  Res,
+} from '@nestjs/common';
 import type { IncomingHttpHeaders } from 'node:http';
 import { createHash } from 'node:crypto';
 import { PublicHttpError } from '../../shared/public-http-error';
@@ -109,5 +121,38 @@ export class SessionsController {
   ): Promise<SessionsList> {
     response.setHeader('Cache-Control', 'no-store');
     return this.sessions.list(this.secret(request, this.origin()));
+  }
+
+  @Delete('sessions/terminate-all')
+  @HttpCode(204)
+  async terminateAll(
+    @Req() request: SessionRequest,
+    @Res({ passthrough: true }) response: SessionResponse,
+  ): Promise<void> {
+    response.setHeader('Cache-Control', 'no-store');
+    const origin = this.origin();
+    assertSessionMutation(request.headers, origin);
+    await this.sessions.terminate(
+      this.secret(request, origin),
+      undefined,
+      request.headers['x-session-id']?.toString(),
+    );
+  }
+
+  @Delete('sessions/:sessionId')
+  @HttpCode(204)
+  async terminateOne(
+    @Param('sessionId') sessionId: string,
+    @Req() request: SessionRequest,
+    @Res({ passthrough: true }) response: SessionResponse,
+  ): Promise<void> {
+    response.setHeader('Cache-Control', 'no-store');
+    const origin = this.origin();
+    assertSessionMutation(request.headers, origin);
+    await this.sessions.terminate(
+      this.secret(request, origin),
+      sessionId,
+      request.headers['x-session-id']?.toString(),
+    );
   }
 }
