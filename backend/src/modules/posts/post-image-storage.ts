@@ -12,6 +12,12 @@ export class PostImageStorage {
 
   constructor(private readonly directory: string) {}
 
+  async prepareIncoming(): Promise<void> {
+    const incoming = join(this.directory, 'incoming');
+    await mkdir(incoming, { recursive: true, mode: 0o700 });
+    await chmod(incoming, 0o700);
+  }
+
   // The caller supplies only server-owned temporary paths, never a path from the request body.
   async save(inputPath: string): Promise<PostImageMetadata & { id: string }> {
     if (this.processing >= 2)

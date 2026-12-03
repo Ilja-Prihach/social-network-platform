@@ -87,6 +87,14 @@ SSR calls NestJS directly in the explicit `serverApi` session mode, forwarding o
 
 The activity hook has no polling timer. It uses foreground entry/focus/trusted input and the server's remaining cooldown, including no-op responses, so a browser restart does not restart a full daily delay. The database independently limits writes across tabs. Account blocking, expiry and revocation are checked during authorization; a late renew response cannot revive a revoked row. See the [session guide](docs/features/session-auth.md).
 
+### Post image API: backend implemented, frontend migration pending
+
+NestJS now implements `POST /api/v1/posts/image` (multipart `files`, up to 10 JPEG/PNG files, 20 MiB each), `GET /api/v1/posts/image/:uploadId` and `DELETE /api/v1/posts/image/:uploadId`. POST returns `{images:[{uploadId,url,width,height,fileSize,createdAt}]}` in input order; URLs use the application origin. The session guard runs before multipart parsing, requires the configured Origin and `X-CSRF-Protection: 1` for mutations, and bounds concurrent uploads. Multipart POST requires a boundary; DELETE keeps the existing JSON Content-Type requirement. Session/login JSON checks are unchanged.
+
+Previews require a current session and ownership of an unexpired upload. Missing, foreign and expired IDs return `404 IMAGE_NOT_FOUND`; preview responses are private/no-store, nosniff and same-origin resource policy. Deletion checks ownership and locks the database row; a failed file removal leaves its metadata for retry. Failed batches remove their processed files, and incoming files are cleaned after handling. Disk and database operations are not a single atomic transaction; crash recovery and scheduled cleanup remain the next lifecycle step.
+
+These are backend endpoints, not a completed BFF migration: the frontend still uses the two legacy image BFF handlers below. They are retained until callers and draft handling are switched to the session API and verified. No legacy Bearer/refresh helper was removed. Creation of posts, public image access, draft renewal and 30-day cleanup are not implemented by this step.
+
 ### Registration and email confirmation (own backend)
 
 The three registration routes are public and call `bffFetch` with `withAuth: false`: they do not attach an access token or attempt the legacy refresh flow. Existing cookie forwarding is preserved, although these endpoints issue no authentication cookies.

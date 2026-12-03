@@ -3,6 +3,7 @@ import { randomBytes } from 'node:crypto';
 import { test } from 'node:test';
 import {
   assertSessionMutation,
+  assertSessionOrigin,
   readSessionSecret,
   sessionCookie,
   sessionCookieName,
@@ -60,6 +61,20 @@ test('persistent session cookie is host-only, HttpOnly and cannot outlive databa
 });
 
 test('mutations require exact configured Origin and custom header regardless of forwarded headers', () => {
+  assert.doesNotThrow(() =>
+    assertSessionOrigin(
+      { ...csrfHeaders, 'content-type': 'multipart/form-data; boundary=test' },
+      origin,
+    ),
+  );
+  assert.throws(
+    () =>
+      assertSessionMutation(
+        { ...csrfHeaders, 'content-type': 'multipart/form-data; boundary=test' },
+        origin,
+      ),
+    status(415),
+  );
   assert.doesNotThrow(() => assertSessionMutation(csrfHeaders, origin));
   for (const headers of [
     { ...csrfHeaders, origin: undefined },

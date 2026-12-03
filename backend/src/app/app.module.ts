@@ -5,18 +5,36 @@ import { DatabaseModule } from '../infrastructure/database/database.module';
 import { ReadyController } from '../modules/health/ready.controller';
 import type { AppConfig } from '../config/env';
 import { IdentityModule } from '../modules/identity/identity.module';
+import { MulterModule } from '@nestjs/platform-express';
+import { join } from 'node:path';
+import { readPostImagesDirectory } from '../config/env';
+import { PostImageStorage } from '../modules/posts/post-image-storage';
+import { MAX_POST_IMAGE_BYTES } from '../modules/posts/post-image-validation';
+import { PostImagesController } from '../modules/posts/post-images.controller';
+import { PostImagesGuard } from '../modules/posts/post-images.guard';
+import { PostImagesService } from '../modules/posts/post-images.service';
 
 @Module({})
 export class AppModule {
   static register(config: AppConfig): DynamicModule {
+    const directory = config.postImagesDirectory ?? readPostImagesDirectory({});
     return {
       module: AppModule,
       imports: [
         HealthModule,
         DatabaseModule.register(config.databaseUrl),
         IdentityModule.register(config.registration, config.webOrigin),
+        MulterModule.register({
+          dest: join(directory, 'incoming'),
+          limits: { fileSize: MAX_POST_IMAGE_BYTES, files: 10, fields: 0, parts: 10 },
+        }),
       ],
-      controllers: [ReadyController],
+      providers: [
+        { provide: PostImageStorage, useFactory: () => new PostImageStorage(directory) },
+        PostImagesService,
+        PostImagesGuard,
+      ],
+      controllers: [ReadyController, PostImagesController],
     };
   }
 }

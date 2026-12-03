@@ -38,10 +38,14 @@ export function sessionCookie(origin: string, secret?: string, expiresAt = new D
   ].join('; ');
 }
 
-export function assertSessionMutation(headers: IncomingHttpHeaders, origin: string): void {
+export function assertSessionOrigin(headers: IncomingHttpHeaders, origin: string): void {
   if (headers.origin !== origin || headers['x-csrf-protection'] !== '1') {
     throw new PublicHttpError(403, 'CSRF_REJECTED', 'Request origin is not allowed');
   }
+}
+
+export function assertSessionMutation(headers: IncomingHttpHeaders, origin: string): void {
+  assertSessionOrigin(headers, origin);
   const contentType = headers['content-type']?.split(';')[0].trim().toLowerCase();
   if (contentType !== 'application/json') {
     throw new PublicHttpError(415, 'UNSUPPORTED_MEDIA_TYPE', 'A JSON request is required');
