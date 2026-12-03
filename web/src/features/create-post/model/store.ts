@@ -15,6 +15,8 @@ function resolve<T>(next: Updater<T>, prev: T): T {
 }
 
 type CreatePostFlowState = {
+  account_id: string | null;
+  setAccount: (id: string | null) => void;
   active_photo_id: string | null;
   aspect_ratio: AspectRatio;
   crop_gallery_page: number;
@@ -55,12 +57,13 @@ type CreatePostFlowState = {
 };
 
 const initial_state = {
+  account_id: null,
   active_photo_id: null,
   aspect_ratio: 'original',
   crop_gallery_page: 0,
   description: '',
   filter_id: 'normal',
-  has_draft: hasStoredDraft(DRAFT_STORAGE_KEY),
+  has_draft: false,
   is_publishing: false,
   is_uploading: false,
   location: '',
@@ -77,6 +80,8 @@ const initial_state = {
 
 export const useCreatePostFlowStore = create<CreatePostFlowState>()((set) => ({
   ...initial_state,
+  setAccount: (id) =>
+    set((state) => (state.account_id === id ? {} : { ...initial_state, account_id: id })),
   setActivePhotoId: (value) => set({ active_photo_id: value }),
   setAspectRatio: (value) => set({ aspect_ratio: value }),
   setCropGalleryPage: (value) =>
@@ -100,8 +105,11 @@ export const useCreatePostFlowStore = create<CreatePostFlowState>()((set) => ({
   setValidationMessage: (value) => set({ validation_message: value }),
   setZoom: (value) => set({ zoom: value }),
   resetFlow: () =>
-    set({
+    set((state) => ({
       ...initial_state,
-      has_draft: hasStoredDraft(DRAFT_STORAGE_KEY),
-    }),
+      account_id: state.account_id,
+      has_draft: state.account_id
+        ? hasStoredDraft(`${DRAFT_STORAGE_KEY}:${state.account_id}`)
+        : false,
+    })),
 }));

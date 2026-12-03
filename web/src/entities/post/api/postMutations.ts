@@ -35,15 +35,15 @@ export type CreatedPostDto = {
   createdAt: string;
 };
 
-export async function uploadPostImages(files: File[]): Promise<UploadedPostImage[]> {
+async function uploadPostImage(file: File, signal?: AbortSignal): Promise<UploadedPostImage[]> {
   const formData = new FormData();
-  files.forEach((file) => {
-    formData.append('files', file);
-  });
+  formData.append('files', file);
 
-  const response = await fetch('/api/posts/image', {
+  const response = await fetch('/api/v1/posts/image', {
     method: 'POST',
     body: formData,
+    signal,
+    headers: { 'X-CSRF-Protection': '1' },
   });
 
   const text = await response.text();
@@ -79,7 +79,7 @@ export async function uploadPostImages(files: File[]): Promise<UploadedPostImage
         image.url.length > 0,
     );
 
-  if (mappedImages.length === 0) {
+  if (mappedImages.length !== 1) {
     throw {
       status: response.status,
       data: {
@@ -91,6 +91,24 @@ export async function uploadPostImages(files: File[]): Promise<UploadedPostImage
   return mappedImages;
 }
 
+export async function uploadPostImages(
+  files: File[],
+  signal?: AbortSignal,
+): Promise<UploadedPostImage[]> {
+  const uploaded: UploadedPostImage[] = [];
+  try {
+    // Keep each same-origin proxy request bounded to one 20 MiB file.
+    for (const file of files) {
+      signal?.throwIfAborted();
+      uploaded.push(...(await uploadPostImage(file, signal)));
+    }
+    return uploaded;
+  } catch (error) {
+    await Promise.allSettled(uploaded.map((image) => deletePostImage(image.uploadId)));
+    throw error;
+  }
+}
+
 export async function createPost(payload: CreatePostPayload): Promise<CreatedPostDto> {
   return baseApi<CreatedPostDto>('/api/posts', {
     method: 'POST',
@@ -99,8 +117,9 @@ export async function createPost(payload: CreatePostPayload): Promise<CreatedPos
 }
 
 export async function deletePostImage(uploadId: string): Promise<void> {
-  await baseApi<void>(`/api/posts/image/${uploadId}`, {
+  await baseApi<void>(`/api/v1/posts/image/${encodeURIComponent(uploadId)}`, {
     method: 'DELETE',
+    headers: { 'X-CSRF-Protection': '1' },
   });
 }
 
@@ -114,5 +133,21 @@ export async function updatePost(postId: string, payload: UpdatePostPayload): Pr
   await baseApi<void>(`/api/posts/${encodeURIComponent(postId)}`, {
     method: 'PUT',
     body: payload,
+  });
+}
+
+export type DraftPostImage = PostImageDto & { expiresAt: string };
+
+export function getPostImageDraft(uploadIds: string[]): Promise<{ images: DraftPostImage[] }> {
+  const query = new URLSearchParams();
+  uploadIds.forEach((id) => query.append('uploadId', id));
+  return baseApi(`/api/v1/posts/image/draft?${query}`);
+}
+
+export function savePostImageDraft(uploadIds: string[]): Promise<{ images: DraftPostImage[] }> {
+  return baseApi('/api/v1/posts/image/draft', {
+    method: 'POST',
+    headers: { 'X-CSRF-Protection': '1' },
+    body: { uploadIds },
   });
 }

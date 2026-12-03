@@ -9,6 +9,8 @@ export {
   createPost,
   deletePostImage,
   uploadPostImages,
+  getPostImageDraft,
+  savePostImageDraft,
   deletePost,
   updatePost,
 } from './api/postMutations';
