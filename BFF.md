@@ -87,6 +87,16 @@ SSR calls NestJS directly in the explicit `serverApi` session mode, forwarding o
 
 The activity hook has no polling timer. It uses foreground entry/focus/trusted input and the server's remaining cooldown, including no-op responses, so a browser restart does not restart a full daily delay. The database independently limits writes across tabs. Account blocking, expiry and revocation are checked during authorization; a late renew response cannot revive a revoked row. See the [session guide](docs/features/session-auth.md).
 
+### Posts API: backend implemented, frontend migration pending
+
+`POST /api/v1/posts` requires the existing session guard, exact Origin/custom CSRF header and JSON. It accepts `{description,location?,childrenMetadata:[{uploadId}]}`: description1–500characters,1–10distinct canonical photo IDs, owner only from session, no arbitrary fields. After locking owned upload rows in stable order, it rechecks wall-clock expiry/attachment and file existence, then creates the post, ordered links and expires_at=NULL in one transaction. Invalid/foreign/expired/missing/already-used photos return400 IMAGE_UNAVAILABLE without a partial post; retrying the same IDs never creates a second post. Unexpected database failures roll back and use the sanitized500 response.
+
+Guest-readable endpoints: GET `/api/v1/posts/:postId`, `/api/v1/posts/:postId/images/:uploadId`, `/api/v1/posts/all/:cursor` and `/api/v1/posts/user/:profileId[/:cursor]`. Published content is public by owner decision; missing/unverified/blocked-owner content returns404 or is excluded from feeds. Temporary photos retain the private image API. Public DTOs include numeric ownerId/profileId, username, description/location, ordered image metadata and timestamps, never account UUID/email/session data. Responses use no-store; files also nosniff. Likes APIs are still outside this stage; newly created posts initially have0likes/isLiked=false and no avatar URL.
+
+Feeds accept pageSize1–50, sortBy=createdAt and asc/desc; defaults are12for global and8for profile. The profile cursor can be supplied in the existing path or query form; contradictory cursors are rejected. Stable createdAt+id comparison stays in PostgreSQL to retain microsecond precision, totalCount is real, images are hydrated in one batch query. A missing/unavailable/wrong-profile cursor returns400 INVALID_CURSOR. This does not open the foreign-profile screen.
+
+The editor/feed callers and their existing POST/list BFF routes are not migrated yet. No BFF route/helper is removed by this backend step. Exporting the crop/filter result and connecting the frontend are subsequent steps in this branch.
+
 ### Post image API through the same-origin rewrite
 
 NestJS now implements `POST /api/v1/posts/image` (multipart `files`, up to 10 JPEG/PNG/WebP files, 20 MiB each), `GET /api/v1/posts/image/:uploadId` and `DELETE /api/v1/posts/image/:uploadId`. POST returns `{images:[{uploadId,url,width,height,fileSize,createdAt}]}` in input order; URLs use the application origin. The session guard runs before multipart parsing, requires the configured Origin and `X-CSRF-Protection: 1` for mutations, and bounds concurrent uploads. Multipart POST requires a boundary; DELETE keeps the existing JSON Content-Type requirement. Session/login JSON checks are unchanged.
@@ -114,7 +124,7 @@ Other routes:
 - `GET /api/public-user` -> backend `/api/v1/public-user`
 - `GET /api/profile` -> backend `/api/v1/users/profile` (fallback: `/api/v1/profile`)
 - `POST /api/posts` -> backend `/api/v1/posts`
-- `GET /api/posts/public` -> backend `/api/v1/posts/public`
+- `GET /api/posts/public` -> backend `/api/v1/posts/all/:cursor`
 - `GET /api/subscriptions/my-payments` -> backend `/api/v1/subscriptions/my-payments`
 - `GET /api/notifications` -> backend `/api/v1/notifications` or `/api/v1/notifications/:cursor`
 - `PUT /api/notifications/mark-as-read` -> backend `/api/v1/notifications/mark-as-read`
