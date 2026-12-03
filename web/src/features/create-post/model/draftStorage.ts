@@ -61,18 +61,13 @@ export function readDraft(storageKey: string): CreateDraft | null {
   try {
     const parsed = JSON.parse(rawDraft) as CreateDraft;
 
-    const hasBlobPreview = Array.isArray(parsed?.photos)
-      ? parsed.photos.some(
-          (photo) => typeof photo?.preview_url === 'string' && isBlobPreviewUrl(photo.preview_url),
-        )
-      : false;
-
-    // Blob URLs are bound to one browser session and become invalid after reload/navigation.
-    if (hasBlobPreview) {
-      localStorage.removeItem(storageKey);
-      return null;
-    }
-
+    if (!Array.isArray(parsed.photos) || typeof parsed.description !== 'string') return null;
+    // Session-bound blob URLs may expire; retain the text instead of deleting the draft.
+    parsed.photos = parsed.photos.filter(
+      (photo) =>
+        photo && typeof photo.preview_url === 'string' && !isBlobPreviewUrl(photo.preview_url),
+    );
+    if (!parsed.photos.length) parsed.step = 'upload';
     return parsed;
   } catch {
     localStorage.removeItem(storageKey);

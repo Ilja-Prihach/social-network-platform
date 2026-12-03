@@ -33,7 +33,7 @@ export class IdentityModule {
         { provide: REGISTRATION_CONFIG, useValue: config ?? null },
       ],
       controllers: [RegistrationController, SessionsController, ProfilesController],
-      exports: [RegistrationService, SessionsService],
+      exports: [RegistrationService, SessionsService, SESSION_ORIGIN],
     };
   }
 }

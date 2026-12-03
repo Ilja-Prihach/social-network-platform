@@ -156,7 +156,7 @@ test('identity migration and PostgreSQL integrity constraints', async (t) => {
     const journal = await database.query(
       'SELECT count(*)::integer AS count FROM drizzle.__drizzle_migrations',
     );
-    assert.deepEqual(journal.rows, [{ count: 4 }]);
+    assert.deepEqual(journal.rows, [{ count: 5 }]);
     const tables = await database.query(
       "SELECT table_name FROM information_schema.tables WHERE table_schema = 'public' ORDER BY table_name",
     );
@@ -166,6 +166,7 @@ test('identity migration and PostgreSQL integrity constraints', async (t) => {
         'accounts',
         'email_verifications',
         'password_credentials',
+        'post_image_uploads',
         'profiles',
         'registration_mail_outbox',
         'sessions',
@@ -192,6 +193,71 @@ test('identity migration and PostgreSQL integrity constraints', async (t) => {
           }
         });
       }
+
+      await scenario(
+        'post image uploads retain their owner, metadata and expiry',
+        async (accountId) => {
+          const inserted = await client.query(
+            `INSERT INTO post_image_uploads (account_id,mime_type,file_size,width,height)
+           VALUES ($1,'image/jpeg',1024,640,480)
+           RETURNING *, expires_at = created_at + interval '30 days' AS default_expiry`,
+            [accountId],
+          );
+          const image = inserted.rows[0];
+          assert.match(image.id, uuidPattern);
+          assert.equal(image.account_id, accountId);
+          assert.equal(image.default_expiry, true);
+          assert.equal(image.mime_type, 'image/jpeg');
+          assert.equal(image.file_size, 1024);
+          assert.equal(image.width, 640);
+          assert.equal(image.height, 480);
+          await client.query('UPDATE post_image_uploads SET mime_type=$1 WHERE id=$2', [
+            'image/webp',
+            image.id,
+          ]);
+          for (const [column, value, constraint] of [
+            ['mime_type', 'image/svg+xml', 'post_image_uploads_mime_type'],
+            ['file_size', 0, 'post_image_uploads_file_size_positive'],
+            ['file_size', -1, 'post_image_uploads_file_size_positive'],
+            ['width', 0, 'post_image_uploads_dimensions_positive'],
+            ['height', -1, 'post_image_uploads_dimensions_positive'],
+            ['expires_at', image.created_at, 'post_image_uploads_expiry'],
+          ] as const) {
+            await rejected(
+              client,
+              `UPDATE post_image_uploads SET ${column}=$1 WHERE id=$2`,
+              [value, image.id],
+              '23514',
+              constraint,
+            );
+          }
+          await rejected(
+            client,
+            'UPDATE post_image_uploads SET account_id=$1 WHERE id=$2',
+            [randomUUID(), image.id],
+            '23503',
+            'post_image_uploads_account_id_accounts_id_fk',
+          );
+          await rejected(
+            client,
+            'DELETE FROM accounts WHERE id=$1',
+            [accountId],
+            '23503',
+            'post_image_uploads_account_id_accounts_id_fk',
+          );
+          await client.query(
+            "UPDATE post_image_uploads SET expires_at=created_at + interval '31 days' WHERE id=$1",
+            [image.id],
+          );
+          assert.ok(
+            (
+              await client.query('SELECT expires_at FROM post_image_uploads WHERE id=$1', [
+                image.id,
+              ])
+            ).rows[0].expires_at > image.expires_at,
+          );
+        },
+      );
 
       await scenario(
         'general information preserves dates and supports clearing optional fields',

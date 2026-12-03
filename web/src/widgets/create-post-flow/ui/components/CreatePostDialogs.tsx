@@ -5,6 +5,7 @@ import createPostFlowContent from '@/features/create-post/model/create-post-flow
 import styles from '../CreatePostFlowWidget.module.scss';
 
 type Props = {
+  isBusy: boolean;
   onContinueEditing: () => void;
   onDiscardChanges: () => void;
   onCloseValidation: () => void;
@@ -14,6 +15,7 @@ type Props = {
 };
 
 export function CreatePostDialogs({
+  isBusy,
   onContinueEditing,
   onDiscardChanges,
   onCloseValidation,
@@ -27,12 +29,13 @@ export function CreatePostDialogs({
     <>
       {showCloseConfirm && (
         <div className={styles.dialog_overlay}>
-          <div className={styles.dialog}>
+          <div className={`${styles.dialog} ${styles.close_dialog}`}>
             <div className={styles.dialog_header}>
               <h2>{dictionary.closePublicationTitle}</h2>
               <Button
                 variant="text"
                 className={styles.icon_btn}
+                disabled={isBusy}
                 onClick={onContinueEditing}
                 aria-label={dictionary.close.value}
               >
@@ -42,15 +45,15 @@ export function CreatePostDialogs({
 
             <p>{dictionary.closePublicationDescription}</p>
 
-            <div className={styles.dialog_actions}>
-              <Button variant="outline" onClick={onSaveDraft}>
+            <div className={`${styles.dialog_actions} ${styles.close_actions}`}>
+              <Button variant="primary" disabled={isBusy} onClick={onSaveDraft}>
                 {dictionary.saveDraft}
               </Button>
-              <Button variant="outline" onClick={onContinueEditing}>
-                {dictionary.continueEditing}
-              </Button>
-              <Button variant="primary" onClick={onDiscardChanges}>
+              <Button variant="outline" disabled={isBusy} onClick={onDiscardChanges}>
                 {dictionary.discard}
+              </Button>
+              <Button variant="text" disabled={isBusy} onClick={onContinueEditing}>
+                {dictionary.continueEditing}
               </Button>
             </div>
           </div>

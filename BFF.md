@@ -87,6 +87,16 @@ SSR calls NestJS directly in the explicit `serverApi` session mode, forwarding o
 
 The activity hook has no polling timer. It uses foreground entry/focus/trusted input and the server's remaining cooldown, including no-op responses, so a browser restart does not restart a full daily delay. The database independently limits writes across tabs. Account blocking, expiry and revocation are checked during authorization; a late renew response cannot revive a revoked row. See the [session guide](docs/features/session-auth.md).
 
+### Post image API through the same-origin rewrite
+
+NestJS now implements `POST /api/v1/posts/image` (multipart `files`, up to 10 JPEG/PNG/WebP files, 20 MiB each), `GET /api/v1/posts/image/:uploadId` and `DELETE /api/v1/posts/image/:uploadId`. POST returns `{images:[{uploadId,url,width,height,fileSize,createdAt}]}` in input order; URLs use the application origin. The session guard runs before multipart parsing, requires the configured Origin and `X-CSRF-Protection: 1` for mutations, and bounds concurrent uploads. Multipart POST requires a boundary; DELETE keeps the existing JSON Content-Type requirement. Session/login JSON checks are unchanged.
+
+Previews require a current session and ownership of an unexpired upload. Missing, foreign and expired IDs return `404 IMAGE_NOT_FOUND`; preview responses are private/no-store, nosniff and same-origin resource policy. Deletion checks ownership and locks the database row; a failed file removal leaves its metadata for retry. Failed batches remove their processed files, and incoming files are cleaned after handling. Disk and database operations are not a single atomic transaction; crash recovery and scheduled cleanup remain the next lifecycle step.
+
+The existing editor now uses these same-origin session endpoints directly. Image uploads are sent sequentially, one file per request, keeping the Next proxy limit at 21 MiB rather than buffering a 200 MiB batch. A failed batch rolls back known successful uploads; abort on unmount/account change stops subsequent sends. The two replaced image BFF handlers have been removed after tracing their only callers. Remaining BFF routes and shared Bearer/refresh helpers are preserved. Creation of posts and public image access remain separate. `GET /api/v1/posts/image/draft?uploadId=...` returns available owned images without renewal; JSON `POST /api/v1/posts/image/draft` with `{uploadIds:string[]}` extends only unexpired owned uploads to 30 days from server time. Both accept up to 10 IDs and omit unavailable/foreign IDs without revealing their status. A minute worker deletes up to 50 expired records per pass with row locks/skip-locked; it keeps metadata when unlink fails and scans bounded portions of managed directories for abandoned files. Draft locking and post-lock wall-clock expiry prevent reviving an expired upload.
+
+Draft text/settings remain in browser storage, keyed by account UUID. Saving also renews the owned server images; opening only checks availability. A failed request preserves local text, and missing/expired photos are removed from the draft with a localized request to select them again. A legacy global draft is adopted only after all image IDs prove current ownership; the unchanged source is cleared only after the account-scoped copy succeeds. The editor is inert only while requests are in progress to avoid overwriting concurrent input. Post creation and publication of crop/filter results remain the next restoration task.
+
 ### Registration and email confirmation (own backend)
 
 The three registration routes are public and call `bffFetch` with `withAuth: false`: they do not attach an access token or attempt the legacy refresh flow. Existing cookie forwarding is preserved, although these endpoints issue no authentication cookies.
@@ -104,8 +114,6 @@ Other routes:
 - `GET /api/public-user` -> backend `/api/v1/public-user`
 - `GET /api/profile` -> backend `/api/v1/users/profile` (fallback: `/api/v1/profile`)
 - `POST /api/posts` -> backend `/api/v1/posts`
-- `POST /api/posts/image` -> backend `/api/v1/posts/image`
-- `DELETE /api/posts/image/:uploadId` -> backend `/api/v1/posts/image/:uploadId`
 - `GET /api/posts/public` -> backend `/api/v1/posts/public`
 - `GET /api/subscriptions/my-payments` -> backend `/api/v1/subscriptions/my-payments`
 - `GET /api/notifications` -> backend `/api/v1/notifications` or `/api/v1/notifications/:cursor`
