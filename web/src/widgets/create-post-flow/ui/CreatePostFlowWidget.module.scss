@@ -1069,6 +1069,27 @@
   gap: 8px;
 }
 
+.close_dialog {
+  width: min(520px, 100%);
+}
+
+.close_actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.close_actions > button {
+  width: 100%;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  text-align: center;
+}
+
+.close_actions > button:last-child {
+  grid-column: 1 / -1;
+}
+
 @media (width <= 900px) {
   .content {
     grid-template-columns: 1fr;
@@ -1080,6 +1101,10 @@
 }
 
 @media (width <= 640px) {
+  .close_actions {
+    grid-template-columns: 1fr;
+  }
+
   .page {
     padding: 20px;
   }

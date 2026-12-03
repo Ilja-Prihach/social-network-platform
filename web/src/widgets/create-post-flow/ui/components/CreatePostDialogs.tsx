@@ -29,7 +29,7 @@ export function CreatePostDialogs({
     <>
       {showCloseConfirm && (
         <div className={styles.dialog_overlay}>
-          <div className={styles.dialog}>
+          <div className={`${styles.dialog} ${styles.close_dialog}`}>
             <div className={styles.dialog_header}>
               <h2>{dictionary.closePublicationTitle}</h2>
               <Button
@@ -45,15 +45,15 @@ export function CreatePostDialogs({
 
             <p>{dictionary.closePublicationDescription}</p>
 
-            <div className={styles.dialog_actions}>
-              <Button variant="outline" disabled={isBusy} onClick={onSaveDraft}>
+            <div className={`${styles.dialog_actions} ${styles.close_actions}`}>
+              <Button variant="primary" disabled={isBusy} onClick={onSaveDraft}>
                 {dictionary.saveDraft}
               </Button>
-              <Button variant="outline" disabled={isBusy} onClick={onContinueEditing}>
-                {dictionary.continueEditing}
-              </Button>
-              <Button variant="primary" disabled={isBusy} onClick={onDiscardChanges}>
+              <Button variant="outline" disabled={isBusy} onClick={onDiscardChanges}>
                 {dictionary.discard}
+              </Button>
+              <Button variant="text" disabled={isBusy} onClick={onContinueEditing}>
+                {dictionary.continueEditing}
               </Button>
             </div>
           </div>
