@@ -2,7 +2,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import type { OnModuleInit } from '@nestjs/common';
 import { rm } from 'node:fs/promises';
 import type { ReadStream } from 'node:fs';
-import { and, eq, gt, sql } from 'drizzle-orm';
+import { and, eq, gt, inArray, sql } from 'drizzle-orm';
 import { DatabaseService } from '../../infrastructure/database/database.service';
 import { postImageUploads } from '../../infrastructure/database/schema';
 import { PublicHttpError } from '../../shared/public-http-error';
@@ -86,6 +86,60 @@ export class PostImagesService implements OnModuleInit {
         throw this.notFound();
       throw error;
     }
+  }
+
+  async draft(
+    accountId: string,
+    ids: string[],
+    renew = false,
+  ): Promise<{ images: Array<UploadedPostImage & { expiresAt: string }> }> {
+    if (!ids.length) return { images: [] };
+    const rows = await this.database.db.transaction(async (tx) => {
+      const owner = and(
+        eq(postImageUploads.accountId, accountId),
+        inArray(postImageUploads.id, ids),
+      );
+      if (renew) {
+        // Lock in a stable order, then check wall-clock expiry after acquiring those locks.
+        await tx
+          .select({ id: postImageUploads.id })
+          .from(postImageUploads)
+          .where(owner)
+          .orderBy(postImageUploads.id)
+          .for('update');
+      }
+      const available = and(owner, gt(postImageUploads.expiresAt, sql`clock_timestamp()`));
+      return renew
+        ? tx
+            .update(postImageUploads)
+            .set({ expiresAt: sql`clock_timestamp() + interval '30 days'` })
+            .where(available)
+            .returning()
+        : tx.select().from(postImageUploads).where(available);
+    });
+    const found = new Map(rows.map((row) => [row.id, row]));
+    const images: Array<UploadedPostImage & { expiresAt: string }> = [];
+    for (const id of ids) {
+      const row = found.get(id);
+      if (!row) continue;
+      try {
+        const file = await this.storage.open(row.id);
+        await file.close();
+      } catch (error) {
+        if (error instanceof Error && 'code' in error && error.code === 'ENOENT') continue;
+        throw error;
+      }
+      images.push({
+        uploadId: id,
+        url: `/api/v1/posts/image/${id}`,
+        width: row.width,
+        height: row.height,
+        fileSize: row.fileSize,
+        createdAt: row.createdAt.toISOString(),
+        expiresAt: row.expiresAt.toISOString(),
+      });
+    }
+    return { images };
   }
 
   async remove(accountId: string, id: string): Promise<void> {

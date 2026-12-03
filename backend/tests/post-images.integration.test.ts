@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
-import { mkdtemp, readdir, rm } from 'node:fs/promises';
+import { mkdtemp, readdir, rm, utimes, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { test } from 'node:test';
@@ -12,6 +12,8 @@ import { createApp } from '../src/app/create-app';
 import { readConfig } from '../src/config/env';
 import { MAX_POST_IMAGE_BYTES } from '../src/modules/posts/post-image-validation';
 import type { UploadedPostImage } from '../src/modules/posts/post-images.service';
+import { PostImageCleanup } from '../src/modules/posts/post-image-cleanup';
+import { PostImageStorage } from '../src/modules/posts/post-image-storage';
 
 const origin = 'http://localhost:3000';
 
@@ -64,6 +66,7 @@ test('post image API: multipart limits, ownership, persistence and failure clean
     })
       .png()
       .toBuffer();
+    const webp = await sharp(png).webp().toBuffer();
     const mutation = { Cookie: owner.cookie, Origin: origin, 'X-CSRF-Protection': '1' };
     function upload(bytes: Buffer[], headers: Record<string, string> = mutation) {
       const body = new FormData();
@@ -123,7 +126,7 @@ test('post image API: multipart limits, ownership, persistence and failure clean
     );
 
     await t.test('ten photos retain order and return the existing DTO', async () => {
-      const response = await upload([jpeg, png, ...Array<Buffer>(8).fill(png)]);
+      const response = await upload([jpeg, png, webp, ...Array<Buffer>(7).fill(png)]);
       assert.equal(response.status, 201);
       images = ((await response.json()) as { images: UploadedPostImage[] }).images;
       assert.equal(images.length, 10);
@@ -239,6 +242,130 @@ test('post image API: multipart limits, ownership, persistence and failure clean
         404,
       );
     });
+    await t.test(
+      'draft reads preserve expiry; saving renews only owned, unexpired files',
+      async () => {
+        const id = images[2].uploadId;
+        await data!.query(
+          "UPDATE post_image_uploads SET expires_at=now()+interval '1 day' WHERE id=$1",
+          [id],
+        );
+        const before = (
+          await data!.query('SELECT expires_at FROM post_image_uploads WHERE id=$1', [id])
+        ).rows[0].expires_at;
+        const query = `uploadId=${id}&uploadId=${images[1].uploadId}`;
+        const response = await fetch(`${base}/draft?${query}`, {
+          headers: { Cookie: owner.cookie },
+        });
+        assert.equal(response.status, 200);
+        assert.deepEqual(
+          ((await response.json()) as { images: UploadedPostImage[] }).images.map(
+            (image) => image.uploadId,
+          ),
+          [id],
+        );
+        assert.deepEqual(
+          (await data!.query('SELECT expires_at FROM post_image_uploads WHERE id=$1', [id])).rows[0]
+            .expires_at,
+          before,
+        );
+        const save = (cookie: string, ids: string[], csrf = true) =>
+          fetch(`${base}/draft`, {
+            method: 'POST',
+            headers: {
+              Cookie: cookie,
+              Origin: origin,
+              'Content-Type': 'application/json',
+              ...(csrf ? { 'X-CSRF-Protection': '1' } : {}),
+            },
+            body: JSON.stringify({ uploadIds: ids }),
+          });
+        assert.equal((await save(owner.cookie, [id], false)).status, 403);
+        assert.deepEqual(
+          ((await (await save(stranger.cookie, [id])).json()) as { images: unknown[] }).images,
+          [],
+        );
+        const renewed = await save(owner.cookie, [id, images[1].uploadId]);
+        assert.equal(renewed.status, 200);
+        const result = (await renewed.json()) as {
+          images: Array<UploadedPostImage & { expiresAt: string }>;
+        };
+        assert.deepEqual(
+          result.images.map((image) => image.uploadId),
+          [id],
+        );
+        assert.ok(Date.parse(result.images[0].expiresAt) > before.getTime() + 28 * 86400000);
+        assert.equal((await save(owner.cookie, ['bad-id'])).status, 400);
+        assert.equal((await save(owner.cookie, Array<string>(11).fill(id))).status, 400);
+        assert.deepEqual(
+          ((await (await save(owner.cookie, [])).json()) as { images: unknown[] }).images,
+          [],
+        );
+      },
+    );
+
+    await t.test(
+      'cleanup skips locked rows, retains unlink failures and retries without losing metadata',
+      async () => {
+        const cleaner = app!.get(PostImageCleanup);
+        await cleaner.processBatch();
+        const id = images[3].uploadId;
+        await data!.query(
+          "UPDATE post_image_uploads SET created_at=now()-interval '31 days', expires_at=now()-interval '1 day' WHERE id=$1",
+          [id],
+        );
+        const lock = await data!.connect();
+        try {
+          await lock.query('BEGIN');
+          await lock.query('SELECT id FROM post_image_uploads WHERE id=$1 FOR UPDATE', [id]);
+          await cleaner.processBatch();
+          assert.ok((await files()).includes(id));
+        } finally {
+          await lock.query('ROLLBACK');
+          lock.release();
+        }
+        const storage = app!.get(PostImageStorage);
+        const original = storage.remove.bind(storage);
+        storage.remove = async () => {
+          throw new Error('injected filesystem failure');
+        };
+        try {
+          await cleaner.processBatch();
+          assert.equal(
+            (await data!.query('SELECT id FROM post_image_uploads WHERE id=$1', [id])).rowCount,
+            1,
+          );
+        } finally {
+          storage.remove = original;
+        }
+        await cleaner.processBatch();
+        assert.equal(
+          (await data!.query('SELECT id FROM post_image_uploads WHERE id=$1', [id])).rowCount,
+          0,
+        );
+        assert.equal((await files()).includes(id), false);
+        assert.ok((await files()).includes(images[2].uploadId));
+      },
+    );
+
+    await t.test(
+      'abandoned temporary files and unindexed old images are removed; live files survive',
+      async () => {
+        const old = new Date(Date.now() - 32 * 86400000);
+        const abandoned = join(directory, 'images', randomUUID());
+        const incoming = join(directory, 'incoming', 'a'.repeat(32));
+        await writeFile(abandoned, png);
+        await writeFile(incoming, png);
+        await utimes(abandoned, old, old);
+        await utimes(incoming, old, old);
+        // Reusing a directory cursor may require the next bounded pass to start at its beginning.
+        await app!.get(PostImageCleanup).processBatch();
+        await app!.get(PostImageCleanup).processBatch();
+        assert.equal((await files()).includes(abandoned.split('/').at(-1)!), false);
+        assert.deepEqual(await readdir(join(directory, 'incoming')), []);
+        assert.ok((await files()).includes(images[2].uploadId));
+      },
+    );
   } finally {
     await app?.close();
     await data?.end();

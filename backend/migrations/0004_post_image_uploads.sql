@@ -7,7 +7,7 @@ CREATE TABLE "post_image_uploads" (
 	"height" integer NOT NULL,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
 	"expires_at" timestamp with time zone DEFAULT now() + interval '30 days' NOT NULL,
-	CONSTRAINT "post_image_uploads_mime_type" CHECK ("post_image_uploads"."mime_type" IN ('image/jpeg', 'image/png')),
+	CONSTRAINT "post_image_uploads_mime_type" CHECK ("post_image_uploads"."mime_type" IN ('image/jpeg', 'image/png', 'image/webp')),
 	CONSTRAINT "post_image_uploads_file_size_positive" CHECK ("post_image_uploads"."file_size" > 0),
 	CONSTRAINT "post_image_uploads_dimensions_positive" CHECK ("post_image_uploads"."width" > 0 AND "post_image_uploads"."height" > 0),
 	CONSTRAINT "post_image_uploads_expiry" CHECK ("post_image_uploads"."expires_at" > "post_image_uploads"."created_at")

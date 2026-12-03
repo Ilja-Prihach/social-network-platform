@@ -11,6 +11,9 @@ import {
 } from '../identity/session-http';
 import { SessionsService } from '../identity/sessions.service';
 import type { SessionUser } from '../identity/sessions.service';
+import { Reflector } from '@nestjs/core';
+
+export const POST_IMAGE_UPLOAD = Symbol('POST_IMAGE_UPLOAD');
 
 export interface PostImagesRequest {
   headers: IncomingHttpHeaders;
@@ -24,6 +27,7 @@ export class PostImagesGuard implements CanActivate {
 
   constructor(
     private readonly sessions: SessionsService,
+    private readonly reflector: Reflector,
     @Inject(SESSION_ORIGIN) private readonly origin: string | null,
   ) {}
 
@@ -38,7 +42,10 @@ export class PostImagesGuard implements CanActivate {
     request.user = await this.sessions.me(
       readSessionSecret(request.headers.cookie, sessionCookieName(this.origin)),
     );
-    if (request.method === 'POST') {
+    if (
+      request.method === 'POST' &&
+      this.reflector.get<boolean>(POST_IMAGE_UPLOAD, context.getHandler())
+    ) {
       assertSessionOrigin(request.headers, this.origin);
       const contentType = request.headers['content-type'] ?? '';
       if (
@@ -58,7 +65,7 @@ export class PostImagesGuard implements CanActivate {
       };
       response.once('finish', release);
       response.once('close', release);
-    } else if (request.method === 'DELETE') {
+    } else if (request.method === 'POST' || request.method === 'DELETE') {
       assertSessionMutation(request.headers, this.origin);
     }
     return true;

@@ -5,12 +5,13 @@ import { PublicHttpError } from '../../shared/public-http-error';
 import { normalizePostImage } from './post-image-validation';
 import type { PostImageMetadata } from './post-image-validation';
 
-const uploadIdPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
+export const uploadIdPattern =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 
 export class PostImageStorage {
   private processing = 0;
 
-  constructor(private readonly directory: string) {}
+  constructor(readonly directory: string) {}
 
   async prepareIncoming(): Promise<void> {
     const incoming = join(this.directory, 'incoming');

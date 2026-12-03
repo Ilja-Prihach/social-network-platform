@@ -6,7 +6,7 @@ export const MAX_POST_IMAGE_BYTES = 20 * 1024 * 1024;
 export const MAX_POST_IMAGE_PIXELS = 50_000_000;
 
 export interface PostImageMetadata {
-  mimeType: 'image/jpeg' | 'image/png';
+  mimeType: 'image/jpeg' | 'image/png' | 'image/webp';
   fileSize: number;
   width: number;
   height: number;
@@ -22,19 +22,22 @@ export async function normalizePostImage(
 
   // Reject other loaders before sharp parses the file; the signature alone is not validation.
   const file = await open(inputPath, 'r');
-  const signature = Buffer.alloc(8);
+  const signature = Buffer.alloc(12);
   try {
     await file.read(signature, 0, signature.length, 0);
   } finally {
     await file.close();
   }
-  const format = signature.equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]))
+  const format = signature.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]))
     ? 'png'
     : signature.subarray(0, 3).equals(Buffer.from([255, 216, 255]))
       ? 'jpeg'
-      : undefined;
+      : signature.toString('ascii', 0, 4) === 'RIFF' &&
+          signature.toString('ascii', 8, 12) === 'WEBP'
+        ? 'webp'
+        : undefined;
   if (!format)
-    throw new PublicHttpError(400, 'INVALID_IMAGE', 'A valid JPEG or PNG photo is required');
+    throw new PublicHttpError(400, 'INVALID_IMAGE', 'A valid JPEG, PNG or WebP photo is required');
 
   try {
     const image = sharp(inputPath, {
@@ -43,14 +46,18 @@ export async function normalizePostImage(
     });
     const metadata = await image.metadata();
     if (metadata.format !== format || (metadata.pages ?? 1) !== 1)
-      throw new PublicHttpError(400, 'INVALID_IMAGE', 'A single JPEG or PNG photo is required');
+      throw new PublicHttpError(
+        400,
+        'INVALID_IMAGE',
+        'A single JPEG, PNG or WebP photo is required',
+      );
     const result = await image
       .autoOrient()
       .toFormat(format)
       .timeout({ seconds: 10 })
       .toFile(outputPath);
     return {
-      mimeType: format === 'jpeg' ? 'image/jpeg' : 'image/png',
+      mimeType: `image/${format}`,
       fileSize: result.size,
       width: result.width,
       height: result.height,

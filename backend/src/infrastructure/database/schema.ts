@@ -166,7 +166,10 @@ export const postImageUploads = pgTable(
   },
   (table) => [
     index('post_image_uploads_expiry_idx').on(table.expiresAt),
-    check('post_image_uploads_mime_type', sql`${table.mimeType} IN ('image/jpeg', 'image/png')`),
+    check(
+      'post_image_uploads_mime_type',
+      sql`${table.mimeType} IN ('image/jpeg', 'image/png', 'image/webp')`,
+    ),
     check('post_image_uploads_file_size_positive', sql`${table.fileSize} > 0`),
     check(
       'post_image_uploads_dimensions_positive',

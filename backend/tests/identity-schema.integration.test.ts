@@ -212,7 +212,7 @@ test('identity migration and PostgreSQL integrity constraints', async (t) => {
           assert.equal(image.width, 640);
           assert.equal(image.height, 480);
           await client.query('UPDATE post_image_uploads SET mime_type=$1 WHERE id=$2', [
-            'image/png',
+            'image/webp',
             image.id,
           ]);
           for (const [column, value, constraint] of [

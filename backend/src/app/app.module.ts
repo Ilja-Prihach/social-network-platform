@@ -13,6 +13,7 @@ import { MAX_POST_IMAGE_BYTES } from '../modules/posts/post-image-validation';
 import { PostImagesController } from '../modules/posts/post-images.controller';
 import { PostImagesGuard } from '../modules/posts/post-images.guard';
 import { PostImagesService } from '../modules/posts/post-images.service';
+import { PostImageCleanup } from '../modules/posts/post-image-cleanup';
 
 @Module({})
 export class AppModule {
@@ -33,6 +34,7 @@ export class AppModule {
         { provide: PostImageStorage, useFactory: () => new PostImageStorage(directory) },
         PostImagesService,
         PostImagesGuard,
+        PostImageCleanup,
       ],
       controllers: [ReadyController, PostImagesController],
     };

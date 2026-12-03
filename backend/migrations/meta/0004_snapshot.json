@@ -364,7 +364,7 @@
       "checkConstraints": {
         "post_image_uploads_mime_type": {
           "name": "post_image_uploads_mime_type",
-          "value": "\"post_image_uploads\".\"mime_type\" IN ('image/jpeg', 'image/png')"
+          "value": "\"post_image_uploads\".\"mime_type\" IN ('image/jpeg', 'image/png', 'image/webp')"
         },
         "post_image_uploads_file_size_positive": {
           "name": "post_image_uploads_file_size_positive",
