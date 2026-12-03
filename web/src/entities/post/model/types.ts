@@ -10,6 +10,7 @@ export type Post = {
 
 export type PostViewerPost = {
   id: string;
+  ownerId?: number;
   createdAt: string;
   text: string;
   userName: string;

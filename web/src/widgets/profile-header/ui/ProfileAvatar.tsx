@@ -1,15 +1,22 @@
 import Image from 'next/image';
+import { Icon } from '@/shared/ui/Icon';
 import styles from './ProfileAvatar.module.scss';
 
 type ProfileAvatarProps = {
-  avatarUrl: string;
+  avatarUrl?: string;
   userName: string;
 };
 
 export function ProfileAvatar({ avatarUrl, userName }: ProfileAvatarProps) {
   return (
     <div className={styles.avatar_wrap}>
-      <Image src={avatarUrl} alt={userName} width={192} height={192} className={styles.avatar} />
+      {avatarUrl ? (
+        <Image src={avatarUrl} alt={userName} width={192} height={192} className={styles.avatar} />
+      ) : (
+        <span role="img" aria-label={userName}>
+          <Icon iconId="image-outline" width="192" height="192" className={styles.avatar} />
+        </span>
+      )}
     </div>
   );
 }

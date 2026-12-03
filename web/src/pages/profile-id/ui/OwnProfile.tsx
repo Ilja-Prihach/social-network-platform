@@ -7,18 +7,25 @@ import { useMe } from '@/features/auth/model/useMe';
 import { useMyProfileQuery } from '@/features/profile/model/useMyProfileQuery';
 import type { MeResponse } from '@/entities/user/api/me';
 import content from '@/entities/user/profile-unavailable.content';
-import profileHeaderContent from '@/widgets/profile-header/profile-header.content';
+import type { PostViewerPost } from '@/entities/post';
+import { ProfileDetailsPageClient, type OwnProfileState } from './ProfileDetailsPageClient';
 import { Button } from '@/shared/ui/Button';
 import styles from './ProfileDetailsPage.module.scss';
 
 type OwnProfileProps = {
   profileId: number;
   initialMe: MeResponse | null;
+  initialPost?: PostViewerPost | null;
+  initialPostError?: boolean;
 };
 
-export function OwnProfile({ profileId, initialMe }: OwnProfileProps) {
+export function OwnProfile({
+  profileId,
+  initialMe,
+  initialPost,
+  initialPostError,
+}: OwnProfileProps) {
   const text = useDictionary(content);
-  const profileText = useDictionary(profileHeaderContent);
   const { data: me, isError } = useMe();
   const router = useRouter();
   const refreshedUser = useRef<string | null>(null);
@@ -43,21 +50,13 @@ export function OwnProfile({ profileId, initialMe }: OwnProfileProps) {
   } else if (accountChanged) body = <p role="status">{text.loading}</p>;
   else if (resolvedMe.profileId !== profileId) body = <h1>{text.otherProfile}</h1>;
   else {
-    body = (
-      <>
-        <h1>{text.ownTitle}</h1>
-        <dl>
-          <dt>{text.userName}</dt>
-          <dd>{resolvedMe.userName}</dd>
-          <dt>{text.email}</dt>
-          <dd>{resolvedMe.email}</dd>
-        </dl>
-        <OwnProfileDescription key={resolvedMe.userId} user={resolvedMe} />
-        <p>{text.privateEmail}</p>
-        <Button href="/my-profile/settings" variant="secondary">
-          {profileText.profileSettings}
-        </Button>
-      </>
+    return (
+      <OwnProfileContent
+        key={resolvedMe.userId}
+        user={resolvedMe}
+        initialPost={initialPost}
+        initialPostError={initialPostError}
+      />
     );
   }
 
@@ -70,13 +69,30 @@ export function OwnProfile({ profileId, initialMe }: OwnProfileProps) {
   );
 }
 
-function OwnProfileDescription({ user }: { user: MeResponse }) {
-  const text = useDictionary(content);
+function OwnProfileContent({
+  user,
+  initialPost,
+  initialPostError,
+}: {
+  user: MeResponse;
+  initialPost?: PostViewerPost | null;
+  initialPostError?: boolean;
+}) {
   const profile = useMyProfileQuery(user);
 
-  if (profile.isError || (profile.data && profile.data.id !== user.profileId)) {
-    return <p role="alert">{text.loadError}</p>;
-  }
-  if (profile.isPending) return <p role="status">{text.loading}</p>;
-  return profile.data.aboutMe ? <p>{profile.data.aboutMe}</p> : null;
+  const state: OwnProfileState =
+    profile.isError || (profile.data && profile.data.id !== user.profileId)
+      ? { status: 'error' }
+      : profile.isPending
+        ? { status: 'pending' }
+        : { status: 'success', data: profile.data };
+
+  return (
+    <ProfileDetailsPageClient
+      profileId={user.profileId}
+      ownProfile={state}
+      initialPost={initialPost}
+      initialPostError={initialPostError}
+    />
+  );
 }

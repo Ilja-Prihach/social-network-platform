@@ -48,6 +48,8 @@ Project-specific operating guide for coding agents in this repository (v2 strict
 
 ### 4. Verification Before Done
 
+- Owner preference (2026-12-02): the owner performs manual/browser acceptance and reports concrete issues. Do not proactively launch browser automation, screenshots, repeated test scenarios, full test suites, or rebuild loops. Fix the reported problem with minimal changes and report what changed; run only a narrow necessary check when warranted, once. Do not claim owner acceptance before it is given. Keep existing CI intact and do not manually duplicate it.
+
 - Never mark a task complete without proving it works
 - Diff behavior between main and your changes when relevant
 - Ask yourself: "Would a staff engineer approve this?"

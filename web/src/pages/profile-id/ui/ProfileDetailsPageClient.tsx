@@ -3,7 +3,8 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { getLocalizedUrl } from 'intlayer';
-import { useLocale } from 'next-intlayer';
+import { useDictionary, useLocale } from 'next-intlayer';
+import profileDetailsContent from '../profile-details.content';
 import styles from './ProfileDetailsPage.module.scss';
 import {
   usePublicProfileQuery,
@@ -11,6 +12,7 @@ import {
   type ProfileAvatar,
   type ProfilePostsPage,
   type PublicProfile,
+  type MyProfile,
 } from '@/entities/profile';
 import { useMe } from '@/features/auth/model/useMe';
 import { usePostViewer } from '@/features/post/open-post-viewer';
@@ -20,27 +22,33 @@ import { PostMediaCarousel } from '@/entities/post';
 import { PostViewerModal } from '@/widgets/post-viewer-modal';
 import type { PostViewerPost } from '@/entities/post';
 
-const AVATAR_FALLBACK = '/mock/Avatar1.jpg';
-
 const pickProfileAvatar = (avatars?: ProfileAvatar[]) => {
-  if (!avatars?.length) return AVATAR_FALLBACK;
-  return avatars.find((avatar) => avatar.width === 192)?.url ?? avatars[0].url ?? AVATAR_FALLBACK;
+  if (!avatars?.length) return undefined;
+  return avatars.find((avatar) => avatar.width === 192)?.url ?? avatars[0].url ?? undefined;
 };
+
+export type OwnProfileState =
+  { status: 'pending' | 'error' } | { status: 'success'; data: MyProfile };
 
 type ProfileDetailsPageClientProps = {
   profileId: number;
-  initialProfile: PublicProfile;
-  initialPostsPage: ProfilePostsPage;
+  initialProfile?: PublicProfile;
+  ownProfile?: OwnProfileState;
+  initialPostsPage?: ProfilePostsPage;
   initialPost?: PostViewerPost | null;
+  initialPostError?: boolean;
 };
 
 export function ProfileDetailsPageClient({
   profileId,
   initialProfile,
+  ownProfile,
   initialPostsPage,
   initialPost,
+  initialPostError,
 }: ProfileDetailsPageClientProps) {
   const { data: me } = useMe();
+  const content = useDictionary(profileDetailsContent);
   const router = useRouter();
   const { locale } = useLocale();
   const pathname = usePathname();
@@ -51,13 +59,13 @@ export function ProfileDetailsPageClient({
   const homePath = getLocalizedUrl('/', locale);
   const pendingOpenRef = useRef<string | null>(null);
   const pendingCloseRef = useRef(false);
-  const profileQuery = usePublicProfileQuery(profileId, initialProfile);
+  const profileQuery = usePublicProfileQuery(ownProfile ? null : profileId, initialProfile);
   const postsQuery = useProfilePostsInfiniteQuery(profileId, true, initialPostsPage);
 
-  const legacyUserId = typeof me?.userId === 'number' ? me.userId : undefined;
-  const isOwner = legacyUserId === profileId;
+  const currentProfileId = me?.profileId;
+  const isOwner = currentProfileId === profileId;
   const scrollContainerRef = useRef<HTMLDivElement | null>(null);
-  const { hasNextPage, isFetchingNextPage, fetchNextPage } = postsQuery;
+  const { hasNextPage, isFetchingNextPage, isFetchNextPageError, fetchNextPage } = postsQuery;
 
   const posts = useMemo(
     () => postsQuery.data?.pages.flatMap((page) => page.items) ?? [],
@@ -69,7 +77,7 @@ export function ProfileDetailsPageClient({
     if (!container) return;
 
     const maybeLoadMore = () => {
-      if (!hasNextPage || isFetchingNextPage) return;
+      if (!hasNextPage || isFetchingNextPage || isFetchNextPageError) return;
 
       const distanceToBottom =
         container.scrollHeight - container.scrollTop - container.clientHeight;
@@ -85,17 +93,22 @@ export function ProfileDetailsPageClient({
       cancelAnimationFrame(raf);
       container.removeEventListener('scroll', maybeLoadMore);
     };
-  }, [fetchNextPage, hasNextPage, isFetchingNextPage, posts.length]);
+  }, [fetchNextPage, hasNextPage, isFetchingNextPage, isFetchNextPageError, posts.length]);
 
-  const profile = profileQuery.data ?? initialProfile;
-  const avatarUrl = pickProfileAvatar(profile.avatars);
+  const publicProfile = profileQuery.data ?? initialProfile;
+  const profile = ownProfile
+    ? ownProfile.status === 'success'
+      ? ownProfile.data
+      : undefined
+    : publicProfile;
+  const avatarUrl = pickProfileAvatar(profile?.avatars);
   const viewer = usePostViewer<ProfilePostsPage['items'][number]>({
     items: posts,
-    currentUserId: legacyUserId,
+    currentUserId: currentProfileId,
     getId: (item) => item.id,
     mapToPost: mapProfilePostToViewerPost,
     getAuthorId: () => profileId,
-    getIsFriendPost: () => Boolean(profile?.isFollowing && profile?.isFollowedBy),
+    getIsFriendPost: () => Boolean(publicProfile?.isFollowing && publicProfile?.isFollowedBy),
   });
 
   const modalPost =
@@ -104,11 +117,14 @@ export function ProfileDetailsPageClient({
       : viewer.selectedPost;
 
   const modalIsOwner =
-    modalPost && initialPost && modalPost.id === initialPost.id ? isOwner : viewer.isOwner;
+    modalPost && initialPost && modalPost.id === initialPost.id
+      ? isOwner &&
+        (initialPost.ownerId === profileId || posts.some((post) => post.id === initialPost.id))
+      : viewer.isOwner;
 
   const modalIsFriendPost =
     modalPost && initialPost && modalPost.id === initialPost.id
-      ? Boolean(profile?.isFollowing && profile?.isFollowedBy)
+      ? Boolean(publicProfile?.isFollowing && publicProfile?.isFollowedBy)
       : viewer.isFriendPost;
 
   useEffect(() => {
@@ -142,11 +158,20 @@ export function ProfileDetailsPageClient({
           className={`${styles.main} ${me ? styles.main_with_sidebar : ''}`}
         >
           <div className={styles.content}>
-            {profileQuery.isError && !profile && (
-              <div className={styles.state}>Failed to load profile.</div>
+            {(ownProfile?.status === 'error' || (!ownProfile && profileQuery.isError)) &&
+              !profile && (
+                <div role="alert" className={styles.state}>
+                  {content.profileError}
+                </div>
+              )}
+
+            {(ownProfile?.status === 'pending' || (!ownProfile && profileQuery.isPending)) && (
+              <div role="status" className={styles.state}>
+                {content.profileLoading}
+              </div>
             )}
 
-            <ProfileHeader profile={profile} avatarUrl={avatarUrl} isOwner={isOwner} />
+            {profile && <ProfileHeader profile={profile} avatarUrl={avatarUrl} isOwner={isOwner} />}
 
             <div className={styles.posts_grid}>
               {posts.map((post) => (
@@ -183,12 +208,30 @@ export function ProfileDetailsPageClient({
               ))}
             </div>
 
-            {postsQuery.isPending && <div className={styles.state}>Loading posts...</div>}
-            {!postsQuery.isPending && posts.length === 0 && (
-              <div className={styles.state}>No posts yet.</div>
+            {postsQuery.isPending && (
+              <div role="status" className={styles.state}>
+                {content.postsLoading}
+              </div>
+            )}
+            {postsQuery.isError && (
+              <div role="alert" className={styles.state}>
+                {content.postsError}
+              </div>
+            )}
+            {selectedPostIdFromUrl &&
+              !modalPost &&
+              (initialPostError || postsQuery.isError || postsQuery.isSuccess) && (
+                <div role="alert" className={styles.state}>
+                  {content.postError}
+                </div>
+              )}
+            {postsQuery.isSuccess && posts.length === 0 && (
+              <div className={styles.state}>{content.postsEmpty}</div>
             )}
             {postsQuery.isFetchingNextPage && (
-              <div className={styles.state}>Loading more posts...</div>
+              <div role="status" className={styles.state}>
+                {content.postsLoadingMore}
+              </div>
             )}
           </div>
           <div className={styles.scroll_trigger} />
