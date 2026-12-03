@@ -1,3 +1,5 @@
+import { isAbsolute, resolve } from 'node:path';
+
 export interface RegistrationConfig {
   webUrl: string;
   smtpUrl: string;
@@ -11,6 +13,20 @@ export interface AppConfig {
   databaseUrl: string;
   registration?: RegistrationConfig;
   webOrigin?: string;
+  postImagesDirectory?: string;
+}
+
+export function readPostImagesDirectory(env: NodeJS.ProcessEnv): string {
+  const directory = env.POST_IMAGES_DIRECTORY;
+  if (directory === undefined) return resolve(__dirname, '../../../var/post-images');
+  if (
+    !directory ||
+    directory !== directory.trim() ||
+    directory.includes('\0') ||
+    !isAbsolute(directory)
+  )
+    throw new Error('POST_IMAGES_DIRECTORY must be an absolute directory path');
+  return resolve(directory);
 }
 
 export function readWebOrigin(env: NodeJS.ProcessEnv): string | undefined {
@@ -104,6 +120,7 @@ export function readConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     port: Number(rawPort),
     host,
     databaseUrl: readDatabaseUrl(env),
+    postImagesDirectory: readPostImagesDirectory(env),
     ...(registration ? { registration } : {}),
     ...(webOrigin ? { webOrigin } : {}),
   };
