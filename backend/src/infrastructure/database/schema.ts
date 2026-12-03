@@ -147,6 +147,35 @@ export const profiles = pgTable(
   ],
 );
 
+export const postImageUploads = pgTable(
+  'post_image_uploads',
+  {
+    // The upload ID also identifies its file; never use a client-supplied filename as a path.
+    id: uuid('id').defaultRandom().primaryKey(),
+    accountId: uuid('account_id')
+      .notNull()
+      .references(() => accounts.id, { onDelete: 'restrict' }),
+    mimeType: text('mime_type').notNull(),
+    fileSize: integer('file_size').notNull(),
+    width: integer('width').notNull(),
+    height: integer('height').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+    expiresAt: timestamp('expires_at', { withTimezone: true })
+      .default(sql`now() + interval '30 days'`)
+      .notNull(),
+  },
+  (table) => [
+    index('post_image_uploads_expiry_idx').on(table.expiresAt),
+    check('post_image_uploads_mime_type', sql`${table.mimeType} IN ('image/jpeg', 'image/png')`),
+    check('post_image_uploads_file_size_positive', sql`${table.fileSize} > 0`),
+    check(
+      'post_image_uploads_dimensions_positive',
+      sql`${table.width} > 0 AND ${table.height} > 0`,
+    ),
+    check('post_image_uploads_expiry', sql`${table.expiresAt} > ${table.createdAt}`),
+  ],
+);
+
 export const registrationMailOutbox = pgTable(
   'registration_mail_outbox',
   {
