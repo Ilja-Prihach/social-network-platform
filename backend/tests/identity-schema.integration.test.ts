@@ -85,7 +85,31 @@ test('identity migration and PostgreSQL integrity constraints', async (t) => {
       'SELECT public_id FROM profiles WHERE account_id=$1',
       [existing.rows[0].account_id],
     );
+    const previousEntries = journalSource.entries.filter((entry) => entry.idx < 5);
+    for (const entry of previousEntries.filter((entry) => entry.idx >= 3))
+      await copyFile(
+        resolve(migrationsFolder, `${entry.tag}.sql`),
+        resolve(previousMigrations, `${entry.tag}.sql`),
+      );
+    await writeFile(
+      resolve(previousMigrations, 'meta/_journal.json'),
+      JSON.stringify({ ...journalSource, entries: previousEntries }),
+    );
+    await migrate(db, { migrationsFolder: previousMigrations });
+    const existingImage = await database.query(
+      "INSERT INTO post_image_uploads(account_id,mime_type,file_size,width,height) VALUES($1,'image/png',1024,640,480) RETURNING *",
+      [existing.rows[0].account_id],
+    );
     await migrate(db, { migrationsFolder });
+    assert.deepEqual(
+      (
+        await database.query('SELECT * FROM post_image_uploads WHERE id=$1', [
+          existingImage.rows[0].id,
+        ])
+      ).rows,
+      existingImage.rows,
+      'Post migration must preserve existing draft uploads',
+    );
     const upgraded = await database.query(
       'SELECT account_id,user_name,created_at,public_id FROM profiles WHERE account_id=$1',
       [existing.rows[0].account_id],
@@ -156,7 +180,7 @@ test('identity migration and PostgreSQL integrity constraints', async (t) => {
     const journal = await database.query(
       'SELECT count(*)::integer AS count FROM drizzle.__drizzle_migrations',
     );
-    assert.deepEqual(journal.rows, [{ count: 5 }]);
+    assert.deepEqual(journal.rows, [{ count: 6 }]);
     const tables = await database.query(
       "SELECT table_name FROM information_schema.tables WHERE table_schema = 'public' ORDER BY table_name",
     );
@@ -167,6 +191,8 @@ test('identity migration and PostgreSQL integrity constraints', async (t) => {
         'email_verifications',
         'password_credentials',
         'post_image_uploads',
+        'post_images',
+        'posts',
         'profiles',
         'registration_mail_outbox',
         'sessions',
@@ -193,6 +219,100 @@ test('identity migration and PostgreSQL integrity constraints', async (t) => {
           }
         });
       }
+
+      await scenario(
+        'posts preserve image order and prevent attachment reuse or orphan metadata',
+        async (accountId) => {
+          const {
+            rows: [post],
+          } = await client.query(
+            "INSERT INTO posts(account_id,description,location) VALUES($1,'Описание','Минск') RETURNING *",
+            [accountId],
+          );
+          assert.ok(Number.isInteger(post.id) && post.id > 0);
+          assert.equal(post.location, 'Минск');
+          assert.deepEqual(post.updated_at, post.created_at);
+          const { rows: images } = await client.query(
+            "INSERT INTO post_image_uploads(account_id,mime_type,file_size,width,height) VALUES($1,'image/jpeg',1,1,1),($1,'image/png',1,1,1) RETURNING id",
+            [accountId],
+          );
+          await client.query(
+            'INSERT INTO post_images(upload_id,post_id,position) VALUES($1,$2,0),($3,$2,1)',
+            [images[0].id, post.id, images[1].id],
+          );
+          assert.deepEqual(
+            (
+              await client.query(
+                'SELECT upload_id FROM post_images WHERE post_id=$1 ORDER BY position',
+                [post.id],
+              )
+            ).rows.map((row) => row.upload_id),
+            images.map((image) => image.id),
+          );
+          await client.query('UPDATE post_image_uploads SET expires_at=NULL WHERE id=$1', [
+            images[0].id,
+          ]);
+          assert.equal(
+            (
+              await client.query('SELECT expires_at FROM post_image_uploads WHERE id=$1', [
+                images[0].id,
+              ])
+            ).rows[0].expires_at,
+            null,
+          );
+          await rejected(
+            client,
+            'INSERT INTO post_images(upload_id,post_id,position) VALUES($1,$2,2)',
+            [images[0].id, post.id],
+            '23505',
+            'post_images_pkey',
+          );
+          await rejected(
+            client,
+            'UPDATE post_images SET position=0 WHERE upload_id=$1',
+            [images[1].id],
+            '23505',
+            'post_images_position_unique',
+          );
+          for (const position of [-1, 10])
+            await rejected(
+              client,
+              'UPDATE post_images SET position=$1 WHERE upload_id=$2',
+              [position, images[1].id],
+              '23514',
+              'post_images_position_range',
+            );
+          await rejected(
+            client,
+            'DELETE FROM post_image_uploads WHERE id=$1',
+            [images[0].id],
+            '23503',
+            'post_images_upload_id_post_image_uploads_id_fk',
+          );
+          await rejected(
+            client,
+            'DELETE FROM posts WHERE id=$1',
+            [post.id],
+            '23503',
+            'post_images_post_id_posts_id_fk',
+          );
+          for (const description of ['', ' ', 'x'.repeat(501)])
+            await rejected(
+              client,
+              'UPDATE posts SET description=$1 WHERE id=$2',
+              [description, post.id],
+              '23514',
+              'posts_description_length',
+            );
+          await rejected(
+            client,
+            'UPDATE posts SET account_id=$1 WHERE id=$2',
+            [randomUUID(), post.id],
+            '23503',
+            'posts_account_id_accounts_id_fk',
+          );
+        },
+      );
 
       await scenario(
         'post image uploads retain their owner, metadata and expiry',

@@ -160,9 +160,9 @@ export const postImageUploads = pgTable(
     width: integer('width').notNull(),
     height: integer('height').notNull(),
     createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
-    expiresAt: timestamp('expires_at', { withTimezone: true })
-      .default(sql`now() + interval '30 days'`)
-      .notNull(),
+    expiresAt: timestamp('expires_at', { withTimezone: true }).default(
+      sql`now() + interval '30 days'`,
+    ),
   },
   (table) => [
     index('post_image_uploads_expiry_idx').on(table.expiresAt),
@@ -176,6 +176,47 @@ export const postImageUploads = pgTable(
       sql`${table.width} > 0 AND ${table.height} > 0`,
     ),
     check('post_image_uploads_expiry', sql`${table.expiresAt} > ${table.createdAt}`),
+  ],
+);
+
+export const posts = pgTable(
+  'posts',
+  {
+    id: integer('id').primaryKey().generatedAlwaysAsIdentity(),
+    accountId: uuid('account_id')
+      .notNull()
+      .references(() => accounts.id, { onDelete: 'restrict' }),
+    description: text('description').notNull(),
+    location: text('location').default('').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    index('posts_account_created_idx').on(table.accountId, table.createdAt, table.id),
+    index('posts_created_idx').on(table.createdAt, table.id),
+    check('posts_id_positive', sql`${table.id} > 0`),
+    check(
+      'posts_description_length',
+      sql`char_length(${table.description}) BETWEEN 1 AND 500 AND ${table.description} ~ '[^[:space:]]'`,
+    ),
+    check('posts_dates', sql`${table.updatedAt} >= ${table.createdAt}`),
+  ],
+);
+
+export const postImages = pgTable(
+  'post_images',
+  {
+    uploadId: uuid('upload_id')
+      .primaryKey()
+      .references(() => postImageUploads.id, { onDelete: 'restrict' }),
+    postId: integer('post_id')
+      .notNull()
+      .references(() => posts.id, { onDelete: 'restrict' }),
+    position: integer('position').notNull(),
+  },
+  (table) => [
+    uniqueIndex('post_images_position_unique').on(table.postId, table.position),
+    check('post_images_position_range', sql`${table.position} >= 0 AND ${table.position} < 10`),
   ],
 );
 

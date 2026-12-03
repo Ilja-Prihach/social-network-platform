@@ -3,9 +3,9 @@ import type { BeforeApplicationShutdown, OnModuleInit } from '@nestjs/common';
 import { lstat, opendir, rm } from 'node:fs/promises';
 import type { Dir } from 'node:fs';
 import { join } from 'node:path';
-import { eq, inArray, lte, sql } from 'drizzle-orm';
+import { and, eq, inArray, lte, notExists, sql } from 'drizzle-orm';
 import { DatabaseService } from '../../infrastructure/database/database.service';
-import { postImageUploads } from '../../infrastructure/database/schema';
+import { postImages, postImageUploads } from '../../infrastructure/database/schema';
 import { PostImageStorage, uploadIdPattern } from './post-image-storage';
 
 @Injectable()
@@ -55,7 +55,17 @@ export class PostImageCleanup implements OnModuleInit, BeforeApplicationShutdown
       const expired = await tx
         .select({ id: postImageUploads.id })
         .from(postImageUploads)
-        .where(lte(postImageUploads.expiresAt, sql`clock_timestamp()`))
+        .where(
+          and(
+            lte(postImageUploads.expiresAt, sql`now()`),
+            notExists(
+              tx
+                .select({ id: postImages.uploadId })
+                .from(postImages)
+                .where(eq(postImages.uploadId, postImageUploads.id)),
+            ),
+          ),
+        )
         .orderBy(postImageUploads.expiresAt, postImageUploads.id)
         .limit(50)
         .for('update', { skipLocked: true });
