@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
   Header,
   HttpCode,
@@ -40,6 +41,13 @@ export class PostsController {
     @Body() body: unknown,
   ): Promise<void> {
     return this.posts.update(request.user.userId, postInteger(postId), validatePostUpdate(body));
+  }
+
+  @Delete(':postId')
+  @HttpCode(204)
+  @UseGuards(PostImagesGuard)
+  remove(@Req() request: PostImagesRequest, @Param('postId') postId: string): Promise<void> {
+    return this.posts.remove(request.user.userId, postInteger(postId));
   }
 
   @Get('all/:cursor')
