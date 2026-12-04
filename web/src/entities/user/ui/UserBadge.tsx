@@ -29,7 +29,14 @@ export function UserBadge({ user, createdAt, profileHref }: Props) {
     <div className={s.root}>
       <div className={s.top}>
         <div className={s.avatar}>
-          <Image src={avatarSrc} alt={user.username} width={36} height={36} priority={false} />
+          <Image
+            unoptimized={avatarSrc.startsWith('/api/v1/users/profile/avatar/')}
+            src={avatarSrc}
+            alt={user.username}
+            width={36}
+            height={36}
+            priority={false}
+          />
         </div>
         {profileHref ? (
           <Link className={s.username} href={profileHref}>

@@ -1,22 +1,24 @@
-import { ChangeEvent, useEffect, useMemo, useRef, useState } from 'react';
+import { ChangeEvent, useEffect, useRef, useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import { deleteProfileAvatar, uploadProfileAvatar } from '@/entities/profile';
 import type { ProfileAvatar, UploadProfileAvatarResponse } from '@/entities/profile';
 import type { ApiError } from '@/shared/api/types';
 import { showAlert } from '@/shared/ui/Alert';
 import { showModal } from '@/shared/ui/ModalWindow/ModalWindow';
-import { getProfileUpdateError, type ProfileUpdateErrorResponse } from './profileUpdateError';
+import { type ProfileUpdateErrorResponse } from './profileUpdateError';
 
 type UseProfileAvatarControllerParams = {
   profileAvatars?: ProfileAvatar[];
-  userId?: number;
-  invalidateProfileQueries: (userId?: number) => Promise<void>;
+  isCurrentAccount: () => boolean;
+  onAvatarsChanged: (avatars: ProfileAvatar[]) => Promise<void>;
   texts: {
     uploadSuccess: string;
     deleteSuccess: string;
     deleteFailed: string;
     uploadFormatError: string;
     uploadSizeError: string;
+    uploadFailed: string;
+    cropError: string;
     deleteModalTitle: string;
     deleteModalDescription: string;
     deleteModalYes: string;
@@ -31,10 +33,20 @@ const pickProfileAvatar = (avatars?: ProfileAvatar[]) => {
 
 export const useProfileAvatarController = ({
   profileAvatars,
-  userId,
-  invalidateProfileQueries,
+  isCurrentAccount,
+  onAvatarsChanged,
   texts,
 }: UseProfileAvatarControllerParams) => {
+  const active = useRef(true);
+  const uploadAbort = useRef<AbortController | null>(null);
+  useEffect(() => {
+    active.current = true;
+    return () => {
+      active.current = false;
+      uploadAbort.current?.abort();
+    };
+  }, []);
+  const isCurrent = () => active.current && isCurrentAccount();
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [isAvatarModalOpen, setIsAvatarModalOpen] = useState(false);
   const [avatarModalError, setAvatarModalError] = useState<string | null>(null);
@@ -46,32 +58,41 @@ export const useProfileAvatarController = ({
     ApiError<ProfileUpdateErrorResponse>,
     File
   >({
-    mutationFn: uploadProfileAvatar,
-    onSuccess: async () => {
+    mutationFn: (file) => {
+      uploadAbort.current = new AbortController();
+      return uploadProfileAvatar(file, uploadAbort.current.signal);
+    },
+    onSuccess: async (result) => {
+      if (!isCurrent()) return;
       showAlert(texts.uploadSuccess, 'success');
-      await invalidateProfileQueries(userId);
+      await onAvatarsChanged(result.avatars);
     },
     onError: (error) => {
-      showAlert(getProfileUpdateError(error), 'error');
+      if (!isCurrent() || uploadAbort.current?.signal.aborted) return;
+      setAvatarModalError(
+        error.status === 400
+          ? texts.uploadFormatError
+          : error.status === 413
+            ? texts.uploadSizeError
+            : texts.uploadFailed,
+      );
     },
   });
 
   const deleteAvatarMutation = useMutation<void, ApiError>({
     mutationFn: deleteProfileAvatar,
     onSuccess: async () => {
+      if (!isCurrent()) return;
       showAlert(texts.deleteSuccess, 'success');
-      await invalidateProfileQueries(userId);
+      await onAvatarsChanged([]);
     },
     onError: () => {
-      showAlert(texts.deleteFailed, 'error');
+      if (isCurrent()) showAlert(texts.deleteFailed, 'error');
     },
   });
 
-  const uploadedAvatars = useMemo(
-    () => avatarUploadMutation.data?.avatars ?? profileAvatars,
-    [avatarUploadMutation.data?.avatars, profileAvatars],
-  );
-  const avatarUrl = pickProfileAvatar(uploadedAvatars);
+  const isPending = avatarUploadMutation.isPending || deleteAvatarMutation.isPending;
+  const avatarUrl = pickProfileAvatar(profileAvatars);
   const modalPreviewUrl = localAvatarPreviewUrl ?? avatarUrl;
 
   useEffect(() => {
@@ -83,11 +104,13 @@ export const useProfileAvatarController = ({
   }, [localAvatarPreviewUrl]);
 
   const onSelectPhotoClick = () => {
+    if (isPending) return;
     setAvatarModalError(null);
     fileInputRef.current?.click();
   };
 
   const onPhotoChange = (event: ChangeEvent<HTMLInputElement>) => {
+    if (isPending) return;
     const file = event.target.files?.[0];
     if (!file) return;
 
@@ -95,6 +118,8 @@ export const useProfileAvatarController = ({
     const maxFileSize = 10 * 1024 * 1024;
 
     if (!allowedTypes.has(file.type)) {
+      setPendingAvatarFile(null);
+      setLocalAvatarPreviewUrl(null);
       setAvatarModalError(texts.uploadFormatError);
       setIsAvatarModalOpen(true);
       event.target.value = '';
@@ -102,6 +127,8 @@ export const useProfileAvatarController = ({
     }
 
     if (file.size > maxFileSize) {
+      setPendingAvatarFile(null);
+      setLocalAvatarPreviewUrl(null);
       setAvatarModalError(texts.uploadSizeError);
       setIsAvatarModalOpen(true);
       event.target.value = '';
@@ -109,9 +136,6 @@ export const useProfileAvatarController = ({
     }
 
     setAvatarModalError(null);
-    if (localAvatarPreviewUrl) {
-      URL.revokeObjectURL(localAvatarPreviewUrl);
-    }
     setLocalAvatarPreviewUrl(URL.createObjectURL(file));
     setPendingAvatarFile(file);
     setIsAvatarModalOpen(true);
@@ -119,16 +143,15 @@ export const useProfileAvatarController = ({
   };
 
   const onCloseAvatarModal = () => {
+    if (isPending) return;
     setAvatarModalError(null);
     setIsAvatarModalOpen(false);
     setPendingAvatarFile(null);
-    if (localAvatarPreviewUrl) {
-      URL.revokeObjectURL(localAvatarPreviewUrl);
-      setLocalAvatarPreviewUrl(null);
-    }
+    setLocalAvatarPreviewUrl(null);
   };
 
   const onSaveAvatar = (file?: File) => {
+    if (isPending || !isCurrent()) return;
     const fileToUpload = file ?? pendingAvatarFile;
     if (!fileToUpload) {
       fileInputRef.current?.click();
@@ -137,12 +160,18 @@ export const useProfileAvatarController = ({
 
     avatarUploadMutation.mutate(fileToUpload, {
       onSuccess: () => {
-        onCloseAvatarModal();
+        if (isCurrent()) {
+          setAvatarModalError(null);
+          setIsAvatarModalOpen(false);
+          setPendingAvatarFile(null);
+          setLocalAvatarPreviewUrl(null);
+        }
       },
     });
   };
 
   const onDeleteAvatar = () => {
+    if (isPending || !isCurrent()) return;
     showModal({
       title: texts.deleteModalTitle,
       description: texts.deleteModalDescription,
@@ -151,7 +180,7 @@ export const useProfileAvatarController = ({
       confirmVariant: 'outline',
       cancelVariant: 'primary',
       onConfirm: () => {
-        deleteAvatarMutation.mutate();
+        if (isCurrent() && !isPending) deleteAvatarMutation.mutate();
       },
     });
   };
@@ -169,6 +198,7 @@ export const useProfileAvatarController = ({
     onPhotoChange,
     onCloseAvatarModal,
     onSaveAvatar,
+    onCropError: () => setAvatarModalError(texts.cropError),
     onDeleteAvatar,
   };
 };

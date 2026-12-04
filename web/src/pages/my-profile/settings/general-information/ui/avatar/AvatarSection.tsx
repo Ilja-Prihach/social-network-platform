@@ -45,7 +45,7 @@ export const AvatarSection = ({
             className={styles.avatar_delete_button}
             onClick={onDeleteAvatar}
             aria-label="Delete profile photo"
-            disabled={isAvatarDeletePending}
+            disabled={isAvatarDeletePending || isAvatarUploadPending}
           >
             <Icon iconId="avatar-delete-close" width="16" height="16" viewBox="0 0 16 16" />
           </button>
@@ -65,7 +65,7 @@ export const AvatarSection = ({
         variant="outline"
         className={styles.photo_button}
         onClick={disabled ? undefined : onSelectPhotoClick}
-        disabled={disabled || isAvatarUploadPending}
+        disabled={disabled || isAvatarUploadPending || isAvatarDeletePending}
       >
         {selectPhotoText}
       </Button>

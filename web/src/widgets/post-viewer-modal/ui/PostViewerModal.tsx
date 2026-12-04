@@ -151,7 +151,13 @@ export function PostViewerModal({ post, isOwner, isFriendPost, onClose }: PostVi
           <header className={styles.header}>
             <div className={styles.author}>
               <div className={styles.author_avatar}>
-                <Image src={avatarUrl} alt={post.userName} fill sizes="36px" />
+                <Image
+                  unoptimized={avatarUrl.startsWith('/api/v1/users/profile/avatar/')}
+                  src={avatarUrl}
+                  alt={post.userName}
+                  fill
+                  sizes="36px"
+                />
               </div>
               <p className={styles.author_name}>{post.userName}</p>
             </div>

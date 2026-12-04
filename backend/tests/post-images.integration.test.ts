@@ -415,6 +415,96 @@ test('post image API: multipart limits, ownership, persistence and failure clean
       },
     );
     await t.test(
+      'avatar references protect shared files from draft operations and cleanup',
+      async () => {
+        const response = await upload([png]);
+        const {
+          images: [avatar],
+        } = (await response.json()) as { images: UploadedPostImage[] };
+        await assert.rejects(
+          data!.query('UPDATE profiles SET avatar_upload_id=$1 WHERE account_id=$2', [
+            randomUUID(),
+            owner.id,
+          ]),
+          { code: '23503' },
+        );
+        await data!.query('UPDATE profiles SET avatar_upload_id=$1 WHERE account_id=$2', [
+          avatar.uploadId,
+          owner.id,
+        ]);
+        await assert.rejects(
+          data!.query('UPDATE profiles SET avatar_upload_id=$1 WHERE account_id=$2', [
+            avatar.uploadId,
+            stranger.id,
+          ]),
+          { code: '23505' },
+        );
+        await assert.rejects(
+          data!.query('DELETE FROM post_image_uploads WHERE id=$1', [avatar.uploadId]),
+          { code: '23503' },
+        );
+        assert.equal((await remove(avatar.uploadId)).status, 404);
+        assert.equal(
+          (await fetch(`${base}/${avatar.uploadId}`, { headers: { Cookie: owner.cookie } })).status,
+          404,
+        );
+        const jsonHeaders = { ...mutation, 'Content-Type': 'application/json' };
+        for (const method of ['GET', 'POST']) {
+          const draft = await fetch(
+            `${base}/draft${method === 'GET' ? `?uploadId=${avatar.uploadId}` : ''}`,
+            {
+              method,
+              headers: jsonHeaders,
+              ...(method === 'POST'
+                ? { body: JSON.stringify({ uploadIds: [avatar.uploadId] }) }
+                : {}),
+            },
+          );
+          assert.deepEqual((await draft.json()).images, []);
+        }
+        assert.equal(
+          (
+            await fetch(`${base}/render`, {
+              method: 'POST',
+              headers: jsonHeaders,
+              body: JSON.stringify({
+                uploadId: avatar.uploadId,
+                aspectRatio: '1:1',
+                zoom: 1,
+                filterId: 'normal',
+              }),
+            })
+          ).status,
+          404,
+        );
+        assert.equal(
+          (
+            await fetch(base.replace('/image', ''), {
+              method: 'POST',
+              headers: jsonHeaders,
+              body: JSON.stringify({
+                description: 'Avatar cannot be attached',
+                childrenMetadata: [{ uploadId: avatar.uploadId }],
+              }),
+            })
+          ).status,
+          400,
+        );
+        await data!.query(
+          "UPDATE post_image_uploads SET created_at=now()-interval '31 days',expires_at=now()-interval '1 day' WHERE id=$1",
+          [avatar.uploadId],
+        );
+        await app!.get(PostImageCleanup).processBatch();
+        assert.ok((await files()).includes(avatar.uploadId));
+        await data!.query('UPDATE profiles SET avatar_upload_id=NULL WHERE account_id=$1', [
+          owner.id,
+        ]);
+        await app!.get(PostImageCleanup).processBatch();
+        assert.equal((await files()).includes(avatar.uploadId), false);
+      },
+    );
+
+    await t.test(
       'rendering is private, validates editor settings and preserves source metadata',
       async () => {
         const id = images[2].uploadId;

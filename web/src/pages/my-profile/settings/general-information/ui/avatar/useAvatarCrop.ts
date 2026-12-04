@@ -15,7 +15,8 @@ export const useAvatarCrop = ({
   outputSize,
 }: UseAvatarCropParams) => {
   const [offset, setOffset] = useState({ x: 0, y: 0 });
-  const [naturalSize, setNaturalSize] = useState({ width: 0, height: 0 });
+  const [loadedImage, setLoadedImage] = useState({ url: '', width: 0, height: 0 });
+  const naturalSize = loadedImage.url === modalPreviewUrl ? loadedImage : { width: 0, height: 0 };
   const dragRef = useRef<{
     startX: number;
     startY: number;
@@ -26,18 +27,24 @@ export const useAvatarCrop = ({
   useEffect(() => {
     if (!modalPreviewUrl) return;
 
+    let cancelled = false;
     const img = new Image();
     img.onload = () => {
-      setNaturalSize({ width: img.naturalWidth, height: img.naturalHeight });
+      if (cancelled) return;
+      setLoadedImage({ url: modalPreviewUrl, width: img.naturalWidth, height: img.naturalHeight });
       setOffset({ x: 0, y: 0 });
     };
     img.src = modalPreviewUrl;
+    return () => {
+      cancelled = true;
+      img.onload = null;
+    };
   }, [modalPreviewUrl]);
 
   const scale = useMemo(() => {
     if (!naturalSize.width || !naturalSize.height) return 1;
     return Math.max(cropSize / naturalSize.width, cropSize / naturalSize.height);
-  }, [cropSize, naturalSize]);
+  }, [cropSize, naturalSize.width, naturalSize.height]);
 
   const clampOffset = (x: number, y: number) => {
     const maxX = Math.max(0, (naturalSize.width * scale - cropSize) / 2);

@@ -1,9 +1,10 @@
 import { Injectable } from '@nestjs/common';
 import { and, eq, isNotNull, isNull } from 'drizzle-orm';
 import { DatabaseService } from '../../infrastructure/database/database.service';
-import { accounts, profiles } from '../../infrastructure/database/schema';
+import { accounts, profiles, postImageUploads } from '../../infrastructure/database/schema';
 import { PublicHttpError } from '../../shared/public-http-error';
 import { isUniqueConflict } from './accounts.repository';
+import { profileAvatar } from './profile-avatar';
 import type { ProfileUpdate } from './profile.validation';
 
 export interface OwnProfile {
@@ -16,7 +17,7 @@ export interface OwnProfile {
   region: string;
   dateOfBirth: string | null;
   aboutMe: string;
-  avatars: [];
+  avatars: ReturnType<typeof profileAvatar>[];
   createdAt: string;
 }
 
@@ -54,11 +55,18 @@ export class ProfilesService {
         dateOfBirth: profiles.dateOfBirth,
         aboutMe: profiles.aboutMe,
         createdAt: profiles.createdAt,
+        avatar: postImageUploads,
       })
       .from(profiles)
+      .leftJoin(postImageUploads, eq(postImageUploads.id, profiles.avatarUploadId))
       .where(eq(profiles.accountId, accountId));
     if (!profile) throw new PublicHttpError(404, 'PROFILE_NOT_FOUND', 'Profile not found');
-    return { ...profile, createdAt: profile.createdAt.toISOString(), avatars: [] };
+    const { avatar, ...details } = profile;
+    return {
+      ...details,
+      createdAt: details.createdAt.toISOString(),
+      avatars: avatar ? [profileAvatar(avatar)] : [],
+    };
   }
 
   async requireVisibleProfile(rawId: string): Promise<void> {

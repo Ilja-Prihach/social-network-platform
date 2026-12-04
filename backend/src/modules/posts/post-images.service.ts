@@ -4,7 +4,7 @@ import { rm } from 'node:fs/promises';
 import type { ReadStream } from 'node:fs';
 import { and, eq, gt, inArray, notExists, sql } from 'drizzle-orm';
 import { DatabaseService } from '../../infrastructure/database/database.service';
-import { postImages, postImageUploads } from '../../infrastructure/database/schema';
+import { postImages, postImageUploads, profiles } from '../../infrastructure/database/schema';
 import { PublicHttpError } from '../../shared/public-http-error';
 import { PostImageStorage } from './post-image-storage';
 import type { ImageRender } from './post-image-render';
@@ -197,11 +197,19 @@ export class PostImagesService implements OnModuleInit {
   }
 
   private unattached() {
-    return notExists(
-      this.database.db
-        .select({ id: postImages.uploadId })
-        .from(postImages)
-        .where(eq(postImages.uploadId, postImageUploads.id)),
+    return and(
+      notExists(
+        this.database.db
+          .select({ id: postImages.uploadId })
+          .from(postImages)
+          .where(eq(postImages.uploadId, postImageUploads.id)),
+      ),
+      notExists(
+        this.database.db
+          .select({ id: profiles.avatarUploadId })
+          .from(profiles)
+          .where(eq(profiles.avatarUploadId, postImageUploads.id)),
+      ),
     );
   }
 

@@ -879,6 +879,14 @@ const generalInformationContent = {
       ru: 'Нет',
       it: 'No',
     }),
+    avatarCropError: t({
+      en: 'Could not prepare the photo. Select it again.',
+      ru: 'Не удалось подготовить фото. Выберите его ещё раз.',
+      fr: 'Impossible de préparer la photo. Sélectionnez-la à nouveau.',
+      es: 'No se pudo preparar la foto. Selecciónala de nuevo.',
+      it: 'Impossibile preparare la foto. Selezionala di nuovo.',
+      he: 'לא ניתן להכין את התמונה. יש לבחור אותה שוב.',
+    }),
     avatarUploadFormatError: t({
       en: 'The photo must be less than 10 Mb and have JPEG or PNG format',
       he: 'התמונה חייבת להיות קטנה מ-10 מ״ב ובפורמט JPEG או PNG',
