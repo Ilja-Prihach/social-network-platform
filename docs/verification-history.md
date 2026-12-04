@@ -2,6 +2,14 @@
 
 Результаты конкретных этапов сохраняются с датой, проверенной версией и ограничениями. Они не заменяют [текущий статус](project-status.md) и не означают повторный запуск всех проверок при последующих изменениях документации.
 
+## 2026-12-04: уведомления/SSE, шаг2 — приватный REST API
+
+Backend lint/build и новый targeted notifications-http7/7 PASS на автоматически созданной/удалённой БД. Проверены guest/invalid/expired/revoked/blocked session и private headers; PUT Origin/CSRF/content-type; отсутствие renewal из GET; own/foreign history и DTO без account IDs; snapshot с отсутствующим постом; cursor asc/desc/ties/microseconds и cursor после изменения read-state; global unread при isRead-фильтре; owner-only read/duplicate IDs/idempotent timestamp; strict limits/unknown fields/ambiguous query; откат всей отметки при искусственном отказе UPDATE и отсутствие внутренних деталей в ответе.
+
+Сессии и HTTP helpers переиспользованы через локальный guard уведомлений без переделки существующих auth/post guards. Schema/like persistence и их предыдущие успешные проверки не повторялись: код этих шагов не менялся. Новая миграция не добавлялась, рабочая localDB/runtime/frontend не менялись. Web lint/build/stylelint/browser automation/full suites не запускались: нет frontend/SCSS изменений. Более10файлов нужны для контроллера/сервиса/guard/валидации и DI, одного целевого HTTP-набора, актуальной документации.
+
+SSE и подключение колокольчика пока не реализованы. Учебный этап заканчивается коммитом и паузой для вопросов владельца; push/PR не выполнялись.
+
 ## 2026-12-04: уведомления/SSE, шаг1 — сохранение вместе с лайком
 
 Backend lint/build PASS. Узкие наборы: identity schema10/10 и posts14/14 PASS; новый notifications8/8 PASS после уточнения проверки вложенной ошибки Drizzle. Проверены новый чужой like/recipient/unread/snapshot имени, self-like/повтор существующего like без уведомления, unlike/re-like без изменения даты/readAt, concurrent PUT без дубля, ограничения unique/self/read-date, rollback like+notification при искусственном отказе INSERT, сохранение нескольких исторических сообщений одного actor после удаления разных постов.

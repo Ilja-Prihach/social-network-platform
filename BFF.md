@@ -221,8 +221,15 @@ PUT/DELETE `/api/v1/posts/:postId/like` reuse the session/Origin/CSRF guard and 
 
 Public SSR post readers use serverApi session:'optional': forward only session-cookie when present, allow cookie-free guest reads, never send legacy Bearer tokens or renew from GET. Existing session:true retains its missing-cookie rejection. Feed/profile caches include viewer UUID and prevent stale account queries from fetching for another logged-in user. Initial home data is bound to the SSR viewer; the existing /me read is memoized within server rendering. Confirmed mutations update account-scoped lists and viewer, then invalidate active queries; guests use the existing sign-in route. Manual acceptance remains pending.
 
-## Like notifications: persistence stage only
+## Like notifications: persistence and private REST API
 
 Migration0008 adds notifications. A newly inserted foreign like creates a recipient-owned notification within the same transaction, with a snapshot of the actor username. Self-like and retries create no notification; unlike/re-like preserve the existing timestamp/read state. Unique(actor,post) enforces deduplication. Post deletion clears only the FK, preserving history; no existing likes are backfilled. Existing like HTTP response/session/CSRF behavior is unchanged.
 
-The notifications history/read/SSE endpoints are not implemented yet; both notification BFF handlers and legacy socket integration remain intact until their full replacement is connected. This storage stage does not enable the header widget.
+History/read REST endpoints are implemented below; SSE is not implemented yet. Both notification BFF handlers and legacy socket integration remain intact until frontend callers are migrated. This backend stage does not enable the header widget.
+
+
+GET /api/v1/notifications[/cursor] requires a valid session and returns the existing page/item DTO plus kind:'post-like'/actorName for later frontend localization. Each record contains id/message/isRead/notifyAt/createdAt; notifyAt derives from createdAt and isRead from readAt. Only the authenticated recipient is queried; no actor/account UUID or secret is returned. Responses/errors are private/no-store/nosniff, GET never renews the session.
+
+Query: pageSize1–50/default12, sortBy=notifyAt, sortDirection=asc|desc/defaultdesc, optional isRead=true|false, and a positive numeric cursor in path or query. Contradictory/foreign/unknown cursors return400 without revealing ownership. Stable PostgreSQL createdAt+id comparison preserves microsecond precision, including a cursor whose read-state changed. totalCount respects isRead, notReadCount covers the owner's entire unread history.
+
+PUT /api/v1/notifications/mark-as-read requires session/Origin/CSRF/JSON and {ids:number[]} (1–100 positive integer IDs; duplicates deduplicated). One atomic owner-scoped UPDATE changes only unread rows, returns204, and preserves existing readAt on retry. Foreign/missing IDs are ignored without disclosure. Unexpected database failures remain sanitized5xx and do not produce partial updates. No new migration is required beyond0008 from the previous step.

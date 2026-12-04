@@ -18,6 +18,9 @@ import { PostsController } from '../modules/posts/posts.controller';
 import { ProfileAvatarsController } from '../modules/identity/profile-avatars.controller';
 import { ProfileAvatarsService } from '../modules/identity/profile-avatars.service';
 import { PostLikesService } from '../modules/posts/post-likes.service';
+import { NotificationsController } from '../modules/notifications/notifications.controller';
+import { NotificationsService } from '../modules/notifications/notifications.service';
+import { NotificationsGuard } from '../modules/notifications/notifications.guard';
 import { PostsService } from '../modules/posts/posts.service';
 
 @Module({})
@@ -42,6 +45,8 @@ export class AppModule {
         PostImageCleanup,
         PostsService,
         PostLikesService,
+        NotificationsService,
+        NotificationsGuard,
         ProfileAvatarsService,
       ],
       controllers: [
@@ -49,6 +54,7 @@ export class AppModule {
         PostImagesController,
         PostsController,
         ProfileAvatarsController,
+        NotificationsController,
       ],
     };
   }
