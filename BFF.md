@@ -198,3 +198,7 @@ NestJS implements owner-only `GET /api/v1/sessions` through the existing same-or
 ## Existing profile frontend restoration
 
 The preserved profile header/grid/viewer and URL handlers are connected again. Owner header data still uses session-authenticated `/api/v1/users/profile`, without falling back to the legacy public-profile API. Posts and selected-public-post loaders retain their existing legacy contracts until their backend tasks are implemented; loading failures remain local to the relevant section. The public-post server mapper retains the existing ownerId field so a post does not gain owner controls merely by appearing on the owner's profile URL. No BFF route is added or removed by this frontend restoration.
+
+## Post description and deletion restoration
+
+NestJS now implements owner-only `PUT /api/v1/posts/:postId` with session, Origin/CSRF and strict `{description}` validation (trimmed 1–500 characters). An atomic owner-scoped update changes description/updatedAt and returns 204; missing and foreign posts both return 404. The existing frontend still uses the legacy PUT/DELETE BFF until the complete scenario is connected in this branch.

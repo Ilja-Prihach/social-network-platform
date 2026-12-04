@@ -233,6 +233,48 @@ test('posts API: atomic creation, public reads, image retention and cursor feeds
       },
     );
 
+    await t.test('description updates enforce ownership, validation and PUT CSRF', async () => {
+      const update = (payload: unknown, supplied = headers, id = first.id) =>
+        fetch(`${base}/${id}`, { method: 'PUT', headers: supplied, body: JSON.stringify(payload) });
+      assert.equal(
+        (await update({ description: 'Edited' }, { ...headers, Cookie: '' })).status,
+        401,
+      );
+      assert.equal(
+        (await update({ description: 'Edited' }, { ...headers, Origin: 'https://attacker.test' }))
+          .status,
+        403,
+      );
+      assert.equal(
+        (await update({ description: 'Edited' }, { ...headers, 'X-CSRF-Protection': '' })).status,
+        403,
+      );
+      assert.equal(
+        (await update({ description: 'Edited' }, { ...headers, Cookie: stranger.cookie })).status,
+        404,
+      );
+      assert.equal((await update({ description: 'Edited' }, headers, 2147483647)).status, 404);
+      for (const payload of [
+        null,
+        {},
+        { description: '' },
+        { description: ' ' },
+        { description: 'x'.repeat(501) },
+        { description: 'bad\0text' },
+        { description: '\ud800' },
+        { description: 'Edited', ownerId: owner.id },
+      ])
+        assert.equal((await update(payload)).status, 400);
+      const response = await update({ description: ' Edited description ' });
+      assert.equal(response.status, 204);
+      const saved = await (await fetch(`${base}/${first.id}`)).json();
+      assert.equal(saved.description, 'Edited description');
+      assert.equal(saved.location, first.location);
+      assert.equal(saved.createdAt, first.createdAt);
+      assert.deepEqual(saved.images, first.images);
+      first = saved as PublicPost;
+    });
+
     await t.test('concurrent publication cannot attach one upload twice', async () => {
       const id = await photo();
       const results = await Promise.all([publish(body([id])), publish(body([id]))]);

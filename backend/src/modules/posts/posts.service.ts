@@ -132,6 +132,15 @@ export class PostsService {
     return this.read(id);
   }
 
+  async update(accountId: string, id: number, description: string): Promise<void> {
+    const updated = await this.database.db
+      .update(posts)
+      .set({ description, updatedAt: sql`clock_timestamp()` })
+      .where(and(eq(posts.id, id), eq(posts.accountId, accountId)))
+      .returning({ id: posts.id });
+    if (!updated.length) throw this.notFound();
+  }
+
   async read(id: number): Promise<PublicPost> {
     const rows = await this.query()
       .where(and(this.visible(), eq(posts.id, id)))
