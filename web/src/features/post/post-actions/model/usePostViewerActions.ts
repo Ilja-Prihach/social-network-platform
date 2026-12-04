@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useMemo } from 'react';
+import { useCallback, useEffect, useMemo, useRef } from 'react';
 import { useDictionary } from 'next-intlayer';
 import type { PostViewerPost } from '@/entities/post';
 import { showModal } from '@/shared/ui/ModalWindow/ModalWindow';
@@ -29,6 +29,13 @@ export function usePostViewerActions({
   onClose,
 }: UsePostViewerActionsParams) {
   const dictionary = useDictionary(postActionsContent);
+  const currentPostId = useRef(post?.id);
+  useEffect(() => {
+    currentPostId.current = post?.id;
+    return () => {
+      currentPostId.current = undefined;
+    };
+  }, [post?.id]);
 
   const openUnsavedChangesModal = useCallback(
     (onConfirm: () => void) => {
@@ -64,6 +71,7 @@ export function usePostViewerActions({
 
   const { isActionPending, deletePostById, updatePostById, isDeletePending, isUpdatePending } =
     usePostMutations({
+      isCurrentPost: (id) => currentPostId.current === id,
       onDeleteSuccess: onClose,
       onUpdateSuccess: applySavedDescription,
       messages: {

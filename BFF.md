@@ -87,7 +87,7 @@ SSR calls NestJS directly in the explicit `serverApi` session mode, forwarding o
 
 The activity hook has no polling timer. It uses foreground entry/focus/trusted input and the server's remaining cooldown, including no-op responses, so a browser restart does not restart a full daily delay. The database independently limits writes across tabs. Account blocking, expiry and revocation are checked during authorization; a late renew response cannot revive a revoked row. See the [session guide](docs/features/session-auth.md).
 
-### Posts API: editor and feeds connected; owner acceptance pending
+### Posts API: creation/viewing accepted; editing/deletion connected in current branch
 
 `POST /api/v1/posts` requires the existing session guard, exact Origin/custom CSRF header and JSON. It accepts `{description,location?,childrenMetadata:[{uploadId}]}`: description1–500characters,1–10distinct canonical photo IDs, owner only from session, no arbitrary fields. After locking owned upload rows in stable order, it rechecks wall-clock expiry/attachment and file existence, then creates the post, ordered links and expires_at=NULL in one transaction. Invalid/foreign/expired/missing/already-used photos return400 IMAGE_UNAVAILABLE without a partial post; an exact retry by the same owner with the same ordered IDs, description and location returns the existing post instead of creating a duplicate. Different data or attachment order remains an error. Unexpected database failures roll back and use the sanitized500 response.
 
@@ -97,7 +97,7 @@ Guest-readable endpoints: GET `/api/v1/posts/:postId`, `/api/v1/posts/:postId/im
 
 Feeds accept pageSize1–50, sortBy=createdAt and asc/desc; defaults are12for global and8for profile. The profile cursor can be supplied in the existing path or query form; contradictory cursors are rejected. Stable createdAt+id comparison stays in PostgreSQL to retain microsecond precision, totalCount is real, images are hydrated in one batch query. A missing/unavailable/wrong-profile cursor returns400 INVALID_CURSOR. This does not open the foreign-profile screen.
 
-The existing editor now requests processed copies, publishes their ordered IDs with description/location, and refreshes the home/profile queries. Browser feed readers and SSR use the NestJS public endpoints. Three replaced Next handlers (POST posts, GET posts/public and posts/user/[userId]) are removed after tracing callers; PUT/DELETE posts/[postId], translate and shared BFF helpers remain. Draft originals/location/dimensions survive a failed publication; prepared IDs are reused for an uncertain-response retry. Preview keeps the selected ratio through crop/filter/publish. Web lint/stylelint/build passed; owner manual acceptance is pending.
+The existing editor now requests processed copies, publishes their ordered IDs with description/location, and refreshes the home/profile queries. Browser feed readers and SSR use the NestJS public endpoints. Three replaced Next handlers (POST posts, GET posts/public and posts/user/[userId]) are removed after tracing callers. The replaced PUT/DELETE posts/[postId] handler is also removed in the current branch; translate and shared BFF helpers remain. Draft originals/location/dimensions survive a failed publication; prepared IDs are reused for an uncertain-response retry. Preview keeps the selected ratio through crop/filter/publish. Creation/viewing passed owner manual acceptance and PR18 is merged; editing/deletion await separate acceptance.
 
 ### Post image API through the same-origin rewrite
 
@@ -201,6 +201,6 @@ The preserved profile header/grid/viewer and URL handlers are connected again. O
 
 ## Post description and deletion restoration
 
-NestJS now implements owner-only `PUT /api/v1/posts/:postId` with session, Origin/CSRF and strict `{description}` validation (trimmed 1–500 characters). An atomic owner-scoped update changes description/updatedAt and returns 204; missing and foreign posts both return 404. The existing frontend still uses the legacy PUT/DELETE BFF until the complete scenario is connected in this branch.
+NestJS now implements owner-only `PUT /api/v1/posts/:postId` with session, Origin/CSRF and strict `{description}` validation (trimmed 1–500 characters). An atomic owner-scoped update changes description/updatedAt and returns 204; missing and foreign posts both return 404. The existing frontend calls PUT/DELETE directly through the same-origin rewrite with the CSRF header; no per-endpoint BFF remains. Successful mutations refresh home/profile queries, and description updates refresh SSR viewer data. Late callbacks after account/post changes do not alter the current editor.
 
 Owner-only `DELETE /api/v1/posts/:postId` returns 204 with the same session/CSRF checks and 404 for missing/foreign posts. Upload rows are locked in creation order, then the post; removal of links/post and expiration of its image metadata commit atomically. Existing cleanup runs after commit and retains failed unlinks for its next pass. Expired photos cannot be renewed as drafts or republished. No schema migration is required.

@@ -172,7 +172,7 @@ export class PostsService {
           })
           .where(inArray(postImageUploads.id, ids));
     });
-    await this.cleanup.processBatch();
+    void this.cleanup.processBatch();
   }
 
   async read(id: number): Promise<PublicPost> {
