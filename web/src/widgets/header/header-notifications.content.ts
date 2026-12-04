@@ -3,6 +3,22 @@ import { t, type Dictionary } from 'intlayer';
 const headerNotificationsContent = {
   key: 'header-notifications',
   content: {
+    postLike: t({
+      en: '{name} liked your post',
+      ru: '{name} поставил(а) лайк вашей публикации',
+      fr: '{name} a aimé votre publication',
+      es: 'A {name} le gustó tu publicación',
+      it: '{name} ha messo mi piace al tuo post',
+      he: '{name} אהב/ה את הפוסט שלך',
+    }),
+    readError: t({
+      en: 'Could not mark the notification as read. Try again.',
+      ru: 'Не удалось отметить уведомление прочитанным. Попробуйте ещё раз.',
+      fr: 'Impossible de marquer la notification comme lue. Réessayez.',
+      es: 'No se pudo marcar la notificación como leída. Inténtalo de nuevo.',
+      it: 'Impossibile segnare la notifica come letta. Riprova.',
+      he: 'לא ניתן לסמן את ההתראה כנקראה. נסו שוב.',
+    }),
     title: t({
       en: 'Notifications',
       he: 'התראות',

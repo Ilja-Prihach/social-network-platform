@@ -4,7 +4,7 @@
 
 This document describes the existing Next.js BFF and its remaining legacy auth/cookie behavior. Paths below are relative to `web/` unless stated otherwise.
 
-As of 2026-12-01, NestJS implements registration/confirmation/resending, login/logout/current-user sessions with renewal, and health/readiness. Backend checks, a clean production web build and local HTTP/HTTPS browser validation passed. The current branch adds owner-only profile viewing with numeric public IDs. Owner-only general-information editing is now connected; devices now use the same-origin NestJS API; avatar uploads are connected in the current branch; OAuth and the other legacy product APIs remain separate restoration tasks.
+As of 2026-12-04, NestJS implements registration/confirmation/resending, persistent sessions, owner profile/general information, devices, avatars, posts and likes. Likes were accepted and merged in PR21. This branch connects the existing notification widget to private REST history/read state and SSE; API/proxy checks passed, owner UI acceptance is pending. OAuth and other remaining legacy scenarios remain separate restoration tasks.
 
 ## Agreed migration direction
 
@@ -14,7 +14,7 @@ NestJS owns persistent HttpOnly session cookies, session checks/renewal/revocati
 
 Migrate one complete scenario at a time, beginning with login, logout and the current user. Implement its backend contract, update browser callers and any SSR cookie forwarding, verify the complete flow, then remove the obsolete BFF routes. Check persistence across browser restarts, logout/revocation and compatibility with registration/confirmation. Do not add a dedicated Next handler merely to duplicate a new backend endpoint.
 
-The three obsolete Next handlers `app/api/auth/{login,logout,me}/route.ts` and the unused `useAuthStatus` hook have been removed. Their callers use the new session API. Registration, update, OAuth, devices, socket-token and shared token/refresh helpers remain until their scenarios migrate; admin/realtime are not migrated by this stage.
+The three obsolete Next handlers `app/api/auth/{login,logout,me}/route.ts` and the unused `useAuthStatus` hook have been removed. Their callers use the new session API. Registration, update, OAuth and shared token/refresh helpers retain remaining consumers. Devices and notifications now use the same-origin NestJS API; socket-token and the notification BFF handlers have been retired. Admin remains a separate restoration task.
 
 Scope:
 
@@ -25,7 +25,7 @@ Scope:
 
 ## High-Level Flow
 
-1. Client calls local Next.js API route (for example `/api/auth/*`, `/api/posts`, `/api/public-user`, `/api/notifications`).
+1. Client calls local Next.js API route (for example `/api/auth/registration`, `/api/public-user`, `/api/subscriptions/my-payments`).
 2. Route handler proxies request via `bffFetch(...)`.
 3. `bffFetch` calls backend at `${API_URL}<backend_path>`.
 4. BFF forwards backend `Set-Cookie`, keeps auth token logic server-side, and normalizes response payloads.
@@ -54,11 +54,10 @@ Scope:
 
 ## Route Map
 
-The remaining BFF map records legacy frontend contracts plus implemented public registration. New session routes below bypass these handlers through the rewrite. Do not send a new opaque session secret to the old socket-token or Bearer/refresh flows.
+The remaining BFF map records legacy frontend contracts plus implemented public registration. New session routes below bypass these handlers through the rewrite. Opaque session secrets stay in HttpOnly cookies and must not enter JavaScript or legacy Bearer/refresh flows.
 
 Remaining BFF auth routes:
 
-- `GET /api/auth/socket-token` -> returns current access token from HttpOnly cookie to bootstrap Socket.IO on the client
 - `POST /api/auth/update` -> backend `/api/v1/auth/update`
 - `POST /api/auth/registration` -> backend `/api/v1/auth/registration`
 - `POST /api/auth/registration-email-resending` -> backend `/api/v1/auth/registration-email-resending`
@@ -126,8 +125,6 @@ Other routes:
 - `GET /api/public-user` -> backend `/api/v1/public-user`
 - `GET /api/profile` -> backend `/api/v1/users/profile` (fallback: `/api/v1/profile`)
 - `GET /api/subscriptions/my-payments` -> backend `/api/v1/subscriptions/my-payments`
-- `GET /api/notifications` -> backend `/api/v1/notifications` or `/api/v1/notifications/:cursor`
-- `PUT /api/notifications/mark-as-read` -> backend `/api/v1/notifications/mark-as-read`
 
 ## Legacy Refresh Path Rules
 
@@ -157,11 +154,9 @@ Expected effect:
 
 - After access token expires, BFF refresh uses correct backend endpoint and session remains authenticated when refresh token is valid.
 
-## Legacy Socket.IO Note
+## Notification transport migration
 
-- Notifications use REST as the source of truth and Socket.IO as a realtime trigger.
-- Because the current app stores the access token in HttpOnly cookie, `GET /api/auth/socket-token` exists as a narrow bridge for Socket.IO client bootstrap.
-- If socket bootstrap fails, frontend falls back to polling and continues to use REST notification endpoints.
+Notifications now use private REST history/read state and native EventSource through the same-origin rewrite. The replaced notification BFF handlers, socket-token bridge and Socket.IO/polling adapters were removed after tracing their consumers. Existing shared BFF helpers and dependencies remain for other scenarios; no dependency or lockfile change was required. Owner UI acceptance is pending.
 
 ## Operational Rules For Unmigrated BFF Endpoints
 
@@ -225,10 +220,10 @@ Public SSR post readers use serverApi session:'optional': forward only session-c
 
 Migration0008 adds notifications. A newly inserted foreign like creates a recipient-owned notification within the same transaction, with a snapshot of the actor username. Self-like and retries create no notification; unlike/re-like preserve the existing timestamp/read state. Unique(actor,post) enforces deduplication. Post deletion clears only the FK, preserving history; no existing likes are backfilled. Existing like HTTP response/session/CSRF behavior is unchanged.
 
-History/read REST and the SSE stream are implemented below; frontend callers are not connected yet. Both notification BFF handlers and legacy socket integration remain intact until frontend callers are migrated. This backend stage does not enable the header widget.
+The existing header widget calls the private REST API and SSE stream directly through the same-origin rewrite. Its layout, pagination, dismissal and automatic read after three seconds at 75% visibility are preserved. Replaced notification BFF/socket callers and handlers have been removed; owner UI acceptance is pending.
 
 
-GET /api/v1/notifications[/cursor] requires a valid session and returns the existing page/item DTO plus kind:'post-like'/actorName for later frontend localization. Each record contains id/message/isRead/notifyAt/createdAt; notifyAt derives from createdAt and isRead from readAt. Only the authenticated recipient is queried; no actor/account UUID or secret is returned. Responses/errors are private/no-store/nosniff, GET never renews the session.
+GET /api/v1/notifications[/cursor] requires a valid session and returns the existing page/item DTO plus kind:'post-like'/actorName for frontend localization. Each record contains id/message/isRead/notifyAt/createdAt; notifyAt derives from createdAt and isRead from readAt. Only the authenticated recipient is queried; no actor/account UUID or secret is returned. Responses/errors are private/no-store/nosniff, GET never renews the session.
 
 Query: pageSize1–50/default12, sortBy=notifyAt, sortDirection=asc|desc/defaultdesc, optional isRead=true|false, and a positive numeric cursor in path or query. Contradictory/foreign/unknown cursors return400 without revealing ownership. Stable PostgreSQL createdAt+id comparison preserves microsecond precision, including a cursor whose read-state changed. totalCount respects isRead, notReadCount covers the owner's entire unread history.
 
@@ -239,4 +234,6 @@ GET /api/v1/notifications/stream uses the existing cookie session, authenticated
 
 ready is emitted after subscription; changed carries only {} after commit of a new recipient notification or a real mark-as-read update. Failed transactions, self-like, retries, unlike/re-like and already-read IDs do not emit false changes. Connections are isolated by recipient; REST remains the source of persisted history after reconnect.
 
-Limits are10streams/account and1000/process (429/503 before SSE headers), with a16Ki-character pending-event cap through NestJS. Heartbeat/session validation runs every30seconds without renewal; failure/revocation/expiry/block ends the stream. Abort before subscription, disconnect/unsubscribe and application shutdown release resources. retry is5000ms. This is in-process delivery for one backend instance; distributed delivery is outside this stage. Existing notification BFF/socket code remains until the frontend replacement is connected.
+Limits are10streams/account and1000/process (429/503 before SSE headers), with a16Ki-character pending-event cap through NestJS. Heartbeat/session validation runs every30seconds without renewal; failure/revocation/expiry/block ends the stream. Abort before subscription, disconnect/unsubscribe and application shutdown release resources. retry is5000ms. This is in-process delivery for one backend instance; distributed delivery is outside this stage. The frontend replacement is connected; obsolete notification BFF/socket code is removed.
+
+The header uses UUID-scoped query keys and remounts on account changes. EventSource ready/changed signals trigger a coalesced REST refresh; ready also refreshes after reconnect. Native reconnect handles network failures; a closed HTTP stream retries after five seconds, with all listeners/timers/connections disposed on cleanup. Opening the panel refetches history. Read state updates only after server success; each concurrent read request has its own error handler, without restoring an old whole-list snapshot over new SSE data. Localization uses plain React text and the existing content dictionary.

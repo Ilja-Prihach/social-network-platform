@@ -1,11 +1,5 @@
-export type {
-  GetNotificationsParams,
-  NotificationItem,
-  NotificationPage,
-  NotificationRealtimePayload,
-} from './model/types';
+export type { GetNotificationsParams, NotificationItem, NotificationPage } from './model/types';
 export {
-  buildBackendNotificationsPath,
   NOTIFICATIONS_DEFAULT_PAGE_SIZE,
   NOTIFICATIONS_DEFAULT_SORT,
 } from './api/notificationApi.shared';

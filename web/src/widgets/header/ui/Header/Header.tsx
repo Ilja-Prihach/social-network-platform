@@ -33,9 +33,7 @@ export const Header = ({ initialMe }: HeaderProps) => {
       logo={<p>SocialNetwork-AI</p>}
       controls={
         <>
-          {resolvedMe && typeof resolvedMe.userId === 'number' && (
-            <HeaderNotifications userId={resolvedMe.userId} />
-          )}
+          {resolvedMe && <HeaderNotifications key={resolvedMe.userId} userId={resolvedMe.userId} />}
           <LanguageSelect />
           {showAuthSkeleton && (
             <div className={styles.actions} aria-hidden>

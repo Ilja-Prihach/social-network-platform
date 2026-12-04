@@ -1,29 +1,42 @@
-import { createSocketNotificationAdapter } from './socketAdapter';
-import type { NotificationRealtimeCallbacks, NotificationRealtimeMode } from './types';
+import type { NotificationRealtimeCallbacks } from './types';
 
-const NOTIFICATION_REALTIME_MODE_QUERY_PARAM = 'notificationsRealtime';
-const DEFAULT_REALTIME_MODE: NotificationRealtimeMode = 'socket-with-fallback';
+export const startNotificationRealtime = (
+  callbacks: NotificationRealtimeCallbacks,
+): (() => void) => {
+  let stopped = false;
+  let retry: ReturnType<typeof setTimeout> | undefined;
+  let dispose: (() => void) | undefined;
 
-const resolveNotificationRealtimeMode = (): NotificationRealtimeMode => {
-  if (typeof window === 'undefined') {
-    return DEFAULT_REALTIME_MODE;
-  }
+  const connect = () => {
+    if (stopped) return;
+    const source = new EventSource('/api/v1/notifications/stream');
+    const changed = () => {
+      if (!stopped) callbacks.onInvalidate();
+    };
+    const error = (event: Event) => {
+      if (stopped) return;
+      callbacks.onError?.(event);
+      // Network reconnects are native; CLOSED HTTP failures need a bounded retry.
+      if (!stopped && source.readyState === EventSource.CLOSED) {
+        dispose?.();
+        retry = setTimeout(connect, 5000);
+      }
+    };
+    source.addEventListener('ready', changed);
+    source.addEventListener('changed', changed);
+    source.addEventListener('error', error);
+    dispose = () => {
+      source.removeEventListener('ready', changed);
+      source.removeEventListener('changed', changed);
+      source.removeEventListener('error', error);
+      source.close();
+    };
+  };
 
-  const mode = new URLSearchParams(window.location.search).get(
-    NOTIFICATION_REALTIME_MODE_QUERY_PARAM,
-  );
-
-  if (mode === 'socket-only') {
-    return mode;
-  }
-
-  return DEFAULT_REALTIME_MODE;
-};
-
-export const startNotificationRealtime = (callbacks: NotificationRealtimeCallbacks) => {
-  const mode = resolveNotificationRealtimeMode();
-
-  return createSocketNotificationAdapter({
-    enablePollingFallback: mode !== 'socket-only',
-  }).start(callbacks);
+  connect();
+  return () => {
+    stopped = true;
+    clearTimeout(retry);
+    dispose?.();
+  };
 };

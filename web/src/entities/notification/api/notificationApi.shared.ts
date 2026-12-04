@@ -11,6 +11,7 @@ export type RawNotificationsResponse = {
   totalCount?: number;
   notReadCount?: number;
   items?: NotificationItem[];
+  nextCursor?: number | null;
 };
 
 type BuildNotificationsQueryParams = Omit<GetNotificationsParams, 'cursor'>;
@@ -57,23 +58,7 @@ export const buildNotificationsPath = ({
     query.set('cursor', String(resolvedCursor));
   }
 
-  return `/api/notifications?${query.toString()}`;
-};
-
-export const buildBackendNotificationsPath = ({
-  cursor,
-  pageSize,
-  sortBy,
-  sortDirection,
-  isRead,
-}: GetNotificationsParams = {}) => {
-  const query = buildNotificationsQuery({ pageSize, sortBy, sortDirection, isRead });
-  const resolvedCursor = resolveCursor(cursor);
-  const basePath = '/api/v1/notifications';
-
-  return resolvedCursor !== null
-    ? `${basePath}/${resolvedCursor}?${query.toString()}`
-    : `${basePath}?${query.toString()}`;
+  return `/api/v1/notifications?${query.toString()}`;
 };
 
 export const mapNotificationsPage = (
@@ -87,7 +72,10 @@ export const mapNotificationsPage = (
     pageSize: typeof data.pageSize === 'number' ? data.pageSize : pageSize,
     totalCount: typeof data.totalCount === 'number' ? data.totalCount : items.length,
     notReadCount: typeof data.notReadCount === 'number' ? data.notReadCount : 0,
-    nextCursor: resolveNextNotificationsCursor(items, pageSize, currentCursor),
+    nextCursor:
+      data.nextCursor === null || typeof data.nextCursor === 'number'
+        ? data.nextCursor
+        : resolveNextNotificationsCursor(items, pageSize, currentCursor),
   };
 };
 

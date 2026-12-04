@@ -1,6 +1,6 @@
 'use client';
 
-import { useInfiniteQuery } from '@tanstack/react-query';
+import { useInfiniteQuery, useQueryClient } from '@tanstack/react-query';
 import type { InfiniteData } from '@tanstack/react-query';
 
 import {
@@ -10,9 +10,14 @@ import {
 import type { NotificationPage } from './types';
 import type { ApiError } from '@/shared/api/types';
 
-export const notificationsQueryKey = (userId: number | null) => ['notifications', userId] as const;
+export const notificationsQueryKey = (userId: string | null) => ['notifications', userId] as const;
 
-export const useNotificationsInfiniteQuery = (userId: number | null, enabled: boolean = true) => {
+export const useNotificationsInfiniteQuery = (userId: string | null, enabled: boolean = true) => {
+  const queryClient = useQueryClient();
+  const sameAccount = () => {
+    const user = queryClient.getQueryData<{ userId: string } | null>(['me']);
+    return user === undefined || user?.userId === userId;
+  };
   return useInfiniteQuery<
     NotificationPage,
     ApiError,
@@ -21,11 +26,18 @@ export const useNotificationsInfiniteQuery = (userId: number | null, enabled: bo
     number | null
   >({
     queryKey: notificationsQueryKey(userId),
-    queryFn: ({ pageParam }) =>
-      getNotificationsPage({
-        cursor: pageParam,
-        pageSize: NOTIFICATIONS_DEFAULT_PAGE_SIZE,
-      }),
+    queryFn: async ({ pageParam, signal }) => {
+      if (!sameAccount()) throw { status: 409, data: null };
+      const page = await getNotificationsPage(
+        {
+          cursor: pageParam,
+          pageSize: NOTIFICATIONS_DEFAULT_PAGE_SIZE,
+        },
+        signal,
+      );
+      if (!sameAccount()) throw { status: 409, data: null };
+      return page;
+    },
     initialPageParam: null,
     getNextPageParam: (lastPage, allPages) => {
       const loaded = allPages.reduce((acc, page) => acc + page.items.length, 0);
@@ -33,7 +45,7 @@ export const useNotificationsInfiniteQuery = (userId: number | null, enabled: bo
       if (lastPage.items.length === 0) return undefined;
       return lastPage.nextCursor ?? undefined;
     },
-    enabled: enabled && Number.isFinite(userId),
+    enabled: enabled && Boolean(userId),
     staleTime: 30 * 1000,
     gcTime: 10 * 60 * 1000,
     retry: false,

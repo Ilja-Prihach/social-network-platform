@@ -4,11 +4,13 @@ interface RequestOptions {
   method?: HttpMethod;
   body?: unknown;
   headers?: HeadersInit;
+  signal?: AbortSignal;
 }
 
 export async function baseApi<T>(url: string, options: RequestOptions = {}): Promise<T> {
   const response = await fetch(`${url}`, {
     method: options.method ?? 'GET',
+    signal: options.signal,
     headers: {
       'Content-Type': 'application/json',
       ...options.headers,

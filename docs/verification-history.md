@@ -2,6 +2,14 @@
 
 Результаты конкретных этапов сохраняются с датой, проверенной версией и ограничениями. Они не заменяют [текущий статус](project-status.md) и не означают повторный запуск всех проверок при последующих изменениях документации.
 
+## 2026-12-04: уведомления/SSE, шаг4 — существующий колокольчик
+
+Web lint: 0 ошибок, 12 существующих предупреждений. Production web build PASS после удаления заменённых BFF/socket handlers; после исправления concurrent-read callbacks узкий ESLint и финальная web build PASS. Read-only review выявило потерю per-call onError при одновременных mutations: исправлено через отдельный mutateAsync/catch и стабильный callback, повторное review замечание закрыло.
+
+HTTP smoke через реальный same-origin Next rewrite PASS: ready, новый чужой like → changed → REST unread1, mark-as-read → changed → REST unread0. Временные два аккаунта/сессии/пост/уведомление удалены после проверки. Перед применением0008 сделана приватная резервная копия локальной БД; миграция применена, backend ready. Проверки persistence8/8, REST7/7 и SSE9/9 из шага3 переиспользованы: backend не менялся.
+
+Browser automation и полные suites не запускались по предпочтению владельца; stylelint не нужен без SCSS изменений. Ручная приёмка владельца ещё предстоит, push/PR не выполнены. Более10файлов нужны для прямого API/UUID-cache/EventSource, подключения существующего header с локализацией, удаления пяти заменённых handlers/adapters и актуализации документации. Сценарий приёмки — [уведомления](features/notifications.md).
+
 ## 2026-12-04: уведомления/SSE, шаг3 — серверный поток
 
 Backend lint/build PASS. Targeted persistence8/8 и REST7/7 PASS после изменения точек отправки сигналов; SSE9/9 PASS (HTTP stream + registry bounds). Проверены guard до SSE headers, ready/changed с пустыми payloads, recipient isolation, сигнал после видимого commit, отсутствие сигнала для self/retry/unlike/re-like и rollback, read-sync двух вкладок/без сигнала на повтор, ready+REST при переподключении,429 до SSE и возврат зарезервированного слота, глобальный cap/shutdown cleanup.
