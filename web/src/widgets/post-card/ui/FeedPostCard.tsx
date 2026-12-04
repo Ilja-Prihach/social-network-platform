@@ -26,7 +26,7 @@ export function FeedPostCard({ vm, onOpen, onHover, profileHref }: Props) {
   const { locale } = useLocale();
   const { data: me, isPending: isAuthPending } = useMe();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
-  const isOwner = String(me?.userId ?? '') === author.id;
+  const isOwner = String(me?.profileId ?? '') === author.id;
   const postForActions = useMemo<PostViewerPost>(
     () => ({
       id: post.id,

@@ -233,6 +233,48 @@ test('posts API: atomic creation, public reads, image retention and cursor feeds
       },
     );
 
+    await t.test('description updates enforce ownership, validation and PUT CSRF', async () => {
+      const update = (payload: unknown, supplied = headers, id = first.id) =>
+        fetch(`${base}/${id}`, { method: 'PUT', headers: supplied, body: JSON.stringify(payload) });
+      assert.equal(
+        (await update({ description: 'Edited' }, { ...headers, Cookie: '' })).status,
+        401,
+      );
+      assert.equal(
+        (await update({ description: 'Edited' }, { ...headers, Origin: 'https://attacker.test' }))
+          .status,
+        403,
+      );
+      assert.equal(
+        (await update({ description: 'Edited' }, { ...headers, 'X-CSRF-Protection': '' })).status,
+        403,
+      );
+      assert.equal(
+        (await update({ description: 'Edited' }, { ...headers, Cookie: stranger.cookie })).status,
+        404,
+      );
+      assert.equal((await update({ description: 'Edited' }, headers, 2147483647)).status, 404);
+      for (const payload of [
+        null,
+        {},
+        { description: '' },
+        { description: ' ' },
+        { description: 'x'.repeat(501) },
+        { description: 'bad\0text' },
+        { description: '\ud800' },
+        { description: 'Edited', ownerId: owner.id },
+      ])
+        assert.equal((await update(payload)).status, 400);
+      const response = await update({ description: ' Edited description ' });
+      assert.equal(response.status, 204);
+      const saved = await (await fetch(`${base}/${first.id}`)).json();
+      assert.equal(saved.description, 'Edited description');
+      assert.equal(saved.location, first.location);
+      assert.equal(saved.createdAt, first.createdAt);
+      assert.deepEqual(saved.images, first.images);
+      first = saved as PublicPost;
+    });
+
     await t.test('concurrent publication cannot attach one upload twice', async () => {
       const id = await photo();
       const results = await Promise.all([publish(body([id])), publish(body([id]))]);
@@ -314,6 +356,107 @@ test('posts API: atomic creation, public reads, image retention and cursor feeds
           assert.equal((await fetch(base + path)).status, 400);
         assert.equal((await fetch(`${base}/user/2147483647`)).status, 404);
         assert.equal((await fetch(`${base}/2147483647`)).status, 404);
+      },
+    );
+
+    await t.test('deletion rolls back on DB failure and retries failed file cleanup', async () => {
+      const id = await photo();
+      const post = (await (await publish(body([id]))).json()) as PublicPost;
+      const remove = (supplied = headers) =>
+        fetch(`${base}/${post.id}`, { method: 'DELETE', headers: supplied });
+      assert.equal((await remove({ ...headers, Cookie: stranger.cookie })).status, 404);
+      assert.equal((await remove({ ...headers, Cookie: '' })).status, 401);
+      assert.equal((await remove({ ...headers, Origin: 'https://attacker.test' })).status, 403);
+      assert.equal((await remove({ ...headers, 'X-CSRF-Protection': '' })).status, 403);
+      await data!.query(
+        "CREATE FUNCTION reject_post_delete() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'test delete failure'; END; $$",
+      );
+      await data!.query(
+        'CREATE TRIGGER reject_post_delete BEFORE DELETE ON posts FOR EACH ROW EXECUTE FUNCTION reject_post_delete()',
+      );
+      try {
+        assert.equal((await remove()).status, 500);
+        assert.equal((await fetch(`${base}/${post.id}`)).status, 200);
+        assert.equal(
+          (await data!.query('SELECT expires_at FROM post_image_uploads WHERE id=$1', [id])).rows[0]
+            .expires_at,
+          null,
+        );
+      } finally {
+        await data!.query('DROP TRIGGER reject_post_delete ON posts');
+      }
+      const originalRemove = storage.remove.bind(storage);
+      storage.remove = async (uploadId) => {
+        if (uploadId === id) throw new Error('test unlink failure');
+        return originalRemove(uploadId);
+      };
+      try {
+        assert.equal((await remove()).status, 204);
+        assert.equal((await fetch(`${base}/${post.id}`)).status, 404);
+        assert.equal((await fetch(`${await app!.getUrl()}${post.images[0].url}`)).status, 404);
+        assert.equal(
+          (await data!.query('SELECT upload_id FROM post_images WHERE post_id=$1', [post.id]))
+            .rowCount,
+          0,
+        );
+        assert.ok(
+          (
+            await data!.query(
+              'SELECT expires_at <= clock_timestamp() AS expired FROM post_image_uploads WHERE id=$1',
+              [id],
+            )
+          ).rows[0].expired,
+        );
+        const draft = await fetch(`${base}/image/draft`, {
+          method: 'POST',
+          headers,
+          body: JSON.stringify({ uploadIds: [id] }),
+        });
+        assert.deepEqual((await draft.json()).images, []);
+        assert.equal((await publish(body([id]))).status, 400);
+        assert.equal((await remove()).status, 404);
+      } finally {
+        storage.remove = originalRemove;
+      }
+      await app!.get(PostImageCleanup).processBatch();
+      assert.equal(
+        (await data!.query('SELECT id FROM post_image_uploads WHERE id=$1', [id])).rowCount,
+        0,
+      );
+      await assert.rejects(storage.open(id), { code: 'ENOENT' });
+    });
+
+    await t.test(
+      'concurrent deletion, editing and publication retry keep links consistent',
+      async () => {
+        const id = await photo();
+        const post = (await (await publish(body([id]))).json()) as PublicPost;
+        const results = await Promise.all([
+          fetch(`${base}/${post.id}`, { method: 'DELETE', headers }),
+          fetch(`${base}/${post.id}`, { method: 'DELETE', headers }),
+          fetch(`${base}/${post.id}`, {
+            method: 'PUT',
+            headers,
+            body: JSON.stringify({ description: 'Concurrent edit' }),
+          }),
+          publish(body([id])),
+        ]);
+        assert.deepEqual(
+          results
+            .slice(0, 2)
+            .map((r) => r.status)
+            .sort(),
+          [204, 404],
+        );
+        assert.ok([204, 404].includes(results[2].status));
+        // A retry can read the original before deletion or observe it already removed.
+        assert.ok([201, 400, 404].includes(results[3].status));
+        assert.equal((await fetch(`${base}/${post.id}`)).status, 404);
+        assert.equal(
+          (await data!.query('SELECT upload_id FROM post_images WHERE upload_id=$1', [id]))
+            .rowCount,
+          0,
+        );
       },
     );
 

@@ -65,7 +65,11 @@ export class PostImagesGuard implements CanActivate {
       };
       response.once('finish', release);
       response.once('close', release);
-    } else if (request.method === 'POST' || request.method === 'DELETE') {
+    } else if (
+      request.method === 'POST' ||
+      request.method === 'PUT' ||
+      request.method === 'DELETE'
+    ) {
       assertSessionMutation(request.headers, this.origin);
     }
     return true;

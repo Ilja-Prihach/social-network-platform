@@ -12,6 +12,7 @@ import {
 } from '../../infrastructure/database/schema';
 import { PublicHttpError } from '../../shared/public-http-error';
 import { ProfilesService } from '../identity/profiles.service';
+import { PostImageCleanup } from './post-image-cleanup';
 import { PostImageStorage } from './post-image-storage';
 import type { UploadedPostImage } from './post-images.service';
 import type { NewPost, PostPage } from './post.validation';
@@ -36,6 +37,7 @@ export class PostsService {
     private readonly database: DatabaseService,
     private readonly storage: PostImageStorage,
     private readonly profilesService: ProfilesService,
+    private readonly cleanup: PostImageCleanup,
   ) {}
 
   async create(accountId: string, input: NewPost): Promise<PublicPost> {
@@ -130,6 +132,47 @@ export class PostsService {
       return post.id;
     });
     return this.read(id);
+  }
+
+  async update(accountId: string, id: number, description: string): Promise<void> {
+    const updated = await this.database.db
+      .update(posts)
+      .set({ description, updatedAt: sql`clock_timestamp()` })
+      .where(and(eq(posts.id, id), eq(posts.accountId, accountId)))
+      .returning({ id: posts.id });
+    if (!updated.length) throw this.notFound();
+  }
+
+  async remove(accountId: string, id: number): Promise<void> {
+    await this.database.db.transaction(async (tx) => {
+      const owner = and(eq(posts.id, id), eq(posts.accountId, accountId));
+      const images = await tx
+        .select({ id: postImages.uploadId })
+        .from(postImages)
+        .innerJoin(posts, eq(posts.id, postImages.postId))
+        .where(owner);
+      const ids = images.map((image) => image.id);
+      // Match creation's upload lock order before locking the post itself.
+      if (ids.length)
+        await tx
+          .select({ id: postImageUploads.id })
+          .from(postImageUploads)
+          .where(inArray(postImageUploads.id, ids))
+          .orderBy(postImageUploads.id)
+          .for('update');
+      const [post] = await tx.select({ id: posts.id }).from(posts).where(owner).for('update');
+      if (!post) throw this.notFound();
+      await tx.delete(postImages).where(eq(postImages.postId, id));
+      await tx.delete(posts).where(owner);
+      if (ids.length)
+        await tx
+          .update(postImageUploads)
+          .set({
+            expiresAt: sql`greatest(clock_timestamp(), ${postImageUploads.createdAt} + interval '1 microsecond')`,
+          })
+          .where(inArray(postImageUploads.id, ids));
+    });
+    void this.cleanup.processBatch();
   }
 
   async read(id: number): Promise<PublicPost> {

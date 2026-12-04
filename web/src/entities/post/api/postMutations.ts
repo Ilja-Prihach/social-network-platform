@@ -134,14 +134,16 @@ export async function deletePostImage(uploadId: string): Promise<void> {
 }
 
 export async function deletePost(postId: string): Promise<void> {
-  await baseApi<void>(`/api/posts/${encodeURIComponent(postId)}`, {
+  await baseApi<void>(`/api/v1/posts/${encodeURIComponent(postId)}`, {
     method: 'DELETE',
+    headers: { 'X-CSRF-Protection': '1' },
   });
 }
 
 export async function updatePost(postId: string, payload: UpdatePostPayload): Promise<void> {
-  await baseApi<void>(`/api/posts/${encodeURIComponent(postId)}`, {
+  await baseApi<void>(`/api/v1/posts/${encodeURIComponent(postId)}`, {
     method: 'PUT',
+    headers: { 'X-CSRF-Protection': '1' },
     body: payload,
   });
 }

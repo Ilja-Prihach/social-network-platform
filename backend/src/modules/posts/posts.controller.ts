@@ -1,11 +1,14 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
   Header,
+  HttpCode,
   Param,
   ParseUUIDPipe,
   Post,
+  Put,
   Query,
   Req,
   StreamableFile,
@@ -13,7 +16,7 @@ import {
 } from '@nestjs/common';
 import { PostImagesGuard } from './post-images.guard';
 import type { PostImagesRequest } from './post-images.guard';
-import { postInteger, postPage, validatePost } from './post.validation';
+import { postInteger, postPage, validatePost, validatePostUpdate } from './post.validation';
 import { PostsService } from './posts.service';
 
 @Controller('api/v1/posts')
@@ -27,6 +30,24 @@ export class PostsController {
     @Body() body: unknown,
   ): ReturnType<PostsService['create']> {
     return this.posts.create(request.user.userId, validatePost(body));
+  }
+
+  @Put(':postId')
+  @HttpCode(204)
+  @UseGuards(PostImagesGuard)
+  update(
+    @Req() request: PostImagesRequest,
+    @Param('postId') postId: string,
+    @Body() body: unknown,
+  ): Promise<void> {
+    return this.posts.update(request.user.userId, postInteger(postId), validatePostUpdate(body));
+  }
+
+  @Delete(':postId')
+  @HttpCode(204)
+  @UseGuards(PostImagesGuard)
+  remove(@Req() request: PostImagesRequest, @Param('postId') postId: string): Promise<void> {
+    return this.posts.remove(request.user.userId, postInteger(postId));
   }
 
   @Get('all/:cursor')
