@@ -56,7 +56,7 @@ export const buildProfilePostsPath = ({
   sortDirection,
   pageSize = PROFILE_POSTS_PAGE_SIZE,
 }: BuildProfilePostsPathParams) => {
-  const basePath = `/api/posts/user/${profileId}`;
+  const basePath = `/api/v1/posts/user/${profileId}`;
   const params = buildProfilePostsQuery({ pageSize, sortBy, sortDirection, endCursorPostId });
 
   return `${basePath}?${params.toString()}`;

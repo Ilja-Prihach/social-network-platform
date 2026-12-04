@@ -1,0 +1,342 @@
+import assert from 'node:assert/strict';
+import { createHash, randomBytes, randomUUID } from 'node:crypto';
+import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
+import { test } from 'node:test';
+import { drizzle } from 'drizzle-orm/node-postgres';
+import { migrate } from 'drizzle-orm/node-postgres/migrator';
+import { Pool } from 'pg';
+import sharp from 'sharp';
+import { createApp } from '../src/app/create-app';
+import { readConfig } from '../src/config/env';
+import { PostImageStorage } from '../src/modules/posts/post-image-storage';
+import { PostImageCleanup } from '../src/modules/posts/post-image-cleanup';
+import type { PublicPost } from '../src/modules/posts/posts.service';
+
+const origin = 'http://localhost:3000';
+
+test('posts API: atomic creation, public reads, image retention and cursor feeds', async (t) => {
+  assert.ok(process.env.TEST_DATABASE_URL, 'Set TEST_DATABASE_URL to isolated PostgreSQL');
+  const admin = new Pool({ connectionString: process.env.TEST_DATABASE_URL, max: 1 });
+  const name = `posts_${randomUUID().replaceAll('-', '')}`;
+  const databaseUrl = new URL(process.env.TEST_DATABASE_URL);
+  databaseUrl.pathname = `/${name}`;
+  const directory = await mkdtemp(join(tmpdir(), 'post-api-'));
+  let created = false;
+  let data: Pool | undefined;
+  let app: Awaited<ReturnType<typeof createApp>> | undefined;
+  try {
+    await admin.query(`CREATE DATABASE "${name}"`);
+    created = true;
+    data = new Pool({ connectionString: databaseUrl.toString(), max: 3 });
+    await migrate(drizzle({ client: data }), {
+      migrationsFolder: resolve(__dirname, '../../migrations'),
+    });
+    async function actor(index: number) {
+      const {
+        rows: [account],
+      } = await data!.query(
+        'INSERT INTO accounts(email,email_verified_at) VALUES($1,now()) RETURNING id',
+        [`Post${index}@example.test`],
+      );
+      const {
+        rows: [profile],
+      } = await data!.query(
+        'INSERT INTO profiles(account_id,user_name) VALUES($1,$2) RETURNING public_id',
+        [account.id, `Post${index}`],
+      );
+      const secret = randomBytes(32).toString('base64url');
+      await data!.query('INSERT INTO sessions(account_id,token_hash) VALUES($1,$2)', [
+        account.id,
+        createHash('sha256').update(secret).digest('hex'),
+      ]);
+      return {
+        id: account.id as string,
+        profileId: profile.public_id as number,
+        cookie: `session=${secret}`,
+      };
+    }
+    const owner = await actor(1);
+    const stranger = await actor(2);
+    app = await createApp({
+      ...readConfig({ DATABASE_URL: databaseUrl.toString(), PUBLIC_WEB_URL: origin }),
+      postImagesDirectory: directory,
+    });
+    await app.listen(0, '127.0.0.1');
+    const base = `${await app.getUrl()}/api/v1/posts`;
+    const storage = app.get(PostImageStorage);
+    const inputPath = join(directory, 'fixture.png');
+    await writeFile(
+      inputPath,
+      await sharp({ create: { width: 3, height: 2, channels: 3, background: 'red' } })
+        .png()
+        .toBuffer(),
+    );
+    async function photo(accountId = owner.id) {
+      const saved = await storage.save(inputPath);
+      await data!.query(
+        'INSERT INTO post_image_uploads(id,account_id,mime_type,file_size,width,height) VALUES($1,$2,$3,$4,$5,$6)',
+        [saved.id, accountId, saved.mimeType, saved.fileSize, saved.width, saved.height],
+      );
+      return saved.id;
+    }
+    const body = (ids: string[]) => ({
+      description: ' Тестовая публикация ',
+      location: ' Минск ',
+      childrenMetadata: ids.map((uploadId) => ({ uploadId })),
+    });
+    const headers = {
+      Cookie: owner.cookie,
+      Origin: origin,
+      'X-CSRF-Protection': '1',
+      'Content-Type': 'application/json',
+    };
+    const publish = (payload: unknown, supplied = headers) =>
+      fetch(base, {
+        method: 'POST',
+        headers: supplied,
+        body: JSON.stringify(payload),
+        signal: AbortSignal.timeout(10000),
+      });
+    const count = async () =>
+      (await data!.query('SELECT count(*)::int AS count FROM posts')).rows[0].count as number;
+    let first: PublicPost;
+
+    await t.test(
+      'creation requires a session, CSRF, bounded fields and distinct upload IDs',
+      async () => {
+        const id = await photo();
+        assert.equal((await publish(body([id]), { ...headers, Cookie: '' })).status, 401);
+        assert.equal(
+          (await publish(body([id]), { ...headers, Origin: 'https://attacker.test' })).status,
+          403,
+        );
+        assert.equal(
+          (await publish(body([id]), { ...headers, 'Content-Type': 'text/plain' })).status,
+          415,
+        );
+        for (const payload of [
+          null,
+          { ...body([id]), ownerId: stranger.id },
+          { ...body([id]), description: ' ' },
+          { ...body([id]), description: 'x'.repeat(501) },
+          body([]),
+          body(Array<string>(11).fill(id)),
+          body([id, id]),
+          body(['bad-id']),
+          { ...body([id]), location: {} },
+          { ...body([id]), description: 'bad\0text' },
+          { ...body([id]), location: '\ud800' },
+        ])
+          assert.equal((await publish(payload)).status, 400);
+        assert.equal(await count(), 0);
+      },
+    );
+
+    await t.test(
+      'one unavailable photo rejects the whole batch and retains valid draft metadata',
+      async () => {
+        const valid = await photo();
+        const foreign = await photo(stranger.id);
+        const expired = await photo();
+        const missing = await photo();
+        await data!.query(
+          "UPDATE post_image_uploads SET created_at=now()-interval '31 days',expires_at=now()-interval '1 day' WHERE id=$1",
+          [expired],
+        );
+        await storage.remove(missing);
+        for (const invalid of [foreign, expired, missing, randomUUID()]) {
+          const response = await publish(body([valid, invalid]));
+          assert.equal(response.status, 400);
+          assert.equal((await response.json()).error.code, 'IMAGE_UNAVAILABLE');
+        }
+        assert.equal(await count(), 0);
+        assert.equal((await data!.query('SELECT upload_id FROM post_images')).rowCount, 0);
+        assert.ok(
+          (await data!.query('SELECT expires_at FROM post_image_uploads WHERE id=$1', [valid]))
+            .rows[0].expires_at,
+        );
+      },
+    );
+
+    await t.test(
+      'a simulated database failure rolls back the post, links and expiry change',
+      async () => {
+        const id = await photo();
+        await data!.query(
+          "CREATE FUNCTION reject_attachment() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'test attachment failure'; END; $$",
+        );
+        await data!.query(
+          'CREATE TRIGGER reject_attachment BEFORE UPDATE ON post_image_uploads FOR EACH ROW WHEN (NEW.expires_at IS NULL) EXECUTE FUNCTION reject_attachment()',
+        );
+        try {
+          const response = await publish(body([id]));
+          assert.equal(response.status, 500);
+          assert.equal((await response.text()).includes('test attachment failure'), false);
+          assert.equal(await count(), 0);
+          assert.ok(
+            (await data!.query('SELECT expires_at FROM post_image_uploads WHERE id=$1', [id]))
+              .rows[0].expires_at,
+          );
+        } finally {
+          await data!.query('DROP TRIGGER reject_attachment ON post_image_uploads');
+        }
+      },
+    );
+
+    await t.test(
+      'creation attaches images in requested order and makes only published content public',
+      async () => {
+        const ids = [await photo(), await photo()];
+        const response = await publish(body(ids.slice().reverse()));
+        assert.equal(response.status, 201);
+        first = (await response.json()) as PublicPost;
+        assert.ok(Number.isInteger(first.id));
+        assert.equal(first.ownerId, owner.profileId);
+        assert.equal(first.description, 'Тестовая публикация');
+        assert.equal(first.location, 'Минск');
+        assert.deepEqual(
+          first.images.map(({ uploadId }) => uploadId),
+          ids.slice().reverse(),
+        );
+        assert.equal(JSON.stringify(first).includes(owner.id), false);
+        assert.equal(JSON.stringify(first).includes('email'), false);
+        assert.ok(
+          (
+            await data!.query(
+              'SELECT expires_at FROM post_image_uploads WHERE id=ANY($1::uuid[])',
+              [ids],
+            )
+          ).rows.every((row) => row.expires_at === null),
+        );
+        const read = await fetch(`${base}/${first.id}`);
+        assert.equal(read.status, 200);
+        assert.equal(read.headers.get('cache-control'), 'no-store');
+        assert.deepEqual(await read.json(), first);
+        const replay = await publish(body(ids.slice().reverse()));
+        assert.equal(replay.status, 201);
+        assert.equal((await replay.json()).id, first.id);
+        assert.equal(
+          (await publish({ ...body(ids.slice().reverse()), description: 'Changed' })).status,
+          400,
+        );
+        const image = await fetch(`${await app!.getUrl()}${first.images[0].url}`);
+        assert.equal(image.status, 200);
+        assert.equal(image.headers.get('content-type'), 'image/png');
+        assert.equal((await image.arrayBuffer()).byteLength, first.images[0].fileSize);
+        await app!.get(PostImageCleanup).processBatch();
+        assert.equal((await fetch(`${await app!.getUrl()}${first.images[0].url}`)).status, 200);
+        assert.equal((await publish(body(ids))).status, 400);
+        assert.equal(await count(), 1);
+        assert.equal((await fetch(`${base}/${first.id}/images/${randomUUID()}`)).status, 404);
+      },
+    );
+
+    await t.test('concurrent publication cannot attach one upload twice', async () => {
+      const id = await photo();
+      const results = await Promise.all([publish(body([id])), publish(body([id]))]);
+      assert.deepEqual(
+        results.map(({ status }) => status),
+        [201, 201],
+      );
+      const saved = await Promise.all(results.map((response) => response.json()));
+      assert.equal(saved[0].id, saved[1].id);
+      assert.equal(
+        (await data!.query('SELECT upload_id FROM post_images WHERE upload_id=$1', [id])).rowCount,
+        1,
+      );
+    });
+
+    await t.test(
+      'cursor feeds preserve order, timestamp precision, bounds and real totals',
+      async () => {
+        const id = await photo();
+        assert.equal((await publish(body([id]))).status, 201);
+        const { rows: ordered } = await data!.query('SELECT id FROM posts ORDER BY id');
+        // The first two timestamps differ below JS Date precision; the last shares the second timestamp.
+        for (const [index, row] of ordered.entries())
+          await data!.query('UPDATE posts SET created_at=$1,updated_at=$1 WHERE id=$2', [
+            index === 0 ? '2026-01-01 00:00:00.000100+00' : '2026-01-01 00:00:00.000200+00',
+            row.id,
+          ]);
+        const seen: number[] = [];
+        let cursor = 0;
+        do {
+          const response = await fetch(
+            `${base}/all/${cursor}?pageSize=1&sortBy=createdAt&sortDirection=desc`,
+          );
+          assert.equal(response.status, 200);
+          const page = (await response.json()) as {
+            items: PublicPost[];
+            nextCursor: number | null;
+            totalCount: number;
+          };
+          assert.equal(page.totalCount, 3);
+          seen.push(...page.items.map(({ id }) => id));
+          assert.ok(seen.length <= 3, 'Cursor must advance without duplicates');
+          cursor = page.nextCursor ?? 0;
+        } while (cursor);
+        assert.deepEqual(
+          seen,
+          ordered
+            .map(({ id }) => id)
+            .slice()
+            .reverse(),
+        );
+        const ascPage = (await (
+          await fetch(`${base}/user/${owner.profileId}?pageSize=2&sortDirection=asc`)
+        ).json()) as { items: PublicPost[]; nextCursor: number | null };
+        assert.deepEqual(
+          ascPage.items.map(({ id }) => id),
+          ordered.slice(0, 2).map(({ id }) => id),
+        );
+        const last = (await (
+          await fetch(
+            `${base}/user/${owner.profileId}/${ascPage.nextCursor}?pageSize=2&sortDirection=asc`,
+          )
+        ).json()) as { items: PublicPost[] };
+        assert.deepEqual(
+          last.items.map(({ id }) => id),
+          [ordered[2].id],
+        );
+        assert.deepEqual(
+          (await (await fetch(`${base}/user/${stranger.profileId}`)).json()).items,
+          [],
+        );
+        for (const path of [
+          '/all/0?pageSize=51',
+          '/all/0?sortBy=description',
+          '/all/0?pageSize=1x',
+          '/all/2147483647',
+          '/all/0?endCursorPostId=1',
+        ])
+          assert.equal((await fetch(base + path)).status, 400);
+        assert.equal((await fetch(`${base}/user/2147483647`)).status, 404);
+        assert.equal((await fetch(`${base}/2147483647`)).status, 404);
+      },
+    );
+
+    await t.test(
+      'blocking the author hides post JSON, feed rows and published files from guests',
+      async () => {
+        await data!.query('UPDATE accounts SET blocked_at=now() WHERE id=$1', [owner.id]);
+        assert.equal((await fetch(`${base}/${first.id}`)).status, 404);
+        assert.equal((await fetch(`${await app!.getUrl()}${first.images[0].url}`)).status, 404);
+        const page = await (await fetch(`${base}/all/0`)).json();
+        assert.deepEqual(page.items, []);
+        assert.equal(page.totalCount, 0);
+        assert.equal((await fetch(`${base}/user/${owner.profileId}`)).status, 404);
+      },
+    );
+  } finally {
+    await app?.close();
+    await data?.end();
+    try {
+      if (created) await admin.query(`DROP DATABASE "${name}"`);
+    } finally {
+      await admin.end();
+      await rm(directory, { recursive: true, force: true });
+    }
+  }
+});

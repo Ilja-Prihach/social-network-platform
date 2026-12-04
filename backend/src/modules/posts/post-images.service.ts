@@ -2,11 +2,12 @@ import { Injectable, Logger } from '@nestjs/common';
 import type { OnModuleInit } from '@nestjs/common';
 import { rm } from 'node:fs/promises';
 import type { ReadStream } from 'node:fs';
-import { and, eq, gt, inArray, sql } from 'drizzle-orm';
+import { and, eq, gt, inArray, notExists, sql } from 'drizzle-orm';
 import { DatabaseService } from '../../infrastructure/database/database.service';
-import { postImageUploads } from '../../infrastructure/database/schema';
+import { postImages, postImageUploads } from '../../infrastructure/database/schema';
 import { PublicHttpError } from '../../shared/public-http-error';
 import { PostImageStorage } from './post-image-storage';
+import type { ImageRender } from './post-image-render';
 
 type ImageRow = typeof postImageUploads.$inferSelect;
 
@@ -72,6 +73,32 @@ export class PostImagesService implements OnModuleInit {
     }
   }
 
+  async render(accountId: string, id: string, options: ImageRender): Promise<UploadedPostImage> {
+    const [source] = await this.database.db
+      .select()
+      .from(postImageUploads)
+      .where(this.owned(accountId, id));
+    if (!source) throw this.notFound();
+    const image = await this.storage.render(source.id, options);
+    try {
+      const [row] = await this.database.db
+        .insert(postImageUploads)
+        .values({ ...image, accountId })
+        .returning();
+      return {
+        uploadId: row.id,
+        url: `/api/v1/posts/image/${row.id}`,
+        width: row.width,
+        height: row.height,
+        fileSize: row.fileSize,
+        createdAt: row.createdAt.toISOString(),
+      };
+    } catch (error) {
+      await this.cleanup([this.storage.remove(image.id)]);
+      throw error;
+    }
+  }
+
   async read(accountId: string, id: string): Promise<{ image: ImageRow; stream: ReadStream }> {
     const [image] = await this.database.db
       .select()
@@ -108,7 +135,11 @@ export class PostImagesService implements OnModuleInit {
           .orderBy(postImageUploads.id)
           .for('update');
       }
-      const available = and(owner, gt(postImageUploads.expiresAt, sql`clock_timestamp()`));
+      const available = and(
+        owner,
+        gt(postImageUploads.expiresAt, sql`clock_timestamp()`),
+        this.unattached(),
+      );
       return renew
         ? tx
             .update(postImageUploads)
@@ -121,7 +152,7 @@ export class PostImagesService implements OnModuleInit {
     const images: Array<UploadedPostImage & { expiresAt: string }> = [];
     for (const id of ids) {
       const row = found.get(id);
-      if (!row) continue;
+      if (!row?.expiresAt) continue;
       try {
         const file = await this.storage.open(row.id);
         await file.close();
@@ -161,6 +192,16 @@ export class PostImagesService implements OnModuleInit {
       eq(postImageUploads.id, id),
       eq(postImageUploads.accountId, accountId),
       gt(postImageUploads.expiresAt, sql`now()`),
+      this.unattached(),
+    );
+  }
+
+  private unattached() {
+    return notExists(
+      this.database.db
+        .select({ id: postImages.uploadId })
+        .from(postImages)
+        .where(eq(postImages.uploadId, postImageUploads.id)),
     );
   }
 

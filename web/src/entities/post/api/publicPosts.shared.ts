@@ -63,7 +63,7 @@ export const buildPublicPostsPath = ({
 }: GetPublicPostsParams = {}) => {
   const query = buildPublicPostsQuery({ pageSize, sortBy, sortDirection });
   query.set('endCursorPostId', String(endCursorPostId));
-  return `/api/posts/public?${query.toString()}`;
+  return `/api/v1/posts/all/${endCursorPostId}?${query.toString()}`;
 };
 
 export const buildBackendPublicPostsPath = ({

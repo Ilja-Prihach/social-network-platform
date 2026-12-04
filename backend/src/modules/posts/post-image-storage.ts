@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { PublicHttpError } from '../../shared/public-http-error';
 import { normalizePostImage } from './post-image-validation';
 import type { PostImageMetadata } from './post-image-validation';
+import type { ImageRender } from './post-image-render';
 
 export const uploadIdPattern =
   /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
@@ -20,7 +21,7 @@ export class PostImageStorage {
   }
 
   // The caller supplies only server-owned temporary paths, never a path from the request body.
-  async save(inputPath: string): Promise<PostImageMetadata & { id: string }> {
+  async save(inputPath: string, render?: ImageRender): Promise<PostImageMetadata & { id: string }> {
     if (this.processing >= 2)
       throw new PublicHttpError(
         503,
@@ -34,7 +35,7 @@ export class PostImageStorage {
       await mkdir(join(this.directory, 'images'), { recursive: true, mode: 0o700 });
       staging = await mkdtemp(join(this.directory, 'tmp', 'processed-'));
       const outputPath = join(staging, 'image');
-      const metadata = await normalizePostImage(inputPath, outputPath);
+      const metadata = await normalizePostImage(inputPath, outputPath, render);
       const id = randomUUID();
       await chmod(outputPath, 0o600);
       await rename(outputPath, this.filePath(id));
@@ -49,6 +50,10 @@ export class PostImageStorage {
   }
 
   // HTTP ownership checks belong to the service; storage only accepts canonical server IDs.
+  render(id: string, options: ImageRender): ReturnType<PostImageStorage['save']> {
+    return this.save(this.filePath(id), options);
+  }
+
   open(id: string): ReturnType<typeof open> {
     return open(this.filePath(id), 'r');
   }

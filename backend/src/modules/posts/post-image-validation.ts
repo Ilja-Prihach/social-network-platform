@@ -1,6 +1,8 @@
 import { open, stat } from 'node:fs/promises';
 import sharp from 'sharp';
 import { PublicHttpError } from '../../shared/public-http-error';
+import { renderPostImage } from './post-image-render';
+import type { ImageRender } from './post-image-render';
 
 export const MAX_POST_IMAGE_BYTES = 20 * 1024 * 1024;
 export const MAX_POST_IMAGE_PIXELS = 50_000_000;
@@ -15,9 +17,10 @@ export interface PostImageMetadata {
 export async function normalizePostImage(
   inputPath: string,
   outputPath: string,
+  render?: ImageRender,
 ): Promise<PostImageMetadata> {
   const input = await stat(inputPath);
-  if (input.size > MAX_POST_IMAGE_BYTES)
+  if (!render && input.size > MAX_POST_IMAGE_BYTES)
     throw new PublicHttpError(413, 'IMAGE_TOO_LARGE', 'Each photo must be at most 20 MiB');
 
   // Reject other loaders before sharp parses the file; the signature alone is not validation.
@@ -51,11 +54,15 @@ export async function normalizePostImage(
         'INVALID_IMAGE',
         'A single JPEG, PNG or WebP photo is required',
       );
-    const result = await image
-      .autoOrient()
-      .toFormat(format)
-      .timeout({ seconds: 10 })
-      .toFile(outputPath);
+    const result = render
+      ? await renderPostImage(
+          image,
+          { width: metadata.width!, height: metadata.height! },
+          format,
+          outputPath,
+          render,
+        )
+      : await image.autoOrient().toFormat(format).timeout({ seconds: 10 }).toFile(outputPath);
     return {
       mimeType: `image/${format}`,
       fileSize: result.size,

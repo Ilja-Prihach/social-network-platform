@@ -366,6 +366,93 @@ test('post image API: multipart limits, ownership, persistence and failure clean
         assert.ok((await files()).includes(images[2].uploadId));
       },
     );
+    await t.test(
+      'attached images survive cleanup and are excluded from draft read, renewal and delete',
+      async () => {
+        const {
+          rows: [post],
+        } = await data!.query(
+          "INSERT INTO posts(account_id,description) VALUES($1,'Published') RETURNING id",
+          [owner.id],
+        );
+        const ids = [images[4].uploadId, images[5].uploadId];
+        await data!.query(
+          'INSERT INTO post_images(upload_id,post_id,position) VALUES($1,$2,0),($3,$2,1)',
+          [ids[0], post.id, ids[1]],
+        );
+        await data!.query('UPDATE post_image_uploads SET expires_at=NULL WHERE id=$1', [ids[0]]);
+        const readDraft = await fetch(`${base}/draft?uploadId=${ids[0]}&uploadId=${ids[1]}`, {
+          headers: { Cookie: owner.cookie },
+        });
+        assert.deepEqual(((await readDraft.json()) as { images: unknown[] }).images, []);
+        const saved = await fetch(`${base}/draft`, {
+          method: 'POST',
+          headers: { ...mutation, 'Content-Type': 'application/json' },
+          body: JSON.stringify({ uploadIds: ids }),
+        });
+        assert.equal(saved.status, 200);
+        assert.deepEqual(((await saved.json()) as { images: unknown[] }).images, []);
+        for (const id of ids) {
+          assert.equal((await remove(id)).status, 404);
+          assert.equal(
+            (await fetch(`${base}/${id}`, { headers: { Cookie: owner.cookie } })).status,
+            404,
+          );
+        }
+        // Protect the linked file even if an old/incorrect caller forgot to clear expiry.
+        await data!.query(
+          "UPDATE post_image_uploads SET created_at=now()-interval '31 days',expires_at=now()-interval '1 day' WHERE id=$1",
+          [ids[1]],
+        );
+        await app!.get(PostImageCleanup).processBatch();
+        const remaining = await files();
+        assert.ok(ids.every((id) => remaining.includes(id)));
+        assert.equal(
+          (await data!.query('SELECT id FROM post_image_uploads WHERE id=ANY($1::uuid[])', [ids]))
+            .rowCount,
+          2,
+        );
+      },
+    );
+    await t.test(
+      'rendering is private, validates editor settings and preserves source metadata',
+      async () => {
+        const id = images[2].uploadId;
+        const before = (await data!.query('SELECT * FROM post_image_uploads WHERE id=$1', [id]))
+          .rows[0];
+        const settings = { uploadId: id, aspectRatio: '1:1', zoom: 1, filterId: 'juno' };
+        const render = (body: unknown, cookie = owner.cookie) =>
+          fetch(`${base}/render`, {
+            method: 'POST',
+            headers: { ...mutation, Cookie: cookie, 'Content-Type': 'application/json' },
+            body: JSON.stringify(body),
+          });
+        assert.equal((await render(settings, '')).status, 401);
+        assert.equal((await render(settings, stranger.cookie)).status, 404);
+        for (const invalid of [
+          { ...settings, filterId: 'unknown' },
+          { ...settings, zoom: 3 },
+          { ...settings, aspectRatio: '2:1' },
+          { ...settings, filePath: '/tmp/input' },
+        ])
+          assert.equal((await render(invalid)).status, 400);
+        const response = await render(settings);
+        assert.equal(response.status, 201);
+        const image = (await response.json()) as UploadedPostImage;
+        assert.notEqual(image.uploadId, id);
+        assert.equal(image.width, 2);
+        assert.equal(image.height, 2);
+        assert.deepEqual(
+          (await data!.query('SELECT * FROM post_image_uploads WHERE id=$1', [id])).rows[0],
+          before,
+        );
+        const preview = await fetch(`${base}/${image.uploadId}`, {
+          headers: { Cookie: owner.cookie },
+        });
+        assert.equal(preview.status, 200);
+        await preview.arrayBuffer();
+      },
+    );
   } finally {
     await app?.close();
     await data?.end();

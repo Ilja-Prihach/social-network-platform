@@ -1,0 +1,276 @@
+import { Injectable } from '@nestjs/common';
+import type { ReadStream } from 'node:fs';
+import { and, asc, desc, eq, gt, inArray, isNotNull, isNull, notExists, sql } from 'drizzle-orm';
+import type { SQL } from 'drizzle-orm';
+import { DatabaseService } from '../../infrastructure/database/database.service';
+import {
+  accounts,
+  postImages,
+  postImageUploads,
+  posts,
+  profiles,
+} from '../../infrastructure/database/schema';
+import { PublicHttpError } from '../../shared/public-http-error';
+import { ProfilesService } from '../identity/profiles.service';
+import { PostImageStorage } from './post-image-storage';
+import type { UploadedPostImage } from './post-images.service';
+import type { NewPost, PostPage } from './post.validation';
+
+type PostRow = Pick<
+  typeof posts.$inferSelect,
+  'id' | 'description' | 'location' | 'createdAt' | 'updatedAt'
+> & { ownerId: number; userName: string };
+
+export interface PublicPost extends Omit<PostRow, 'createdAt' | 'updatedAt'> {
+  createdAt: string;
+  updatedAt: string;
+  images: UploadedPostImage[];
+  avatarOwner: null;
+  likesCount: number;
+  isLiked: boolean;
+}
+
+@Injectable()
+export class PostsService {
+  constructor(
+    private readonly database: DatabaseService,
+    private readonly storage: PostImageStorage,
+    private readonly profilesService: ProfilesService,
+  ) {}
+
+  async create(accountId: string, input: NewPost): Promise<PublicPost> {
+    const id = await this.database.db.transaction(async (tx) => {
+      const owner = and(
+        eq(postImageUploads.accountId, accountId),
+        inArray(postImageUploads.id, input.uploadIds),
+      );
+      await tx
+        .select({ id: postImageUploads.id })
+        .from(postImageUploads)
+        .where(owner)
+        .orderBy(postImageUploads.id)
+        .for('update');
+      const available = await tx
+        .select()
+        .from(postImageUploads)
+        .where(
+          and(
+            owner,
+            gt(postImageUploads.expiresAt, sql`clock_timestamp()`),
+            notExists(
+              tx
+                .select({ id: postImages.uploadId })
+                .from(postImages)
+                .where(eq(postImages.uploadId, postImageUploads.id)),
+            ),
+          ),
+        );
+      if (available.length !== input.uploadIds.length) {
+        // The same ordered uploads are a natural retry key after an uncertain network response.
+        const previous = await tx
+          .select({
+            id: posts.id,
+            description: posts.description,
+            location: posts.location,
+            uploadId: postImages.uploadId,
+          })
+          .from(posts)
+          .innerJoin(postImages, eq(postImages.postId, posts.id))
+          .where(
+            and(
+              eq(posts.accountId, accountId),
+              eq(
+                posts.id,
+                sql`(SELECT ${postImages.postId} FROM ${postImages} WHERE ${postImages.uploadId} = ${input.uploadIds[0]})`,
+              ),
+            ),
+          )
+          .orderBy(postImages.position);
+        if (
+          previous.length === input.uploadIds.length &&
+          previous.every(
+            (row, index) =>
+              row.uploadId === input.uploadIds[index] &&
+              row.description === input.description &&
+              row.location === input.location,
+          )
+        )
+          return previous[0].id;
+        throw new PublicHttpError(
+          400,
+          'IMAGE_UNAVAILABLE',
+          'Select your available draft photos again',
+        );
+      }
+      // Row locks prevent the draft delete/cleanup paths from removing files before attachment.
+      for (const image of available) {
+        try {
+          const file = await this.storage.open(image.id);
+          await file.close();
+        } catch (error) {
+          if (error instanceof Error && 'code' in error && error.code === 'ENOENT')
+            throw new PublicHttpError(
+              400,
+              'IMAGE_UNAVAILABLE',
+              'Select your available draft photos again',
+            );
+          throw error;
+        }
+      }
+      const [post] = await tx
+        .insert(posts)
+        .values({ accountId, description: input.description, location: input.location })
+        .returning({ id: posts.id });
+      await tx
+        .insert(postImages)
+        .values(
+          input.uploadIds.map((uploadId, position) => ({ uploadId, position, postId: post.id })),
+        );
+      await tx.update(postImageUploads).set({ expiresAt: null }).where(owner);
+      return post.id;
+    });
+    return this.read(id);
+  }
+
+  async read(id: number): Promise<PublicPost> {
+    const rows = await this.query()
+      .where(and(this.visible(), eq(posts.id, id)))
+      .limit(1);
+    if (!rows.length) throw this.notFound();
+    return (await this.views(rows))[0];
+  }
+
+  async page(
+    page: PostPage,
+    profileId?: number,
+  ): Promise<{
+    items: PublicPost[];
+    totalCount: number;
+    pageSize: number;
+    nextCursor: number | null;
+  }> {
+    if (profileId !== undefined)
+      await this.profilesService.requireVisibleProfile(String(profileId));
+    const visible = and(
+      this.visible(),
+      profileId === undefined ? undefined : eq(profiles.publicId, profileId),
+    );
+    let boundary: SQL | undefined;
+    if (page.cursor) {
+      const [cursor] = await this.query()
+        .where(and(visible, eq(posts.id, page.cursor)))
+        .limit(1);
+      if (!cursor) throw new PublicHttpError(400, 'INVALID_CURSOR', 'Reload the post list');
+      // Compare the database timestamp directly; JS Date loses PostgreSQL microseconds.
+      const position = sql`(SELECT ${posts.createdAt}, ${posts.id} FROM ${posts} WHERE ${posts.id} = ${page.cursor})`;
+      boundary =
+        page.direction === 'asc'
+          ? sql`(${posts.createdAt}, ${posts.id}) > ${position}`
+          : sql`(${posts.createdAt}, ${posts.id}) < ${position}`;
+    }
+    const order = page.direction === 'asc' ? asc : desc;
+    const [rows, [count]] = await Promise.all([
+      this.query()
+        .where(and(visible, boundary))
+        .orderBy(order(posts.createdAt), order(posts.id))
+        .limit(page.pageSize + 1),
+      this.database.db
+        .select({ count: sql<number>`count(*)::integer` })
+        .from(posts)
+        .innerJoin(accounts, eq(accounts.id, posts.accountId))
+        .innerJoin(profiles, eq(profiles.accountId, posts.accountId))
+        .where(visible),
+    ]);
+    const selected = rows.slice(0, page.pageSize);
+    return {
+      items: await this.views(selected),
+      totalCount: count.count,
+      pageSize: page.pageSize,
+      nextCursor: rows.length > page.pageSize ? selected.at(-1)!.id : null,
+    };
+  }
+
+  async image(
+    postId: number,
+    id: string,
+  ): Promise<{ image: typeof postImageUploads.$inferSelect; stream: ReadStream }> {
+    const [row] = await this.database.db
+      .select({ image: postImageUploads })
+      .from(postImages)
+      .innerJoin(postImageUploads, eq(postImageUploads.id, postImages.uploadId))
+      .innerJoin(posts, eq(posts.id, postImages.postId))
+      .innerJoin(accounts, eq(accounts.id, posts.accountId))
+      .innerJoin(profiles, eq(profiles.accountId, posts.accountId))
+      .where(and(this.visible(), eq(postImages.postId, postId), eq(postImages.uploadId, id)));
+    if (!row) throw this.notFound();
+    try {
+      const file = await this.storage.open(row.image.id);
+      return { image: row.image, stream: file.createReadStream() };
+    } catch (error) {
+      if (error instanceof Error && 'code' in error && error.code === 'ENOENT')
+        throw this.notFound();
+      throw error;
+    }
+  }
+
+  private query() {
+    return this.database.db
+      .select({
+        id: posts.id,
+        description: posts.description,
+        location: posts.location,
+        createdAt: posts.createdAt,
+        updatedAt: posts.updatedAt,
+        ownerId: profiles.publicId,
+        userName: profiles.userName,
+      })
+      .from(posts)
+      .innerJoin(accounts, eq(accounts.id, posts.accountId))
+      .innerJoin(profiles, eq(profiles.accountId, posts.accountId));
+  }
+
+  private visible() {
+    return and(isNull(accounts.blockedAt), isNotNull(accounts.emailVerifiedAt));
+  }
+
+  private async views(rows: PostRow[]): Promise<PublicPost[]> {
+    if (!rows.length) return [];
+    const images = await this.database.db
+      .select({ postId: postImages.postId, image: postImageUploads })
+      .from(postImages)
+      .innerJoin(postImageUploads, eq(postImageUploads.id, postImages.uploadId))
+      .where(
+        inArray(
+          postImages.postId,
+          rows.map(({ id }) => id),
+        ),
+      )
+      .orderBy(postImages.postId, postImages.position);
+    const grouped = new Map<number, UploadedPostImage[]>();
+    for (const { postId, image } of images) {
+      const items = grouped.get(postId) ?? [];
+      items.push({
+        uploadId: image.id,
+        url: `/api/v1/posts/${postId}/images/${image.id}`,
+        width: image.width,
+        height: image.height,
+        fileSize: image.fileSize,
+        createdAt: image.createdAt.toISOString(),
+      });
+      grouped.set(postId, items);
+    }
+    return rows.map((row) => ({
+      ...row,
+      createdAt: row.createdAt.toISOString(),
+      updatedAt: row.updatedAt.toISOString(),
+      images: grouped.get(row.id) ?? [],
+      avatarOwner: null,
+      likesCount: 0,
+      isLiked: false,
+    }));
+  }
+
+  private notFound(): PublicHttpError {
+    return new PublicHttpError(404, 'POST_NOT_FOUND', 'Post not found');
+  }
+}

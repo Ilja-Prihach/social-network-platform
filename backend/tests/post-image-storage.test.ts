@@ -127,6 +127,58 @@ test('pixel limits reject a small JPEG that declares excessive dimensions', asyn
   }
 });
 
+test('server rendering crops centrally, applies presets in sRGB and preserves original and alpha', async () => {
+  const { root, storage } = await fixture();
+  try {
+    const input = join(root, 'input');
+    await sharp({
+      create: {
+        width: 4,
+        height: 2,
+        channels: 4,
+        background: { r: 200, g: 100, b: 50, alpha: 128 / 255 },
+      },
+    })
+      .png()
+      .toFile(input);
+    const source = await storage.save(input);
+    const original = await readFile(join(root, 'storage', 'images', source.id));
+    for (const filterId of [
+      'normal',
+      'clarendon',
+      'lark',
+      'gingham',
+      'moon',
+      'valencia',
+      'juno',
+      'reyes',
+      'ludwig',
+    ]) {
+      const saved = await storage.render(source.id, { aspectRatio: '1:1', zoom: 1, filterId });
+      assert.equal(saved.width, 2);
+      assert.equal(saved.height, 2);
+      assert.notEqual(saved.id, source.id);
+      const pixel = await sharp(await readFile(join(root, 'storage', 'images', saved.id)))
+        .raw()
+        .toBuffer();
+      assert.equal(pixel[3], 128);
+      if (filterId === 'normal') assert.deepEqual([...pixel.subarray(0, 3)], [200, 100, 50]);
+      if (filterId === 'moon')
+        for (const channel of pixel.subarray(0, 3)) assert.ok(Math.abs(channel - 116) <= 1);
+    }
+    assert.deepEqual(await readFile(join(root, 'storage', 'images', source.id)), original);
+    const zoomed = await storage.render(source.id, {
+      aspectRatio: 'original',
+      zoom: 2,
+      filterId: 'normal',
+    });
+    assert.equal(zoomed.width, 2);
+    assert.equal(zoomed.height, 1);
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
 test('a third simultaneous decode is rejected without queuing unbounded work', async () => {
   const { root, storage } = await fixture();
   try {

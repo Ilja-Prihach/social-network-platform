@@ -68,6 +68,9 @@ export function CreatePostPreviewColumn({
   zoom,
   setZoom,
 }: Props) {
+  const frameRatio =
+    cropRatio ??
+    (activePhoto.width && activePhoto.height ? activePhoto.width / activePhoto.height : 1);
   return (
     <div
       className={clsx(
@@ -84,16 +87,14 @@ export function CreatePostPreviewColumn({
           step === 'filters' && styles.preview_filters,
           step === 'publish' && styles.preview_publish,
         )}
-        style={
-          step === 'crop' || step === 'filters' || !cropRatio
-            ? undefined
-            : { aspectRatio: cropRatio }
-        }
       >
         <div
           className={styles.crop_stage}
-          style={step === 'crop' && cropRatio ? { aspectRatio: cropRatio } : undefined}
-          data-original={step === 'crop' && cropRatio ? 'false' : 'true'}
+          style={{
+            width: `min(100cqw, ${frameRatio * 100}cqh)`,
+            height: `min(100cqh, ${100 / frameRatio}cqw)`,
+          }}
+          data-original={aspectRatio === 'original' ? 'true' : 'false'}
         >
           <img
             src={activePhoto.preview_url}

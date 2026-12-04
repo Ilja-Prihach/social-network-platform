@@ -3,21 +3,15 @@ export type Step = 'upload' | 'crop' | 'filters' | 'publish';
 export type AspectRatio = 'original' | '1:1' | '4:5' | '16:9';
 
 export type FilterId =
-  | 'normal'
-  | 'clarendon'
-  | 'lark'
-  | 'gingham'
-  | 'moon'
-  | 'valencia'
-  | 'juno'
-  | 'reyes'
-  | 'ludwig';
+  'normal' | 'clarendon' | 'lark' | 'gingham' | 'moon' | 'valencia' | 'juno' | 'reyes' | 'ludwig';
 
 export type PhotoItem = {
   id: string;
   name: string;
   type: string;
   size: number;
+  width?: number;
+  height?: number;
   upload_id: string | null;
   preview_url: string;
   revokable: boolean;
@@ -31,6 +25,7 @@ export type CreateDraft = {
   zoom: number;
   filter_id: FilterId;
   description: string;
+  location?: string;
   photos: DraftPhoto[];
 };
 

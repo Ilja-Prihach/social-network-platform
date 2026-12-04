@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useDictionary, useLocale } from 'next-intlayer';
 import { getLocalizedUrl } from 'intlayer';
 import clsx from 'clsx';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   DRAFT_STORAGE_KEY,
   MAX_FILE_SIZE,
@@ -27,6 +27,7 @@ import {
 import { CreatePostUploadStep } from '@/features/create-post/upload';
 import {
   createPost,
+  renderPostPhoto,
   deletePostImage,
   uploadPostImages,
   getPostImageDraft,
@@ -61,6 +62,8 @@ export function CreatePostFlowWidget() {
   const photos_ref = useRef<PhotoItem[]>([]);
   const is_draft_bootstrapped_ref = useRef<string | null>(null);
   const operation_ref = useRef(0);
+  const prepared_post_ref = useRef<{ key: string; ids: string[] } | null>(null);
+  const queryClient = useQueryClient();
   const upload_abort_ref = useRef<AbortController | null>(null);
   const { data: me } = useMe();
   const accountId = me?.userId ?? null;
@@ -148,12 +151,16 @@ export function CreatePostFlowWidget() {
     if (accountPending) return;
     const operations = operation_ref;
     const uploads = upload_abort_ref;
+    const prepared = prepared_post_ref;
     operations.current++;
     setAccount(accountId);
     is_draft_bootstrapped_ref.current = null;
     return () => {
       operations.current++;
       uploads.current?.abort();
+      const unused = prepared.current;
+      prepared.current = null;
+      if (unused) void Promise.allSettled(unused.ids.map(deletePostImage));
       setIsUploading(false);
       setIsPublishing(false);
     };
@@ -325,6 +332,8 @@ export function CreatePostFlowWidget() {
           name: file.name,
           type: file.type,
           size: file.size,
+          width: uploaded?.width,
+          height: uploaded?.height,
           upload_id: uploaded?.uploadId ?? null,
           preview_url,
           revokable: preview_url.startsWith('blob:'),
@@ -409,6 +418,7 @@ export function CreatePostFlowWidget() {
         zoom,
         filter_id,
         description,
+        location,
         photos: draft_photos,
       };
       // Keep local text even when the network or server renewal fails.
@@ -417,10 +427,15 @@ export function CreatePostFlowWidget() {
       const ids = draft_photos.flatMap((photo) => (photo.upload_id ? [photo.upload_id] : []));
       const result = await savePostImageDraft(ids);
       if (operation !== operation_ref.current) return;
-      const available = new Map(result.images.map((image) => [image.uploadId, image.url]));
+      const available = new Map(result.images.map((image) => [image.uploadId, image]));
       draft.photos = draft_photos
         .filter((photo) => photo.upload_id && available.has(photo.upload_id))
-        .map((photo) => ({ ...photo, preview_url: available.get(photo.upload_id!)! }));
+        .map((photo) => ({
+          ...photo,
+          preview_url: available.get(photo.upload_id!)!.url,
+          width: available.get(photo.upload_id!)!.width,
+          height: available.get(photo.upload_id!)!.height,
+        }));
       if (!draft.photos.length) draft.step = 'upload';
       saveDraft(draftKey, draft);
       setShowCloseConfirm(false);
@@ -468,11 +483,16 @@ export function CreatePostFlowWidget() {
         setHasDraft(false);
         return;
       }
-      const available = new Map(result.images.map((image) => [image.uploadId, image.url]));
+      const available = new Map(result.images.map((image) => [image.uploadId, image]));
       const previousCount = parsed_draft.photos.length;
       parsed_draft.photos = parsed_draft.photos
         .filter((photo) => photo.upload_id && available.has(photo.upload_id))
-        .map((photo) => ({ ...photo, preview_url: available.get(photo.upload_id!)! }));
+        .map((photo) => ({
+          ...photo,
+          preview_url: available.get(photo.upload_id!)!.url,
+          width: available.get(photo.upload_id!)!.width,
+          height: available.get(photo.upload_id!)!.height,
+        }));
       if (!parsed_draft.photos.length) parsed_draft.step = 'upload';
       saveDraft(draftKey, parsed_draft);
       if (legacyDraft && JSON.stringify(readDraft(DRAFT_STORAGE_KEY)) === legacyDraft) {
@@ -483,6 +503,7 @@ export function CreatePostFlowWidget() {
       setZoom(parsed_draft.zoom);
       setFilterId(parsed_draft.filter_id);
       setDescription(parsed_draft.description);
+      setLocation(parsed_draft.location ?? '');
       setPhotos(toPhotoItems(parsed_draft));
       setHasDraft(true);
       setActivePhotoId(parsed_draft.photos[0]?.id ?? null);
@@ -506,6 +527,7 @@ export function CreatePostFlowWidget() {
     setAspectRatio,
     setDescription,
     setFilterId,
+    setLocation,
     setHasDraft,
     setIsUploading,
     setPhotos,
@@ -528,7 +550,7 @@ export function CreatePostFlowWidget() {
       .map((photo) => photo.upload_id)
       .filter((upload_id): upload_id is string => Boolean(upload_id));
 
-    if (upload_ids.length === 0) {
+    if (upload_ids.length === 0 || upload_ids.length !== photos.length) {
       setValidationMessage(dictionary.noPhotosBeforePublishingMessage.value);
       return;
     }
@@ -538,27 +560,59 @@ export function CreatePostFlowWidget() {
     }
 
     setIsPublishing(true);
-
+    const controller = new AbortController();
+    upload_abort_ref.current = controller;
     try {
+      const key = JSON.stringify([
+        accountId,
+        upload_ids,
+        aspect_ratio,
+        zoom,
+        filter_id,
+        description.trim(),
+        location.trim(),
+      ]);
+      if (prepared_post_ref.current?.key !== key) {
+        const previous = prepared_post_ref.current;
+        prepared_post_ref.current = { key, ids: [] };
+        if (previous) await Promise.allSettled(previous.ids.map(deletePostImage));
+      }
+      const prepared = prepared_post_ref.current!;
+      for (let index = prepared.ids.length; index < upload_ids.length; index++) {
+        controller.signal.throwIfAborted();
+        const image = await renderPostPhoto(
+          upload_ids[index],
+          { aspectRatio: aspect_ratio, zoom, filterId: filter_id },
+          controller.signal,
+        );
+        prepared.ids.push(image.uploadId);
+      }
+      controller.signal.throwIfAborted();
       await createPost({
         description: description.trim(),
-        childrenMetadata: upload_ids.map((uploadId) => ({ uploadId })),
+        location: location.trim(),
+        childrenMetadata: prepared.ids.map((uploadId) => ({ uploadId })),
       });
 
       if (operation !== operation_ref.current) return;
 
+      prepared_post_ref.current = null;
+      void queryClient.invalidateQueries({ queryKey: ['home-posts'], refetchType: 'all' });
+      void queryClient.invalidateQueries({ queryKey: ['profile-posts', me?.profileId] });
       release_revokable_photos(photos_ref.current);
       if (draftKey) clearDraft(draftKey);
       resetFlow();
       pending_navigation_ref.current = null;
       allow_unload_ref.current = true;
       router.push(getLocalizedUrl('/', locale));
+      router.refresh();
     } catch (error) {
       if (operation === operation_ref.current)
         setValidationMessage(
           getCreatePostErrorMessage(error, dictionary.publishFailedMessage.value),
         );
     } finally {
+      if (upload_abort_ref.current === controller) upload_abort_ref.current = null;
       if (operation === operation_ref.current) setIsPublishing(false);
     }
   };

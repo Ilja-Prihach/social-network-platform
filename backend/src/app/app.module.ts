@@ -14,6 +14,8 @@ import { PostImagesController } from '../modules/posts/post-images.controller';
 import { PostImagesGuard } from '../modules/posts/post-images.guard';
 import { PostImagesService } from '../modules/posts/post-images.service';
 import { PostImageCleanup } from '../modules/posts/post-image-cleanup';
+import { PostsController } from '../modules/posts/posts.controller';
+import { PostsService } from '../modules/posts/posts.service';
 
 @Module({})
 export class AppModule {
@@ -35,8 +37,9 @@ export class AppModule {
         PostImagesService,
         PostImagesGuard,
         PostImageCleanup,
+        PostsService,
       ],
-      controllers: [ReadyController, PostImagesController],
+      controllers: [ReadyController, PostImagesController, PostsController],
     };
   }
 }
