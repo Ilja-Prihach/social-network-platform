@@ -2,6 +2,14 @@
 
 Результаты конкретных этапов сохраняются с датой, проверенной версией и ограничениями. Они не заменяют [текущий статус](project-status.md) и не означают повторный запуск всех проверок при последующих изменениях документации.
 
+## 2026-12-04: уведомления/SSE, шаг1 — сохранение вместе с лайком
+
+Backend lint/build PASS. Узкие наборы: identity schema10/10 и posts14/14 PASS; новый notifications8/8 PASS после уточнения проверки вложенной ошибки Drizzle. Проверены новый чужой like/recipient/unread/snapshot имени, self-like/повтор существующего like без уведомления, unlike/re-like без изменения даты/readAt, concurrent PUT без дубля, ограничения unique/self/read-date, rollback like+notification при искусственном отказе INSERT, сохранение нескольких исторических сообщений одного actor после удаления разных постов.
+
+Первая проверка rollback ожидала текст ошибки непосредственно в Error.message; драйверная ошибка обёрнута Drizzle и находится в cause. Исправлена только assertion, затем повторён только notifications-набор; успешные schema/posts не дублировались. Тестовые БД создавались/удалялись изолированно. Рабочая локальная БД и frontend не менялись, миграция0008 к ней пока не применялась.
+
+Реализованы только таблица и транзакционная запись. История/read-state HTTP, SSE и подключение готового колокольчика ещё впереди. Web lint/build/stylelint/browser automation/full suites не запускались: нет frontend/SCSS/API-route изменений этого шага. Более10файлов обусловлены schema/generated metadata, минимальным изменением like transaction и целевыми tests, обязательной актуализацией документации. Шаг не является ручной приёмкой всего сценария; push/PR не выполнялись.
+
 ## 2026-12-04: восстановление лайков постов
 
 В feat/restore-post-likes backend lint/build и schema10/10 PASS. Миграция0007 хранит уникальную пару post/account и каскадно очищает likes после удаления поста; старые записи сохранены. Целевой posts HTTP-набор14/14 PASS: session/CSRF, идемпотентные PUT/DELETE, viewer-specific detail/global/profile feed и гостевое false, отсутствие renewal из чтения, реальные count/до3avatar URLs, без private identifiers, конкурентные like/unlike/delete и недоступный автор.

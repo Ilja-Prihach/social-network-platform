@@ -1,7 +1,13 @@
 import { Injectable } from '@nestjs/common';
 import { and, eq, inArray, isNotNull, isNull, sql } from 'drizzle-orm';
 import { DatabaseService } from '../../infrastructure/database/database.service';
-import { accounts, postLikes, posts, profiles } from '../../infrastructure/database/schema';
+import {
+  accounts,
+  notifications,
+  postLikes,
+  posts,
+  profiles,
+} from '../../infrastructure/database/schema';
 import { PublicHttpError } from '../../shared/public-http-error';
 import { profileAvatarUrl } from '../identity/profile-avatar';
 
@@ -18,7 +24,7 @@ export class PostLikesService {
   async set(accountId: string, postId: number, liked: boolean): Promise<PostReaction> {
     return this.database.db.transaction(async (tx) => {
       const [post] = await tx
-        .select({ id: posts.id })
+        .select({ id: posts.id, ownerId: posts.accountId })
         .from(posts)
         .innerJoin(accounts, eq(accounts.id, posts.accountId))
         .innerJoin(profiles, eq(profiles.accountId, posts.accountId))
@@ -31,8 +37,29 @@ export class PostLikesService {
         )
         .for('update', { of: posts });
       if (!post) throw new PublicHttpError(404, 'POST_NOT_FOUND', 'Post not found');
-      if (liked) await tx.insert(postLikes).values({ postId, accountId }).onConflictDoNothing();
-      else
+      if (liked) {
+        const inserted = await tx
+          .insert(postLikes)
+          .values({ postId, accountId })
+          .onConflictDoNothing()
+          .returning({ postId: postLikes.postId });
+        if (inserted.length && post.ownerId !== accountId) {
+          const [actor] = await tx
+            .select({ name: profiles.userName })
+            .from(profiles)
+            .where(eq(profiles.accountId, accountId));
+          if (!actor) throw new PublicHttpError(404, 'PROFILE_NOT_FOUND', 'Profile not found');
+          await tx
+            .insert(notifications)
+            .values({
+              recipientId: post.ownerId,
+              actorId: accountId,
+              postId,
+              actorName: actor.name,
+            })
+            .onConflictDoNothing();
+        }
+      } else
         await tx
           .delete(postLikes)
           .where(and(eq(postLikes.postId, postId), eq(postLikes.accountId, accountId)));
