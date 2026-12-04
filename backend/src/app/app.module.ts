@@ -15,6 +15,8 @@ import { PostImagesGuard } from '../modules/posts/post-images.guard';
 import { PostImagesService } from '../modules/posts/post-images.service';
 import { PostImageCleanup } from '../modules/posts/post-image-cleanup';
 import { PostsController } from '../modules/posts/posts.controller';
+import { ProfileAvatarsController } from '../modules/identity/profile-avatars.controller';
+import { ProfileAvatarsService } from '../modules/identity/profile-avatars.service';
 import { PostsService } from '../modules/posts/posts.service';
 
 @Module({})
@@ -38,8 +40,14 @@ export class AppModule {
         PostImagesGuard,
         PostImageCleanup,
         PostsService,
+        ProfileAvatarsService,
       ],
-      controllers: [ReadyController, PostImagesController, PostsController],
+      controllers: [
+        ReadyController,
+        PostImagesController,
+        PostsController,
+        ProfileAvatarsController,
+      ],
     };
   }
 }

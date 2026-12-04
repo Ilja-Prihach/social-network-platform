@@ -11,6 +11,7 @@ import {
   profiles,
 } from '../../infrastructure/database/schema';
 import { PublicHttpError } from '../../shared/public-http-error';
+import { profileAvatarUrl } from '../identity/profile-avatar';
 import { ProfilesService } from '../identity/profiles.service';
 import { PostImageCleanup } from './post-image-cleanup';
 import { PostImageStorage } from './post-image-storage';
@@ -20,13 +21,13 @@ import type { NewPost, PostPage } from './post.validation';
 type PostRow = Pick<
   typeof posts.$inferSelect,
   'id' | 'description' | 'location' | 'createdAt' | 'updatedAt'
-> & { ownerId: number; userName: string };
+> & { ownerId: number; userName: string; avatarUploadId: string | null };
 
-export interface PublicPost extends Omit<PostRow, 'createdAt' | 'updatedAt'> {
+export interface PublicPost extends Omit<PostRow, 'createdAt' | 'updatedAt' | 'avatarUploadId'> {
   createdAt: string;
   updatedAt: string;
   images: UploadedPostImage[];
-  avatarOwner: null;
+  avatarOwner: string | null;
   likesCount: number;
   isLiked: boolean;
 }
@@ -272,6 +273,7 @@ export class PostsService {
         updatedAt: posts.updatedAt,
         ownerId: profiles.publicId,
         userName: profiles.userName,
+        avatarUploadId: profiles.avatarUploadId,
       })
       .from(posts)
       .innerJoin(accounts, eq(accounts.id, posts.accountId))
@@ -308,12 +310,12 @@ export class PostsService {
       });
       grouped.set(postId, items);
     }
-    return rows.map((row) => ({
+    return rows.map(({ avatarUploadId, ...row }) => ({
       ...row,
       createdAt: row.createdAt.toISOString(),
       updatedAt: row.updatedAt.toISOString(),
       images: grouped.get(row.id) ?? [],
-      avatarOwner: null,
+      avatarOwner: avatarUploadId ? profileAvatarUrl(avatarUploadId) : null,
       likesCount: 0,
       isLiked: false,
     }));
