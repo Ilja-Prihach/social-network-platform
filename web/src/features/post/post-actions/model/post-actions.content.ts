@@ -3,6 +3,14 @@ import { t, type Dictionary } from 'intlayer';
 const postActionsContent = {
   key: 'post-actions',
   content: {
+    likeFailed: t({
+      en: 'Could not update the like. Try again.',
+      ru: 'Не удалось изменить лайк. Попробуйте ещё раз.',
+      fr: 'Impossible de modifier la réaction. Réessayez.',
+      es: 'No se pudo actualizar el me gusta. Inténtalo de nuevo.',
+      it: 'Impossibile aggiornare il mi piace. Riprova.',
+      he: 'לא ניתן לעדכן את הלייק. נסו שוב.',
+    }),
     closePostTitle: t({
       en: 'Close post',
       fr: 'Fermer la publication',

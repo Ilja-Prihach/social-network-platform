@@ -7,7 +7,7 @@ import { Icon } from '@/shared/ui/Icon';
 import { UserBadge } from '@/entities/user';
 import { PostMediaCarousel } from '@/entities/post/ui/PostMediaCarousel';
 import { PostText } from '@/features/post/toggle-text';
-import { usePostViewerActions } from '@/features/post/post-actions';
+import { usePostViewerActions, usePostLike } from '@/features/post/post-actions';
 import { useMe } from '@/features/auth/model/useMe';
 import type { PostCardVM } from '../model/types';
 import feedPostCardContent from '../feed-post-card.content';
@@ -37,9 +37,11 @@ export function FeedPostCard({ vm, onOpen, onHover, profileHref }: Props) {
       media: post.media,
       likesCount,
       isLiked,
+      likesAvatars: vm.likesAvatars,
     }),
-    [author.avatarUrl, author.username, isLiked, likesCount, post],
+    [author.avatarUrl, author.username, isLiked, likesCount, post, vm.likesAvatars],
   );
+  const like = usePostLike(postForActions, me === undefined ? undefined : (me?.userId ?? null));
   const {
     menuItems,
     isActionPending,
@@ -160,8 +162,11 @@ export function FeedPostCard({ vm, onOpen, onHover, profileHref }: Props) {
                 type="button"
                 className={s.icon_button}
                 aria-label={dictionary.likePost.value}
+                aria-pressed={like.isLiked}
+                onClick={like.onLike}
+                disabled={like.isLikePending || isAuthPending}
               >
-                <Icon iconId={isLiked ? 'heart' : 'heart-outline'} />
+                <Icon iconId={like.isLiked ? 'heart' : 'heart-outline'} />
               </button>
               <button
                 type="button"
@@ -191,9 +196,9 @@ export function FeedPostCard({ vm, onOpen, onHover, profileHref }: Props) {
 
             {descriptionForView && <PostText text={descriptionForView} />}
 
-            {typeof likesCount === 'number' && likesCount > 0 && (
+            {typeof like.likesCount === 'number' && like.likesCount > 0 && (
               <p className={s.likes}>
-                {new Intl.NumberFormat(locale).format(likesCount)}{' '}
+                {new Intl.NumberFormat(locale).format(like.likesCount)}{' '}
                 <span className={s.likes_label}>{dictionary.likesLabel.value}</span>
               </p>
             )}

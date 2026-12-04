@@ -11,7 +11,7 @@ const resolvePostCandidate = (value: unknown): unknown => {
 };
 
 export async function getPublicPostServer(postId: number): Promise<PostViewerPost | null> {
-  const data = await serverApi<unknown>(`/api/v1/posts/${postId}`, { withAuth: false });
+  const data = await serverApi<unknown>(`/api/v1/posts/${postId}`, { session: 'optional' });
   return mapPostViewerPost(data);
 }
 

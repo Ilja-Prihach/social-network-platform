@@ -8,6 +8,9 @@ type PostViewerFooterProps = {
   isEditMode: boolean;
   isActionPending: boolean;
   likeIconId: string;
+  isLiked: boolean;
+  isLikePending: boolean;
+  onLike: () => void;
   likesCount: number | null;
   likesAvatars: string[];
   createdAtLabel: string;
@@ -27,6 +30,9 @@ export function PostViewerFooter({
   isEditMode,
   isActionPending,
   likeIconId,
+  isLiked,
+  isLikePending,
+  onLike,
   likesCount,
   likesAvatars,
   createdAtLabel,
@@ -82,7 +88,14 @@ export function PostViewerFooter({
     <>
       <div className={styles.actions}>
         <div className={styles.reaction_buttons}>
-          <button type="button" className={styles.icon_button} aria-label={likePostLabel}>
+          <button
+            type="button"
+            className={styles.icon_button}
+            aria-label={likePostLabel}
+            onClick={onLike}
+            aria-pressed={isLiked}
+            disabled={isLikePending}
+          >
             <Icon iconId={likeIconId} />
           </button>
           <button type="button" className={styles.icon_button} aria-label={sharePostLabel}>
@@ -99,7 +112,13 @@ export function PostViewerFooter({
               <div className={styles.likes_avatars} aria-hidden>
                 {likesAvatars.map((avatar, index) => (
                   <div key={`${avatar}-${index}`} className={styles.likes_avatar}>
-                    <Image src={avatar} alt="" fill sizes="24px" />
+                    <Image
+                      unoptimized={avatar.startsWith('/api/v1/users/profile/avatar/')}
+                      src={avatar}
+                      alt=""
+                      fill
+                      sizes="24px"
+                    />
                   </div>
                 ))}
               </div>

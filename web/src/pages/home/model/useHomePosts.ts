@@ -1,6 +1,7 @@
 'use client';
 
-import { useInfiniteQuery } from '@tanstack/react-query';
+import type { MeResponse } from '@/entities/user/api/me';
+import { useInfiniteQuery, useQueryClient } from '@tanstack/react-query';
 import type { InfiniteData } from '@tanstack/react-query';
 import { getPublicPostsPage } from '@/entities/post';
 import {
@@ -20,19 +21,23 @@ type HomePostsPage = {
 export function useHomePosts(
   initialPosts: PostCardVM[] = [],
   initialNextCursorPostId: number | null = null,
-  options?: { enabled?: boolean; mode?: 'preview' | 'feed' },
+  options?: { enabled?: boolean; mode?: 'preview' | 'feed'; viewerId?: string | null },
 ) {
+  const queryClient = useQueryClient();
   const mode = options?.mode ?? 'feed';
 
   return useInfiniteQuery<
     HomePostsPage,
     ApiError,
     InfiniteData<HomePostsPage>,
-    [string, 'preview' | 'feed'],
+    [string, 'preview' | 'feed', string | null | undefined],
     number | null
   >({
-    queryKey: ['home-posts', mode],
+    queryKey: ['home-posts', mode, options?.viewerId],
     queryFn: async ({ pageParam }) => {
+      const current = queryClient.getQueryData<MeResponse | null>(['me']);
+      if (current !== undefined && (current?.userId ?? null) !== options?.viewerId)
+        throw { status: 409, data: null };
       const isInitialPage = pageParam === 0;
       const targetPageSize = isInitialPage ? HOME_FEED_INITIAL_PAGE_SIZE : HOME_FEED_NEXT_PAGE_SIZE;
       const requestPageSize = isInitialPage ? targetPageSize : targetPageSize + 1;
@@ -72,7 +77,7 @@ export function useHomePosts(
 
       return typeof lastPage.nextCursorPostId === 'number' ? lastPage.nextCursorPostId : undefined;
     },
-    enabled: options?.enabled ?? true,
+    enabled: (options?.enabled ?? true) && options?.viewerId !== undefined,
     staleTime: 60 * 1000,
     refetchOnMount: options?.enabled ?? true,
     refetchInterval: options?.enabled ? 60 * 1000 : false,

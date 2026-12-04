@@ -1,3 +1,4 @@
+import type { PostReaction } from '../model/types';
 import { baseApi } from '@/shared/api/baseApi';
 
 type PostImageDto = {
@@ -178,4 +179,11 @@ export async function renderPostPhoto(
   const data = await response.json();
   if (!response.ok) throw { status: response.status, data };
   return data as UploadedPostImage;
+}
+
+export function setPostLike(postId: string, liked: boolean): Promise<PostReaction> {
+  return baseApi<PostReaction>(`/api/v1/posts/${encodeURIComponent(postId)}/like`, {
+    method: liked ? 'PUT' : 'DELETE',
+    headers: { 'X-CSRF-Protection': '1' },
+  });
 }

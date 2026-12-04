@@ -2,6 +2,16 @@
 
 Результаты конкретных этапов сохраняются с датой, проверенной версией и ограничениями. Они не заменяют [текущий статус](project-status.md) и не означают повторный запуск всех проверок при последующих изменениях документации.
 
+## 2026-12-04: восстановление лайков постов
+
+В feat/restore-post-likes backend lint/build и schema10/10 PASS. Миграция0007 хранит уникальную пару post/account и каскадно очищает likes после удаления поста; старые записи сохранены. Целевой posts HTTP-набор14/14 PASS: session/CSRF, идемпотентные PUT/DELETE, viewer-specific detail/global/profile feed и гостевое false, отсутствие renewal из чтения, реальные count/до3avatar URLs, без private identifiers, конкурентные like/unlike/delete и недоступный автор.
+
+Web lint PASS0ошибок/12прежних warnings, production build PASS. После устранения запрещённой зависимости entity/profile→entity/user в типе account guard и нестабильного dependency массива проверены изменённые файлы и итоговый lint. Existing serverApi strict-session сохранён, optional-session используется только для публичных readers; /me memoization ограничена серверным render. SSR initialData и query keys разделены по UUID viewer. Дизайн/SCSS не менялись.
+
+Review нашло2P2: preview исчезал при смене viewer, direct SSR viewer сохранял старые reactions после refetch. Исправлено: публичный preview сохраняется без старого личного isLiked; memoized viewer берёт актуальные reaction-поля совпавшего поста из существующего списка, сохраняя остальной SSR fallback. Финальный web build и узкий eslint PASS; повторное review исправлений без существенных замечаний. Дополнительный GET или общий cache framework не добавлялись.
+
+Перед ручной приёмкой сохранена приватная резервная копия локальной БД, применена0007, backend перезапущен/ready, существующие аккаунты/публикации сохранены. Browser automation/full suites не запускались по предпочтению владельца; stylelint не нужен, SCSS не менялся. Ручная приёмка и разрешение push ещё ожидаются. Уведомления/SSE не реализованы в этой ветке и остаются следующим отдельным PR.
+
 ## 2026-12-04: восстановление аватара
 
 В `feat/restore-profile-avatar` общие storage/normalization/metadata/worker переиспользованы из публикаций. Миграция0006 добавляет только nullable unique FK профиля на текущий файл. Backend lint/build PASS; schema9/9 и image14/14 подтвердили миграцию/FK/unique, защиту аватара от draft read/renew/render/delete, прикрепления к посту и cleanup даже при ошибочном expiry. Проверка журнала миграций вместо фиксированного6 использует фактическое число entries.

@@ -1,4 +1,4 @@
-export type { Post, PostMedia, PostViewerPost } from './model/types';
+export type { Post, PostMedia, PostViewerPost, PostReaction } from './model/types';
 export { getPublicPostsPage } from './api/getPublicPosts';
 export type {
   GetPublicPostsParams,
@@ -7,6 +7,7 @@ export type {
 } from './api/publicPosts.shared';
 export {
   createPost,
+  setPostLike,
   renderPostPhoto,
   deletePostImage,
   uploadPostImages,

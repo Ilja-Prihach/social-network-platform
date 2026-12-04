@@ -20,3 +20,9 @@ export type PostViewerPost = {
   likesAvatars?: string[];
   isLiked?: boolean;
 };
+
+export type PostReaction = {
+  likesCount: number;
+  isLiked: boolean;
+  likesAvatars: string[];
+};

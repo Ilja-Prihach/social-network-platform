@@ -24,6 +24,7 @@ export type PublicPostDto = {
   avatarOwner: string | null;
   likesCount: number;
   isLiked: boolean;
+  likesAvatars?: string[];
 };
 
 export type PublicPostsPageDto = {

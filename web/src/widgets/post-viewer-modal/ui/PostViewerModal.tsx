@@ -7,7 +7,7 @@ import type { PostViewerPost } from '@/entities/post';
 import { Icon } from '@/shared/ui/Icon';
 import { useDictionary, useLocale } from 'next-intlayer';
 import styles from './PostViewerModal.module.scss';
-import { usePostViewerActions } from '@/features/post/post-actions';
+import { usePostViewerActions, usePostLike } from '@/features/post/post-actions';
 import { PostViewerHeaderActions } from './components/PostViewerHeaderActions';
 import { PostViewerDescriptionSection } from './components/PostViewerDescriptionSection';
 import { PostViewerFooter } from './components/PostViewerFooter';
@@ -26,7 +26,8 @@ type PostViewerModalProps = {
 export function PostViewerModal({ post, isOwner, isFriendPost, onClose }: PostViewerModalProps) {
   const dictionary = useDictionary(postViewerModalContent);
   const { locale } = useLocale();
-  const { isPending: isAuthPending } = useMe();
+  const { data: me, isPending: isAuthPending } = useMe();
+  const like = usePostLike(post, me === undefined ? undefined : (me?.userId ?? null));
   const [mediaIndex, setMediaIndex] = useState(0);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
 
@@ -71,9 +72,9 @@ export function PostViewerModal({ post, isOwner, isFriendPost, onClose }: PostVi
   const localeTag = getLocaleTag(locale);
   const avatarUrl = post.avatarOwner || AVATAR_FALLBACK;
   const createdAtLabel = formatPostDate(post.createdAt, localeTag);
-  const likeIconId = post.isLiked ? 'heart' : 'heart-outline';
-  const likesCount = typeof post.likesCount === 'number' ? post.likesCount : null;
-  const likesAvatars = (post.likesAvatars ?? []).slice(0, 3);
+  const likeIconId = like.isLiked ? 'heart' : 'heart-outline';
+  const likesCount = typeof like.likesCount === 'number' ? like.likesCount : null;
+  const likesAvatars = like.likesAvatars.slice(0, 3);
 
   const goPrev = () => setMediaIndex((prev) => (prev <= 0 ? media.length - 1 : prev - 1));
   const goNext = () => setMediaIndex((prev) => (prev >= media.length - 1 ? 0 : prev + 1));
@@ -191,6 +192,9 @@ export function PostViewerModal({ post, isOwner, isFriendPost, onClose }: PostVi
             isEditMode={isEditMode}
             isActionPending={isActionPending}
             likeIconId={likeIconId}
+            isLiked={like.isLiked}
+            isLikePending={like.isLikePending}
+            onLike={like.onLike}
             likesCount={likesCount}
             likesAvatars={likesAvatars}
             createdAtLabel={createdAtLabel}

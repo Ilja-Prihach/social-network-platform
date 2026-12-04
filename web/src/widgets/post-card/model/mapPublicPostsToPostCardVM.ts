@@ -28,6 +28,7 @@ export function mapPublicPostsToPostCardVM(items: PublicPostDto[]): PostCardVM[]
       author,
       likesCount: item.likesCount,
       isLiked: item.isLiked,
+      likesAvatars: item.likesAvatars,
     };
   });
 }

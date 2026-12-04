@@ -11,7 +11,7 @@ type ServerRequestOptions = {
   body?: unknown;
   headers?: HeadersInit;
   withAuth?: boolean;
-  session?: boolean;
+  session?: boolean | 'optional';
 };
 
 export async function serverApi<T>(path: string, options: ServerRequestOptions = {}): Promise<T> {
@@ -26,13 +26,13 @@ export async function serverApi<T>(path: string, options: ServerRequestOptions =
       .map((part) => part.trim())
       .filter((part) => /^(?:__Host-session|session)=/.test(part))
       .join('; ');
-    if (!cookie) throw { status: 401, data: null };
+    if (!cookie && options.session !== 'optional') throw { status: 401, data: null };
     const apiUrl = process.env.API_URL?.replace(/\/$/, '');
     if (!apiUrl) throw new Error('API_URL is not configured');
     if (!path.startsWith('/api/v1/')) throw new Error('Invalid session API path');
     res = await fetch(`${apiUrl}${path}`, {
       method,
-      headers: { Cookie: cookie },
+      headers: cookie ? { Cookie: cookie } : {},
       cache: 'no-store',
     });
   } else {

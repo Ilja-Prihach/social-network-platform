@@ -60,7 +60,7 @@ export function ProfileDetailsPageClient({
   const pendingOpenRef = useRef<string | null>(null);
   const pendingCloseRef = useRef(false);
   const profileQuery = usePublicProfileQuery(ownProfile ? null : profileId, initialProfile);
-  const postsQuery = useProfilePostsInfiniteQuery(profileId, true, initialPostsPage);
+  const postsQuery = useProfilePostsInfiniteQuery(profileId, true, initialPostsPage, me?.userId);
 
   const currentProfileId = me?.profileId;
   const isOwner = currentProfileId === profileId;
@@ -115,10 +115,20 @@ export function ProfileDetailsPageClient({
     getIsFriendPost: () => Boolean(publicProfile?.isFollowing && publicProfile?.isFollowedBy),
   });
 
-  const modalPost =
-    selectedPostIdFromUrl && initialPost && initialPost.id === selectedPostIdFromUrl
-      ? initialPost
-      : viewer.selectedPost;
+  const modalPost = useMemo(() => {
+    if (selectedPostIdFromUrl && initialPost && initialPost.id === selectedPostIdFromUrl) {
+      const current = posts.find((post) => post.id === initialPost.id);
+      return current
+        ? {
+            ...initialPost,
+            likesCount: current.likesCount,
+            isLiked: current.isLiked,
+            likesAvatars: current.likesAvatars,
+          }
+        : initialPost;
+    }
+    return viewer.selectedPost;
+  }, [selectedPostIdFromUrl, initialPost, posts, viewer.selectedPost]);
 
   const modalIsOwner =
     modalPost && initialPost && modalPost.id === initialPost.id
