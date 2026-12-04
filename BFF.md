@@ -213,6 +213,8 @@ NestJS implements owner-only POST/DELETE `/api/v1/users/profile/avatar` and publ
 
 The controller keeps profile data as the confirmed avatar source, scopes late callbacks to the current account and aborts upload on unmount. Confirmed upload/delete updates the existing owner profile cache and refreshes profile/home feeds, without resetting general-information text drafts. Crop failure is explicit; the original is never silently uploaded instead of the selected crop. Manual acceptance remains pending.
 
-## Post likes: schema stage
+## Post likes: backend API
 
-Migration0007 adds post_likes with a unique account/post pair and cascade on post deletion. This stage does not yet connect the existing heart buttons or change the public response defaults. The replacement API will use the shared same-origin proxy, session and CSRF checks; no new Next handler is planned. Notifications/SSE remain a separate subsequent task.
+Migration0007 adds post_likes with a unique account/post pair and cascade on post deletion. The existing heart buttons are not yet connected at this backend stage. The replacement API will use the shared same-origin proxy, session and CSRF checks; no new Next handler is planned. Notifications/SSE remain a separate subsequent task.
+
+PUT/DELETE `/api/v1/posts/:postId/like` reuse the session/Origin/CSRF guard and return `{likesCount,isLiked,likesAvatars}`. A visible post row lock serializes changes with deletion, and the unique pair makes repeated requests idempotent. Public detail/global/profile feeds return real counts and at most3 public avatar URLs, using batch aggregate/rank queries without per-post queries. Optional valid session cookies personalize isLiked without renewing the session; missing/invalid cookies remain guest reads, while database errors remain errors. No profile/account UUID or email is exposed.

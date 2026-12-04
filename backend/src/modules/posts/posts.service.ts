@@ -16,6 +16,7 @@ import { ProfilesService } from '../identity/profiles.service';
 import { PostImageCleanup } from './post-image-cleanup';
 import { PostImageStorage } from './post-image-storage';
 import type { UploadedPostImage } from './post-images.service';
+import { PostLikesService } from './post-likes.service';
 import type { NewPost, PostPage } from './post.validation';
 
 type PostRow = Pick<
@@ -30,6 +31,7 @@ export interface PublicPost extends Omit<PostRow, 'createdAt' | 'updatedAt' | 'a
   avatarOwner: string | null;
   likesCount: number;
   isLiked: boolean;
+  likesAvatars: string[];
 }
 
 @Injectable()
@@ -39,6 +41,7 @@ export class PostsService {
     private readonly storage: PostImageStorage,
     private readonly profilesService: ProfilesService,
     private readonly cleanup: PostImageCleanup,
+    private readonly likes: PostLikesService,
   ) {}
 
   async create(accountId: string, input: NewPost): Promise<PublicPost> {
@@ -138,7 +141,7 @@ export class PostsService {
       await tx.update(postImageUploads).set({ expiresAt: null }).where(owner);
       return post.id;
     });
-    return this.read(id);
+    return this.read(id, accountId);
   }
 
   async update(accountId: string, id: number, description: string): Promise<void> {
@@ -182,17 +185,18 @@ export class PostsService {
     void this.cleanup.processBatch();
   }
 
-  async read(id: number): Promise<PublicPost> {
+  async read(id: number, viewerId?: string): Promise<PublicPost> {
     const rows = await this.query()
       .where(and(this.visible(), eq(posts.id, id)))
       .limit(1);
     if (!rows.length) throw this.notFound();
-    return (await this.views(rows))[0];
+    return (await this.views(rows, viewerId))[0];
   }
 
   async page(
     page: PostPage,
     profileId?: number,
+    viewerId?: string,
   ): Promise<{
     items: PublicPost[];
     totalCount: number;
@@ -233,7 +237,7 @@ export class PostsService {
     ]);
     const selected = rows.slice(0, page.pageSize);
     return {
-      items: await this.views(selected),
+      items: await this.views(selected, viewerId),
       totalCount: count.count,
       pageSize: page.pageSize,
       nextCursor: rows.length > page.pageSize ? selected.at(-1)!.id : null,
@@ -284,7 +288,7 @@ export class PostsService {
     return and(isNull(accounts.blockedAt), isNotNull(accounts.emailVerifiedAt));
   }
 
-  private async views(rows: PostRow[]): Promise<PublicPost[]> {
+  private async views(rows: PostRow[], viewerId?: string): Promise<PublicPost[]> {
     if (!rows.length) return [];
     const images = await this.database.db
       .select({ postId: postImages.postId, image: postImageUploads })
@@ -310,14 +314,17 @@ export class PostsService {
       });
       grouped.set(postId, items);
     }
+    const reactions = await this.likes.states(
+      rows.map((row) => row.id),
+      viewerId,
+    );
     return rows.map(({ avatarUploadId, ...row }) => ({
       ...row,
       createdAt: row.createdAt.toISOString(),
       updatedAt: row.updatedAt.toISOString(),
       images: grouped.get(row.id) ?? [],
       avatarOwner: avatarUploadId ? profileAvatarUrl(avatarUploadId) : null,
-      likesCount: 0,
-      isLiked: false,
+      ...reactions.get(row.id)!,
     }));
   }
 

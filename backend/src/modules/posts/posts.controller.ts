@@ -4,6 +4,7 @@ import {
   Delete,
   Get,
   Header,
+  Inject,
   HttpCode,
   Param,
   ParseUUIDPipe,
@@ -14,6 +15,11 @@ import {
   StreamableFile,
   UseGuards,
 } from '@nestjs/common';
+import type { IncomingHttpHeaders } from 'node:http';
+import { SessionsService } from '../identity/sessions.service';
+import { readSessionSecret, SESSION_ORIGIN, sessionCookieName } from '../identity/session-http';
+import { PublicHttpError } from '../../shared/public-http-error';
+import { PostLikesService } from './post-likes.service';
 import { PostImagesGuard } from './post-images.guard';
 import type { PostImagesRequest } from './post-images.guard';
 import { postInteger, postPage, validatePost, validatePostUpdate } from './post.validation';
@@ -21,7 +27,12 @@ import { PostsService } from './posts.service';
 
 @Controller('api/v1/posts')
 export class PostsController {
-  constructor(private readonly posts: PostsService) {}
+  constructor(
+    private readonly posts: PostsService,
+    private readonly likes: PostLikesService,
+    private readonly sessions: SessionsService,
+    @Inject(SESSION_ORIGIN) private readonly origin: string | null,
+  ) {}
 
   @Post()
   @UseGuards(PostImagesGuard)
@@ -50,25 +61,54 @@ export class PostsController {
     return this.posts.remove(request.user.userId, postInteger(postId));
   }
 
+  @Put(':postId/like')
+  @UseGuards(PostImagesGuard)
+  like(
+    @Req() request: PostImagesRequest,
+    @Param('postId') postId: string,
+  ): ReturnType<PostLikesService['set']> {
+    return this.likes.set(request.user.userId, postInteger(postId), true);
+  }
+
+  @Delete(':postId/like')
+  @HttpCode(200)
+  @UseGuards(PostImagesGuard)
+  unlike(
+    @Req() request: PostImagesRequest,
+    @Param('postId') postId: string,
+  ): ReturnType<PostLikesService['set']> {
+    return this.likes.set(request.user.userId, postInteger(postId), false);
+  }
+
   @Get('all/:cursor')
   @Header('Cache-Control', 'no-store')
   @Header('X-Content-Type-Options', 'nosniff')
-  all(
+  async all(
+    @Req() request: { headers: IncomingHttpHeaders },
     @Param('cursor') cursor: string,
     @Query() query: Record<string, unknown>,
   ): ReturnType<PostsService['page']> {
-    return this.posts.page(postPage(query, 12, cursor));
+    return this.posts.page(
+      postPage(query, 12, cursor),
+      undefined,
+      await this.viewer(request.headers),
+    );
   }
 
   @Get(['user/:profileId', 'user/:profileId/:cursor'])
   @Header('Cache-Control', 'no-store')
   @Header('X-Content-Type-Options', 'nosniff')
-  user(
+  async user(
+    @Req() request: { headers: IncomingHttpHeaders },
     @Param('profileId') profileId: string,
     @Param('cursor') cursor: string | undefined,
     @Query() query: Record<string, unknown>,
   ): ReturnType<PostsService['page']> {
-    return this.posts.page(postPage(query, 8, cursor), postInteger(profileId));
+    return this.posts.page(
+      postPage(query, 8, cursor),
+      postInteger(profileId),
+      await this.viewer(request.headers),
+    );
   }
 
   @Get(':postId/images/:uploadId')
@@ -89,7 +129,21 @@ export class PostsController {
   @Get(':postId')
   @Header('Cache-Control', 'no-store')
   @Header('X-Content-Type-Options', 'nosniff')
-  read(@Param('postId') postId: string): ReturnType<PostsService['read']> {
-    return this.posts.read(postInteger(postId));
+  async read(
+    @Req() request: { headers: IncomingHttpHeaders },
+    @Param('postId') postId: string,
+  ): ReturnType<PostsService['read']> {
+    return this.posts.read(postInteger(postId), await this.viewer(request.headers));
+  }
+  private async viewer(headers: IncomingHttpHeaders): Promise<string | undefined> {
+    if (!this.origin) return undefined;
+    const secret = readSessionSecret(headers.cookie, sessionCookieName(this.origin));
+    if (!secret) return undefined;
+    try {
+      return (await this.sessions.me(secret)).userId;
+    } catch (error) {
+      if (error instanceof PublicHttpError && error.getStatus() === 401) return undefined;
+      throw error;
+    }
   }
 }
