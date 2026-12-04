@@ -214,6 +214,13 @@ test('posts API: atomic creation, public reads, image retention and cursor feeds
         assert.equal(read.status, 200);
         assert.equal(read.headers.get('cache-control'), 'no-store');
         assert.deepEqual(await read.json(), first);
+        const replay = await publish(body(ids.slice().reverse()));
+        assert.equal(replay.status, 201);
+        assert.equal((await replay.json()).id, first.id);
+        assert.equal(
+          (await publish({ ...body(ids.slice().reverse()), description: 'Changed' })).status,
+          400,
+        );
         const image = await fetch(`${await app!.getUrl()}${first.images[0].url}`);
         assert.equal(image.status, 200);
         assert.equal(image.headers.get('content-type'), 'image/png');
@@ -229,7 +236,12 @@ test('posts API: atomic creation, public reads, image retention and cursor feeds
     await t.test('concurrent publication cannot attach one upload twice', async () => {
       const id = await photo();
       const results = await Promise.all([publish(body([id])), publish(body([id]))]);
-      assert.deepEqual(results.map(({ status }) => status).sort(), [201, 400]);
+      assert.deepEqual(
+        results.map(({ status }) => status),
+        [201, 201],
+      );
+      const saved = await Promise.all(results.map((response) => response.json()));
+      assert.equal(saved[0].id, saved[1].id);
       assert.equal(
         (await data!.query('SELECT upload_id FROM post_images WHERE upload_id=$1', [id])).rowCount,
         1,

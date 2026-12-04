@@ -7,6 +7,7 @@ import { DatabaseService } from '../../infrastructure/database/database.service'
 import { postImages, postImageUploads } from '../../infrastructure/database/schema';
 import { PublicHttpError } from '../../shared/public-http-error';
 import { PostImageStorage } from './post-image-storage';
+import type { ImageRender } from './post-image-render';
 
 type ImageRow = typeof postImageUploads.$inferSelect;
 
@@ -69,6 +70,32 @@ export class PostImagesService implements OnModuleInit {
       throw error;
     } finally {
       await this.cleanup(files.map(({ path }) => rm(path, { force: true })));
+    }
+  }
+
+  async render(accountId: string, id: string, options: ImageRender): Promise<UploadedPostImage> {
+    const [source] = await this.database.db
+      .select()
+      .from(postImageUploads)
+      .where(this.owned(accountId, id));
+    if (!source) throw this.notFound();
+    const image = await this.storage.render(source.id, options);
+    try {
+      const [row] = await this.database.db
+        .insert(postImageUploads)
+        .values({ ...image, accountId })
+        .returning();
+      return {
+        uploadId: row.id,
+        url: `/api/v1/posts/image/${row.id}`,
+        width: row.width,
+        height: row.height,
+        fileSize: row.fileSize,
+        createdAt: row.createdAt.toISOString(),
+      };
+    } catch (error) {
+      await this.cleanup([this.storage.remove(image.id)]);
+      throw error;
     }
   }
 

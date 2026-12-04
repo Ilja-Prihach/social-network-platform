@@ -414,6 +414,45 @@ test('post image API: multipart limits, ownership, persistence and failure clean
         );
       },
     );
+    await t.test(
+      'rendering is private, validates editor settings and preserves source metadata',
+      async () => {
+        const id = images[2].uploadId;
+        const before = (await data!.query('SELECT * FROM post_image_uploads WHERE id=$1', [id]))
+          .rows[0];
+        const settings = { uploadId: id, aspectRatio: '1:1', zoom: 1, filterId: 'juno' };
+        const render = (body: unknown, cookie = owner.cookie) =>
+          fetch(`${base}/render`, {
+            method: 'POST',
+            headers: { ...mutation, Cookie: cookie, 'Content-Type': 'application/json' },
+            body: JSON.stringify(body),
+          });
+        assert.equal((await render(settings, '')).status, 401);
+        assert.equal((await render(settings, stranger.cookie)).status, 404);
+        for (const invalid of [
+          { ...settings, filterId: 'unknown' },
+          { ...settings, zoom: 3 },
+          { ...settings, aspectRatio: '2:1' },
+          { ...settings, filePath: '/tmp/input' },
+        ])
+          assert.equal((await render(invalid)).status, 400);
+        const response = await render(settings);
+        assert.equal(response.status, 201);
+        const image = (await response.json()) as UploadedPostImage;
+        assert.notEqual(image.uploadId, id);
+        assert.equal(image.width, 2);
+        assert.equal(image.height, 2);
+        assert.deepEqual(
+          (await data!.query('SELECT * FROM post_image_uploads WHERE id=$1', [id])).rows[0],
+          before,
+        );
+        const preview = await fetch(`${base}/${image.uploadId}`, {
+          headers: { Cookie: owner.cookie },
+        });
+        assert.equal(preview.status, 200);
+        await preview.arrayBuffer();
+      },
+    );
   } finally {
     await app?.close();
     await data?.end();

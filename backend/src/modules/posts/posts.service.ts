@@ -65,12 +65,43 @@ export class PostsService {
             ),
           ),
         );
-      if (available.length !== input.uploadIds.length)
+      if (available.length !== input.uploadIds.length) {
+        // The same ordered uploads are a natural retry key after an uncertain network response.
+        const previous = await tx
+          .select({
+            id: posts.id,
+            description: posts.description,
+            location: posts.location,
+            uploadId: postImages.uploadId,
+          })
+          .from(posts)
+          .innerJoin(postImages, eq(postImages.postId, posts.id))
+          .where(
+            and(
+              eq(posts.accountId, accountId),
+              eq(
+                posts.id,
+                sql`(SELECT ${postImages.postId} FROM ${postImages} WHERE ${postImages.uploadId} = ${input.uploadIds[0]})`,
+              ),
+            ),
+          )
+          .orderBy(postImages.position);
+        if (
+          previous.length === input.uploadIds.length &&
+          previous.every(
+            (row, index) =>
+              row.uploadId === input.uploadIds[index] &&
+              row.description === input.description &&
+              row.location === input.location,
+          )
+        )
+          return previous[0].id;
         throw new PublicHttpError(
           400,
           'IMAGE_UNAVAILABLE',
           'Select your available draft photos again',
         );
+      }
       // Row locks prevent the draft delete/cleanup paths from removing files before attachment.
       for (const image of available) {
         try {

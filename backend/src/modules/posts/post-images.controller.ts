@@ -22,6 +22,7 @@ import { PostImagesService } from './post-images.service';
 import type { IncomingPostImage } from './post-images.service';
 import { uploadIdPattern } from './post-image-storage';
 import { PublicHttpError } from '../../shared/public-http-error';
+import { validateImageRender } from './post-image-render';
 
 function uploadIds(input: unknown): string[] {
   if (
@@ -46,6 +47,22 @@ export class PostImagesController {
     @UploadedFiles() files?: IncomingPostImage[],
   ): ReturnType<PostImagesService['upload']> {
     return this.images.upload(request.user.userId, files);
+  }
+
+  @Post('render')
+  @HttpCode(201)
+  render(
+    @Req() request: PostImagesRequest,
+    @Body() body: unknown,
+  ): ReturnType<PostImagesService['render']> {
+    if (!body || typeof body !== 'object' || Array.isArray(body))
+      throw new PublicHttpError(400, 'INVALID_IMAGE_RENDER', 'Check the photo settings');
+    const input = body as Record<string, unknown>;
+    return this.images.render(
+      request.user.userId,
+      uploadIds([input.uploadId])[0],
+      validateImageRender(input),
+    );
   }
 
   @Get('draft')
