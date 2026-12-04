@@ -65,6 +65,12 @@ export class PostsService {
                 .from(postImages)
                 .where(eq(postImages.uploadId, postImageUploads.id)),
             ),
+            notExists(
+              tx
+                .select({ id: profiles.avatarUploadId })
+                .from(profiles)
+                .where(eq(profiles.avatarUploadId, postImageUploads.id)),
+            ),
           ),
         );
       if (available.length !== input.uploadIds.length) {

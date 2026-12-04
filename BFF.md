@@ -204,3 +204,7 @@ The preserved profile header/grid/viewer and URL handlers are connected again. O
 NestJS now implements owner-only `PUT /api/v1/posts/:postId` with session, Origin/CSRF and strict `{description}` validation (trimmed 1–500 characters). An atomic owner-scoped update changes description/updatedAt and returns 204; missing and foreign posts both return 404. The existing frontend calls PUT/DELETE directly through the same-origin rewrite with the CSRF header; no per-endpoint BFF remains. Successful mutations refresh home/profile queries, and description updates refresh SSR viewer data. Late callbacks after account/post changes do not alter the current editor.
 
 Owner-only `DELETE /api/v1/posts/:postId` returns 204 with the same session/CSRF checks and 404 for missing/foreign posts. Upload rows are locked in creation order, then the post; removal of links/post and expiration of its image metadata commit atomically. Existing cleanup runs after commit and retains failed unlinks for its next pass. Expired photos cannot be renewed as drafts or republished. No schema migration is required.
+
+## Avatar restoration: storage stage
+
+Migration0006 adds profiles.avatar_upload_id referencing shared image metadata. Existing draft/file cleanup and post attachment paths exclude current avatars independently of expiry. The avatar POST/DELETE BFF remains until its own replacement is connected; the storage stage alone does not enable the frontend actions. Public avatar visibility is agreed, while mutations remain owner-only.

@@ -1,0 +1,3 @@
+ALTER TABLE "profiles" ADD COLUMN "avatar_upload_id" uuid;--> statement-breakpoint
+ALTER TABLE "profiles" ADD CONSTRAINT "profiles_avatar_upload_id_post_image_uploads_id_fk" FOREIGN KEY ("avatar_upload_id") REFERENCES "public"."post_image_uploads"("id") ON DELETE restrict ON UPDATE no action;--> statement-breakpoint
+CREATE UNIQUE INDEX "profiles_avatar_upload_unique" ON "profiles" USING btree ("avatar_upload_id");

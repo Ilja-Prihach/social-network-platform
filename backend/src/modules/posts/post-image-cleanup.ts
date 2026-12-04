@@ -5,7 +5,7 @@ import type { Dir } from 'node:fs';
 import { join } from 'node:path';
 import { and, eq, inArray, lte, notExists, sql } from 'drizzle-orm';
 import { DatabaseService } from '../../infrastructure/database/database.service';
-import { postImages, postImageUploads } from '../../infrastructure/database/schema';
+import { postImages, postImageUploads, profiles } from '../../infrastructure/database/schema';
 import { PostImageStorage, uploadIdPattern } from './post-image-storage';
 
 @Injectable()
@@ -63,6 +63,12 @@ export class PostImageCleanup implements OnModuleInit, BeforeApplicationShutdown
                 .select({ id: postImages.uploadId })
                 .from(postImages)
                 .where(eq(postImages.uploadId, postImageUploads.id)),
+            ),
+            notExists(
+              tx
+                .select({ id: profiles.avatarUploadId })
+                .from(profiles)
+                .where(eq(profiles.avatarUploadId, postImageUploads.id)),
             ),
           ),
         )

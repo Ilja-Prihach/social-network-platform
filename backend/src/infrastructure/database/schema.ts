@@ -125,6 +125,9 @@ export const profiles = pgTable(
       .primaryKey()
       .references(() => accounts.id, { onDelete: 'restrict' }),
     userName: text('user_name').notNull(),
+    avatarUploadId: uuid('avatar_upload_id').references(() => postImageUploads.id, {
+      onDelete: 'restrict',
+    }),
     firstName: text('first_name').default('').notNull(),
     lastName: text('last_name').default('').notNull(),
     country: text('country'),
@@ -135,6 +138,7 @@ export const profiles = pgTable(
     createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
   },
   (table) => [
+    uniqueIndex('profiles_avatar_upload_unique').on(table.avatarUploadId),
     uniqueIndex('profiles_public_id_unique').on(table.publicId),
     check('profiles_public_id_positive', sql`${table.publicId} > 0`),
     uniqueIndex('profiles_username_unique').on(sql`lower(${table.userName})`),

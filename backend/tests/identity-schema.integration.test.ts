@@ -180,7 +180,7 @@ test('identity migration and PostgreSQL integrity constraints', async (t) => {
     const journal = await database.query(
       'SELECT count(*)::integer AS count FROM drizzle.__drizzle_migrations',
     );
-    assert.deepEqual(journal.rows, [{ count: 6 }]);
+    assert.deepEqual(journal.rows, [{ count: journalSource.entries.length }]);
     const tables = await database.query(
       "SELECT table_name FROM information_schema.tables WHERE table_schema = 'public' ORDER BY table_name",
     );
