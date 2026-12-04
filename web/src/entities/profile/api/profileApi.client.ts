@@ -32,12 +32,17 @@ export function updateProfile(data: UpdateProfileRequest) {
   });
 }
 
-export async function uploadProfileAvatar(file: File): Promise<UploadProfileAvatarResponse> {
+export async function uploadProfileAvatar(
+  file: File,
+  signal?: AbortSignal,
+): Promise<UploadProfileAvatarResponse> {
   const formData = new FormData();
   formData.append('file', file);
 
-  const response = await fetch('/api/users/profile/avatar', {
+  const response = await fetch('/api/v1/users/profile/avatar', {
     method: 'POST',
+    headers: { 'X-CSRF-Protection': '1' },
+    signal,
     body: formData,
   });
 
@@ -62,8 +67,9 @@ export async function uploadProfileAvatar(file: File): Promise<UploadProfileAvat
 }
 
 export function deleteProfileAvatar() {
-  return baseApi<void>('/api/users/profile/avatar', {
+  return baseApi<void>('/api/v1/users/profile/avatar', {
     method: 'DELETE',
+    headers: { 'X-CSRF-Protection': '1' },
   });
 }
 

@@ -64,7 +64,7 @@ export class ProfileAvatarsService {
       void this.cleanup.processBatch();
       return { avatars: [profileAvatar(row)] };
     } catch (error) {
-      if (saved) await this.removeFile(saved.id);
+      if (saved) await this.removeFile(accountId, saved.id);
       throw error;
     } finally {
       try {
@@ -123,9 +123,18 @@ export class ProfileAvatarsService {
     }
   }
 
-  private async removeFile(id: string): Promise<void> {
+  private async removeFile(accountId: string, id: string): Promise<void> {
     try {
-      await this.storage.remove(id);
+      // A COMMIT error can mean its response was lost. Wait for the profile lock before unlinking.
+      const active = await this.database.db.transaction(async (tx) => {
+        const [profile] = await tx
+          .select({ avatar: profiles.avatarUploadId })
+          .from(profiles)
+          .where(eq(profiles.accountId, accountId))
+          .for('update');
+        return profile?.avatar === id;
+      });
+      if (!active) await this.storage.remove(id);
     } catch {
       this.logger.error('An unused avatar file could not be removed; orphan cleanup will retry');
     }

@@ -9,6 +9,7 @@ import { migrate } from 'drizzle-orm/node-postgres/migrator';
 import { Pool } from 'pg';
 import sharp from 'sharp';
 import { createApp } from '../src/app/create-app';
+import { DatabaseService } from '../src/infrastructure/database/database.service';
 import { readConfig } from '../src/config/env';
 import { PostImageStorage } from '../src/modules/posts/post-image-storage';
 import { PostImageCleanup } from '../src/modules/posts/post-image-cleanup';
@@ -203,6 +204,39 @@ test('profile avatars: ownership, public reads, replacement and shared cleanup',
     );
 
     await t.test(
+      'uncertain COMMIT response never unlinks the committed current avatar',
+      async () => {
+        await cleanup.processBatch();
+        const db = app!.get(DatabaseService).db;
+        const original = db.transaction.bind(db);
+        let uncertain = true;
+        Object.defineProperty(db, 'transaction', {
+          configurable: true,
+          value: async (...args: Parameters<typeof db.transaction>) => {
+            const result = await original(...args);
+            if (uncertain) {
+              uncertain = false;
+              throw new Error('test lost COMMIT response');
+            }
+            return result;
+          },
+        });
+        try {
+          assert.equal((await upload(jpeg, 'image/jpeg')).status, 500);
+          const own = await (
+            await fetch(`${host}/api/v1/users/profile`, { headers: { Cookie: owner.cookie } })
+          ).json();
+          avatar = own.avatars[0] as Avatar;
+          assert.ok(avatar);
+          assert.equal((await fetch(host + avatar.url)).status, 200);
+        } finally {
+          Object.defineProperty(db, 'transaction', { configurable: true, value: original });
+        }
+        await cleanup.processBatch();
+      },
+    );
+
+    await t.test(
       'replacement hides the old URL immediately and retries failed file cleanup',
       async () => {
         const id = await current();
@@ -265,6 +299,8 @@ test('profile avatars: ownership, public reads, replacement and shared cleanup',
         responses.map((r) => r.status),
         [201, 201, 204],
       );
+      await cleanup.processBatch();
+      // Concurrent mutations can join a pass started before the last commit; the next pass sees all expirations.
       await cleanup.processBatch();
       const id = await current();
       const { rows } = await data!.query('SELECT id,expires_at FROM post_image_uploads');

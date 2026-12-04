@@ -1,3 +1,6 @@
+import { useRouter } from 'next/navigation';
+import type { MyProfile, ProfileAvatar } from '@/entities/profile';
+import { useProfileAvatarController } from './useProfileAvatarController';
 import { useMemo } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import type { MeResponse } from '@/entities/user/api/me';
@@ -16,6 +19,7 @@ export const useGeneralInformationController = (
 ) => {
   const profileQueryKey = myProfileQueryKey(user.userId);
   const queryClient = useQueryClient();
+  const router = useRouter();
   const formState = useGeneralInfoFormState();
   const sameAccount = () =>
     queryClient.getQueryData<MeResponse | null>(['me'])?.userId === user.userId;
@@ -98,7 +102,46 @@ export const useGeneralInformationController = (
     },
   });
 
+  const onAvatarsChanged = async (avatars: ProfileAvatar[]) => {
+    if (!sameAccount()) return;
+    await queryClient.cancelQueries({ queryKey: profileQueryKey, exact: true });
+    if (!sameAccount()) return;
+    queryClient.setQueryData<MyProfile>(
+      profileQueryKey,
+      (profile) => profile && { ...profile, avatars },
+    );
+    void Promise.all([
+      queryClient.invalidateQueries({ queryKey: profileQueryKey, exact: true }),
+      queryClient.invalidateQueries({ queryKey: ['home-posts'], refetchType: 'all' }),
+      queryClient.invalidateQueries({
+        queryKey: ['profile-posts', user.profileId],
+        refetchType: 'all',
+      }),
+      queryClient.invalidateQueries({ queryKey: ['my-profile-create-post'], refetchType: 'none' }),
+    ]);
+    router.refresh();
+  };
+  const avatar = useProfileAvatarController({
+    profileAvatars: profileData?.avatars,
+    isCurrentAccount: sameAccount,
+    onAvatarsChanged,
+    texts: {
+      uploadSuccess: toText(content.avatarUpdatedSuccess),
+      deleteSuccess: toText(content.avatarDeletedSuccess),
+      deleteFailed: toText(content.avatarDeleteFailed),
+      uploadFormatError: toText(content.avatarUploadFormatError),
+      uploadSizeError: toText(content.avatarUploadSizeError),
+      uploadFailed: toText(content.profileUpdateServerUnavailable),
+      cropError: toText(content.avatarCropError),
+      deleteModalTitle: toText(content.avatarDeleteModalTitle),
+      deleteModalDescription: toText(content.avatarDeleteModalDescription),
+      deleteModalYes: toText(content.avatarDeleteModalYes),
+      deleteModalNo: toText(content.avatarDeleteModalNo),
+    },
+  });
+
   return {
+    avatar,
     formState,
     fieldErrors: getProfileFieldErrors(
       updateError,

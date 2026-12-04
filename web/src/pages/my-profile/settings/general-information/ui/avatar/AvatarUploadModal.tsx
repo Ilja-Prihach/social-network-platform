@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import clsx from 'clsx';
 import { Button } from '@/shared/ui/Button';
 import { Icon } from '@/shared/ui/Icon';
@@ -17,6 +18,7 @@ type AvatarUploadModalProps = {
   onCloseAvatarModal: () => void;
   pendingFile: File | null;
   onSaveAvatar: (file?: File) => void;
+  onCropError: () => void;
 };
 
 export const AvatarUploadModal = ({
@@ -31,7 +33,13 @@ export const AvatarUploadModal = ({
   onCloseAvatarModal,
   pendingFile,
   onSaveAvatar,
+  onCropError,
 }: AvatarUploadModalProps) => {
+  const [isPreparingCrop, setIsPreparingCrop] = useState(false);
+  const busy = isAvatarUploadPending || isPreparingCrop;
+  const close = () => {
+    if (!busy) onCloseAvatarModal();
+  };
   const CROP_SIZE = 316;
   const OUTPUT_SIZE = 512;
 
@@ -44,26 +52,39 @@ export const AvatarUploadModal = ({
     });
 
   const handleSave = async () => {
+    if (busy) return;
     if (!pendingFile) {
       onSaveAvatar();
       return;
     }
 
-    const cropped = await buildCroppedFile();
-    onSaveAvatar(cropped ?? pendingFile);
+    setIsPreparingCrop(true);
+    try {
+      const cropped = await buildCroppedFile();
+      if (!cropped) {
+        onCropError();
+        return;
+      }
+      onSaveAvatar(cropped);
+    } catch {
+      onCropError();
+    } finally {
+      setIsPreparingCrop(false);
+    }
   };
 
   if (!isOpen) return null;
 
   return (
-    <div className={styles.avatar_modal_overlay} onClick={onCloseAvatarModal}>
+    <div className={styles.avatar_modal_overlay} onClick={close}>
       <div className={styles.avatar_modal} onClick={(event) => event.stopPropagation()}>
         <div className={styles.avatar_modal_header}>
           <h2 className={styles.avatar_modal_title}>{title}</h2>
           <button
             type="button"
             className={styles.avatar_modal_close}
-            onClick={onCloseAvatarModal}
+            disabled={busy}
+            onClick={close}
             aria-label={closeButtonAriaLabel}
           >
             <Icon iconId="close-outline" />
@@ -85,6 +106,7 @@ export const AvatarUploadModal = ({
             {modalPreviewUrl && <div className={styles.avatar_modal_preview_blur} />}
             <div
               className={styles.avatar_modal_preview_image}
+              inert={busy}
               role="img"
               aria-label={previewAriaLabel}
               onPointerDown={onPointerDown}
@@ -112,7 +134,7 @@ export const AvatarUploadModal = ({
             type="button"
             className={styles.avatar_modal_action}
             onClick={handleSave}
-            disabled={isAvatarUploadPending}
+            disabled={busy}
           >
             {saveButtonText}
           </Button>

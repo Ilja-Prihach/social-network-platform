@@ -15,6 +15,7 @@ import { ProfileLoadError } from '@/entities/user/ui/ProfileUnavailable';
 import generalInformationContent from '../general-information.content';
 import { type CityValue, type CountryValue, type DictionaryText } from '../model/locationOptions';
 import { useGeneralInformationController } from '../model/useGeneralInformationController';
+import { AvatarUploadModal } from './avatar/AvatarUploadModal';
 import { AvatarSection } from './avatar/AvatarSection';
 import { DateOfBirthField } from './date-of-birth/DateOfBirthField';
 import styles from './MyProfileSettingsPage.module.scss';
@@ -64,14 +65,10 @@ function GeneralInformationForm({ user, authError }: { user: MeResponse; authErr
   return (
     <>
       <div className={styles.content_layout}>
-        <div>
-          <AvatarSection
-            disabled
-            avatarUrl={null}
-            selectPhotoText={toText(content.selectProfilePhoto)}
-          />
-          <p>{content.avatarUnavailable}</p>
-        </div>
+        <AvatarSection
+          {...controller.avatar}
+          selectPhotoText={toText(content.selectProfilePhoto)}
+        />
 
         <div className={styles.form_grid}>
           <Input
@@ -163,6 +160,21 @@ function GeneralInformationForm({ user, authError }: { user: MeResponse; authErr
           />
         </div>
       </div>
+
+      <AvatarUploadModal
+        isOpen={controller.avatar.isAvatarModalOpen}
+        title={toText(content.avatarAddModalTitle)}
+        saveButtonText={toText(content.avatarSaveButton)}
+        closeButtonAriaLabel={toText(content.avatarModalCloseAriaLabel)}
+        previewAriaLabel={toText(content.avatarModalPreviewAriaLabel)}
+        modalPreviewUrl={controller.avatar.modalPreviewUrl}
+        avatarModalError={controller.avatar.avatarModalError}
+        isAvatarUploadPending={controller.avatar.isAvatarUploadPending}
+        onCloseAvatarModal={controller.avatar.onCloseAvatarModal}
+        pendingFile={controller.avatar.pendingAvatarFile}
+        onSaveAvatar={controller.avatar.onSaveAvatar}
+        onCropError={controller.avatar.onCropError}
+      />
 
       <div className={styles.actions_row}>
         <Button
