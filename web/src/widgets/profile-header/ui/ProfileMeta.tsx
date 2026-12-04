@@ -4,8 +4,9 @@ import { useDictionary, useLocale } from 'next-intlayer';
 import profileHeaderContent from '../profile-header.content';
 import styles from './ProfileMeta.module.scss';
 
-export type ProfileHeaderData = Pick<PublicProfile, 'userName' | 'aboutMe'> &
-  Partial<Pick<PublicProfile, 'userMetadata'>>;
+export type ProfileHeaderData = Pick<PublicProfile, 'userName' | 'aboutMe'> & {
+  userMetadata?: Partial<PublicProfile['userMetadata']>;
+};
 
 type ProfileMetaProps = {
   profile: ProfileHeaderData;

@@ -7,6 +7,7 @@ export type {
 } from './api/publicPosts.shared';
 export {
   createPost,
+  renderPostPhoto,
   deletePostImage,
   uploadPostImages,
   getPostImageDraft,

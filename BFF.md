@@ -87,7 +87,7 @@ SSR calls NestJS directly in the explicit `serverApi` session mode, forwarding o
 
 The activity hook has no polling timer. It uses foreground entry/focus/trusted input and the server's remaining cooldown, including no-op responses, so a browser restart does not restart a full daily delay. The database independently limits writes across tabs. Account blocking, expiry and revocation are checked during authorization; a late renew response cannot revive a revoked row. See the [session guide](docs/features/session-auth.md).
 
-### Posts API: backend implemented, frontend migration pending
+### Posts API: editor and feeds connected; owner acceptance pending
 
 `POST /api/v1/posts` requires the existing session guard, exact Origin/custom CSRF header and JSON. It accepts `{description,location?,childrenMetadata:[{uploadId}]}`: description1–500characters,1–10distinct canonical photo IDs, owner only from session, no arbitrary fields. After locking owned upload rows in stable order, it rechecks wall-clock expiry/attachment and file existence, then creates the post, ordered links and expires_at=NULL in one transaction. Invalid/foreign/expired/missing/already-used photos return400 IMAGE_UNAVAILABLE without a partial post; an exact retry by the same owner with the same ordered IDs, description and location returns the existing post instead of creating a duplicate. Different data or attachment order remains an error. Unexpected database failures roll back and use the sanitized500 response.
 
@@ -97,7 +97,7 @@ Guest-readable endpoints: GET `/api/v1/posts/:postId`, `/api/v1/posts/:postId/im
 
 Feeds accept pageSize1–50, sortBy=createdAt and asc/desc; defaults are12for global and8for profile. The profile cursor can be supplied in the existing path or query form; contradictory cursors are rejected. Stable createdAt+id comparison stays in PostgreSQL to retain microsecond precision, totalCount is real, images are hydrated in one batch query. A missing/unavailable/wrong-profile cursor returns400 INVALID_CURSOR. This does not open the foreign-profile screen.
 
-The editor/feed callers and their existing POST/list BFF routes are not migrated yet. No BFF route/helper is removed by this backend step. Exporting the crop/filter result and connecting the frontend are subsequent steps in this branch.
+The existing editor now requests processed copies, publishes their ordered IDs with description/location, and refreshes the home/profile queries. Browser feed readers and SSR use the NestJS public endpoints. Three replaced Next handlers (POST posts, GET posts/public and posts/user/[userId]) are removed after tracing callers; PUT/DELETE posts/[postId], translate and shared BFF helpers remain. Draft originals/location/dimensions survive a failed publication; prepared IDs are reused for an uncertain-response retry. Preview keeps the selected ratio through crop/filter/publish. Web lint/stylelint/build passed; owner manual acceptance is pending.
 
 ### Post image API through the same-origin rewrite
 
@@ -107,7 +107,7 @@ Previews require a current session and ownership of an unexpired upload. Missing
 
 The existing editor now uses these same-origin session endpoints directly. Image uploads are sent sequentially, one file per request, keeping the Next proxy limit at 21 MiB rather than buffering a 200 MiB batch. A failed batch rolls back known successful uploads; abort on unmount/account change stops subsequent sends. The two replaced image BFF handlers have been removed after tracing their only callers. Remaining BFF routes and shared Bearer/refresh helpers are preserved. Creation of posts and public image access remain separate. `GET /api/v1/posts/image/draft?uploadId=...` returns available owned images without renewal; JSON `POST /api/v1/posts/image/draft` with `{uploadIds:string[]}` extends only unexpired owned uploads to 30 days from server time. Both accept up to 10 IDs and omit unavailable/foreign IDs without revealing their status. A minute worker deletes up to 50 expired records per pass with row locks/skip-locked; it keeps metadata when unlink fails and scans bounded portions of managed directories for abandoned files. Draft locking and post-lock wall-clock expiry prevent reviving an expired upload.
 
-Draft text/settings remain in browser storage, keyed by account UUID. Saving also renews the owned server images; opening only checks availability. A failed request preserves local text, and missing/expired photos are removed from the draft with a localized request to select them again. A legacy global draft is adopted only after all image IDs prove current ownership; the unchanged source is cleared only after the account-scoped copy succeeds. The editor is inert only while requests are in progress to avoid overwriting concurrent input. Post creation and publication of crop/filter results remain the next restoration task.
+Draft text/settings remain in browser storage, keyed by account UUID. Saving also renews the owned server images; opening only checks availability. A failed request preserves local text, and missing/expired photos are removed from the draft with a localized request to select them again. A legacy global draft is adopted only after all image IDs prove current ownership; the unchanged source is cleared only after the account-scoped copy succeeds. The editor is inert only while requests are in progress to avoid overwriting concurrent input. The current branch connects post creation and the processed crop/filter results; manual acceptance is pending.
 
 ### Registration and email confirmation (own backend)
 
@@ -125,8 +125,6 @@ Other routes:
 
 - `GET /api/public-user` -> backend `/api/v1/public-user`
 - `GET /api/profile` -> backend `/api/v1/users/profile` (fallback: `/api/v1/profile`)
-- `POST /api/posts` -> backend `/api/v1/posts`
-- `GET /api/posts/public` -> backend `/api/v1/posts/all/:cursor`
 - `GET /api/subscriptions/my-payments` -> backend `/api/v1/subscriptions/my-payments`
 - `GET /api/notifications` -> backend `/api/v1/notifications` or `/api/v1/notifications/:cursor`
 - `PUT /api/notifications/mark-as-read` -> backend `/api/v1/notifications/mark-as-read`

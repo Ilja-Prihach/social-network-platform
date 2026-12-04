@@ -28,6 +28,8 @@ export async function toDraftPhotos(photos: PhotoItem[]): Promise<DraftPhoto[]> 
           name: photo.name,
           type: photo.type,
           size: photo.size,
+          width: photo.width,
+          height: photo.height,
           upload_id: photo.upload_id,
           preview_url: photo.preview_url,
         };
@@ -43,6 +45,8 @@ export async function toDraftPhotos(photos: PhotoItem[]): Promise<DraftPhoto[]> 
         name: photo.name,
         type: photo.type,
         size: photo.size,
+        width: photo.width,
+        height: photo.height,
         upload_id: photo.upload_id,
         preview_url: previewData,
       };

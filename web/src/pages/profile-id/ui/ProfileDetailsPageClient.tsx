@@ -101,6 +101,10 @@ export function ProfileDetailsPageClient({
       ? ownProfile.data
       : undefined
     : publicProfile;
+  const headerProfile =
+    profile && ownProfile
+      ? { ...profile, userMetadata: { publications: postsQuery.data?.pages[0]?.totalCount } }
+      : profile;
   const avatarUrl = pickProfileAvatar(profile?.avatars);
   const viewer = usePostViewer<ProfilePostsPage['items'][number]>({
     items: posts,
@@ -171,7 +175,9 @@ export function ProfileDetailsPageClient({
               </div>
             )}
 
-            {profile && <ProfileHeader profile={profile} avatarUrl={avatarUrl} isOwner={isOwner} />}
+            {profile && (
+              <ProfileHeader profile={headerProfile!} avatarUrl={avatarUrl} isOwner={isOwner} />
+            )}
 
             <div className={styles.posts_grid}>
               {posts.map((post) => (

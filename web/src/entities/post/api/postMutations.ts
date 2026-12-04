@@ -16,10 +16,13 @@ type UploadedImageViewModel = {
 export type UploadedPostImage = {
   uploadId: string;
   url: string;
+  width: number;
+  height: number;
 };
 
 type CreatePostPayload = {
   description: string | null;
+  location?: string;
   childrenMetadata: Array<{ uploadId: string }>;
 };
 
@@ -70,13 +73,19 @@ async function uploadPostImage(file: File, signal?: AbortSignal): Promise<Upload
     .map((image) => ({
       uploadId: image?.uploadId,
       url: image?.url,
+      width: image?.width,
+      height: image?.height,
     }))
     .filter(
       (image): image is UploadedPostImage =>
         typeof image.uploadId === 'string' &&
         image.uploadId.length > 0 &&
         typeof image.url === 'string' &&
-        image.url.length > 0,
+        image.url.length > 0 &&
+        Number.isFinite(image.width) &&
+        image.width > 0 &&
+        Number.isFinite(image.height) &&
+        image.height > 0,
     );
 
   if (mappedImages.length !== 1) {
@@ -110,7 +119,8 @@ export async function uploadPostImages(
 }
 
 export async function createPost(payload: CreatePostPayload): Promise<CreatedPostDto> {
-  return baseApi<CreatedPostDto>('/api/posts', {
+  return baseApi<CreatedPostDto>('/api/v1/posts', {
+    headers: { 'X-CSRF-Protection': '1' },
     method: 'POST',
     body: payload,
   });
@@ -150,4 +160,20 @@ export function savePostImageDraft(uploadIds: string[]): Promise<{ images: Draft
     headers: { 'X-CSRF-Protection': '1' },
     body: { uploadIds },
   });
+}
+
+export async function renderPostPhoto(
+  uploadId: string,
+  settings: { aspectRatio: string; zoom: number; filterId: string },
+  signal?: AbortSignal,
+): Promise<UploadedPostImage> {
+  const response = await fetch('/api/v1/posts/image/render', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'X-CSRF-Protection': '1' },
+    body: JSON.stringify({ uploadId, ...settings }),
+    signal,
+  });
+  const data = await response.json();
+  if (!response.ok) throw { status: response.status, data };
+  return data as UploadedPostImage;
 }
