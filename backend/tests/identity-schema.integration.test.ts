@@ -192,6 +192,7 @@ test('identity migration and PostgreSQL integrity constraints', async (t) => {
         'password_credentials',
         'post_image_uploads',
         'post_images',
+        'post_likes',
         'posts',
         'profiles',
         'registration_mail_outbox',
@@ -219,6 +220,49 @@ test('identity migration and PostgreSQL integrity constraints', async (t) => {
           }
         });
       }
+
+      await scenario(
+        'post likes are unique, require existing records and follow post deletion',
+        async (accountId) => {
+          const {
+            rows: [post],
+          } = await client.query(
+            "INSERT INTO posts(account_id,description) VALUES($1,'Liked post') RETURNING id",
+            [accountId],
+          );
+          await client.query('INSERT INTO post_likes(post_id,account_id) VALUES($1,$2)', [
+            post.id,
+            accountId,
+          ]);
+          await rejected(
+            client,
+            'INSERT INTO post_likes(post_id,account_id) VALUES($1,$2)',
+            [post.id, accountId],
+            '23505',
+            'post_likes_post_id_account_id_pk',
+          );
+          await rejected(
+            client,
+            'INSERT INTO post_likes(post_id,account_id) VALUES($1,$2)',
+            [2147483647, accountId],
+            '23503',
+            'post_likes_post_id_posts_id_fk',
+          );
+          await rejected(
+            client,
+            'INSERT INTO post_likes(post_id,account_id) VALUES($1,$2)',
+            [post.id, randomUUID()],
+            '23503',
+            'post_likes_account_id_accounts_id_fk',
+          );
+          await client.query('DELETE FROM posts WHERE id=$1', [post.id]);
+          assert.equal(
+            (await client.query('SELECT post_id FROM post_likes WHERE post_id=$1', [post.id]))
+              .rowCount,
+            0,
+          );
+        },
+      );
 
       await scenario(
         'posts preserve image order and prevent attachment reuse or orphan metadata',
