@@ -5,6 +5,7 @@ import { test } from 'node:test';
 import { migrate } from 'drizzle-orm/node-postgres/migrator';
 import { Pool } from 'pg';
 import { DatabaseService } from '../src/infrastructure/database/database.service';
+import { NotificationEventsService } from '../src/modules/notifications/notification-events.service';
 import { PostLikesService } from '../src/modules/posts/post-likes.service';
 
 test('like notifications persist atomically and retain deduplicated history', async (t) => {
@@ -21,7 +22,7 @@ test('like notifications persist atomically and retain deduplicated history', as
     database = new DatabaseService(url.toString());
     await migrate(database.db, { migrationsFolder: resolve(__dirname, '../../migrations') });
     const data = database.pool;
-    const likes = new PostLikesService(database);
+    const likes = new PostLikesService(database, new NotificationEventsService());
     async function actor(userName: string) {
       const {
         rows: [account],

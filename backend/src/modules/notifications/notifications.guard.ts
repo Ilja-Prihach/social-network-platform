@@ -15,6 +15,7 @@ export interface NotificationsRequest {
   headers: IncomingHttpHeaders;
   method: string;
   user: SessionUser;
+  sessionSecret: string;
 }
 
 @Injectable()
@@ -31,9 +32,9 @@ export class NotificationsGuard implements CanActivate {
     response.setHeader('X-Content-Type-Options', 'nosniff');
     if (!this.origin)
       throw new PublicHttpError(503, 'SESSION_UNAVAILABLE', 'Authentication is unavailable');
-    request.user = await this.sessions.me(
-      readSessionSecret(request.headers.cookie, sessionCookieName(this.origin)),
-    );
+    const secret = readSessionSecret(request.headers.cookie, sessionCookieName(this.origin));
+    request.user = await this.sessions.me(secret);
+    request.sessionSecret = secret!;
     if (request.method === 'PUT') assertSessionMutation(request.headers, this.origin);
     return true;
   }

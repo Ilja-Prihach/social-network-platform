@@ -8,6 +8,7 @@ import {
   posts,
   profiles,
 } from '../../infrastructure/database/schema';
+import { NotificationEventsService } from '../notifications/notification-events.service';
 import { PublicHttpError } from '../../shared/public-http-error';
 import { profileAvatarUrl } from '../identity/profile-avatar';
 
@@ -19,10 +20,14 @@ export interface PostReaction {
 
 @Injectable()
 export class PostLikesService {
-  constructor(private readonly database: DatabaseService) {}
+  constructor(
+    private readonly database: DatabaseService,
+    private readonly events: NotificationEventsService,
+  ) {}
 
   async set(accountId: string, postId: number, liked: boolean): Promise<PostReaction> {
-    return this.database.db.transaction(async (tx) => {
+    let recipient: string | undefined;
+    const reaction = await this.database.db.transaction(async (tx) => {
       const [post] = await tx
         .select({ id: posts.id, ownerId: posts.accountId })
         .from(posts)
@@ -49,7 +54,7 @@ export class PostLikesService {
             .from(profiles)
             .where(eq(profiles.accountId, accountId));
           if (!actor) throw new PublicHttpError(404, 'PROFILE_NOT_FOUND', 'Profile not found');
-          await tx
+          const created = await tx
             .insert(notifications)
             .values({
               recipientId: post.ownerId,
@@ -57,7 +62,9 @@ export class PostLikesService {
               postId,
               actorName: actor.name,
             })
-            .onConflictDoNothing();
+            .onConflictDoNothing()
+            .returning({ id: notifications.id });
+          if (created.length) recipient = post.ownerId;
         }
       } else
         await tx
@@ -65,6 +72,8 @@ export class PostLikesService {
           .where(and(eq(postLikes.postId, postId), eq(postLikes.accountId, accountId)));
       return (await this.states([postId], accountId, tx)).get(postId)!;
     });
+    if (recipient) this.events.changed(recipient);
+    return reaction;
   }
 
   async states(

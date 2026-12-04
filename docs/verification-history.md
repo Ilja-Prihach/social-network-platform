@@ -2,6 +2,14 @@
 
 Результаты конкретных этапов сохраняются с датой, проверенной версией и ограничениями. Они не заменяют [текущий статус](project-status.md) и не означают повторный запуск всех проверок при последующих изменениях документации.
 
+## 2026-12-04: уведомления/SSE, шаг3 — серверный поток
+
+Backend lint/build PASS. Targeted persistence8/8 и REST7/7 PASS после изменения точек отправки сигналов; SSE9/9 PASS (HTTP stream + registry bounds). Проверены guard до SSE headers, ready/changed с пустыми payloads, recipient isolation, сигнал после видимого commit, отсутствие сигнала для self/retry/unlike/re-like и rollback, read-sync двух вкладок/без сигнала на повтор, ready+REST при переподключении,429 до SSE и возврат зарезервированного слота, глобальный cap/shutdown cleanup.
+
+Реальная проверка heartbeat дождалась30сек и подтвердила закрытие отозванной сессии без изменения lastActiveAt/expiresAt. Узкое read-only review жизненного цикла/лимитов/авторизации/момента сигнала существенных замечаний не выявило. На первом SSE-прогоне assertion сравнивала Cache-Control целиком; Nest добавляет более строгие no-cache/must-revalidate/max-age=0. Assertion проверяет обязательные private/no-store/no-transform директивы; повторён только SSE-набор, успешные persistence/REST не дублировались.
+
+Текущая версия Nest12.6.3 проверена по установленным definitions/source и актуальной документации: @SseSignal и maxPendingDataLength доступны. Новых зависимостей/миграций/env/infra нет. Рабочая БД/runtime/frontend не менялись; web checks/browser automation/full suites не запускались. Поток через same-origin Next rewrite и ручная UI-приёмка остаются шагом4. Более10файлов нужны для server stream/двух post-commit точек/DI, целевого теста и актуальной документации. Push/PR нет; после коммита пауза для вопросов владельца.
+
 ## 2026-12-04: уведомления/SSE, шаг2 — приватный REST API
 
 Backend lint/build и новый targeted notifications-http7/7 PASS на автоматически созданной/удалённой БД. Проверены guest/invalid/expired/revoked/blocked session и private headers; PUT Origin/CSRF/content-type; отсутствие renewal из GET; own/foreign history и DTO без account IDs; snapshot с отсутствующим постом; cursor asc/desc/ties/microseconds и cursor после изменения read-state; global unread при isRead-фильтре; owner-only read/duplicate IDs/idempotent timestamp; strict limits/unknown fields/ambiguous query; откат всей отметки при искусственном отказе UPDATE и отсутствие внутренних деталей в ответе.

@@ -19,6 +19,7 @@ import { ProfileAvatarsController } from '../modules/identity/profile-avatars.co
 import { ProfileAvatarsService } from '../modules/identity/profile-avatars.service';
 import { PostLikesService } from '../modules/posts/post-likes.service';
 import { NotificationsController } from '../modules/notifications/notifications.controller';
+import { NotificationEventsService } from '../modules/notifications/notification-events.service';
 import { NotificationsService } from '../modules/notifications/notifications.service';
 import { NotificationsGuard } from '../modules/notifications/notifications.guard';
 import { PostsService } from '../modules/posts/posts.service';
@@ -47,6 +48,7 @@ export class AppModule {
         PostLikesService,
         NotificationsService,
         NotificationsGuard,
+        NotificationEventsService,
         ProfileAvatarsService,
       ],
       controllers: [

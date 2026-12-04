@@ -3,6 +3,7 @@ import { and, asc, desc, eq, inArray, isNotNull, isNull, sql } from 'drizzle-orm
 import type { SQL } from 'drizzle-orm';
 import { DatabaseService } from '../../infrastructure/database/database.service';
 import { notifications } from '../../infrastructure/database/schema';
+import { NotificationEventsService } from './notification-events.service';
 import { PublicHttpError } from '../../shared/public-http-error';
 import type { NotificationPageInput } from './notifications.validation';
 
@@ -26,7 +27,10 @@ export interface NotificationPage {
 
 @Injectable()
 export class NotificationsService {
-  constructor(private readonly database: DatabaseService) {}
+  constructor(
+    private readonly database: DatabaseService,
+    private readonly events: NotificationEventsService,
+  ) {}
 
   async page(accountId: string, input: NotificationPageInput): Promise<NotificationPage> {
     const owner = eq(notifications.recipientId, accountId);
@@ -101,6 +105,7 @@ export class NotificationsService {
         ),
       )
       .returning({ id: notifications.id });
+    if (updated.length) this.events.changed(accountId);
     return updated.length;
   }
 }
