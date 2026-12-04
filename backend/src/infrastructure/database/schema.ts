@@ -6,6 +6,7 @@ import {
   inet,
   integer,
   pgTable,
+  primaryKey,
   text,
   timestamp,
   uniqueIndex,
@@ -204,6 +205,23 @@ export const posts = pgTable(
       sql`char_length(${table.description}) BETWEEN 1 AND 500 AND ${table.description} ~ '[^[:space:]]'`,
     ),
     check('posts_dates', sql`${table.updatedAt} >= ${table.createdAt}`),
+  ],
+);
+
+export const postLikes = pgTable(
+  'post_likes',
+  {
+    postId: integer('post_id')
+      .notNull()
+      .references(() => posts.id, { onDelete: 'cascade' }),
+    accountId: uuid('account_id')
+      .notNull()
+      .references(() => accounts.id, { onDelete: 'restrict' }),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.postId, table.accountId] }),
+    index('post_likes_post_created_idx').on(table.postId, table.createdAt, table.accountId),
   ],
 );
 

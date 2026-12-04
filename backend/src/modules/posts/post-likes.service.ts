@@ -1,0 +1,94 @@
+import { Injectable } from '@nestjs/common';
+import { and, eq, inArray, isNotNull, isNull, sql } from 'drizzle-orm';
+import { DatabaseService } from '../../infrastructure/database/database.service';
+import { accounts, postLikes, posts, profiles } from '../../infrastructure/database/schema';
+import { PublicHttpError } from '../../shared/public-http-error';
+import { profileAvatarUrl } from '../identity/profile-avatar';
+
+export interface PostReaction {
+  likesCount: number;
+  isLiked: boolean;
+  likesAvatars: string[];
+}
+
+@Injectable()
+export class PostLikesService {
+  constructor(private readonly database: DatabaseService) {}
+
+  async set(accountId: string, postId: number, liked: boolean): Promise<PostReaction> {
+    return this.database.db.transaction(async (tx) => {
+      const [post] = await tx
+        .select({ id: posts.id })
+        .from(posts)
+        .innerJoin(accounts, eq(accounts.id, posts.accountId))
+        .innerJoin(profiles, eq(profiles.accountId, posts.accountId))
+        .where(
+          and(
+            eq(posts.id, postId),
+            isNull(accounts.blockedAt),
+            isNotNull(accounts.emailVerifiedAt),
+          ),
+        )
+        .for('update', { of: posts });
+      if (!post) throw new PublicHttpError(404, 'POST_NOT_FOUND', 'Post not found');
+      if (liked) await tx.insert(postLikes).values({ postId, accountId }).onConflictDoNothing();
+      else
+        await tx
+          .delete(postLikes)
+          .where(and(eq(postLikes.postId, postId), eq(postLikes.accountId, accountId)));
+      return (await this.states([postId], accountId, tx)).get(postId)!;
+    });
+  }
+
+  async states(
+    ids: number[],
+    viewerId?: string,
+    db: Pick<DatabaseService['db'], 'select'> = this.database.db,
+  ): Promise<Map<number, PostReaction>> {
+    const result = new Map<number, PostReaction>(
+      ids.map((id) => [id, { likesCount: 0, isLiked: false, likesAvatars: [] }]),
+    );
+    if (!ids.length) return result;
+    const ranked = db
+      .select({
+        postId: postLikes.postId,
+        avatar: profiles.avatarUploadId,
+        rank: sql<number>`row_number() over (partition by ${postLikes.postId} order by ${postLikes.createdAt} desc, ${postLikes.accountId} desc)`.as(
+          'rank',
+        ),
+      })
+      .from(postLikes)
+      .innerJoin(profiles, eq(profiles.accountId, postLikes.accountId))
+      .innerJoin(accounts, eq(accounts.id, postLikes.accountId))
+      .where(
+        and(
+          inArray(postLikes.postId, ids),
+          isNotNull(profiles.avatarUploadId),
+          isNull(accounts.blockedAt),
+          isNotNull(accounts.emailVerifiedAt),
+        ),
+      )
+      .as('ranked_likes');
+    const [counts, avatars] = await Promise.all([
+      db
+        .select({
+          postId: postLikes.postId,
+          likesCount: sql<number>`count(*)::integer`,
+          isLiked: sql<boolean>`coalesce(bool_or(${postLikes.accountId} = ${viewerId ?? null}), false)`,
+        })
+        .from(postLikes)
+        .where(inArray(postLikes.postId, ids))
+        .groupBy(postLikes.postId),
+      db
+        .select({ postId: ranked.postId, avatar: ranked.avatar })
+        .from(ranked)
+        .where(sql`${ranked.rank} <= 3`)
+        .orderBy(ranked.postId, ranked.rank),
+    ]);
+    for (const row of counts)
+      Object.assign(result.get(row.postId)!, { likesCount: row.likesCount, isLiked: row.isLiked });
+    for (const row of avatars)
+      if (row.avatar) result.get(row.postId)!.likesAvatars.push(profileAvatarUrl(row.avatar));
+    return result;
+  }
+}

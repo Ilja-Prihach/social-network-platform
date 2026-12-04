@@ -7,6 +7,7 @@ import { useLocale } from 'next-intlayer';
 import styles from './HomePage.module.scss';
 import { FeedPostCard, PostCard } from '@/widgets/post-card';
 import { PeopleCounter } from '@/widgets/people-counter';
+import { useMe } from '@/features/auth/model/useMe';
 import { HomeQueryBridge } from './HomeQueryBridge';
 import { useHomePosts } from '../model/useHomePosts';
 import type { PostCardVM } from '@/widgets/post-card';
@@ -16,6 +17,7 @@ type Props = {
   initialNextCursorPostId?: number | null;
   initialPeopleCount?: number | null;
   mode?: 'preview' | 'feed';
+  initialViewerId?: string | null;
 };
 
 export function HomePage({
@@ -23,19 +25,30 @@ export function HomePage({
   initialNextCursorPostId = null,
   initialPeopleCount = null,
   mode = 'preview',
+  initialViewerId,
 }: Props) {
   const router = useRouter();
   const { locale } = useLocale();
   const loadMoreRef = useRef<HTMLDivElement | null>(null);
+  const { data: me } = useMe();
+  const viewerId = me === undefined ? initialViewerId : (me?.userId ?? null);
+  const initialForViewer = useMemo(
+    () => {
+      if (initialViewerId !== undefined && viewerId === initialViewerId) return initialPosts;
+      return mode === 'preview' ? initialPosts.map((item) => ({ ...item, isLiked: false })) : [];
+    },
+    [initialViewerId, viewerId, initialPosts, mode],
+  );
   const isFeed = mode === 'feed';
-  const postsQuery = useHomePosts(initialPosts, initialNextCursorPostId, {
+  const postsQuery = useHomePosts(initialForViewer, initialNextCursorPostId, {
+    viewerId,
     enabled: isFeed,
     mode,
   });
   const { hasNextPage, isFetchingNextPage, fetchNextPage } = postsQuery;
   const items = useMemo(
-    () => postsQuery.data?.pages.flatMap((page) => page.items) ?? initialPosts,
-    [initialPosts, postsQuery.data],
+    () => postsQuery.data?.pages.flatMap((page) => page.items) ?? initialForViewer,
+    [initialForViewer, postsQuery.data],
   );
   const shouldShowPostSkeleton = postsQuery.isLoading && items.length === 0;
 

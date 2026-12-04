@@ -1,5 +1,6 @@
 import 'server-only';
 
+import { getMeServerSafe } from '@/entities/user/api/me.server';
 import type { PublicPostsPageDto } from '@/entities/post';
 import {
   buildBackendPublicPostsPath,
@@ -19,11 +20,14 @@ type HomePageInitialData = {
   posts: PostCardVM[];
   nextCursorPostId: number | null;
   peopleCount: number | null;
+  viewerId: string | null | undefined;
 };
 
 export async function getHomePageInitialData(
   pageSize: number = HOME_PREVIEW_PAGE_SIZE,
 ): Promise<HomePageInitialData> {
+  const viewer = await getMeServerSafe().catch(() => undefined);
+  const viewerId = viewer === undefined ? undefined : (viewer?.userId ?? null);
   let postsResponse: PublicPostsPageDto | null = null;
   let peopleResponse: PublicUsersResponse | null = null;
 
@@ -33,7 +37,7 @@ export async function getHomePageInitialData(
         endCursorPostId: 0,
         pageSize,
       }),
-      { withAuth: false },
+      { session: 'optional' },
     );
   } catch {
     postsResponse = null;
@@ -56,5 +60,5 @@ export async function getHomePageInitialData(
   const peopleCount =
     typeof peopleResponse?.totalCount === 'number' ? peopleResponse.totalCount : null;
 
-  return { posts, nextCursorPostId, peopleCount };
+  return { posts, nextCursorPostId, peopleCount, viewerId };
 }

@@ -114,6 +114,10 @@
   cursor: pointer;
 }
 
+.icon_button[aria-pressed='true'] {
+  color: var(--danger-300-color);
+}
+
 .body {
   padding-top: 10px;
 }

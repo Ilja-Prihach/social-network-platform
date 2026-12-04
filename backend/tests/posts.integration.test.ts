@@ -461,6 +461,156 @@ test('posts API: atomic creation, public reads, image retention and cursor feeds
     );
 
     await t.test(
+      'likes require session/CSRF, are idempotent and return viewer-specific state',
+      async () => {
+        const react = (liked: boolean, supplied = headers) =>
+          fetch(`${base}/${first.id}/like`, {
+            method: liked ? 'PUT' : 'DELETE',
+            headers: supplied,
+          });
+        assert.equal((await react(true, { ...headers, Cookie: '' })).status, 401);
+        assert.equal(
+          (await react(true, { ...headers, Origin: 'https://attacker.test' })).status,
+          403,
+        );
+        assert.equal((await react(true, { ...headers, 'X-CSRF-Protection': '' })).status, 403);
+        assert.equal((await react(true, { ...headers, 'Content-Type': 'text/plain' })).status, 415);
+        const before = (
+          await data!.query('SELECT last_active_at,expires_at FROM sessions WHERE account_id=$1', [
+            owner.id,
+          ])
+        ).rows;
+        for (let n = 0; n < 2; n++) {
+          const response = await react(true);
+          assert.equal(response.status, 200);
+          assert.deepEqual(await response.json(), {
+            likesCount: 1,
+            isLiked: true,
+            likesAvatars: [],
+          });
+        }
+        const foreign = { ...headers, Cookie: stranger.cookie };
+        assert.equal((await react(true, foreign)).status, 200);
+        for (const [cookie, liked] of [
+          [owner.cookie, true],
+          [stranger.cookie, true],
+          ['', false],
+          ['session=invalid', false],
+        ] as const) {
+          const response = await fetch(`${base}/${first.id}`, { headers: { Cookie: cookie } });
+          const post = await response.json();
+          assert.equal(post.likesCount, 2);
+          assert.equal(post.isLiked, liked);
+          assert.equal(response.headers.get('cache-control'), 'no-store');
+          const page = await (await fetch(`${base}/all/0`, { headers: { Cookie: cookie } })).json();
+          assert.equal(page.items.find((item: PublicPost) => item.id === first.id).isLiked, liked);
+          const profile = await (
+            await fetch(`${base}/user/${owner.profileId}`, { headers: { Cookie: cookie } })
+          ).json();
+          assert.equal(
+            profile.items.find((item: PublicPost) => item.id === first.id).isLiked,
+            liked,
+          );
+        }
+        for (let n = 0; n < 2; n++) {
+          const response = await react(false);
+          assert.equal(response.status, 200);
+          assert.deepEqual(await response.json(), {
+            likesCount: 1,
+            isLiked: false,
+            likesAvatars: [],
+          });
+        }
+        assert.deepEqual(
+          (
+            await data!.query(
+              'SELECT last_active_at,expires_at FROM sessions WHERE account_id=$1',
+              [owner.id],
+            )
+          ).rows,
+          before,
+        );
+        assert.equal(
+          (await fetch(`${base}/2147483647/like`, { method: 'PUT', headers })).status,
+          404,
+        );
+      },
+    );
+
+    await t.test('recent like avatars are bounded and disclose only public file URLs', async () => {
+      for (let index = 3; index <= 6; index++) {
+        const user = await actor(index);
+        const id = await photo(user.id);
+        await data!.query('UPDATE profiles SET avatar_upload_id=$1 WHERE account_id=$2', [
+          id,
+          user.id,
+        ]);
+        await data!.query('UPDATE post_image_uploads SET expires_at=NULL WHERE id=$1', [id]);
+        assert.equal(
+          (
+            await fetch(`${base}/${first.id}/like`, {
+              method: 'PUT',
+              headers: { ...headers, Cookie: user.cookie },
+            })
+          ).status,
+          200,
+        );
+      }
+      const response = await (await fetch(`${base}/${first.id}`)).json();
+      assert.equal(response.likesCount, 5);
+      assert.equal(response.likesAvatars.length, 3);
+      assert.ok(
+        response.likesAvatars.every((url: string) =>
+          url.startsWith('/api/v1/users/profile/avatar/'),
+        ),
+      );
+      assert.equal(JSON.stringify(response).includes('email'), false);
+      assert.equal(JSON.stringify(response).includes(stranger.id), false);
+    });
+
+    await t.test(
+      'concurrent likes, unlikes and post deletion preserve uniqueness and cleanup',
+      async () => {
+        const post = (await (await publish(body([await photo()]))).json()) as PublicPost;
+        const react = (method: string) => fetch(`${base}/${post.id}/like`, { method, headers });
+        const duplicated = await Promise.all([react('PUT'), react('PUT')]);
+        assert.deepEqual(
+          duplicated.map((r) => r.status),
+          [200, 200],
+        );
+        assert.equal(
+          (await data!.query('SELECT post_id FROM post_likes WHERE post_id=$1', [post.id]))
+            .rowCount,
+          1,
+        );
+        const results = await Promise.all([
+          react('PUT'),
+          react('DELETE'),
+          fetch(`${base}/${post.id}`, { method: 'DELETE', headers }),
+        ]);
+        assert.ok(results.slice(0, 2).every((r) => [200, 404].includes(r.status)));
+        assert.equal(results[2].status, 204);
+        assert.equal(
+          (await data!.query('SELECT post_id FROM post_likes WHERE post_id=$1', [post.id]))
+            .rowCount,
+          0,
+        );
+        assert.equal((await react('PUT')).status, 404);
+        await data!.query('UPDATE accounts SET blocked_at=now() WHERE id=$1', [owner.id]);
+        assert.equal(
+          (
+            await fetch(`${base}/${first.id}/like`, {
+              method: 'PUT',
+              headers: { ...headers, Cookie: stranger.cookie },
+            })
+          ).status,
+          404,
+        );
+        await data!.query('UPDATE accounts SET blocked_at=NULL WHERE id=$1', [owner.id]);
+      },
+    );
+
+    await t.test(
       'blocking the author hides post JSON, feed rows and published files from guests',
       async () => {
         await data!.query('UPDATE accounts SET blocked_at=now() WHERE id=$1', [owner.id]);

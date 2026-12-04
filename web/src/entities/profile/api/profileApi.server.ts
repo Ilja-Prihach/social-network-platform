@@ -20,7 +20,7 @@ export async function getPublicProfilePostsPageServer({
 }: GetPublicProfilePostsParams): Promise<ProfilePostsPage> {
   const path = buildBackendProfilePostsPath({ profileId, endCursorPostId, pageSize });
 
-  const data = await serverApi<RawProfilePostsResponse>(path, { withAuth: false });
+  const data = await serverApi<RawProfilePostsResponse>(path, { session: 'optional' });
 
   return mapProfilePostsPage(data, pageSize);
 }

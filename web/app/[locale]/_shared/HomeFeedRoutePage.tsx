@@ -13,12 +13,13 @@ export const revalidate = 60;
 export async function HomeFeedRoutePage({ params, mode = 'preview' }: HomeFeedRoutePageProps) {
   const { locale } = await params;
   const pageSize = mode === 'feed' ? HOME_FEED_INITIAL_PAGE_SIZE : HOME_PREVIEW_PAGE_SIZE;
-  const { posts, nextCursorPostId, peopleCount } = await getHomePageInitialData(pageSize);
+  const { posts, nextCursorPostId, peopleCount, viewerId } = await getHomePageInitialData(pageSize);
 
   return (
     <IntlayerServerProvider locale={locale}>
       <HomePage
         mode={mode}
+        initialViewerId={viewerId}
         initialPosts={posts}
         initialNextCursorPostId={nextCursorPostId}
         initialPeopleCount={peopleCount}
