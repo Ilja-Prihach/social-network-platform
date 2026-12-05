@@ -1,5 +1,7 @@
 import { baseApi } from '@/shared/api/baseApi';
 import type {
+  FollowListKind,
+  FollowPage,
   GetPublicProfilePostsParams,
   MyProfile,
   ProfilePostsPage,
@@ -15,6 +17,17 @@ import {
 } from './profileApi.shared';
 
 export { PROFILE_POSTS_PAGE_SIZE };
+
+export function getProfileFollows(
+  profileId: number,
+  kind: FollowListKind,
+  cursor: string | null,
+  signal?: AbortSignal,
+) {
+  const query = new URLSearchParams({ pageSize: '20' });
+  if (cursor) query.set('cursor', cursor);
+  return baseApi<FollowPage>(`/api/v1/profiles/${profileId}/${kind}?${query}`, { signal });
+}
 
 export function getPublicProfile(profileId: number, signal?: AbortSignal) {
   return baseApi<PublicProfile>(`/api/v1/profiles/${profileId}`, { signal });

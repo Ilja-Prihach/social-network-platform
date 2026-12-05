@@ -5,11 +5,14 @@ export type {
   ProfilePostsPage,
   UploadProfileAvatarResponse,
   UpdateProfileRequest,
+  FollowListKind,
+  FollowPage,
 } from './model/types';
 export {
   deleteProfileAvatar,
   PROFILE_POSTS_PAGE_SIZE,
   getMyProfile,
+  getProfileFollows,
   getPublicProfile,
   getPublicProfilePostsPage,
   uploadProfileAvatar,

@@ -36,6 +36,24 @@
   gap: 3px;
 }
 
+.stat_button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+
+  &:focus-visible {
+    outline: 2px solid var(--accent-500-color);
+    outline-offset: 4px;
+  }
+}
+
 .stat_item:nth-child(2) {
   margin-left: 56px;
 }

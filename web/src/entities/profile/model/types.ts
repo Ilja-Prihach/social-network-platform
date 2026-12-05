@@ -6,6 +6,12 @@ export type ProfileAvatar = {
   createdAt: string;
 };
 
+export type FollowListKind = 'followers' | 'following';
+export type FollowPage = {
+  items: { id: number; userName: string; avatars: ProfileAvatar[] }[];
+  nextCursor: string | null;
+};
+
 export type PublicProfile = {
   id: number;
   userName: string;
