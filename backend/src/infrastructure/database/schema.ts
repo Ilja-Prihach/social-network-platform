@@ -225,6 +225,31 @@ export const postLikes = pgTable(
   ],
 );
 
+export const postComments = pgTable(
+  'post_comments',
+  {
+    id: integer('id').primaryKey().generatedAlwaysAsIdentity(),
+    postId: integer('post_id')
+      .notNull()
+      .references(() => posts.id, { onDelete: 'cascade' }),
+    accountId: uuid('account_id')
+      .notNull()
+      .references(() => accounts.id, { onDelete: 'restrict' }),
+    requestId: uuid('request_id').notNull(),
+    text: text('text').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    uniqueIndex('post_comments_actor_request_unique').on(table.accountId, table.requestId),
+    index('post_comments_post_created_idx').on(table.postId, table.createdAt, table.id),
+    check(
+      'post_comments_text_length',
+      sql`char_length(${table.text}) BETWEEN 1 AND 2000 AND ${table.text} ~ '[^[:space:]]'`,
+    ),
+    check('post_comments_id_positive', sql`${table.id} > 0`),
+  ],
+);
+
 export const userFollows = pgTable(
   'user_follows',
   {
@@ -247,7 +272,7 @@ export const notifications = pgTable(
   'notifications',
   {
     id: integer('id').primaryKey().generatedAlwaysAsIdentity(),
-    kind: text('kind', { enum: ['post-like', 'follow'] })
+    kind: text('kind', { enum: ['post-like', 'follow', 'post-comment'] })
       .default('post-like')
       .notNull(),
     recipientId: uuid('recipient_id')
@@ -262,12 +287,14 @@ export const notifications = pgTable(
     readAt: timestamp('read_at', { withTimezone: true }),
   },
   (table) => [
-    check('notifications_kind', sql`${table.kind} IN ('post-like', 'follow')`),
+    check('notifications_kind', sql`${table.kind} IN ('post-like', 'follow', 'post-comment')`),
     check(
       'notifications_follow_without_post',
       sql`${table.kind} <> 'follow' OR ${table.postId} IS NULL`,
     ),
-    uniqueIndex('notifications_actor_post_unique').on(table.actorId, table.postId),
+    uniqueIndex('notifications_actor_post_unique')
+      .on(table.actorId, table.postId)
+      .where(sql`${table.kind} = 'post-like'`),
     index('notifications_recipient_created_idx').on(table.recipientId, table.createdAt, table.id),
     index('notifications_recipient_unread_idx')
       .on(table.recipientId)

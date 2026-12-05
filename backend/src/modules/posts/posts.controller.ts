@@ -24,12 +24,15 @@ import { PostImagesGuard } from './post-images.guard';
 import type { PostImagesRequest } from './post-images.guard';
 import { postInteger, postPage, validatePost, validatePostUpdate } from './post.validation';
 import { PostsService } from './posts.service';
+import { PostCommentsService } from './post-comments.service';
+import { commentPage, newComment } from './post-comments.validation';
 
 @Controller('api/v1/posts')
 export class PostsController {
   constructor(
     private readonly posts: PostsService,
     private readonly likes: PostLikesService,
+    private readonly comments: PostCommentsService,
     private readonly sessions: SessionsService,
     @Inject(SESSION_ORIGIN) private readonly origin: string | null,
   ) {}
@@ -41,6 +44,26 @@ export class PostsController {
     @Body() body: unknown,
   ): ReturnType<PostsService['create']> {
     return this.posts.create(request.user.userId, validatePost(body));
+  }
+
+  @Get(':postId/comments')
+  @Header('Cache-Control', 'no-store')
+  @Header('X-Content-Type-Options', 'nosniff')
+  commentsPage(
+    @Param('postId') postId: string,
+    @Query() query: Record<string, unknown>,
+  ): ReturnType<PostCommentsService['page']> {
+    return this.comments.page(postInteger(postId), commentPage(query));
+  }
+
+  @Post(':postId/comments')
+  @UseGuards(PostImagesGuard)
+  createComment(
+    @Req() request: PostImagesRequest,
+    @Param('postId') postId: string,
+    @Body() body: unknown,
+  ): ReturnType<PostCommentsService['create']> {
+    return this.comments.create(request.user.userId, postInteger(postId), newComment(body));
   }
 
   @Put(':postId')

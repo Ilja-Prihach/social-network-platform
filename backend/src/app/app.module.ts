@@ -23,6 +23,7 @@ import { NotificationEventsModule } from '../modules/notifications/notification-
 import { NotificationsService } from '../modules/notifications/notifications.service';
 import { NotificationsGuard } from '../modules/notifications/notifications.guard';
 import { PostsService } from '../modules/posts/posts.service';
+import { PostCommentsService } from '../modules/posts/post-comments.service';
 
 @Module({})
 export class AppModule {
@@ -47,6 +48,7 @@ export class AppModule {
         PostImageCleanup,
         PostsService,
         PostLikesService,
+        PostCommentsService,
         NotificationsService,
         NotificationsGuard,
         ProfileAvatarsService,

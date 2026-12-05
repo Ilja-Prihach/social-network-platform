@@ -18,12 +18,19 @@ import { PostImageStorage } from './post-image-storage';
 import type { UploadedPostImage } from './post-images.service';
 import { PostLikesService } from './post-likes.service';
 import { isFollowingSql } from '../follows/follows.queries';
+import { commentCount } from './post-comments.queries';
 import type { NewPost, PostPage } from './post.validation';
 
 type PostRow = Pick<
   typeof posts.$inferSelect,
   'id' | 'description' | 'location' | 'createdAt' | 'updatedAt'
-> & { ownerId: number; userName: string; avatarUploadId: string | null; isFollowing: boolean };
+> & {
+  ownerId: number;
+  userName: string;
+  avatarUploadId: string | null;
+  isFollowing: boolean;
+  commentsCount: number;
+};
 
 export interface PublicPost extends Omit<PostRow, 'createdAt' | 'updatedAt' | 'avatarUploadId'> {
   createdAt: string;
@@ -281,6 +288,7 @@ export class PostsService {
         userName: profiles.userName,
         avatarUploadId: profiles.avatarUploadId,
         isFollowing: isFollowingSql(viewerId, posts.accountId),
+        commentsCount: commentCount(posts.id),
       })
       .from(posts)
       .innerJoin(accounts, eq(accounts.id, posts.accountId))

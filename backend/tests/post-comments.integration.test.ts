@@ -1,0 +1,444 @@
+import assert from 'node:assert/strict';
+import { createHash, randomBytes, randomUUID } from 'node:crypto';
+import { copyFile, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
+import { test } from 'node:test';
+import { drizzle } from 'drizzle-orm/node-postgres';
+import { migrate } from 'drizzle-orm/node-postgres/migrator';
+import { Pool } from 'pg';
+import { createApp } from '../src/app/create-app';
+import { readConfig } from '../src/config/env';
+import { DatabaseService } from '../src/infrastructure/database/database.service';
+import { NotificationEventsService } from '../src/modules/notifications/notification-events.service';
+
+const origin = 'http://localhost:3000';
+
+test('comments preserve public reading, authenticated creation and atomic SSE notifications', async (t) => {
+  assert.ok(process.env.TEST_DATABASE_URL);
+  const admin = new Pool({ connectionString: process.env.TEST_DATABASE_URL, max: 1 });
+  const name = `comments_${randomUUID().replaceAll('-', '')}`;
+  const url = new URL(process.env.TEST_DATABASE_URL);
+  url.pathname = `/${name}`;
+  const directory = await mkdtemp(join(tmpdir(), 'post-comments-'));
+  const closed: Promise<void>[] = [];
+  const track = (pool: Pool) =>
+    pool.on('connect', (client) =>
+      closed.push(new Promise<void>((done) => client.once('end', done))),
+    );
+  const abort = new AbortController();
+  let created = false;
+  let data: Pool | undefined;
+  let app: Awaited<ReturnType<typeof createApp>> | undefined;
+  try {
+    await admin.query(`CREATE DATABASE "${name}"`);
+    created = true;
+    data = new Pool({ connectionString: url.toString(), max: 2 });
+    track(data);
+    const migrationsFolder = resolve(__dirname, '../../migrations');
+    const journal = JSON.parse(
+      await readFile(join(migrationsFolder, 'meta/_journal.json'), 'utf8'),
+    ) as { entries: { idx: number; tag: string }[] };
+    const previous = { ...journal, entries: journal.entries.filter((entry) => entry.idx < 11) };
+    const previousFolder = join(directory, 'previous');
+    await mkdir(join(previousFolder, 'meta'), { recursive: true });
+    await writeFile(join(previousFolder, 'meta/_journal.json'), JSON.stringify(previous));
+    await Promise.all(
+      previous.entries.map((entry) =>
+        copyFile(
+          join(migrationsFolder, `${entry.tag}.sql`),
+          join(previousFolder, `${entry.tag}.sql`),
+        ),
+      ),
+    );
+    await migrate(drizzle({ client: data }), { migrationsFolder: previousFolder });
+    async function actor(index: number) {
+      const {
+        rows: [account],
+      } = await data!.query(
+        'INSERT INTO accounts(email,email_verified_at) VALUES($1,now()) RETURNING id',
+        [`Comment${index}@example.test`],
+      );
+      const {
+        rows: [profile],
+      } = await data!.query(
+        'INSERT INTO profiles(account_id,user_name) VALUES($1,$2) RETURNING public_id',
+        [account.id, `Comment${index}`],
+      );
+      const secret = randomBytes(32).toString('base64url');
+      await data!.query('INSERT INTO sessions(account_id,token_hash) VALUES($1,$2)', [
+        account.id,
+        createHash('sha256').update(secret).digest('hex'),
+      ]);
+      return {
+        id: account.id as string,
+        profileId: profile.public_id as number,
+        cookie: `session=${secret}`,
+      };
+    }
+    const owner = await actor(1),
+      a = await actor(2),
+      b = await actor(3);
+    const {
+      rows: [post],
+    } = await data.query(
+      "INSERT INTO posts(account_id,description) VALUES($1,'Comments post') RETURNING id",
+      [owner.id],
+    );
+    await data.query(
+      "INSERT INTO notifications(recipient_id,actor_id,actor_name,post_id,read_at) VALUES($1,$2,'Comment2',$3,now())",
+      [owner.id, a.id, post.id],
+    );
+    await data.query(
+      "INSERT INTO notifications(kind,recipient_id,actor_id,actor_name,read_at) VALUES('follow',$1,$2,'Comment3',now())",
+      [owner.id, b.id],
+    );
+    const legacy = (await data.query('SELECT * FROM notifications ORDER BY id')).rows;
+    await migrate(drizzle({ client: data }), { migrationsFolder });
+    assert.deepEqual((await data.query('SELECT * FROM notifications ORDER BY id')).rows, legacy);
+    app = await createApp({
+      ...readConfig({ DATABASE_URL: url.toString(), PUBLIC_WEB_URL: origin }),
+      postImagesDirectory: directory,
+    });
+    track(app.get(DatabaseService).pool);
+    await app.listen(0, '127.0.0.1');
+    const host = await app.getUrl();
+    const base = `${host}/api/v1/posts/${post.id}/comments`;
+    const headers = {
+      Cookie: a.cookie,
+      Origin: origin,
+      'X-CSRF-Protection': '1',
+      'Content-Type': 'application/json',
+    };
+    const send = (
+      text: unknown = 'A comment',
+      requestId: unknown = randomUUID(),
+      supplied = headers,
+      id = post.id,
+    ) =>
+      fetch(`${host}/api/v1/posts/${id}/comments`, {
+        method: 'POST',
+        headers: supplied,
+        body: JSON.stringify({ text, requestId }),
+      });
+    const page = async (query = '', id = post.id) => {
+      const response = await fetch(`${host}/api/v1/posts/${id}/comments${query}`);
+      assert.equal(response.status, 200);
+      return response.json();
+    };
+    const notices = async () => {
+      const response = await fetch(`${host}/api/v1/notifications`, {
+        headers: { Cookie: owner.cookie },
+      });
+      assert.equal(response.status, 200);
+      return response.json();
+    };
+    const sessions = (
+      await data.query(
+        'SELECT account_id,last_active_at,expires_at FROM sessions ORDER BY account_id',
+      )
+    ).rows;
+    const signals: number[] = [];
+    const committed: Promise<boolean>[] = [];
+    const events = app.get(NotificationEventsService);
+    const subscription = events
+      .open(owner.id, async () => {}, abort.signal)
+      .subscribe((event) => {
+        if (event.type !== 'changed') return;
+        const id = (event.data as { notificationId: number }).notificationId;
+        signals.push(id);
+        committed.push(
+          data!
+            .query("SELECT id FROM notifications WHERE id=$1 AND kind='post-comment'", [id])
+            .then((r) => r.rowCount === 1),
+        );
+      });
+    let firstId = 0;
+    const requestId = randomUUID();
+
+    await t.test('guests read and invalid input/auth/CSRF cannot create', async () => {
+      assert.deepEqual((await page()).items, []);
+      for (const [supplied, status] of [
+        [{ ...headers, Cookie: '' }, 401],
+        [{ ...headers, Origin: 'https://other.test' }, 403],
+        [{ ...headers, 'X-CSRF-Protection': '' }, 403],
+        [{ ...headers, 'Content-Type': 'text/plain' }, 415],
+      ] as const)
+        assert.equal((await send('text', randomUUID(), supplied)).status, status);
+      for (const text of ['', ' \n ', 'x'.repeat(2001), '\0', '\ud800'])
+        assert.equal((await send(text)).status, 400);
+      assert.equal((await send('text', 'bad')).status, 400);
+      const forged = await fetch(base, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({ text: 'text', requestId: randomUUID(), accountId: owner.id }),
+      });
+      assert.equal(forged.status, 400);
+      for (const query of [
+        '?pageSize=0',
+        '?pageSize=51',
+        '?pageSize=2&pageSize=3',
+        '?cursor=0',
+        '?cursor=bad',
+        '?unknown=1',
+      ])
+        assert.equal((await fetch(base + query)).status, 400);
+      assert.equal((await fetch(`${host}/api/v1/posts/2147483647/comments`)).status, 404);
+      assert.equal((await page()).commentsCount, 0);
+    });
+
+    await t.test(
+      'a comment commits before real SSE, REST history and safe public DTO',
+      async () => {
+        const stream = await fetch(`${host}/api/v1/notifications/stream`, {
+          headers: { Cookie: owner.cookie },
+          signal: abort.signal,
+        });
+        assert.equal(stream.status, 200);
+        const reader = stream.body!.getReader();
+        const decoder = new TextDecoder();
+        let buffer = '';
+        async function frame() {
+          const timeout = setTimeout(() => abort.abort(), 5000);
+          try {
+            while (true) {
+              const split = buffer.indexOf('\n\n');
+              if (split >= 0) {
+                const value = buffer.slice(0, split);
+                buffer = buffer.slice(split + 2);
+                return value;
+              }
+              const chunk = await reader.read();
+              assert.equal(chunk.done, false);
+              buffer += decoder.decode(chunk.value, { stream: true }).replaceAll('\r', '');
+            }
+          } finally {
+            clearTimeout(timeout);
+          }
+        }
+        assert.ok((await frame()).includes('event: ready'));
+        const response = await send('  <b>Hello</b> 😀  ', requestId);
+        assert.equal(response.status, 201);
+        assert.equal(response.headers.get('set-cookie'), null);
+        const body = await response.json();
+        firstId = body.comment.id;
+        assert.equal(body.comment.text, '<b>Hello</b> 😀');
+        assert.equal(body.comment.ownerId, a.profileId);
+        assert.equal(body.comment.userName, 'Comment2');
+        assert.equal(body.commentsCount, 1);
+        const changed = await frame();
+        assert.ok(changed.includes('event: changed'));
+        const history = await notices();
+        const notice = history.items.find((item: { kind: string }) => item.kind === 'post-comment');
+        assert.equal(notice.actorName, 'Comment2');
+        assert.equal(notice.isRead, false);
+        assert.ok(changed.includes(`"notificationId":${notice.id}`));
+        assert.deepEqual(signals, [notice.id]);
+        assert.ok((await Promise.all(committed)).every(Boolean));
+        const read = await page();
+        assert.equal(read.items[0].id, firstId);
+        assert.equal(read.commentsCount, 1);
+        for (const value of [a.id, owner.id, requestId, 'example.test', 'token'])
+          assert.equal(JSON.stringify(read).includes(value), false);
+        const privateHistory = await fetch(`${host}/api/v1/notifications`, {
+          headers: { Cookie: b.cookie },
+        });
+        assert.equal((await privateHistory.json()).totalCount, 0);
+        await reader.cancel();
+        subscription.unsubscribe();
+      },
+    );
+
+    await t.test(
+      'retry and concurrent duplicate requests preserve one comment/notification; payload keys are bound',
+      async () => {
+        const retry = await send('<b>Hello</b> 😀', requestId);
+        assert.equal(retry.status, 201);
+        assert.equal((await retry.json()).comment.id, firstId);
+        assert.equal((await send('Changed text', requestId)).status, 409);
+        const concurrentId = randomUUID();
+        const replies = await Promise.all(
+          Array.from({ length: 5 }, () => send('Concurrent', concurrentId)),
+        );
+        assert.ok(replies.every((r) => r.status === 201));
+        const values = await Promise.all(replies.map((r) => r.json()));
+        assert.equal(new Set(values.map((r) => r.comment.id)).size, 1);
+        assert.equal((await page()).commentsCount, 2);
+        assert.equal(
+          (await notices()).items.filter((n: { kind: string }) => n.kind === 'post-comment').length,
+          2,
+        );
+        const {
+          rows: [other],
+        } = await data!.query(
+          "INSERT INTO posts(account_id,description) VALUES($1,'Other') RETURNING id",
+          [owner.id],
+        );
+        assert.equal((await send('Concurrent', concurrentId, headers, other.id)).status, 409);
+      },
+    );
+
+    await t.test(
+      'self comments do not notify and 2000 Unicode code points are accepted',
+      async () => {
+        assert.equal(
+          (await send('😀'.repeat(2000), randomUUID(), { ...headers, Cookie: owner.cookie }))
+            .status,
+          201,
+        );
+        assert.equal((await send('😀'.repeat(2001))).status, 400);
+        assert.equal(
+          (await notices()).items.filter((n: { kind: string }) => n.kind === 'post-comment').length,
+          2,
+        );
+        assert.equal((await page()).commentsCount, 3);
+      },
+    );
+
+    await t.test(
+      'cursor keeps ties/microseconds and visibility matches counts in detail and feeds',
+      async () => {
+        await data!.query("UPDATE post_comments SET created_at='2026-01-01T00:00:00.123456Z'");
+        const first = await page('?pageSize=1');
+        const second = await page(`?pageSize=1&cursor=${first.nextCursor}`);
+        const third = await page(`?pageSize=1&cursor=${second.nextCursor}`);
+        assert.equal(new Set([first.items[0].id, second.items[0].id, third.items[0].id]).size, 3);
+        assert.equal(third.nextCursor, null);
+        assert.equal(third.items[0].id, firstId);
+        for (const statement of [
+          'UPDATE accounts SET blocked_at=now() WHERE id=$1',
+          'UPDATE accounts SET email_verified_at=NULL WHERE id=$1',
+        ]) {
+          try {
+            await data!.query(statement, [a.id]);
+            assert.equal((await page()).commentsCount, 1);
+            assert.equal((await page()).items.length, 1);
+            for (const path of [
+              `/api/v1/posts/${post.id}`,
+              '/api/v1/posts/all/0',
+              `/api/v1/posts/user/${owner.profileId}`,
+            ]) {
+              const response = await fetch(host + path);
+              assert.equal(response.status, 200);
+              const body = await response.json();
+              const row = body.items
+                ? body.items.find((item: { id: number }) => item.id === post.id)
+                : body;
+              assert.equal(row.commentsCount, 1);
+            }
+          } finally {
+            await data!.query(
+              'UPDATE accounts SET blocked_at=NULL,email_verified_at=now() WHERE id=$1',
+              [a.id],
+            );
+          }
+        }
+        await data!.query('UPDATE accounts SET blocked_at=now() WHERE id=$1', [owner.id]);
+        try {
+          assert.equal((await fetch(base)).status, 404);
+          assert.equal((await send()).status, 404);
+        } finally {
+          await data!.query('UPDATE accounts SET blocked_at=NULL WHERE id=$1', [owner.id]);
+        }
+      },
+    );
+
+    await t.test(
+      'comments coexist with preserved like/follow history and legacy like deduplication',
+      async () => {
+        for (const method of ['PUT', 'DELETE', 'PUT'])
+          assert.equal(
+            (await fetch(`${host}/api/v1/posts/${post.id}/like`, { method, headers })).status,
+            200,
+          );
+        const stored = await data!.query(
+          'SELECT * FROM notifications WHERE id=ANY($1) ORDER BY id',
+          [legacy.map((n) => n.id)],
+        );
+        assert.deepEqual(stored.rows, legacy);
+        assert.equal(
+          (
+            await data!.query(
+              "SELECT count(*)::integer AS n FROM notifications WHERE kind='post-like'",
+            )
+          ).rows[0].n,
+          1,
+        );
+        assert.equal(
+          (await notices()).items.filter((n: { kind: string }) => n.kind === 'post-comment').length,
+          2,
+        );
+      },
+    );
+
+    await t.test('notification failure rolls back comment and does not emit a signal', async () => {
+      const before = (await page()).commentsCount;
+      await data!.query(
+        "CREATE FUNCTION reject_comment_notice() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'private failure'; END $$",
+      );
+      await data!.query(
+        "CREATE TRIGGER reject_comment_notice BEFORE INSERT ON notifications FOR EACH ROW WHEN (NEW.kind='post-comment') EXECUTE FUNCTION reject_comment_notice()",
+      );
+      const observed: unknown[] = [];
+      const stop = events
+        .open(owner.id, async () => {}, new AbortController().signal)
+        .subscribe((event) => {
+          if (event.type === 'changed') observed.push(event.data);
+        });
+      try {
+        const response = await send('Must roll back');
+        assert.equal(response.status, 500);
+        const body = await response.text();
+        for (const value of ['private failure', 'post_comments', a.id])
+          assert.equal(body.includes(value), false);
+        assert.equal((await page()).commentsCount, before);
+        assert.deepEqual(observed, []);
+      } finally {
+        stop.unsubscribe();
+        await data!.query('DROP TRIGGER reject_comment_notice ON notifications');
+        await data!.query('DROP FUNCTION reject_comment_notice()');
+      }
+    });
+
+    await t.test(
+      'deleting a post cascades comments, preserves notification history and never renews sessions',
+      async () => {
+        const response = await fetch(`${host}/api/v1/posts/${post.id}`, {
+          method: 'DELETE',
+          headers: { ...headers, Cookie: owner.cookie },
+        });
+        assert.equal(response.status, 204);
+        assert.equal(
+          (
+            await data!.query('SELECT count(*)::integer AS n FROM post_comments WHERE post_id=$1', [
+              post.id,
+            ])
+          ).rows[0].n,
+          0,
+        );
+        assert.equal((await fetch(base)).status, 404);
+        assert.equal((await send()).status, 404);
+        assert.equal(
+          (await notices()).items.filter((n: { kind: string }) => n.kind === 'post-comment').length,
+          2,
+        );
+        assert.deepEqual(
+          (
+            await data!.query(
+              'SELECT account_id,last_active_at,expires_at FROM sessions ORDER BY account_id',
+            )
+          ).rows,
+          sessions,
+        );
+      },
+    );
+  } finally {
+    abort.abort();
+    await app?.close();
+    await data?.end();
+    await Promise.all(closed);
+    if (created) await admin.query(`DROP DATABASE "${name}"`);
+    await admin.end();
+    await rm(directory, { recursive: true, force: true });
+  }
+});

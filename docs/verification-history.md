@@ -301,3 +301,10 @@ Web lint PASS (0ошибок,12предупреждений), stylelint PASS, pr
 ## 2026-12-05 — удаление избыточного обновления перед PR
 
 По запросу владельца удалены отдельная кнопка обновления и её неиспользуемые переводы; повтор после ошибки сохранён. Узкий ESLint двух изменённых файлов и git diff --check PASS. Стили/API/backend не менялись; предыдущие build/types/stylelint/HTTP результаты переиспользованы, повторная сборка и browser automation не запускались. Владелец разрешил push и открытие PR.
+
+
+## 2026-12-05 — комментарии, backend + notification/SSE
+
+feat/restore-post-comments:0011/schema с штатным snapshot, guest GET/auth POST,2000Unicode points, cursor/real counts, actor/requestId retry and payload conflict, atomic foreign-comment notification and post-commit existing SSE. Backend lint/build PASS; feature HTTP/SSE9/9 PASS, schema inventory10/10 PASS (новая таблица учтена). Проверены реальные ready/changed и private REST, retry/concurrent duplicates, self/2000emoji/invalid2001, metadata/count visibility, old like/follow/read-state сохранность миграции, unchanged like dedup, notification failure rollback/no signal, post-delete cascade/history и отсутствие session renewal. Review без конкретных blockers; отдельная гонка create-vs-delete/block не тестировалась, код использует share locks.
+
+Первый feature-запуск нашёл ambiguous id во вложенном count: ORM single-table projection снимал квалификацию колонок. Исправлен параметризованный SELECT для count; повторены только feature9/9 и narrow lint/build изменённого service. Успешный schema10/10 не повторялся. Рабочая БД/runtime/frontend ещё не менялись; ручная приёмка/публикация впереди. Большой0011 snapshot сгенерирован Drizzle штатно.
