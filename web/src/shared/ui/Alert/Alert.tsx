@@ -6,7 +6,7 @@ import { Button } from '@/shared/ui/Button';
 import styles from './Alert.module.scss';
 import { Icon } from '@/shared/ui/Icon';
 
-type AlertVariant = 'success' | 'error';
+type AlertVariant = 'success' | 'error' | 'notification';
 
 type Toast = {
   id: string;
@@ -38,8 +38,17 @@ export const Alert = () => {
   return (
     <div className={styles.container}>
       {alerts.map((alert) => (
-        <div key={alert.id} className={clsx(styles.alert, styles[alert.variant])}>
-          <span>{alert.text}</span>
+        <div
+          key={alert.id}
+          className={clsx(styles.alert, styles[alert.variant])}
+          role={alert.variant === 'notification' ? 'status' : undefined}
+        >
+          {alert.variant === 'notification' && (
+            <span className={styles.notification_icon} aria-hidden>
+              <Icon iconId="heart-outline" width="20" height="20" />
+            </span>
+          )}
+          <span className={styles.text}>{alert.text}</span>
           <Button
             variant="text"
             className={styles.close_button}

@@ -57,7 +57,7 @@ export const HeaderNotifications = ({ userId }: HeaderNotificationsProps) => {
   const onNewNotification = useCallback(
     (item: NotificationItem) => {
       if (item.kind === 'post-like' && item.actorName) {
-        showAlert(postLike.replace('{name}', item.actorName), 'success');
+        showAlert(postLike.replace('{name}', item.actorName), 'notification');
       }
     },
     [postLike],
