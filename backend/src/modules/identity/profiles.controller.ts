@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
   Head,
   HttpCode,
@@ -23,6 +24,7 @@ import {
   sessionCookieName,
 } from './session-http';
 import { validateProfileUpdate } from './profile.validation';
+import { FollowsService } from '../follows/follows.service';
 
 type ProfileRequest = { headers: IncomingHttpHeaders };
 type ProfileResponse = { setHeader(name: string, value: string): void };
@@ -32,6 +34,7 @@ export class ProfilesController {
   constructor(
     private readonly profiles: ProfilesService,
     private readonly sessions: SessionsService,
+    private readonly follows: FollowsService,
     @Inject(SESSION_ORIGIN) private readonly webOrigin: string | null,
   ) {}
 
@@ -86,7 +89,46 @@ export class ProfilesController {
     @Req() request: ProfileRequest,
     @Res({ passthrough: true }) response: ProfileResponse,
   ): Promise<ProfileView> {
-    await this.currentUser(request, response);
-    return this.profiles.getVisibleProfile(profileId);
+    const user = await this.currentUser(request, response);
+    return this.profiles.getVisibleProfile(profileId, user.userId);
+  }
+
+  @Put('profiles/:profileId/follow')
+  @HttpCode(204)
+  follow(
+    @Param('profileId') profileId: string,
+    @Req() request: ProfileRequest,
+    @Res({ passthrough: true }) response: ProfileResponse,
+    @Body() body: unknown,
+  ): Promise<void> {
+    return this.setFollowing(request, response, profileId, body, true);
+  }
+
+  @Delete('profiles/:profileId/follow')
+  @HttpCode(204)
+  unfollow(
+    @Param('profileId') profileId: string,
+    @Req() request: ProfileRequest,
+    @Res({ passthrough: true }) response: ProfileResponse,
+    @Body() body: unknown,
+  ): Promise<void> {
+    return this.setFollowing(request, response, profileId, body, false);
+  }
+
+  private async setFollowing(
+    request: ProfileRequest,
+    response: ProfileResponse,
+    profileId: string,
+    body: unknown,
+    following: boolean,
+  ): Promise<void> {
+    const user = await this.currentUser(request, response);
+    assertSessionMutation(request.headers, this.origin());
+    if (
+      body !== undefined &&
+      (body === null || typeof body !== 'object' || Array.isArray(body) || Object.keys(body).length)
+    )
+      throw new PublicHttpError(400, 'VALIDATION_ERROR', 'No request fields are allowed');
+    await this.follows.set(user.userId, profileId, following);
   }
 }

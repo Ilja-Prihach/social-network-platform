@@ -127,7 +127,9 @@ test('profile views require a session and expose only permitted fields', async (
             userName,
             aboutMe: 'Visible about',
             avatars: [],
-            userMetadata: { publications: count },
+            userMetadata: { publications: count, following: 0, followers: 0 },
+            isFollowing: false,
+            isFollowedBy: false,
           });
         }
         assert.equal((await read(target.profileId, viewer.cookie, 'HEAD')).status, 200);

@@ -17,12 +17,13 @@ import { PostImageCleanup } from './post-image-cleanup';
 import { PostImageStorage } from './post-image-storage';
 import type { UploadedPostImage } from './post-images.service';
 import { PostLikesService } from './post-likes.service';
+import { isFollowingSql } from '../follows/follows.queries';
 import type { NewPost, PostPage } from './post.validation';
 
 type PostRow = Pick<
   typeof posts.$inferSelect,
   'id' | 'description' | 'location' | 'createdAt' | 'updatedAt'
-> & { ownerId: number; userName: string; avatarUploadId: string | null };
+> & { ownerId: number; userName: string; avatarUploadId: string | null; isFollowing: boolean };
 
 export interface PublicPost extends Omit<PostRow, 'createdAt' | 'updatedAt' | 'avatarUploadId'> {
   createdAt: string;
@@ -187,7 +188,7 @@ export class PostsService {
   }
 
   async read(id: number, viewerId?: string): Promise<PublicPost> {
-    const rows = await this.query()
+    const rows = await this.query(viewerId)
       .where(and(this.visible(), eq(posts.id, id)))
       .limit(1);
     if (!rows.length) throw this.notFound();
@@ -212,7 +213,7 @@ export class PostsService {
     );
     let boundary: SQL | undefined;
     if (page.cursor) {
-      const [cursor] = await this.query()
+      const [cursor] = await this.query(viewerId)
         .where(and(visible, eq(posts.id, page.cursor)))
         .limit(1);
       if (!cursor) throw new PublicHttpError(400, 'INVALID_CURSOR', 'Reload the post list');
@@ -225,7 +226,7 @@ export class PostsService {
     }
     const order = page.direction === 'asc' ? asc : desc;
     const [rows, [count]] = await Promise.all([
-      this.query()
+      this.query(viewerId)
         .where(and(visible, boundary))
         .orderBy(order(posts.createdAt), order(posts.id))
         .limit(page.pageSize + 1),
@@ -268,7 +269,7 @@ export class PostsService {
     }
   }
 
-  private query() {
+  private query(viewerId?: string) {
     return this.database.db
       .select({
         id: posts.id,
@@ -279,6 +280,7 @@ export class PostsService {
         ownerId: profiles.publicId,
         userName: profiles.userName,
         avatarUploadId: profiles.avatarUploadId,
+        isFollowing: isFollowingSql(viewerId, posts.accountId),
       })
       .from(posts)
       .innerJoin(accounts, eq(accounts.id, posts.accountId))

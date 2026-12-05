@@ -2,6 +2,14 @@
 
 Результаты конкретных этапов сохраняются с датой, проверенной версией и ограничениями. Они не заменяют [текущий статус](project-status.md) и не означают повторный запуск всех проверок при последующих изменениях документации.
 
+## 2026-12-05: подписки, шаг1 — связь/защищённые мутации/реальные DTO
+
+Backend lint/build PASS. Новый follows HTTP9/9 и обновлённый profiles HTTP6/6 PASS на автоматически созданных/удалённых временных БД. Проверены session/Origin/CSRF/JSON/строгий body, self/invalid/missing/blocked/unverified target, directed one-way/reverse relations, PUT retry с сохранением даты, DELETE retry/чужие связи, реальные profile/own counts и viewer-specific post detail/global/profile feeds, guest false и отсутствие приватных IDs. Concurrent retries не дублируют строки; unique/check/FK работают независимо от API; искусственный отказ INSERT/DELETE откатывается, отвечает безопасной500 и не продлевает сессию. Недоступные counterpart accounts исключаются из counts без удаления связей. ERROR в журнале принудительных отказов ожидаем.
+
+Read-only review не нашло существенных замечаний по SQL correlation/row locks/idempotency/privacy. Existing profiles exact DTO и own-profile baseline в sessions test дополнены реальными0 counts; полный sessions suite вручную не дублировался, собственный GET проверен новым follows-набором. Frontend/SCSS не менялись: web lint/build/stylelint/browser automation/full suites не запускались.
+
+0009 сгенерирована штатным Drizzle: SQL добавляет одну таблицу/PK/CHECK/2FK/обратный индекс; snapshot — полный generated снимок схемы. База рабочего приложения/runtime не менялись,0009 пока только в test DB. Перед новым backend нужна миграция. Более10файлов нужны для schema+штатных migration artifacts, маленького service/shared SQL+existing controller/profile/post DTO/DI, целевого теста/обновления прежнего exact DTO и актуальной документации. Списки — отдельная карточка, UI подписок остаётся следующим учебным шагом; push/PR нет.
+
 ## 2026-12-05: чужой профиль, шаг2 — подключение существующего frontend
 
 Web lint PASS:0errors/12existing warnings. Единственная production web build вне ограниченного окружения PASS, включая TypeScript; прежнее зависание сборки из PR22 не повторялось циклами. Узкий check текущих модулей PASS: SSR guest/401/404/500/own/foreign, post owner match для прямого postId; browser прямой endpoint/AbortSignal; SSR session:true; viewer-scoped key/initialData только нужного profileId, отклонение позднего ответа после смены UUID, перепроверка /me после401. Source-level check использовал реальные модули с управляемыми boundary mocks и QueryClient; это не browser acceptance.

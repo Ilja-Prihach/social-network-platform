@@ -5,7 +5,8 @@ import { accounts, profiles, postImageUploads, posts } from '../../infrastructur
 import { PublicHttpError } from '../../shared/public-http-error';
 import { isUniqueConflict } from './accounts.repository';
 import { profileAvatar } from './profile-avatar';
-import type { ProfileUpdate } from './profile.validation';
+import { parseProfileId, type ProfileUpdate } from './profile.validation';
+import { followCounts, isFollowingSql } from '../follows/follows.queries';
 
 export interface OwnProfile {
   id: number;
@@ -19,6 +20,7 @@ export interface OwnProfile {
   aboutMe: string;
   avatars: ReturnType<typeof profileAvatar>[];
   createdAt: string;
+  userMetadata: { following: number; followers: number };
 }
 
 export interface ProfileView {
@@ -26,7 +28,9 @@ export interface ProfileView {
   userName: string;
   aboutMe: string;
   avatars: ReturnType<typeof profileAvatar>[];
-  userMetadata: { publications: number };
+  userMetadata: { publications: number; following: number; followers: number };
+  isFollowing: boolean;
+  isFollowedBy: boolean;
 }
 
 @Injectable()
@@ -64,16 +68,18 @@ export class ProfilesService {
         aboutMe: profiles.aboutMe,
         createdAt: profiles.createdAt,
         avatar: postImageUploads,
+        ...followCounts(profiles.accountId),
       })
       .from(profiles)
       .leftJoin(postImageUploads, eq(postImageUploads.id, profiles.avatarUploadId))
       .where(eq(profiles.accountId, accountId));
     if (!profile) throw new PublicHttpError(404, 'PROFILE_NOT_FOUND', 'Profile not found');
-    const { avatar, ...details } = profile;
+    const { avatar, following, followers, ...details } = profile;
     return {
       ...details,
       createdAt: details.createdAt.toISOString(),
       avatars: avatar ? [profileAvatar(avatar)] : [],
+      userMetadata: { following, followers },
     };
   }
 
@@ -86,7 +92,7 @@ export class ProfilesService {
     if (!profile) throw new PublicHttpError(404, 'PROFILE_NOT_FOUND', 'Profile not found');
   }
 
-  async getVisibleProfile(rawId: string): Promise<ProfileView> {
+  async getVisibleProfile(rawId: string, viewerId: string): Promise<ProfileView> {
     const [profile] = await this.database.db
       .select({
         id: profiles.publicId,
@@ -100,6 +106,9 @@ export class ProfilesService {
           createdAt: postImageUploads.createdAt,
         },
         publications: sql<number>`(select count(*)::integer from ${posts} where ${posts.accountId} = ${profiles.accountId})`,
+        ...followCounts(profiles.accountId),
+        isFollowing: isFollowingSql(viewerId, profiles.accountId),
+        isFollowedBy: isFollowingSql(profiles.accountId, viewerId),
       })
       .from(profiles)
       .innerJoin(accounts, eq(accounts.id, profiles.accountId))
@@ -111,14 +120,18 @@ export class ProfilesService {
       userName: profile.userName,
       aboutMe: profile.aboutMe,
       avatars: profile.avatar ? [profileAvatar(profile.avatar)] : [],
-      userMetadata: { publications: profile.publications },
+      userMetadata: {
+        publications: profile.publications,
+        following: profile.following,
+        followers: profile.followers,
+      },
+      isFollowing: profile.isFollowing,
+      isFollowedBy: profile.isFollowedBy,
     };
   }
 
   private visibleProfileCondition(rawId: string) {
-    const id = /^[1-9][0-9]*$/.test(rawId) ? Number(rawId) : NaN;
-    if (!Number.isSafeInteger(id) || id > 2147483647)
-      throw new PublicHttpError(404, 'PROFILE_NOT_FOUND', 'Profile not found');
+    const id = parseProfileId(rawId);
     return and(
       eq(profiles.publicId, id),
       isNotNull(accounts.emailVerifiedAt),

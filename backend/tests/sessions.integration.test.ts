@@ -498,6 +498,7 @@ test('server sessions: authentication, expiry, renewal, revocation and HTTP boun
           aboutMe: '',
           avatars: [],
           createdAt: defaults.createdAt,
+          userMetadata: { following: 0, followers: 0 },
         });
         assert.ok(Number.isFinite(Date.parse(defaults.createdAt)));
         await data!.query(

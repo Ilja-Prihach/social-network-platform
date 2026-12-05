@@ -14,6 +14,7 @@ import { SessionsService } from './sessions.service';
 import { SESSION_ORIGIN } from './session-http';
 import { ProfilesController } from './profiles.controller';
 import { ProfilesService } from './profiles.service';
+import { FollowsService } from '../follows/follows.service';
 
 @Module({})
 export class IdentityModule {
@@ -26,6 +27,7 @@ export class IdentityModule {
         RegistrationService,
         SessionsService,
         ProfilesService,
+        FollowsService,
         { provide: SESSION_ORIGIN, useValue: webOrigin ?? config?.webUrl ?? null },
         VerificationTokens,
         RegistrationMailWorker,

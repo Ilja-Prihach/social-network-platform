@@ -225,6 +225,24 @@ export const postLikes = pgTable(
   ],
 );
 
+export const userFollows = pgTable(
+  'user_follows',
+  {
+    followerId: uuid('follower_id')
+      .notNull()
+      .references(() => accounts.id, { onDelete: 'restrict' }),
+    followedId: uuid('followed_id')
+      .notNull()
+      .references(() => accounts.id, { onDelete: 'restrict' }),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.followerId, table.followedId] }),
+    index('user_follows_followed_idx').on(table.followedId, table.followerId),
+    check('user_follows_not_self', sql`${table.followerId} <> ${table.followedId}`),
+  ],
+);
+
 export const notifications = pgTable(
   'notifications',
   {
