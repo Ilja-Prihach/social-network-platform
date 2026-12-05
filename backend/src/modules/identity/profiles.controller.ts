@@ -13,7 +13,7 @@ import {
 import type { IncomingHttpHeaders } from 'node:http';
 import { PublicHttpError } from '../../shared/public-http-error';
 import { ProfilesService } from './profiles.service';
-import type { OwnProfile } from './profiles.service';
+import type { OwnProfile, ProfileView } from './profiles.service';
 import { SessionsService } from './sessions.service';
 import type { SessionUser } from './sessions.service';
 import {
@@ -78,5 +78,15 @@ export class ProfilesController {
   ): Promise<void> {
     await this.currentUser(request, response);
     await this.profiles.requireVisibleProfile(profileId);
+  }
+
+  @Get('profiles/:profileId')
+  async view(
+    @Param('profileId') profileId: string,
+    @Req() request: ProfileRequest,
+    @Res({ passthrough: true }) response: ProfileResponse,
+  ): Promise<ProfileView> {
+    await this.currentUser(request, response);
+    return this.profiles.getVisibleProfile(profileId);
   }
 }

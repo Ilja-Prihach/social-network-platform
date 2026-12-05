@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
-import { and, eq, isNotNull, isNull } from 'drizzle-orm';
+import { and, eq, isNotNull, isNull, sql } from 'drizzle-orm';
 import { DatabaseService } from '../../infrastructure/database/database.service';
-import { accounts, profiles, postImageUploads } from '../../infrastructure/database/schema';
+import { accounts, profiles, postImageUploads, posts } from '../../infrastructure/database/schema';
 import { PublicHttpError } from '../../shared/public-http-error';
 import { isUniqueConflict } from './accounts.repository';
 import { profileAvatar } from './profile-avatar';
@@ -19,6 +19,14 @@ export interface OwnProfile {
   aboutMe: string;
   avatars: ReturnType<typeof profileAvatar>[];
   createdAt: string;
+}
+
+export interface ProfileView {
+  id: number;
+  userName: string;
+  aboutMe: string;
+  avatars: ReturnType<typeof profileAvatar>[];
+  userMetadata: { publications: number };
 }
 
 @Injectable()
@@ -70,21 +78,51 @@ export class ProfilesService {
   }
 
   async requireVisibleProfile(rawId: string): Promise<void> {
+    const [profile] = await this.database.db
+      .select({ id: profiles.publicId })
+      .from(profiles)
+      .innerJoin(accounts, eq(accounts.id, profiles.accountId))
+      .where(this.visibleProfileCondition(rawId));
+    if (!profile) throw new PublicHttpError(404, 'PROFILE_NOT_FOUND', 'Profile not found');
+  }
+
+  async getVisibleProfile(rawId: string): Promise<ProfileView> {
+    const [profile] = await this.database.db
+      .select({
+        id: profiles.publicId,
+        userName: profiles.userName,
+        aboutMe: profiles.aboutMe,
+        avatar: {
+          id: postImageUploads.id,
+          width: postImageUploads.width,
+          height: postImageUploads.height,
+          fileSize: postImageUploads.fileSize,
+          createdAt: postImageUploads.createdAt,
+        },
+        publications: sql<number>`(select count(*)::integer from ${posts} where ${posts.accountId} = ${profiles.accountId})`,
+      })
+      .from(profiles)
+      .innerJoin(accounts, eq(accounts.id, profiles.accountId))
+      .leftJoin(postImageUploads, eq(postImageUploads.id, profiles.avatarUploadId))
+      .where(this.visibleProfileCondition(rawId));
+    if (!profile) throw new PublicHttpError(404, 'PROFILE_NOT_FOUND', 'Profile not found');
+    return {
+      id: profile.id,
+      userName: profile.userName,
+      aboutMe: profile.aboutMe,
+      avatars: profile.avatar ? [profileAvatar(profile.avatar)] : [],
+      userMetadata: { publications: profile.publications },
+    };
+  }
+
+  private visibleProfileCondition(rawId: string) {
     const id = /^[1-9][0-9]*$/.test(rawId) ? Number(rawId) : NaN;
-    if (Number.isSafeInteger(id) && id <= 2147483647) {
-      const [profile] = await this.database.db
-        .select({ id: profiles.publicId })
-        .from(profiles)
-        .innerJoin(accounts, eq(accounts.id, profiles.accountId))
-        .where(
-          and(
-            eq(profiles.publicId, id),
-            isNotNull(accounts.emailVerifiedAt),
-            isNull(accounts.blockedAt),
-          ),
-        );
-      if (profile) return;
-    }
-    throw new PublicHttpError(404, 'PROFILE_NOT_FOUND', 'Profile not found');
+    if (!Number.isSafeInteger(id) || id > 2147483647)
+      throw new PublicHttpError(404, 'PROFILE_NOT_FOUND', 'Profile not found');
+    return and(
+      eq(profiles.publicId, id),
+      isNotNull(accounts.emailVerifiedAt),
+      isNull(accounts.blockedAt),
+    );
   }
 }
