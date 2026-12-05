@@ -83,13 +83,14 @@ export class ProfilesService {
     };
   }
 
-  async requireVisibleProfile(rawId: string): Promise<void> {
+  async requireVisibleProfile(rawId: string): Promise<string> {
     const [profile] = await this.database.db
-      .select({ id: profiles.publicId })
+      .select({ accountId: profiles.accountId })
       .from(profiles)
       .innerJoin(accounts, eq(accounts.id, profiles.accountId))
       .where(this.visibleProfileCondition(rawId));
     if (!profile) throw new PublicHttpError(404, 'PROFILE_NOT_FOUND', 'Profile not found');
+    return profile.accountId;
   }
 
   async getVisibleProfile(rawId: string, viewerId: string): Promise<ProfileView> {

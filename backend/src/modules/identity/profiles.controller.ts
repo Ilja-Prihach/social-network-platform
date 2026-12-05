@@ -8,6 +8,7 @@ import {
   Inject,
   Param,
   Put,
+  Query,
   Req,
   Res,
 } from '@nestjs/common';
@@ -25,6 +26,8 @@ import {
 } from './session-http';
 import { validateProfileUpdate } from './profile.validation';
 import { FollowsService } from '../follows/follows.service';
+import type { FollowPage } from '../follows/follows.service';
+import { followPage, type FollowListKind } from '../follows/follows.validation';
 
 type ProfileRequest = { headers: IncomingHttpHeaders };
 type ProfileResponse = { setHeader(name: string, value: string): void };
@@ -91,6 +94,39 @@ export class ProfilesController {
   ): Promise<ProfileView> {
     const user = await this.currentUser(request, response);
     return this.profiles.getVisibleProfile(profileId, user.userId);
+  }
+
+  @Get('profiles/:profileId/followers')
+  followers(
+    @Param('profileId') profileId: string,
+    @Query() query: Record<string, unknown>,
+    @Req() request: ProfileRequest,
+    @Res({ passthrough: true }) response: ProfileResponse,
+  ): Promise<FollowPage> {
+    return this.followList(profileId, 'followers', query, request, response);
+  }
+
+  @Get('profiles/:profileId/following')
+  following(
+    @Param('profileId') profileId: string,
+    @Query() query: Record<string, unknown>,
+    @Req() request: ProfileRequest,
+    @Res({ passthrough: true }) response: ProfileResponse,
+  ): Promise<FollowPage> {
+    return this.followList(profileId, 'following', query, request, response);
+  }
+
+  private async followList(
+    profileId: string,
+    kind: FollowListKind,
+    query: Record<string, unknown>,
+    request: ProfileRequest,
+    response: ProfileResponse,
+  ): Promise<FollowPage> {
+    await this.currentUser(request, response);
+    const input = followPage(query);
+    const accountId = await this.profiles.requireVisibleProfile(profileId);
+    return this.follows.page(accountId, kind, input);
   }
 
   @Put('profiles/:profileId/follow')
