@@ -11,6 +11,7 @@ export type Post = {
 export type PostViewerPost = {
   id: string;
   ownerId?: number;
+  isFollowing?: boolean;
   createdAt: string;
   text: string;
   userName: string;

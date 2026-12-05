@@ -1,21 +1,31 @@
-import type { PublicProfile } from '@/entities/profile';
+import {
+  useFollow,
+  profileFollowContent,
+  type FollowViewer,
+  type PublicProfile,
+} from '@/entities/profile';
 import { Button } from '@/shared/ui/Button';
 import { useDictionary, useLocale } from 'next-intlayer';
 import profileHeaderContent from '../profile-header.content';
 import styles from './ProfileMeta.module.scss';
 
-export type ProfileHeaderData = Pick<PublicProfile, 'userName' | 'aboutMe'> & {
+export type ProfileHeaderData = Pick<PublicProfile, 'id' | 'userName' | 'aboutMe'> & {
+  isFollowing?: boolean;
+} & {
   userMetadata?: Partial<PublicProfile['userMetadata']>;
 };
 
 type ProfileMetaProps = {
   profile: ProfileHeaderData;
+  viewer: FollowViewer;
   isOwner: boolean;
 };
 
-export function ProfileMeta({ profile, isOwner }: ProfileMetaProps) {
+export function ProfileMeta({ profile, isOwner, viewer }: ProfileMetaProps) {
   const content = useDictionary(profileHeaderContent);
   const { locale } = useLocale();
+  const followText = useDictionary(profileFollowContent);
+  const follow = useFollow({ profileId: profile.id, isFollowing: profile.isFollowing, viewer });
   const formatCount = (value?: number) =>
     value === undefined ? '—' : new Intl.NumberFormat(locale).format(value);
 
@@ -23,13 +33,22 @@ export function ProfileMeta({ profile, isOwner }: ProfileMetaProps) {
     <div className={styles.profile_meta}>
       <div className={styles.profile_row}>
         <h1 className={styles.title}>{profile.userName}</h1>
-        {isOwner && (
+        {isOwner ? (
           <Button
             href="/my-profile/settings"
             variant="secondary"
             className={styles.settings_button}
           >
             {content.profileSettings.value}
+          </Button>
+        ) : (
+          <Button
+            variant={profile.isFollowing ? 'secondary' : 'primary'}
+            className={styles.settings_button}
+            disabled={follow.isPending || profile.isFollowing === undefined}
+            onClick={follow.onToggle}
+          >
+            {profile.isFollowing ? followText.unfollow.value : followText.follow.value}
           </Button>
         )}
       </div>

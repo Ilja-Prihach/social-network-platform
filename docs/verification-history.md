@@ -2,6 +2,14 @@
 
 Результаты конкретных этапов сохраняются с датой, проверенной версией и ограничениями. Они не заменяют [текущий статус](project-status.md) и не означают повторный запуск всех проверок при последующих изменениях документации.
 
+## 2026-12-05: подписки, шаг2 — общий UI/кэш и локальная миграция
+
+Web lint PASS:0errors/12existing warnings; одна production web build с TypeScript PASS. Узкий source-level check настоящего useFollow с QueryClient PASS: переключение target flags, сохранение реальных counts до GET, отмена/инвалидация только текущего actor, другие авторы/аккаунты не затронуты, поздние actor/target результаты подавляются, pending/self/guest rules, одинарное направление меню, CSRF/PUT/DELETE и ownerId/isFollowing mappers. Boundary mocks не равны browser acceptance.
+
+Read-only review не нашло существенных функциональных замечаний. Добавлена очистка isFollowing в preview fallback при смене viewer (undefined для неизвестного нового состояния); после этой локальной правки прогнан только ESLint изменённого HomePage, PASS, полная сборка не повторялась. Первый вызов ESLint из корня не нашёл web config; команда повторена в web, правила не менялись. Код backend54554c7 не менялся, его lint/build/follows9/profiles6 переиспользованы. SCSS не менялся, stylelint/browser automation/full suites не запускались по предпочтению владельца.
+
+Перед применением0009 сохранён приватный pg_dump рабочей локальной БД; миграция применена, backend перезапущен/ready, существующие данные не сбрасывались. Общий hook переиспользуется профилем и существующим post menu; профильная кнопка не показывается владельцу, counts берутся из backend GET. Списки — отдельная следующая карточка. Более10файлов нужны для общих API/hook/словаря, обязательного DTO/mapping ownerId/isFollowing через feed/profile/SSR, двух consumers и сохранения owner counters, маленькой правки account preview guard и актуальной документации. Ручная приёмка и разрешение push/PR ещё предстоят.
+
 ## 2026-12-05: подписки, шаг1 — связь/защищённые мутации/реальные DTO
 
 Backend lint/build PASS. Новый follows HTTP9/9 и обновлённый profiles HTTP6/6 PASS на автоматически созданных/удалённых временных БД. Проверены session/Origin/CSRF/JSON/строгий body, self/invalid/missing/blocked/unverified target, directed one-way/reverse relations, PUT retry с сохранением даты, DELETE retry/чужие связи, реальные profile/own counts и viewer-specific post detail/global/profile feeds, guest false и отсутствие приватных IDs. Concurrent retries не дублируют строки; unique/check/FK работают независимо от API; искусственный отказ INSERT/DELETE откатывается, отвечает безопасной500 и не продлевает сессию. Недоступные counterpart accounts исключаются из counts без удаления связей. ERROR в журнале принудительных отказов ожидаем.

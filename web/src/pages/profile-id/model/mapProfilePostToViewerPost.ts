@@ -6,6 +6,8 @@ type ProfilePost = ProfilePostsPage['items'][number];
 export function mapProfilePostToViewerPost(item: ProfilePost): PostViewerPost {
   return {
     id: item.id,
+    ownerId: item.ownerId,
+    isFollowing: item.isFollowing,
     createdAt: item.createdAt,
     text: item.text,
     userName: item.userName,

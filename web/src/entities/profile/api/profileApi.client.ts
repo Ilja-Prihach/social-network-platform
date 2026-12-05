@@ -20,6 +20,14 @@ export function getPublicProfile(profileId: number, signal?: AbortSignal) {
   return baseApi<PublicProfile>(`/api/v1/profiles/${profileId}`, { signal });
 }
 
+export function setProfileFollow(profileId: number, following: boolean) {
+  return baseApi<void>(`/api/v1/profiles/${profileId}/follow`, {
+    method: following ? 'PUT' : 'DELETE',
+    headers: { 'X-CSRF-Protection': '1' },
+    body: {},
+  });
+}
+
 export function getMyProfile() {
   return baseApi<MyProfile>('/api/v1/users/profile');
 }

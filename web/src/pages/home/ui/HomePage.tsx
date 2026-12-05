@@ -32,13 +32,12 @@ export function HomePage({
   const loadMoreRef = useRef<HTMLDivElement | null>(null);
   const { data: me } = useMe();
   const viewerId = me === undefined ? initialViewerId : (me?.userId ?? null);
-  const initialForViewer = useMemo(
-    () => {
-      if (initialViewerId !== undefined && viewerId === initialViewerId) return initialPosts;
-      return mode === 'preview' ? initialPosts.map((item) => ({ ...item, isLiked: false })) : [];
-    },
-    [initialViewerId, viewerId, initialPosts, mode],
-  );
+  const initialForViewer = useMemo(() => {
+    if (initialViewerId !== undefined && viewerId === initialViewerId) return initialPosts;
+    return mode === 'preview'
+      ? initialPosts.map((item) => ({ ...item, isLiked: false, isFollowing: undefined }))
+      : [];
+  }, [initialViewerId, viewerId, initialPosts, mode]);
   const isFeed = mode === 'feed';
   const postsQuery = useHomePosts(initialForViewer, initialNextCursorPostId, {
     viewerId,

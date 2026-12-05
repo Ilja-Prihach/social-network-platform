@@ -23,7 +23,7 @@ type PostViewerModalProps = {
   onClose: () => void;
 };
 
-export function PostViewerModal({ post, isOwner, isFriendPost, onClose }: PostViewerModalProps) {
+export function PostViewerModal({ post, isOwner, onClose }: PostViewerModalProps) {
   const dictionary = useDictionary(postViewerModalContent);
   const { locale } = useLocale();
   const { data: me, isPending: isAuthPending } = useMe();
@@ -44,7 +44,7 @@ export function PostViewerModal({ post, isOwner, isFriendPost, onClose }: PostVi
   } = usePostViewerActions({
     post,
     isOwner,
-    isFriendPost,
+    viewer: me,
     onClose,
   });
 
