@@ -2,6 +2,12 @@
 
 Результаты конкретных этапов сохраняются с датой, проверенной версией и ограничениями. Они не заменяют [текущий статус](project-status.md) и не означают повторный запуск всех проверок при последующих изменениях документации.
 
+## 2026-12-05: исправление CI PR24
+
+Запуск47523723329 упал по двум причинам: identity-schema ожидал старый список таблиц без user_follows; follows assertions прошли, но DROP DATABASE WITH(FORCE) завершал ещё закрывающиеся соединения и вызывал late uncaughtException после окончания теста. В schema inventory добавлена новая таблица. Follows teardown отслеживает client end для fixture/app pools, дожидается настоящего закрытия после Pool.end и удаляет БД без FORCE. Ошибки не подавляются, sleep/retry/CI rules не добавлялись.
+
+Backend lint/build и один целевой прогон только двух упавших файлов PASS: follows11 + schema10 =21/21. Приложение/frontend/миграции/runtime не менялись, web/full suites повторно не запускались. Исправление публикуется в тот же PR; результат нового полного CI пока не заявляется. Владелец уже подтвердил ручную приёмку сценария подписок/уведомлений.
+
 ## 2026-12-05: follow-notifications и последнее правило повторной подписки
 
 Владелец добавил уведомления в этот PR и уточнил: retry уже активного PUT без события; после отписки новый PUT даёт новое unread-уведомление, старая история/прочитанность сохраняются. Backend lint/build PASS. Targeted follows11/11, notifications REST7/7 и SSE9/9 —27/27 PASS в автоматически удалённых временных БД. Follows-тест сначала применяет миграции по0009, создаёт legacy like, затем применяет0010 и проверяет kind/post-like плюс сохранность snapshot/дат/readAt. Проверены recipient-only signal после видимого commit, отсутствие event при retry/unfollow, новая ID/unread после refollow, concurrent retries→одна запись/event, общий read-state, отсутствие orphan edge/event при отказе INSERT notification. Старые like/SSE/heartbeat/limits/REST regression прошли без изменений их правил. Начальные lint замечания к неиспользованным test assertions исправлены; успешные backend проверки после этого не дублировались.

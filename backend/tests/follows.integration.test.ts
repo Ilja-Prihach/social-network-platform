@@ -10,6 +10,7 @@ import { Pool } from 'pg';
 import { createApp } from '../src/app/create-app';
 import { readConfig } from '../src/config/env';
 import { NotificationEventsService } from '../src/modules/notifications/notification-events.service';
+import { DatabaseService } from '../src/infrastructure/database/database.service';
 
 const origin = 'http://localhost:3000';
 
@@ -21,6 +22,12 @@ test('directed follows are private mutations with real profile and post state', 
   url.pathname = `/${name}`;
   const directory = await mkdtemp(join(tmpdir(), 'follow-api-'));
   const streams = new AbortController();
+  const closedClients: Promise<void>[] = [];
+  const trackClients = (pool: Pool) => {
+    pool.on('connect', (client) => {
+      closedClients.push(new Promise<void>((resolve) => client.once('end', resolve)));
+    });
+  };
   let created = false;
   let data: Pool | undefined;
   let app: Awaited<ReturnType<typeof createApp>> | undefined;
@@ -28,6 +35,7 @@ test('directed follows are private mutations with real profile and post state', 
     await admin.query(`CREATE DATABASE "${name}"`);
     created = true;
     data = new Pool({ connectionString: url.toString(), max: 1 });
+    trackClients(data);
     const migrationsFolder = resolve(__dirname, '../../migrations');
     const previousFolder = join(directory, 'previous-migrations');
     const journal = JSON.parse(
@@ -99,6 +107,7 @@ test('directed follows are private mutations with real profile and post state', 
       ...readConfig({ DATABASE_URL: url.toString(), PUBLIC_WEB_URL: origin }),
       postImagesDirectory: directory,
     });
+    trackClients(app.get(DatabaseService).pool);
     await app.listen(0, '127.0.0.1');
     const host = await app.getUrl();
     const events = app.get(NotificationEventsService);
@@ -480,7 +489,9 @@ test('directed follows are private mutations with real profile and post state', 
     streams.abort();
     await app?.close();
     await data?.end();
-    if (created) await admin.query(`DROP DATABASE "${name}" WITH (FORCE)`);
+    // Pool.end() may resolve before the sockets finish closing; never kill them with DROP FORCE.
+    await Promise.all(closedClients);
+    if (created) await admin.query(`DROP DATABASE "${name}"`);
     await admin.end();
     await rm(directory, { recursive: true, force: true });
   }
