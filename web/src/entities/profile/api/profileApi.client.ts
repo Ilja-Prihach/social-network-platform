@@ -16,8 +16,8 @@ import {
 
 export { PROFILE_POSTS_PAGE_SIZE };
 
-export function getPublicProfile(profileId: number) {
-  return baseApi<PublicProfile>(`/api/public-user/profile/${profileId}`);
+export function getPublicProfile(profileId: number, signal?: AbortSignal) {
+  return baseApi<PublicProfile>(`/api/v1/profiles/${profileId}`, { signal });
 }
 
 export function getMyProfile() {

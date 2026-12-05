@@ -2,6 +2,20 @@
 
 Результаты конкретных этапов сохраняются с датой, проверенной версией и ограничениями. Они не заменяют [текущий статус](project-status.md) и не означают повторный запуск всех проверок при последующих изменениях документации.
 
+## 2026-12-05: чужой профиль, шаг2 — подключение существующего frontend
+
+Web lint PASS:0errors/12existing warnings. Единственная production web build вне ограниченного окружения PASS, включая TypeScript; прежнее зависание сборки из PR22 не повторялось циклами. Узкий check текущих модулей PASS: SSR guest/401/404/500/own/foreign, post owner match для прямого postId; browser прямой endpoint/AbortSignal; SSR session:true; viewer-scoped key/initialData только нужного profileId, отклонение позднего ответа после смены UUID, перепроверка /me после401. Source-level check использовал реальные модули с управляемыми boundary mocks и QueryClient; это не browser acceptance.
+
+Read-only review не нашло существенных замечаний по SSR/cache/viewer/owner controls/подмене postId и замене BFF. Backend не менялся: успешные lint/build/HTTP6/6 шага087426b переиспользованы. Сохранены header/grid/pagination/viewer, имя лайкнувшего передаётся и в профильный viewer. Repo consumer search после удаления profile BFF не нашёл старых profile URLs. Остальные BFF сохранены.
+
+Локальный backend перезапущен и ready без миграций/сброса данных. Browser automation/full suites/stylelint не запускались: нет SCSS изменений, визуальную приёмку делает владелец. Более10файлов нужны для согласованной связки API/type/query, существующей SSR/client страницы и viewer mapping, удаления одного заменённого handler и актуальной документации. Ручная приёмка и разрешение push/PR ещё предстоят; карточка остаётся В работе.
+
+## 2026-12-05: чужой профиль, шаг1 — защищённый GET
+
+Backend lint/build и новый targeted profiles HTTP6/6 PASS на автоматически созданной/удалённой временной БД. Проверены guest/invalid/revoked/expired/blocked/unverified viewer401; точный разрешённый DTO своего/чужого профиля, реальные counts/нулевой count после удаления, no-avatar/avatar metadata без upload internals/private fields; no-store, отсутствие Set-Cookie/renewal; malformed/missing/blocked/unverified target404 в GET и прежнем HEAD. Искусственная недоступность posts даёт sanitized500 в GET, HEAD остаётся200 и пустым: существующий лёгкий маршрут не подменён новым GET. ERROR в журнале этого сценария ожидаем, ошибка создаётся тестом и устраняется в finally.
+
+Самопроверка охватила session-before-target, выбор только разрешённых полей, общий visibility predicate, один запрос с реальным count, отсутствие fake relationship/платных полей. Existing own GET/PUT не менялись. Миграций/новых env/infra/deps нет; рабочая БД/runtime/frontend не менялись. Web checks/stylelint/browser automation/full suites не запускались: нет web/SCSS изменений, приёмку UI делает владелец после подключения frontend. Код/документация фиксируются одним backend-коммитом; новый экран не объявляется готовым, push/PR не выполнялись.
+
 ## 2026-12-05: подпись лайков под постом и ручная приёмка
 
 Владелец подтвердил «проверил вроде все ок». Исправленная нейтральная всплывашка и подпись текущего этапа приняты; push/PR ещё не разрешён. Подпись общая для ленты/viewer: имя+число остальных с локализацией/Intl.PluralRules, нейтральный fallback при недоступном имени. Backend добавляет nullable likesUserName в прежний batch response без N+1, имени не нужен аватар; отдельный rank ненулевых аватаров сохраняет top3. Миграций/новых env/infra/deps/SCSS нет.

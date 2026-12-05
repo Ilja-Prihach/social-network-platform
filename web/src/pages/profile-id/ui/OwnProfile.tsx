@@ -8,6 +8,7 @@ import { useMyProfileQuery } from '@/features/profile/model/useMyProfileQuery';
 import type { MeResponse } from '@/entities/user/api/me';
 import content from '@/entities/user/profile-unavailable.content';
 import type { PostViewerPost } from '@/entities/post';
+import type { PublicProfile } from '@/entities/profile';
 import { ProfileDetailsPageClient, type OwnProfileState } from './ProfileDetailsPageClient';
 import { Button } from '@/shared/ui/Button';
 import styles from './ProfileDetailsPage.module.scss';
@@ -15,6 +16,7 @@ import styles from './ProfileDetailsPage.module.scss';
 type OwnProfileProps = {
   profileId: number;
   initialMe: MeResponse | null;
+  initialProfile?: PublicProfile;
   initialPost?: PostViewerPost | null;
   initialPostError?: boolean;
 };
@@ -22,6 +24,7 @@ type OwnProfileProps = {
 export function OwnProfile({
   profileId,
   initialMe,
+  initialProfile,
   initialPost,
   initialPostError,
 }: OwnProfileProps) {
@@ -48,8 +51,18 @@ export function OwnProfile({
       </>
     );
   } else if (accountChanged) body = <p role="status">{text.loading}</p>;
-  else if (resolvedMe.profileId !== profileId) body = <h1>{text.otherProfile}</h1>;
-  else {
+  else if (resolvedMe.profileId !== profileId) {
+    return (
+      <ProfileDetailsPageClient
+        key={`${resolvedMe.userId}:${profileId}`}
+        profileId={profileId}
+        viewer={resolvedMe}
+        initialProfile={initialProfile}
+        initialPost={initialPost}
+        initialPostError={initialPostError}
+      />
+    );
+  } else {
     return (
       <OwnProfileContent
         key={resolvedMe.userId}
@@ -90,6 +103,7 @@ function OwnProfileContent({
   return (
     <ProfileDetailsPageClient
       profileId={user.profileId}
+      viewer={user}
       ownProfile={state}
       initialPost={initialPost}
       initialPostError={initialPostError}

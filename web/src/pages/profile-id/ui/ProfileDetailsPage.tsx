@@ -2,7 +2,8 @@ import { notFound } from 'next/navigation';
 import { getMeServerSafe } from '@/entities/user/api/me.server';
 import type { MeResponse } from '@/entities/user/api/me';
 import { ProfileLoadError } from '@/entities/user/ui/ProfileUnavailable';
-import { serverApi } from '@/shared/api/server/serverApi';
+import { getPublicProfileServer } from '@/entities/profile/api/profileApi.server';
+import type { PublicProfile } from '@/entities/profile';
 import { isApiError } from '@/shared/api/types';
 import { OwnProfile } from './OwnProfile';
 import { getPublicPostServer } from '@/entities/post/api/postApi.server';
@@ -25,10 +26,11 @@ export async function ProfileDetailsPage({ params, searchParams }: ProfileDetail
     return <ProfileLoadError />;
   }
 
+  let initialProfile: PublicProfile | undefined;
   if (me && me.profileId !== profileId) {
     let missing = false;
     try {
-      await serverApi<void>(`/api/v1/profiles/${profileId}`, { session: true, method: 'HEAD' });
+      initialProfile = await getPublicProfileServer(profileId);
     } catch (error) {
       if (isApiError(error) && error.status === 404) missing = true;
       else if (isApiError(error) && error.status === 401) me = null;
@@ -41,10 +43,11 @@ export async function ProfileDetailsPage({ params, searchParams }: ProfileDetail
   const postId = Array.isArray(rawPostId) ? rawPostId[0] : rawPostId;
   let initialPost: PostViewerPost | null = null;
   let initialPostError = false;
-  if (me?.profileId === profileId && postId) {
+  if (me && postId) {
     if (/^[1-9]\d*$/.test(postId) && Number.isSafeInteger(Number(postId))) {
       try {
         initialPost = await getPublicPostServer(Number(postId));
+        if (initialPost?.ownerId !== profileId) initialPost = null;
         initialPostError = initialPost === null;
       } catch {
         initialPostError = true;
@@ -57,6 +60,7 @@ export async function ProfileDetailsPage({ params, searchParams }: ProfileDetail
     <OwnProfile
       profileId={profileId}
       initialMe={me}
+      initialProfile={initialProfile}
       initialPost={initialPost}
       initialPostError={initialPostError}
     />

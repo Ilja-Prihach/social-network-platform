@@ -12,13 +12,13 @@ export type PublicProfile = {
   aboutMe: string;
   avatars: ProfileAvatar[];
   userMetadata: {
-    following: number;
-    followers: number;
+    following?: number;
+    followers?: number;
     publications: number;
   };
-  hasPaymentSubscription: boolean;
-  isFollowing: boolean;
-  isFollowedBy: boolean;
+  hasPaymentSubscription?: boolean;
+  isFollowing?: boolean;
+  isFollowedBy?: boolean;
 };
 
 export type ProfilePostMedia = {
