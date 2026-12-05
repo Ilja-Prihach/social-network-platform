@@ -2,6 +2,14 @@
 
 Результаты конкретных этапов сохраняются с датой, проверенной версией и ограничениями. Они не заменяют [текущий статус](project-status.md) и не означают повторный запуск всех проверок при последующих изменениях документации.
 
+## 2026-12-05: пропуск первого toast во время ready-fetch
+
+Владелец сообщил: первый лайк специально созданного поста появился только в колокольчике. Узкий reproducer на текущем hook и настоящем TanStack QueryClient подтвердил: последовательный ready→changed работал, перекрывающиеся ready-fetch/changed теряли toast, принимая новую запись за baseline. Исправление передаёт post-commit notificationId в SSE, ставит ID в очередь до успешного REST refresh и показывает соответствующий toast один раз. ready/read-only payload остаётся пустым, текст/аккаунты/секреты в SSE не передаются. Таблицы/запросы/REST contract не менялись.
+
+Regression PASS: initial-fetch/changed overlap доставляет один callback, повторный ID/read-only/reconnect/смена аккаунта не дублируют. Backend lint/build PASS; targeted SSE9/9 PASS на временной БД, включая точный payload/изоляцию/post-commit/rollback/read-only/limits/revocation. Web lint0errors/12existing warnings и tsc --noEmit PASS. Единственная web production build остановлена: более4мин без прогресса на Creating an optimized production build, процесс0%CPU; успешной сборкой это не считается, повтор не запускался. Browser automation/full suites/stylelint не запускались: нет SCSS изменений, приёмку делает владелец.
+
+Локальный backend обновлён/ready без миграций/сброса данных. Старый процесс задержался в shutdown, затем завершился сам; принудительное завершение не выполнялось. Владелец может обновить страницу получателя и проверить новый чужой лайк. Более10файлов нужны для server ID signal/целевого SSE assertion, client parsing/очереди и согласованной документации. Ручная приёмка исправления предстоит, push не разрешён.
+
 ## 2026-12-05: нейтральное оформление notification-toast
 
 По замечанию владельца зелёный success заменён отдельным notification-вариантом существующего Alert: тёмная карточка/рамка/сердечко, адаптивная ширина и перенос текста; прежние success/error и4сек сохранены. Web lint PASS:0errors/12existing warnings. Stylelint нашёл порядок селекторов close_button, он исправлен; повторён только изменённый SCSS, PASS. Самопроверка ограничена variant/стилями/местом вызова. Build/backend/browser automation не запускались: UI-правка, визуальную приёмку делает владелец. Подпись лайков под постом остаётся согласованным следующим шагом.

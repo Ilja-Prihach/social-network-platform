@@ -173,7 +173,7 @@ test('notification SSE sends private signals after commit and cleans up streams'
     const id = await post();
 
     await t.test(
-      'authentication precedes stream headers, ready follows subscription, and events expose no data',
+      'authentication precedes stream headers, ready follows subscription, and changed exposes only the new notification ID',
       async () => {
         for (const cookie of ['', 'session=bad']) {
           const response = await fetch(base + '/stream', { headers: { Cookie: cookie } });
@@ -184,10 +184,14 @@ test('notification SSE sends private signals after commit and cleans up streams'
         const connection = await stream();
         assert.deepEqual(await connection.next(), { type: 'ready', data: '{}' });
         assert.equal((await like(id)).status, 200);
-        assert.deepEqual(await connection.next(), { type: 'changed', data: '{}' });
+        const changed = await connection.next();
         const stored = await list();
         assert.equal(stored.totalCount, 1);
         notificationId = stored.items[0].id;
+        assert.deepEqual(changed, {
+          type: 'changed',
+          data: JSON.stringify({ notificationId }),
+        });
         assert.equal(ownerChanges, 1);
         assert.equal(strangerChanges, 0);
         connection.close();

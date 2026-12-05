@@ -13,8 +13,24 @@ export const startNotificationRealtime = (
     const ready = () => {
       if (!stopped) callbacks.onInvalidate('ready');
     };
-    const changed = () => {
-      if (!stopped) callbacks.onInvalidate('changed');
+    const changed = (event: Event) => {
+      if (stopped) return;
+      let notificationId: number | undefined;
+      try {
+        const data = JSON.parse((event as MessageEvent<string>).data) as {
+          notificationId?: unknown;
+        } | null;
+        if (
+          typeof data?.notificationId === 'number' &&
+          Number.isSafeInteger(data.notificationId) &&
+          data.notificationId > 0
+        ) {
+          notificationId = data.notificationId;
+        }
+      } catch {
+        // A malformed signal still refreshes the authoritative REST history.
+      }
+      callbacks.onInvalidate('changed', notificationId);
     };
     const error = (event: Event) => {
       if (stopped) return;

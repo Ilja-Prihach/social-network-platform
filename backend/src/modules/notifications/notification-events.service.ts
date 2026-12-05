@@ -5,7 +5,7 @@ import type { Subscriber } from 'rxjs';
 import { PublicHttpError } from '../../shared/public-http-error';
 
 interface Connection {
-  changed(): void;
+  changed(notificationId?: number): void;
   close(): void;
 }
 
@@ -36,7 +36,11 @@ export class NotificationEventsService implements BeforeApplicationShutdown {
     let closed = false;
     let checking = false;
     const connection: Connection = {
-      changed: () => subscriber?.next({ type: 'changed', data: {} }),
+      changed: (notificationId) =>
+        subscriber?.next({
+          type: 'changed',
+          data: notificationId === undefined ? {} : { notificationId },
+        }),
       close: () => {
         if (closed) return;
         closed = true;
@@ -79,8 +83,9 @@ export class NotificationEventsService implements BeforeApplicationShutdown {
     });
   }
 
-  changed(accountId: string): void {
-    for (const connection of this.connections.get(accountId) ?? []) connection.changed();
+  changed(accountId: string, notificationId?: number): void {
+    for (const connection of this.connections.get(accountId) ?? [])
+      connection.changed(notificationId);
   }
 
   beforeApplicationShutdown(): void {

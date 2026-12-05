@@ -26,16 +26,17 @@ export const useNotificationRealtimeSync = ({
     let stopped = false;
     let pending = false;
     let syncing = false;
-    let notifyPending = false;
-    let knownIds: Set<number> | null = null;
+    const pendingIds = new Set<number>();
+    const shownIds = new Set<number>();
     const sameAccount = () => {
       const current = queryClient.getQueryData<{ userId: string } | null>(['me']);
       return !stopped && (current === undefined || current?.userId === userId);
     };
-    const refresh = (event: 'ready' | 'changed') => {
+    const refresh = (_event: 'ready' | 'changed', notificationId?: number) => {
       if (!sameAccount()) return;
-      if (event === 'ready') knownIds = null;
-      notifyPending ||= event === 'changed';
+      if (notificationId !== undefined && !shownIds.has(notificationId)) {
+        pendingIds.add(notificationId);
+      }
       pending = true;
       if (syncing) return;
       syncing = true;
@@ -43,8 +44,6 @@ export const useNotificationRealtimeSync = ({
         try {
           while (pending && sameAccount()) {
             pending = false;
-            const notify = notifyPending;
-            notifyPending = false;
             await queryClient.cancelQueries({ queryKey, exact: true });
             if (sameAccount()) await queryClient.invalidateQueries({ queryKey, exact: true });
             if (!sameAccount()) return;
@@ -53,11 +52,10 @@ export const useNotificationRealtimeSync = ({
             const items =
               queryClient.getQueryData<InfiniteData<NotificationPage>>(queryKey)?.pages[0]?.items ??
               [];
-            const previousIds = knownIds;
-            knownIds = new Set(items.map((item) => item.id));
-            if (notify && previousIds !== null) {
-              for (const item of [...items].reverse()) {
-                if (!previousIds.has(item.id) && !item.isRead) onNewNotification?.(item);
+            for (const item of [...items].reverse()) {
+              if (pendingIds.delete(item.id)) {
+                shownIds.add(item.id);
+                onNewNotification?.(item);
               }
             }
           }

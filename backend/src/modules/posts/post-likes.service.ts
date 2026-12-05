@@ -27,6 +27,7 @@ export class PostLikesService {
 
   async set(accountId: string, postId: number, liked: boolean): Promise<PostReaction> {
     let recipient: string | undefined;
+    let notificationId: number | undefined;
     const reaction = await this.database.db.transaction(async (tx) => {
       const [post] = await tx
         .select({ id: posts.id, ownerId: posts.accountId })
@@ -64,7 +65,10 @@ export class PostLikesService {
             })
             .onConflictDoNothing()
             .returning({ id: notifications.id });
-          if (created.length) recipient = post.ownerId;
+          if (created.length) {
+            recipient = post.ownerId;
+            notificationId = created[0].id;
+          }
         }
       } else
         await tx
@@ -72,7 +76,7 @@ export class PostLikesService {
           .where(and(eq(postLikes.postId, postId), eq(postLikes.accountId, accountId)));
       return (await this.states([postId], accountId, tx)).get(postId)!;
     });
-    if (recipient) this.events.changed(recipient);
+    if (recipient) this.events.changed(recipient, notificationId);
     return reaction;
   }
 
