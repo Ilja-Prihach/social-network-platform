@@ -3,14 +3,13 @@ import {
   profileFollowContent,
   type FollowViewer,
   type PublicProfile,
-  type FollowListKind,
 } from '@/entities/profile';
-import { useState } from 'react';
 import { Button } from '@/shared/ui/Button';
 import { useDictionary, useLocale } from 'next-intlayer';
 import profileHeaderContent from '../profile-header.content';
 import styles from './ProfileMeta.module.scss';
-import { ProfileFollowList } from './ProfileFollowList';
+import Link from 'next/link';
+import { getLocalizedUrl } from 'intlayer';
 
 export type ProfileHeaderData = Pick<PublicProfile, 'id' | 'userName' | 'aboutMe'> & {
   isFollowing?: boolean;
@@ -25,7 +24,6 @@ type ProfileMetaProps = {
 };
 
 export function ProfileMeta({ profile, isOwner, viewer }: ProfileMetaProps) {
-  const [listKind, setListKind] = useState<FollowListKind | null>(null);
   const content = useDictionary(profileHeaderContent);
   const { locale } = useLocale();
   const followText = useDictionary(profileFollowContent);
@@ -59,24 +57,22 @@ export function ProfileMeta({ profile, isOwner, viewer }: ProfileMetaProps) {
 
       <ul className={styles.stats}>
         <li className={styles.stat_item}>
-          <button
-            type="button"
+          <Link
             className={styles.stat_button}
-            onClick={() => setListKind('following')}
+            href={getLocalizedUrl(`/profile/${profile.id}/following`, locale)}
           >
             <strong>{formatCount(profile.userMetadata?.following)}</strong>
             <span>{content.following.value}</span>
-          </button>
+          </Link>
         </li>
         <li className={styles.stat_item}>
-          <button
-            type="button"
+          <Link
             className={styles.stat_button}
-            onClick={() => setListKind('followers')}
+            href={getLocalizedUrl(`/profile/${profile.id}/followers`, locale)}
           >
             <strong>{formatCount(profile.userMetadata?.followers)}</strong>
             <span>{content.followers.value}</span>
-          </button>
+          </Link>
         </li>
         <li className={styles.stat_item}>
           <strong>{formatCount(profile.userMetadata?.publications)}</strong>
@@ -85,15 +81,6 @@ export function ProfileMeta({ profile, isOwner, viewer }: ProfileMetaProps) {
       </ul>
 
       {profile.aboutMe && <p className={styles.about}>{profile.aboutMe}</p>}
-      {listKind && (
-        <ProfileFollowList
-          key={`${viewer.userId}:${profile.id}:${listKind}`}
-          profileId={profile.id}
-          kind={listKind}
-          viewer={viewer}
-          onClose={() => setListKind(null)}
-        />
-      )}
     </div>
   );
 }
