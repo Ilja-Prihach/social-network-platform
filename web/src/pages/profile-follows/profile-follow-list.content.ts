@@ -51,14 +51,6 @@ const profileFollowListContent = {
       it: 'Riprova',
       he: 'נסה שוב',
     }),
-    reload: t({
-      en: 'Reload',
-      ru: 'Обновить',
-      fr: 'Actualiser',
-      es: 'Actualizar',
-      it: 'Aggiorna',
-      he: 'רענן',
-    }),
     followers: t({
       en: 'Followers',
       ru: 'Подписчики',

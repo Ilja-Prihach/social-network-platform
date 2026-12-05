@@ -105,7 +105,7 @@ function FollowListContent({
   );
   const formatCount = (value?: number) =>
     value === undefined ? '—' : new Intl.NumberFormat(locale).format(value);
-  const reload = () => {
+  const retryPage = () => {
     void queryClient.resetQueries({ queryKey, exact: true });
     void profile.refetch();
   };
@@ -128,14 +128,6 @@ function FollowListContent({
               </Link>
             )}
           </div>
-          <Button
-            type="button"
-            variant="secondary"
-            disabled={query.isFetching || profile.isFetching}
-            onClick={reload}
-          >
-            {text.reload.value}
-          </Button>
         </header>
         <div className={styles.panel}>
           <nav
@@ -164,7 +156,7 @@ function FollowListContent({
                   type="button"
                   variant="secondary"
                   disabled={query.isFetching || profile.isFetching}
-                  onClick={reload}
+                  onClick={retryPage}
                 >
                   {text.retry.value}
                 </Button>
