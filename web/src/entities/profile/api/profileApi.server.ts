@@ -10,7 +10,7 @@ import {
 } from './profileApi.shared';
 
 export async function getPublicProfileServer(profileId: number): Promise<PublicProfile> {
-  return serverApi<PublicProfile>(`/api/v1/public-user/profile/${profileId}`);
+  return serverApi<PublicProfile>(`/api/v1/profiles/${profileId}`, { session: true });
 }
 
 export async function getPublicProfilePostsPageServer({

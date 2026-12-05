@@ -14,7 +14,8 @@ import {
   type PublicProfile,
   type MyProfile,
 } from '@/entities/profile';
-import { useMe } from '@/features/auth/model/useMe';
+import type { MeResponse } from '@/entities/user/api/me';
+import { ProfileLoadError } from '@/entities/user/ui/ProfileUnavailable';
 import { usePostViewer } from '@/features/post/open-post-viewer';
 import { mapProfilePostToViewerPost } from '../model/mapProfilePostToViewerPost';
 import { ProfileHeader } from '@/widgets/profile-header';
@@ -32,6 +33,7 @@ export type OwnProfileState =
 
 type ProfileDetailsPageClientProps = {
   profileId: number;
+  viewer: MeResponse;
   initialProfile?: PublicProfile;
   ownProfile?: OwnProfileState;
   initialPostsPage?: ProfilePostsPage;
@@ -41,13 +43,13 @@ type ProfileDetailsPageClientProps = {
 
 export function ProfileDetailsPageClient({
   profileId,
+  viewer: visitor,
   initialProfile,
   ownProfile,
   initialPostsPage,
   initialPost,
   initialPostError,
 }: ProfileDetailsPageClientProps) {
-  const { data: me } = useMe();
   const content = useDictionary(profileDetailsContent);
   const router = useRouter();
   const { locale } = useLocale();
@@ -59,10 +61,19 @@ export function ProfileDetailsPageClient({
   const homePath = getLocalizedUrl('/', locale);
   const pendingOpenRef = useRef<string | null>(null);
   const pendingCloseRef = useRef(false);
-  const profileQuery = usePublicProfileQuery(ownProfile ? null : profileId, initialProfile);
-  const postsQuery = useProfilePostsInfiniteQuery(profileId, true, initialPostsPage, me?.userId);
+  const profileQuery = usePublicProfileQuery(
+    ownProfile ? null : profileId,
+    visitor.userId,
+    initialProfile,
+  );
+  const postsQuery = useProfilePostsInfiniteQuery(
+    profileId,
+    Boolean(ownProfile || profileQuery.data) && !profileQuery.isError,
+    initialPostsPage,
+    visitor.userId,
+  );
 
-  const currentProfileId = me?.profileId;
+  const currentProfileId = visitor.profileId;
   const isOwner = currentProfileId === profileId;
   const scrollContainerRef = useRef<HTMLDivElement | null>(null);
   const { hasNextPage, isFetchingNextPage, isFetchNextPageError, fetchNextPage } = postsQuery;
@@ -95,7 +106,7 @@ export function ProfileDetailsPageClient({
     };
   }, [fetchNextPage, hasNextPage, isFetchingNextPage, isFetchNextPageError, posts.length]);
 
-  const publicProfile = profileQuery.data ?? initialProfile;
+  const publicProfile = profileQuery.isError ? undefined : profileQuery.data;
   const profile = ownProfile
     ? ownProfile.status === 'success'
       ? ownProfile.data
@@ -124,6 +135,7 @@ export function ProfileDetailsPageClient({
             likesCount: current.likesCount,
             isLiked: current.isLiked,
             likesAvatars: current.likesAvatars,
+            likesUserName: current.likesUserName,
           }
         : initialPost;
     }
@@ -164,13 +176,17 @@ export function ProfileDetailsPageClient({
     }
   }, [selectedPostIdFromUrl, viewer.openPost, viewer.closePost, viewer.selectedPost?.id]);
 
+  const isOwnView = ownProfile !== undefined;
+  useEffect(() => {
+    if (!isOwnView && profileQuery.error?.status === 404) router.refresh();
+  }, [isOwnView, profileQuery.error?.status, router]);
+
+  if (!isOwnView && profileQuery.isError) return <ProfileLoadError />;
+
   return (
     <section className={styles.page}>
       <div className={styles.layout}>
-        <main
-          ref={scrollContainerRef}
-          className={`${styles.main} ${me ? styles.main_with_sidebar : ''}`}
-        >
+        <main ref={scrollContainerRef} className={`${styles.main} ${styles.main_with_sidebar}`}>
           <div className={styles.content}>
             {(ownProfile?.status === 'error' || (!ownProfile && profileQuery.isError)) &&
               !profile && (
