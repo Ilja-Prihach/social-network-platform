@@ -10,8 +10,11 @@ export const startNotificationRealtime = (
   const connect = () => {
     if (stopped) return;
     const source = new EventSource('/api/v1/notifications/stream');
+    const ready = () => {
+      if (!stopped) callbacks.onInvalidate('ready');
+    };
     const changed = () => {
-      if (!stopped) callbacks.onInvalidate();
+      if (!stopped) callbacks.onInvalidate('changed');
     };
     const error = (event: Event) => {
       if (stopped) return;
@@ -22,11 +25,11 @@ export const startNotificationRealtime = (
         retry = setTimeout(connect, 5000);
       }
     };
-    source.addEventListener('ready', changed);
+    source.addEventListener('ready', ready);
     source.addEventListener('changed', changed);
     source.addEventListener('error', error);
     dispose = () => {
-      source.removeEventListener('ready', changed);
+      source.removeEventListener('ready', ready);
       source.removeEventListener('changed', changed);
       source.removeEventListener('error', error);
       source.close();

@@ -1,4 +1,4 @@
 export type NotificationRealtimeCallbacks = {
-  onInvalidate: () => void;
+  onInvalidate: (event: 'ready' | 'changed') => void;
   onError?: (error: unknown) => void;
 };

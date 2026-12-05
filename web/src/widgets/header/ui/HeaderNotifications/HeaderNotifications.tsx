@@ -8,6 +8,7 @@ import {
   useMarkNotificationsReadMutation,
   useNotificationsInfiniteQuery,
   useNotificationRealtimeSync,
+  type NotificationItem,
 } from '@/entities/notification';
 import { showAlert } from '@/shared/ui/Alert';
 import { Icon } from '@/shared/ui/Icon/Icon';
@@ -36,11 +37,6 @@ export const HeaderNotifications = ({ userId }: HeaderNotificationsProps) => {
   const { mutateAsync: markRead } = useMarkNotificationsReadMutation(userId);
   const { fetchNextPage, hasNextPage, isFetchingNextPage } = notificationsQuery;
 
-  useNotificationRealtimeSync({
-    enabled: true,
-    userId,
-  });
-
   const items = useMemo(
     () => notificationsQuery.data?.pages.flatMap((page) => page.items) ?? [],
     [notificationsQuery.data],
@@ -57,6 +53,16 @@ export const HeaderNotifications = ({ userId }: HeaderNotificationsProps) => {
     postLike: toText(content.postLike),
     readError: toText(content.readError),
   };
+  const postLike = labels.postLike;
+  const onNewNotification = useCallback(
+    (item: NotificationItem) => {
+      if (item.kind === 'post-like' && item.actorName) {
+        showAlert(postLike.replace('{name}', item.actorName), 'success');
+      }
+    },
+    [postLike],
+  );
+  useNotificationRealtimeSync({ enabled: true, userId, onNewNotification });
   const readError = labels.readError;
   const onRead = useCallback(
     (id: number, rollback: () => void) => {
