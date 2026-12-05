@@ -1,4 +1,5 @@
 import Image from 'next/image';
+import { PostLikesSummary } from '@/entities/post';
 import { Button } from '@/shared/ui/Button';
 import { Icon } from '@/shared/ui/Icon';
 import styles from './PostViewerFooter.module.scss';
@@ -19,10 +20,9 @@ type PostViewerFooterProps = {
   likePostLabel: string;
   sharePostLabel: string;
   savePostLabel: string;
-  likesLabel: string;
+  likesUserName: string | null;
   addCommentPlaceholder: string;
   publishText: string;
-  localeTag: string;
 };
 
 export function PostViewerFooter({
@@ -41,10 +41,9 @@ export function PostViewerFooter({
   likePostLabel,
   sharePostLabel,
   savePostLabel,
-  likesLabel,
+  likesUserName,
   addCommentPlaceholder,
   publishText,
-  localeTag,
 }: PostViewerFooterProps) {
   const hasLikesData = likesCount !== null || likesAvatars.length > 0;
 
@@ -125,8 +124,7 @@ export function PostViewerFooter({
             )}
             {likesCount !== null && (
               <p className={styles.likes}>
-                {formatLikesCount(likesCount, localeTag)}{' '}
-                <span className={styles.likes_highlight}>{likesLabel}</span>
+                <PostLikesSummary count={likesCount} userName={likesUserName} />
               </p>
             )}
           </div>
@@ -146,8 +144,4 @@ export function PostViewerFooter({
       </div>
     </>
   );
-}
-
-function formatLikesCount(value: number, localeTag: string) {
-  return new Intl.NumberFormat(localeTag).format(value);
 }

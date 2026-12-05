@@ -107,14 +107,6 @@ const postViewerModalContent = {
       it: 'Salva post',
       he: 'שמור פוסט',
     }),
-    likesLabel: t({
-      en: 'Like',
-      fr: 'Like',
-      es: 'Like',
-      ru: 'Лайк',
-      it: 'Like',
-      he: 'לייק',
-    }),
     addCommentPlaceholder: t({
       en: 'Add a comment...',
       fr: 'Ajouter un commentaire...',

@@ -20,3 +20,5 @@ export type { CreatedPostDto } from './api/postMutations';
 export { translatePostText } from './api/translatePostText';
 export type { TranslatePostTextParams, TranslatePostTextResult } from './api/translatePostText';
 export { PostMediaCarousel } from './ui/PostMediaCarousel';
+
+export { PostLikesSummary } from './ui/PostLikesSummary';

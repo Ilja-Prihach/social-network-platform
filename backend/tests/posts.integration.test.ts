@@ -487,6 +487,7 @@ test('posts API: atomic creation, public reads, image retention and cursor feeds
             likesCount: 1,
             isLiked: true,
             likesAvatars: [],
+            likesUserName: 'Post1',
           });
         }
         const foreign = { ...headers, Cookie: stranger.cookie };
@@ -500,6 +501,7 @@ test('posts API: atomic creation, public reads, image retention and cursor feeds
           const response = await fetch(`${base}/${first.id}`, { headers: { Cookie: cookie } });
           const post = await response.json();
           assert.equal(post.likesCount, 2);
+          assert.equal(post.likesUserName, 'Post2');
           assert.equal(post.isLiked, liked);
           assert.equal(response.headers.get('cache-control'), 'no-store');
           const page = await (await fetch(`${base}/all/0`, { headers: { Cookie: cookie } })).json();
@@ -519,6 +521,7 @@ test('posts API: atomic creation, public reads, image retention and cursor feeds
             likesCount: 1,
             isLiked: false,
             likesAvatars: [],
+            likesUserName: 'Post2',
           });
         }
         assert.deepEqual(
@@ -564,6 +567,21 @@ test('posts API: atomic creation, public reads, image retention and cursor feeds
           url.startsWith('/api/v1/users/profile/avatar/'),
         ),
       );
+      assert.equal(response.likesUserName, 'Post6');
+      const noAvatar = await actor(7);
+      assert.equal(
+        (
+          await fetch(`${base}/${first.id}/like`, {
+            method: 'PUT',
+            headers: { ...headers, Cookie: noAvatar.cookie },
+          })
+        ).status,
+        200,
+      );
+      const named = await (await fetch(`${base}/${first.id}`)).json();
+      assert.equal(named.likesUserName, 'Post7');
+      assert.deepEqual(named.likesAvatars, response.likesAvatars);
+      assert.equal(named.likesCount, 6);
       assert.equal(JSON.stringify(response).includes('email'), false);
       assert.equal(JSON.stringify(response).includes(stranger.id), false);
     });

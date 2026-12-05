@@ -1,0 +1,111 @@
+import { Injectable } from '@nestjs/common';
+import { and, asc, desc, eq, inArray, isNotNull, isNull, sql } from 'drizzle-orm';
+import type { SQL } from 'drizzle-orm';
+import { DatabaseService } from '../../infrastructure/database/database.service';
+import { notifications } from '../../infrastructure/database/schema';
+import { NotificationEventsService } from './notification-events.service';
+import { PublicHttpError } from '../../shared/public-http-error';
+import type { NotificationPageInput } from './notifications.validation';
+
+export interface NotificationItem {
+  id: number;
+  kind: 'post-like';
+  actorName: string;
+  message: string;
+  isRead: boolean;
+  notifyAt: string;
+  createdAt: string;
+}
+
+export interface NotificationPage {
+  items: NotificationItem[];
+  pageSize: number;
+  totalCount: number;
+  notReadCount: number;
+  nextCursor: number | null;
+}
+
+@Injectable()
+export class NotificationsService {
+  constructor(
+    private readonly database: DatabaseService,
+    private readonly events: NotificationEventsService,
+  ) {}
+
+  async page(accountId: string, input: NotificationPageInput): Promise<NotificationPage> {
+    const owner = eq(notifications.recipientId, accountId);
+    const filter =
+      input.isRead === undefined
+        ? undefined
+        : input.isRead
+          ? isNotNull(notifications.readAt)
+          : isNull(notifications.readAt);
+    let boundary: SQL | undefined;
+    if (input.cursor !== undefined) {
+      const [cursor] = await this.database.db
+        .select({ id: notifications.id })
+        .from(notifications)
+        .where(and(owner, eq(notifications.id, input.cursor)));
+      if (!cursor) throw new PublicHttpError(400, 'INVALID_CURSOR', 'Reload the notification list');
+      // Keep DB timestamp precision; a cursor remains valid after its read state changes.
+      const position = sql`(SELECT ${notifications.createdAt}, ${notifications.id} FROM ${notifications} WHERE ${notifications.id} = ${input.cursor} AND ${owner})`;
+      boundary =
+        input.direction === 'asc'
+          ? sql`(${notifications.createdAt}, ${notifications.id}) > ${position}`
+          : sql`(${notifications.createdAt}, ${notifications.id}) < ${position}`;
+    }
+    const order = input.direction === 'asc' ? asc : desc;
+    const [rows, [counts]] = await Promise.all([
+      this.database.db
+        .select({
+          id: notifications.id,
+          actorName: notifications.actorName,
+          createdAt: notifications.createdAt,
+          readAt: notifications.readAt,
+        })
+        .from(notifications)
+        .where(and(owner, filter, boundary))
+        .orderBy(order(notifications.createdAt), order(notifications.id))
+        .limit(input.pageSize + 1),
+      this.database.db
+        .select({
+          totalCount: sql<number>`(count(*) FILTER (WHERE ${filter ?? sql`true`}))::integer`,
+          notReadCount: sql<number>`(count(*) FILTER (WHERE ${notifications.readAt} IS NULL))::integer`,
+        })
+        .from(notifications)
+        .where(owner),
+    ]);
+    const selected = rows.slice(0, input.pageSize);
+    return {
+      items: selected.map((row) => ({
+        id: row.id,
+        kind: 'post-like',
+        actorName: row.actorName,
+        message: `${row.actorName} liked your post`,
+        isRead: row.readAt !== null,
+        notifyAt: row.createdAt.toISOString(),
+        createdAt: row.createdAt.toISOString(),
+      })),
+      pageSize: input.pageSize,
+      totalCount: counts.totalCount,
+      notReadCount: counts.notReadCount,
+      nextCursor: rows.length > input.pageSize ? selected.at(-1)!.id : null,
+    };
+  }
+
+  async markRead(accountId: string, ids: number[]): Promise<number> {
+    const updated = await this.database.db
+      .update(notifications)
+      .set({ readAt: sql`clock_timestamp()` })
+      .where(
+        and(
+          eq(notifications.recipientId, accountId),
+          inArray(notifications.id, ids),
+          isNull(notifications.readAt),
+        ),
+      )
+      .returning({ id: notifications.id });
+    if (updated.length) this.events.changed(accountId);
+    return updated.length;
+  }
+}

@@ -1,6 +1,8 @@
 export type NotificationItem = {
   id: number;
   message: string;
+  kind?: 'post-like';
+  actorName?: string;
   isRead: boolean;
   notifyAt: string;
   createdAt: string;
@@ -20,8 +22,4 @@ export type GetNotificationsParams = {
   sortBy?: string;
   sortDirection?: 'asc' | 'desc';
   isRead?: boolean | string;
-};
-
-export type NotificationRealtimePayload = NotificationItem & {
-  clientId?: string;
 };

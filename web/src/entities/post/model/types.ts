@@ -18,6 +18,7 @@ export type PostViewerPost = {
   media: Array<{ id: string; type: 'image'; src: string; alt?: string }>;
   likesCount?: number;
   likesAvatars?: string[];
+  likesUserName?: string | null;
   isLiked?: boolean;
 };
 
@@ -25,4 +26,5 @@ export type PostReaction = {
   likesCount: number;
   isLiked: boolean;
   likesAvatars: string[];
+  likesUserName: string | null;
 };

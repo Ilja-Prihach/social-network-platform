@@ -189,6 +189,7 @@ test('identity migration and PostgreSQL integrity constraints', async (t) => {
       [
         'accounts',
         'email_verifications',
+        'notifications',
         'password_credentials',
         'post_image_uploads',
         'post_images',

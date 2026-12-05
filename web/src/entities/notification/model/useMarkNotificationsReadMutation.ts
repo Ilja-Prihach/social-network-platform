@@ -7,32 +7,30 @@ import { notificationsQueryKey } from './useNotificationsInfiniteQuery';
 import type { NotificationPage } from './types';
 import type { ApiError } from '@/shared/api/types';
 
-export const useMarkNotificationsReadMutation = (userId: number | null) => {
+export const useMarkNotificationsReadMutation = (userId: string | null) => {
   const queryClient = useQueryClient();
   const queryKey = notificationsQueryKey(userId);
 
-  return useMutation<void, ApiError, number[], { previousData?: InfiniteData<NotificationPage> }>({
-    mutationFn: (ids) => markNotificationsRead(ids),
-    onMutate: async (ids) => {
-      await queryClient.cancelQueries({ queryKey });
+  const sameAccount = () => {
+    const current = queryClient.getQueryData<{ userId: string } | null>(['me']);
+    return Boolean(userId) && (current === undefined || current?.userId === userId);
+  };
 
-      const previousData = queryClient.getQueryData<InfiniteData<NotificationPage>>(queryKey);
-      if (previousData) {
-        queryClient.setQueryData<InfiniteData<NotificationPage>>(
-          queryKey,
-          markIdsAsRead(previousData, ids),
-        );
-      }
-
-      return { previousData };
+  return useMutation<void, ApiError, number[]>({
+    mutationFn: (ids) => {
+      if (!sameAccount()) return Promise.reject({ status: 409, data: null });
+      return markNotificationsRead(ids);
     },
-    onError: (_error, _ids, context) => {
-      if (context?.previousData) {
-        queryClient.setQueryData(queryKey, context.previousData);
-      }
+    onSuccess: async (_, ids) => {
+      await queryClient.cancelQueries({ queryKey, exact: true });
+      if (!sameAccount()) return;
+      queryClient.setQueryData<InfiniteData<NotificationPage>>(
+        queryKey,
+        (data) => data && markIdsAsRead(data, ids),
+      );
     },
     onSettled: () => {
-      void queryClient.invalidateQueries({ queryKey });
+      if (sameAccount()) void queryClient.invalidateQueries({ queryKey, exact: true });
     },
   });
 };

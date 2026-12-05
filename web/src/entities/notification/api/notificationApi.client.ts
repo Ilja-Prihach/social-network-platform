@@ -9,15 +9,19 @@ import {
 
 export { NOTIFICATIONS_DEFAULT_PAGE_SIZE };
 
-export async function getNotificationsPage({
-  cursor,
-  pageSize = NOTIFICATIONS_DEFAULT_PAGE_SIZE,
-  sortBy,
-  sortDirection,
-  isRead,
-}: GetNotificationsParams = {}): Promise<NotificationPage> {
+export async function getNotificationsPage(
+  {
+    cursor,
+    pageSize = NOTIFICATIONS_DEFAULT_PAGE_SIZE,
+    sortBy,
+    sortDirection,
+    isRead,
+  }: GetNotificationsParams = {},
+  signal?: AbortSignal,
+): Promise<NotificationPage> {
   const data = await baseApi<RawNotificationsResponse>(
     buildNotificationsPath({ cursor, pageSize, sortBy, sortDirection, isRead }),
+    { signal },
   );
 
   const currentCursor =
@@ -30,31 +34,9 @@ export async function getNotificationsPage({
 }
 
 export function markNotificationsRead(ids: number[]) {
-  return baseApi<void>('/api/notifications/mark-as-read', {
+  return baseApi<void>('/api/v1/notifications/mark-as-read', {
     method: 'PUT',
+    headers: { 'X-CSRF-Protection': '1' },
     body: { ids },
   });
-}
-
-export async function getSocketAccessToken(): Promise<string | null> {
-  const response = await fetch('/api/auth/socket-token', {
-    method: 'GET',
-    cache: 'no-store',
-  });
-
-  if (response.status === 401) {
-    return null;
-  }
-
-  const text = await response.text();
-  const data = text ? (JSON.parse(text) as { accessToken?: string }) : {};
-
-  if (!response.ok) {
-    throw {
-      status: response.status,
-      data,
-    };
-  }
-
-  return typeof data.accessToken === 'string' ? data.accessToken : null;
 }

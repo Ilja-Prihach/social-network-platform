@@ -32,6 +32,7 @@ export interface PublicPost extends Omit<PostRow, 'createdAt' | 'updatedAt' | 'a
   likesCount: number;
   isLiked: boolean;
   likesAvatars: string[];
+  likesUserName: string | null;
 }
 
 @Injectable()

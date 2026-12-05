@@ -225,6 +225,37 @@ export const postLikes = pgTable(
   ],
 );
 
+export const notifications = pgTable(
+  'notifications',
+  {
+    id: integer('id').primaryKey().generatedAlwaysAsIdentity(),
+    recipientId: uuid('recipient_id')
+      .notNull()
+      .references(() => accounts.id, { onDelete: 'restrict' }),
+    actorId: uuid('actor_id')
+      .notNull()
+      .references(() => accounts.id, { onDelete: 'restrict' }),
+    postId: integer('post_id').references(() => posts.id, { onDelete: 'set null' }),
+    actorName: text('actor_name').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+    readAt: timestamp('read_at', { withTimezone: true }),
+  },
+  (table) => [
+    uniqueIndex('notifications_actor_post_unique').on(table.actorId, table.postId),
+    index('notifications_recipient_created_idx').on(table.recipientId, table.createdAt, table.id),
+    index('notifications_recipient_unread_idx')
+      .on(table.recipientId)
+      .where(sql`${table.readAt} IS NULL`),
+    check('notifications_id_positive', sql`${table.id} > 0`),
+    check('notifications_foreign_actor', sql`${table.actorId} <> ${table.recipientId}`),
+    check('notifications_actor_name_length', sql`char_length(${table.actorName}) BETWEEN 3 AND 30`),
+    check(
+      'notifications_read_date',
+      sql`${table.readAt} IS NULL OR ${table.readAt} >= ${table.createdAt}`,
+    ),
+  ],
+);
+
 export const postImages = pgTable(
   'post_images',
   {

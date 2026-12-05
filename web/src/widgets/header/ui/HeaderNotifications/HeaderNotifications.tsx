@@ -2,12 +2,15 @@
 
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { useDictionary, useLocale } from 'next-intlayer';
+import { useQueryClient } from '@tanstack/react-query';
 
 import {
   useMarkNotificationsReadMutation,
   useNotificationsInfiniteQuery,
   useNotificationRealtimeSync,
+  type NotificationItem,
 } from '@/entities/notification';
+import { showAlert } from '@/shared/ui/Alert';
 import { Icon } from '@/shared/ui/Icon/Icon';
 
 import headerNotificationsContent from '../../header-notifications.content';
@@ -18,10 +21,11 @@ import { useNotificationPanelDismiss } from './useNotificationPanelDismiss';
 import { useVisibleNotificationsRead } from './useVisibleNotificationsRead';
 
 type HeaderNotificationsProps = {
-  userId: number;
+  userId: string;
 };
 
 export const HeaderNotifications = ({ userId }: HeaderNotificationsProps) => {
+  const queryClient = useQueryClient();
   const content = useDictionary(headerNotificationsContent);
   const { locale } = useLocale();
   const [isOpen, setIsOpen] = useState(false);
@@ -30,13 +34,8 @@ export const HeaderNotifications = ({ userId }: HeaderNotificationsProps) => {
   const loadMoreRef = useRef<HTMLDivElement | null>(null);
 
   const notificationsQuery = useNotificationsInfiniteQuery(userId, true);
-  const markNotificationsReadMutation = useMarkNotificationsReadMutation(userId);
+  const { mutateAsync: markRead } = useMarkNotificationsReadMutation(userId);
   const { fetchNextPage, hasNextPage, isFetchingNextPage } = notificationsQuery;
-
-  useNotificationRealtimeSync({
-    enabled: true,
-    userId,
-  });
 
   const items = useMemo(
     () => notificationsQuery.data?.pages.flatMap((page) => page.items) ?? [],
@@ -51,11 +50,35 @@ export const HeaderNotifications = ({ userId }: HeaderNotificationsProps) => {
     loadError: toText(content.loadError),
     openAriaLabel: toText(content.openAriaLabel),
     justNow: toText(content.justNow),
+    postLike: toText(content.postLike),
+    readError: toText(content.readError),
   };
+  const postLike = labels.postLike;
+  const onNewNotification = useCallback(
+    (item: NotificationItem) => {
+      if (item.kind === 'post-like' && item.actorName) {
+        showAlert(postLike.replace('{name}', item.actorName), 'notification');
+      }
+    },
+    [postLike],
+  );
+  useNotificationRealtimeSync({ enabled: true, userId, onNewNotification });
+  const readError = labels.readError;
+  const onRead = useCallback(
+    (id: number, rollback: () => void) => {
+      void markRead([id]).catch(() => {
+        rollback();
+        if (queryClient.getQueryData<{ userId: string } | null>(['me'])?.userId === userId)
+          showAlert(readError, 'error');
+      });
+    },
+    [markRead, readError, queryClient, userId],
+  );
 
-  const toggleOpen = useCallback(() => {
+  const toggleOpen = () => {
+    if (!isOpen) void notificationsQuery.refetch();
     setIsOpen((prev) => !prev);
-  }, []);
+  };
 
   const closePanel = useCallback(() => {
     setIsOpen(false);
@@ -82,11 +105,7 @@ export const HeaderNotifications = ({ userId }: HeaderNotificationsProps) => {
     enabled: isOpen,
     items,
     rootRef: panelBodyRef,
-    onRead: (id, rollback) => {
-      markNotificationsReadMutation.mutate([id], {
-        onError: rollback,
-      });
-    },
+    onRead,
   });
 
   return (
@@ -134,6 +153,7 @@ export const HeaderNotifications = ({ userId }: HeaderNotificationsProps) => {
                   newLabel={labels.newLabel}
                   justNow={labels.justNow}
                   locale={locale}
+                  postLikeText={labels.postLike}
                 />
               ))}
 

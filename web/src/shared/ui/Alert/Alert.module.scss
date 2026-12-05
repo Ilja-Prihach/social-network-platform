@@ -41,3 +41,39 @@
   align-items: center;
   justify-content: flex-end;
 }
+
+.notification {
+  align-items: flex-start;
+  gap: 12px;
+  width: min(387px, calc(100vw - 48px));
+  padding: 14px;
+  border-color: var(--dark-100-color);
+  border-radius: 12px;
+  background-color: var(--dark-500-color);
+  box-shadow: 0 12px 32px rgb(0 0 0 / 28%);
+
+  .text {
+    flex: 1;
+    min-width: 0;
+    align-self: center;
+    overflow-wrap: anywhere;
+  }
+
+  .close_button {
+    flex-shrink: 0;
+    width: 24px;
+    height: 24px;
+    padding: 0;
+    justify-content: center;
+  }
+}
+
+.notification_icon {
+  display: grid;
+  place-items: center;
+  flex: 0 0 36px;
+  height: 36px;
+  border-radius: 50%;
+  background-color: var(--dark-300-color);
+  color: var(--light-700-color);
+}

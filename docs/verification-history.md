@@ -2,6 +2,62 @@
 
 Результаты конкретных этапов сохраняются с датой, проверенной версией и ограничениями. Они не заменяют [текущий статус](project-status.md) и не означают повторный запуск всех проверок при последующих изменениях документации.
 
+## 2026-12-05: подпись лайков под постом и ручная приёмка
+
+Владелец подтвердил «проверил вроде все ок». Исправленная нейтральная всплывашка и подпись текущего этапа приняты; push/PR ещё не разрешён. Подпись общая для ленты/viewer: имя+число остальных с локализацией/Intl.PluralRules, нейтральный fallback при недоступном имени. Backend добавляет nullable likesUserName в прежний batch response без N+1, имени не нужен аватар; отдельный rank ненулевых аватаров сохраняет top3. Миграций/новых env/infra/deps/SCSS нет.
+
+Backend lint/build и целевой posts API14/14 PASS: mutation/detail/feed/profile, имя пользователя без аватара, top3avatars после более нового лайка без аватара, изоляция viewer/отсутствие приватных IDs. Web lint0errors/12existing warnings и tsc --noEmit PASS. Узкий render-check настоящего PostLikesSummary PASS: named/remaining counts, RU0/1/2/5/11/21/22/25,6локалей и HTML-escaping username. Самопроверка охватила DTO→mapper→mutation/cache→оба UI, удалены только заменённые likesLabel translations. Неизменённые SSE результаты шага76d41ea переиспользованы. Web build повторно не запускалась после зафиксированного зависания предыдущей попытки; это ограничение сохранено, успешная production build текущей версии не заявляется. Browser automation/full suites/stylelint не запускались.
+
+Local backend перезапущен и ready без миграции/сброса данных. Более10файлов нужны для backend response/window rank+целевого теста; web DTO/mappers/mutation и двух consumers; одного общего summary/словаря вместо двух «2Лайк»; актуальной документации.
+
+## 2026-12-05: пропуск первого toast во время ready-fetch
+
+Владелец сообщил: первый лайк специально созданного поста появился только в колокольчике. Узкий reproducer на текущем hook и настоящем TanStack QueryClient подтвердил: последовательный ready→changed работал, перекрывающиеся ready-fetch/changed теряли toast, принимая новую запись за baseline. Исправление передаёт post-commit notificationId в SSE, ставит ID в очередь до успешного REST refresh и показывает соответствующий toast один раз. ready/read-only payload остаётся пустым, текст/аккаунты/секреты в SSE не передаются. Таблицы/запросы/REST contract не менялись.
+
+Regression PASS: initial-fetch/changed overlap доставляет один callback, повторный ID/read-only/reconnect/смена аккаунта не дублируют. Backend lint/build PASS; targeted SSE9/9 PASS на временной БД, включая точный payload/изоляцию/post-commit/rollback/read-only/limits/revocation. Web lint0errors/12existing warnings и tsc --noEmit PASS. Единственная web production build остановлена: более4мин без прогресса на Creating an optimized production build, процесс0%CPU; успешной сборкой это не считается, повтор не запускался. Browser automation/full suites/stylelint не запускались: нет SCSS изменений, приёмку делает владелец.
+
+Локальный backend обновлён/ready без миграций/сброса данных. Старый процесс задержался в shutdown, затем завершился сам; принудительное завершение не выполнялось. Владелец может обновить страницу получателя и проверить новый чужой лайк. Более10файлов нужны для server ID signal/целевого SSE assertion, client parsing/очереди и согласованной документации. Ручная приёмка исправления предстоит, push не разрешён.
+
+## 2026-12-05: нейтральное оформление notification-toast
+
+По замечанию владельца зелёный success заменён отдельным notification-вариантом существующего Alert: тёмная карточка/рамка/сердечко, адаптивная ширина и перенос текста; прежние success/error и4сек сохранены. Web lint PASS:0errors/12existing warnings. Stylelint нашёл порядок селекторов close_button, он исправлен; повторён только изменённый SCSS, PASS. Самопроверка ограничена variant/стилями/местом вызова. Build/backend/browser automation не запускались: UI-правка, визуальную приёмку делает владелец. Подпись лайков под постом остаётся согласованным следующим шагом.
+
+## 2026-12-05: приёмка SSE и расширение всплывашкой
+
+Владелец подтвердил «все окей» после проверки двумя аккаунтами. Затем запросил всплывающее сообщение3–5сек и подпись с именем/количеством под постом. Первый дополнительный шаг переиспользует Alert4сек и разделяет ready/changed на клиенте; API/backend/SCSS не менялись. Web lint PASS:0errors/12existing warnings. Самопроверка охватила baseline/reconnect, повторный сигнал/read-only, account guard и cleanup. Новые browser automation/build/full suites не запускались: UI-only правка, приёмку делает владелец. Всплывашка ждёт ручной проверки, подпись под постом ещё не реализована, push не разрешён.
+
+## 2026-12-04: уведомления/SSE, шаг4 — существующий колокольчик
+
+Web lint: 0 ошибок, 12 существующих предупреждений. Production web build PASS после удаления заменённых BFF/socket handlers; после исправления concurrent-read callbacks узкий ESLint и финальная web build PASS. Read-only review выявило потерю per-call onError при одновременных mutations: исправлено через отдельный mutateAsync/catch и стабильный callback, повторное review замечание закрыло.
+
+HTTP smoke через реальный same-origin Next rewrite PASS: ready, новый чужой like → changed → REST unread1, mark-as-read → changed → REST unread0. Временные два аккаунта/сессии/пост/уведомление удалены после проверки. Перед применением0008 сделана приватная резервная копия локальной БД; миграция применена, backend ready. Проверки persistence8/8, REST7/7 и SSE9/9 из шага3 переиспользованы: backend не менялся.
+
+Browser automation и полные suites не запускались по предпочтению владельца; stylelint не нужен без SCSS изменений. Ручная приёмка владельца ещё предстоит, push/PR не выполнены. Более10файлов нужны для прямого API/UUID-cache/EventSource, подключения существующего header с локализацией, удаления пяти заменённых handlers/adapters и актуализации документации. Сценарий приёмки — [уведомления](features/notifications.md).
+
+## 2026-12-04: уведомления/SSE, шаг3 — серверный поток
+
+Backend lint/build PASS. Targeted persistence8/8 и REST7/7 PASS после изменения точек отправки сигналов; SSE9/9 PASS (HTTP stream + registry bounds). Проверены guard до SSE headers, ready/changed с пустыми payloads, recipient isolation, сигнал после видимого commit, отсутствие сигнала для self/retry/unlike/re-like и rollback, read-sync двух вкладок/без сигнала на повтор, ready+REST при переподключении,429 до SSE и возврат зарезервированного слота, глобальный cap/shutdown cleanup.
+
+Реальная проверка heartbeat дождалась30сек и подтвердила закрытие отозванной сессии без изменения lastActiveAt/expiresAt. Узкое read-only review жизненного цикла/лимитов/авторизации/момента сигнала существенных замечаний не выявило. На первом SSE-прогоне assertion сравнивала Cache-Control целиком; Nest добавляет более строгие no-cache/must-revalidate/max-age=0. Assertion проверяет обязательные private/no-store/no-transform директивы; повторён только SSE-набор, успешные persistence/REST не дублировались.
+
+Текущая версия Nest12.6.3 проверена по установленным definitions/source и актуальной документации: @SseSignal и maxPendingDataLength доступны. Новых зависимостей/миграций/env/infra нет. Рабочая БД/runtime/frontend не менялись; web checks/browser automation/full suites не запускались. Поток через same-origin Next rewrite и ручная UI-приёмка остаются шагом4. Более10файлов нужны для server stream/двух post-commit точек/DI, целевого теста и актуальной документации. Push/PR нет; после коммита пауза для вопросов владельца.
+
+## 2026-12-04: уведомления/SSE, шаг2 — приватный REST API
+
+Backend lint/build и новый targeted notifications-http7/7 PASS на автоматически созданной/удалённой БД. Проверены guest/invalid/expired/revoked/blocked session и private headers; PUT Origin/CSRF/content-type; отсутствие renewal из GET; own/foreign history и DTO без account IDs; snapshot с отсутствующим постом; cursor asc/desc/ties/microseconds и cursor после изменения read-state; global unread при isRead-фильтре; owner-only read/duplicate IDs/idempotent timestamp; strict limits/unknown fields/ambiguous query; откат всей отметки при искусственном отказе UPDATE и отсутствие внутренних деталей в ответе.
+
+Сессии и HTTP helpers переиспользованы через локальный guard уведомлений без переделки существующих auth/post guards. Schema/like persistence и их предыдущие успешные проверки не повторялись: код этих шагов не менялся. Новая миграция не добавлялась, рабочая localDB/runtime/frontend не менялись. Web lint/build/stylelint/browser automation/full suites не запускались: нет frontend/SCSS изменений. Более10файлов нужны для контроллера/сервиса/guard/валидации и DI, одного целевого HTTP-набора, актуальной документации.
+
+SSE и подключение колокольчика пока не реализованы. Учебный этап заканчивается коммитом и паузой для вопросов владельца; push/PR не выполнялись.
+
+## 2026-12-04: уведомления/SSE, шаг1 — сохранение вместе с лайком
+
+Backend lint/build PASS. Узкие наборы: identity schema10/10 и posts14/14 PASS; новый notifications8/8 PASS после уточнения проверки вложенной ошибки Drizzle. Проверены новый чужой like/recipient/unread/snapshot имени, self-like/повтор существующего like без уведомления, unlike/re-like без изменения даты/readAt, concurrent PUT без дубля, ограничения unique/self/read-date, rollback like+notification при искусственном отказе INSERT, сохранение нескольких исторических сообщений одного actor после удаления разных постов.
+
+Первая проверка rollback ожидала текст ошибки непосредственно в Error.message; драйверная ошибка обёрнута Drizzle и находится в cause. Исправлена только assertion, затем повторён только notifications-набор; успешные schema/posts не дублировались. Тестовые БД создавались/удалялись изолированно. Рабочая локальная БД и frontend не менялись, миграция0008 к ней пока не применялась.
+
+Реализованы только таблица и транзакционная запись. История/read-state HTTP, SSE и подключение готового колокольчика ещё впереди. Web lint/build/stylelint/browser automation/full suites не запускались: нет frontend/SCSS/API-route изменений этого шага. Более10файлов обусловлены schema/generated metadata, минимальным изменением like transaction и целевыми tests, обязательной актуализацией документации. Шаг не является ручной приёмкой всего сценария; push/PR не выполнялись.
+
 ## 2026-12-04: восстановление лайков постов
 
 В feat/restore-post-likes backend lint/build и schema10/10 PASS. Миграция0007 хранит уникальную пару post/account и каскадно очищает likes после удаления поста; старые записи сохранены. Целевой posts HTTP-набор14/14 PASS: session/CSRF, идемпотентные PUT/DELETE, viewer-specific detail/global/profile feed и гостевое false, отсутствие renewal из чтения, реальные count/до3avatar URLs, без private identifiers, конкурентные like/unlike/delete и недоступный автор.
