@@ -19,7 +19,7 @@ import { ProfileAvatarsController } from '../modules/identity/profile-avatars.co
 import { ProfileAvatarsService } from '../modules/identity/profile-avatars.service';
 import { PostLikesService } from '../modules/posts/post-likes.service';
 import { NotificationsController } from '../modules/notifications/notifications.controller';
-import { NotificationEventsService } from '../modules/notifications/notification-events.service';
+import { NotificationEventsModule } from '../modules/notifications/notification-events.module';
 import { NotificationsService } from '../modules/notifications/notifications.service';
 import { NotificationsGuard } from '../modules/notifications/notifications.guard';
 import { PostsService } from '../modules/posts/posts.service';
@@ -32,6 +32,7 @@ export class AppModule {
       module: AppModule,
       imports: [
         HealthModule,
+        NotificationEventsModule,
         DatabaseModule.register(config.databaseUrl),
         IdentityModule.register(config.registration, config.webOrigin),
         MulterModule.register({
@@ -48,7 +49,6 @@ export class AppModule {
         PostLikesService,
         NotificationsService,
         NotificationsGuard,
-        NotificationEventsService,
         ProfileAvatarsService,
       ],
       controllers: [

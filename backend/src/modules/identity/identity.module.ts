@@ -14,6 +14,7 @@ import { SessionsService } from './sessions.service';
 import { SESSION_ORIGIN } from './session-http';
 import { ProfilesController } from './profiles.controller';
 import { ProfilesService } from './profiles.service';
+import { NotificationEventsModule } from '../notifications/notification-events.module';
 import { FollowsService } from '../follows/follows.service';
 
 @Module({})
@@ -21,6 +22,7 @@ export class IdentityModule {
   static register(config?: RegistrationConfig, webOrigin?: string): DynamicModule {
     return {
       module: IdentityModule,
+      imports: [NotificationEventsModule],
       providers: [
         AccountsRepository,
         PasswordHasher,

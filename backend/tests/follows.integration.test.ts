@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
-import { mkdtemp, rm } from 'node:fs/promises';
+import { copyFile, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { test } from 'node:test';
@@ -9,6 +9,7 @@ import { migrate } from 'drizzle-orm/node-postgres/migrator';
 import { Pool } from 'pg';
 import { createApp } from '../src/app/create-app';
 import { readConfig } from '../src/config/env';
+import { NotificationEventsService } from '../src/modules/notifications/notification-events.service';
 
 const origin = 'http://localhost:3000';
 
@@ -19,6 +20,7 @@ test('directed follows are private mutations with real profile and post state', 
   const url = new URL(process.env.TEST_DATABASE_URL);
   url.pathname = `/${name}`;
   const directory = await mkdtemp(join(tmpdir(), 'follow-api-'));
+  const streams = new AbortController();
   let created = false;
   let data: Pool | undefined;
   let app: Awaited<ReturnType<typeof createApp>> | undefined;
@@ -26,9 +28,23 @@ test('directed follows are private mutations with real profile and post state', 
     await admin.query(`CREATE DATABASE "${name}"`);
     created = true;
     data = new Pool({ connectionString: url.toString(), max: 1 });
-    await migrate(drizzle({ client: data }), {
-      migrationsFolder: resolve(__dirname, '../../migrations'),
-    });
+    const migrationsFolder = resolve(__dirname, '../../migrations');
+    const previousFolder = join(directory, 'previous-migrations');
+    const journal = JSON.parse(
+      await readFile(join(migrationsFolder, 'meta/_journal.json'), 'utf8'),
+    ) as { entries: { idx: number; tag: string }[] };
+    const previous = { ...journal, entries: journal.entries.filter((entry) => entry.idx < 10) };
+    await mkdir(join(previousFolder, 'meta'), { recursive: true });
+    await writeFile(join(previousFolder, 'meta/_journal.json'), JSON.stringify(previous));
+    await Promise.all(
+      previous.entries.map((entry) =>
+        copyFile(
+          join(migrationsFolder, entry.tag + '.sql'),
+          join(previousFolder, entry.tag + '.sql'),
+        ),
+      ),
+    );
+    await migrate(drizzle({ client: data }), { migrationsFolder: previousFolder });
     async function actor(index: number) {
       const {
         rows: [account],
@@ -63,12 +79,47 @@ test('directed follows are private mutations with real profile and post state', 
       "INSERT INTO posts(account_id,description) VALUES($1,'A post') RETURNING id",
       [b.id],
     );
+    const {
+      rows: [legacy],
+    } = await data.query(
+      "INSERT INTO notifications(recipient_id,actor_id,actor_name,post_id,read_at) VALUES($1,$2,'Legacy like',$3,now()) RETURNING id,actor_name,created_at::text,read_at::text",
+      [a.id, c.id, post.id],
+    );
+    await migrate(drizzle({ client: data }), { migrationsFolder });
+    assert.deepEqual(
+      (
+        await data.query(
+          'SELECT id,actor_name,created_at::text,read_at::text,kind FROM notifications WHERE id=$1',
+          [legacy.id],
+        )
+      ).rows[0],
+      { ...legacy, kind: 'post-like' },
+    );
     app = await createApp({
       ...readConfig({ DATABASE_URL: url.toString(), PUBLIC_WEB_URL: origin }),
       postImagesDirectory: directory,
     });
     await app.listen(0, '127.0.0.1');
     const host = await app.getUrl();
+    const events = app.get(NotificationEventsService);
+    const changes: { recipient: string; data: unknown }[] = [];
+    const committed: Promise<boolean>[] = [];
+    for (const recipient of [a.id, b.id, c.id]) {
+      events
+        .open(recipient, async () => {}, streams.signal)
+        .subscribe((event) => {
+          if (event.type === 'changed') {
+            changes.push({ recipient, data: event.data });
+            const id = (event.data as { notificationId?: number }).notificationId;
+            if (id)
+              committed.push(
+                data!
+                  .query('SELECT id FROM notifications WHERE id=$1', [id])
+                  .then((result) => result.rowCount === 1),
+              );
+          }
+        });
+    }
     const headers = {
       Cookie: a.cookie,
       Origin: origin,
@@ -186,9 +237,75 @@ test('directed follows are private mutations with real profile and post state', 
         for (const value of [a.id, b.id, 'example.test', 'token_hash'])
           assert.equal(text.includes(value), false);
         assert.equal(
-          (await data!.query('SELECT count(*)::integer AS n FROM notifications')).rows[0].n,
-          0,
+          (
+            await data!.query(
+              "SELECT count(*)::integer AS n FROM notifications WHERE kind='follow'",
+            )
+          ).rows[0].n,
+          1,
         );
+      },
+    );
+
+    await t.test(
+      'follow history/read state survives unfollow; refollow creates a new unread event, retries do not',
+      async () => {
+        const history = async (cookie = b.cookie) => {
+          const response = await fetch(`${host}/api/v1/notifications`, {
+            headers: { Cookie: cookie },
+          });
+          assert.equal(response.status, 200);
+          return response.json();
+        };
+        const first = (await history()).items[0];
+        assert.equal(first.kind, 'follow');
+        assert.equal(first.actorName, 'Follow1');
+        assert.equal(first.isRead, false);
+        assert.deepEqual(changes, [{ recipient: b.id, data: { notificationId: first.id } }]);
+        assert.ok((await Promise.all(committed)).every(Boolean));
+        assert.equal((await history(c.cookie)).totalCount, 0);
+        const read = await fetch(`${host}/api/v1/notifications/mark-as-read`, {
+          method: 'PUT',
+          headers: { ...headers, Cookie: b.cookie },
+          body: JSON.stringify({ ids: [first.id] }),
+        });
+        assert.equal(read.status, 204);
+        const original = (
+          await data!.query(
+            'SELECT id,created_at::text,read_at::text FROM notifications WHERE id=$1',
+            [first.id],
+          )
+        ).rows[0];
+        const afterRead = changes.length;
+        assert.equal((await change()).status, 204);
+        assert.equal(changes.length, afterRead);
+        assert.equal((await change('DELETE')).status, 204);
+        assert.equal(changes.length, afterRead);
+        assert.deepEqual(
+          (
+            await data!.query(
+              'SELECT id,created_at::text,read_at::text FROM notifications WHERE id=$1',
+              [first.id],
+            )
+          ).rows[0],
+          original,
+        );
+        assert.equal((await change()).status, 204);
+        const page = await history();
+        assert.equal(page.totalCount, 2);
+        assert.equal(page.notReadCount, 1);
+        assert.notEqual(page.items[0].id, first.id);
+        assert.equal(page.items[0].kind, 'follow');
+        assert.equal(page.items[0].isRead, false);
+        assert.equal(page.items[1].isRead, true);
+        assert.deepEqual(changes.at(-1), {
+          recipient: b.id,
+          data: { notificationId: page.items[0].id },
+        });
+        const latest = changes.length;
+        assert.equal((await change()).status, 204);
+        assert.equal(changes.length, latest);
+        assert.equal((await history()).totalCount, 2);
       },
     );
 
@@ -247,9 +364,22 @@ test('directed follows are private mutations with real profile and post state', 
     await t.test(
       'concurrent retries stay unique and counts exclude unavailable accounts without deleting history',
       async () => {
+        const countBefore = (
+          await data!.query("SELECT count(*)::integer AS n FROM notifications WHERE kind='follow'")
+        ).rows[0].n;
+        const signalsBefore = changes.length;
         const retries = await Promise.all(Array.from({ length: 6 }, () => change()));
         assert.ok(retries.every((r) => r.status === 204));
         assert.equal((await links()).length, 1);
+        assert.equal(
+          (
+            await data!.query(
+              "SELECT count(*)::integer AS n FROM notifications WHERE kind='follow'",
+            )
+          ).rows[0].n,
+          countBefore + 1,
+        );
+        assert.equal(changes.length, signalsBefore + 1);
         const removals = await Promise.all(Array.from({ length: 3 }, () => change('DELETE')));
         assert.ok(removals.every((r) => r.status === 204));
         assert.deepEqual(await links(), []);
@@ -325,7 +455,29 @@ test('directed follows are private mutations with real profile and post state', 
         assert.deepEqual((await session()).rows, before);
       },
     );
+    await t.test('notification failure rolls back the new follow and emits no signal', async () => {
+      const beforeLinks = await links();
+      const beforeSignals = changes.length;
+      await data!.query(
+        "CREATE FUNCTION reject_notice() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'private notification failure'; END $$",
+      );
+      await data!.query(
+        "CREATE TRIGGER reject_notice BEFORE INSERT ON notifications FOR EACH ROW WHEN (NEW.kind='follow') EXECUTE FUNCTION reject_notice()",
+      );
+      try {
+        const response = await change('PUT', d.profileId);
+        assert.equal(response.status, 500);
+        assert.equal((await response.text()).includes('private notification failure'), false);
+        assert.deepEqual(await links(), beforeLinks);
+        assert.equal(changes.length, beforeSignals);
+      } finally {
+        await data!.query('DROP TRIGGER reject_notice ON notifications');
+        await data!.query('DROP FUNCTION reject_notice()');
+      }
+      assert.ok((await Promise.all(committed)).every(Boolean));
+    });
   } finally {
+    streams.abort();
     await app?.close();
     await data?.end();
     if (created) await admin.query(`DROP DATABASE "${name}" WITH (FORCE)`);

@@ -11,3 +11,8 @@ export {
 export { useMarkNotificationsReadMutation } from './model/useMarkNotificationsReadMutation';
 export { useNotificationRealtimeSync } from './model/useNotificationRealtimeSync';
 export { formatNotificationRelativeTime } from './lib/formatNotificationRelativeTime';
+
+export {
+  formatNotificationMessage,
+  type NotificationMessages,
+} from './lib/formatNotificationMessage';

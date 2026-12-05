@@ -247,6 +247,9 @@ export const notifications = pgTable(
   'notifications',
   {
     id: integer('id').primaryKey().generatedAlwaysAsIdentity(),
+    kind: text('kind', { enum: ['post-like', 'follow'] })
+      .default('post-like')
+      .notNull(),
     recipientId: uuid('recipient_id')
       .notNull()
       .references(() => accounts.id, { onDelete: 'restrict' }),
@@ -259,6 +262,11 @@ export const notifications = pgTable(
     readAt: timestamp('read_at', { withTimezone: true }),
   },
   (table) => [
+    check('notifications_kind', sql`${table.kind} IN ('post-like', 'follow')`),
+    check(
+      'notifications_follow_without_post',
+      sql`${table.kind} <> 'follow' OR ${table.postId} IS NULL`,
+    ),
     uniqueIndex('notifications_actor_post_unique').on(table.actorId, table.postId),
     index('notifications_recipient_created_idx').on(table.recipientId, table.createdAt, table.id),
     index('notifications_recipient_unread_idx')

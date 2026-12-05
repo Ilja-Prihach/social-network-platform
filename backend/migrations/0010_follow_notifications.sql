@@ -1,0 +1,3 @@
+ALTER TABLE "notifications" ADD COLUMN "kind" text DEFAULT 'post-like' NOT NULL;--> statement-breakpoint
+ALTER TABLE "notifications" ADD CONSTRAINT "notifications_kind" CHECK ("notifications"."kind" IN ('post-like', 'follow'));--> statement-breakpoint
+ALTER TABLE "notifications" ADD CONSTRAINT "notifications_follow_without_post" CHECK ("notifications"."kind" <> 'follow' OR "notifications"."post_id" IS NULL);

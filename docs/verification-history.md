@@ -2,6 +2,14 @@
 
 Результаты конкретных этапов сохраняются с датой, проверенной версией и ограничениями. Они не заменяют [текущий статус](project-status.md) и не означают повторный запуск всех проверок при последующих изменениях документации.
 
+## 2026-12-05: follow-notifications и последнее правило повторной подписки
+
+Владелец добавил уведомления в этот PR и уточнил: retry уже активного PUT без события; после отписки новый PUT даёт новое unread-уведомление, старая история/прочитанность сохраняются. Backend lint/build PASS. Targeted follows11/11, notifications REST7/7 и SSE9/9 —27/27 PASS в автоматически удалённых временных БД. Follows-тест сначала применяет миграции по0009, создаёт legacy like, затем применяет0010 и проверяет kind/post-like плюс сохранность snapshot/дат/readAt. Проверены recipient-only signal после видимого commit, отсутствие event при retry/unfollow, новая ID/unread после refollow, concurrent retries→одна запись/event, общий read-state, отсутствие orphan edge/event при отказе INSERT notification. Старые like/SSE/heartbeat/limits/REST regression прошли без изменений их правил. Начальные lint замечания к неиспользованным test assertions исправлены; успешные backend проверки после этого не дублировались.
+
+Web lint0errors/12existing warnings и единственная build этого нового изменения (TypeScript включён) PASS. Узкий check настоящих formatter/header item/header callback/Alert PASS:6локалей, plain-text escaping/fallback, follow vs like icons и тот же neutral Alert. Изолированный loader для проверки clsx default-import скорректирован, повторён только этот source check; production code из-за loader не менялся. Read-only review существенных замечаний не нашло. Предыдущий useFollow/cache/menu результат commit7396611 переиспользован, browser automation/full suites/stylelint не запускались: нет SCSS изменений, UI принимает владелец.
+
+0010 —3DDL-оператора плюс штатный полный schema snapshot, default post-like и2CHECK; follow actor/recipient unique не добавляется. После приватного backup0010 применена к рабочей локальной БД, backend ready, существующие данные сохранены. Более10файлов нужны для schema/migration artifacts, атомарной записи/shared event-module/REST type, общего UI formatter/локалей/icon, целевых regressions и актуальной документации. Списки/звуки не реализуются этим расширением; ручная приёмка и разрешение push/PR впереди.
+
 ## 2026-12-05: подписки, шаг2 — общий UI/кэш и локальная миграция
 
 Web lint PASS:0errors/12existing warnings; одна production web build с TypeScript PASS. Узкий source-level check настоящего useFollow с QueryClient PASS: переключение target flags, сохранение реальных counts до GET, отмена/инвалидация только текущего actor, другие авторы/аккаунты не затронуты, поздние actor/target результаты подавляются, pending/self/guest rules, одинарное направление меню, CSRF/PUT/DELETE и ownerId/isFollowing mappers. Boundary mocks не равны browser acceptance.
