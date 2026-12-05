@@ -485,6 +485,128 @@ test('directed follows are private mutations with real profile and post state', 
       }
       assert.ok((await Promise.all(committed)).every(Boolean));
     });
+    await t.test(
+      'follow lists require a session, validate bounded input and hide unavailable targets',
+      async () => {
+        for (const kind of ['followers', 'following']) {
+          const path = `${host}/api/v1/profiles/${b.profileId}/${kind}`;
+          for (const cookie of ['', 'session=bad']) {
+            const response = await fetch(path, { headers: { Cookie: cookie } });
+            assert.equal(response.status, 401);
+            assert.equal(response.headers.get('cache-control'), 'no-store');
+          }
+          for (const query of [
+            'pageSize=0',
+            'pageSize=51',
+            'pageSize=1.5',
+            'pageSize=01',
+            'pageSize=1&pageSize=2',
+            'cursor=bad',
+            'cursor=2026-02-30T00%3A00%3A00.000000Z%7C1',
+            'cursor=2026-01-01T00%3A00%3A00.000000Z%7C2147483648',
+            'actorId=other',
+          ]) {
+            assert.equal(
+              (await fetch(`${path}?${query}`, { headers: { Cookie: a.cookie } })).status,
+              400,
+            );
+          }
+          for (const id of ['bad', '01', '2147483647']) {
+            assert.equal(
+              (
+                await fetch(`${host}/api/v1/profiles/${id}/${kind}`, {
+                  headers: { Cookie: a.cookie },
+                })
+              ).status,
+              404,
+            );
+          }
+          try {
+            await data!.query('UPDATE accounts SET blocked_at=now() WHERE id=$1', [b.id]);
+            assert.equal((await fetch(path, { headers: { Cookie: a.cookie } })).status, 404);
+          } finally {
+            await data!.query('UPDATE accounts SET blocked_at=NULL WHERE id=$1', [b.id]);
+          }
+        }
+      },
+    );
+    await t.test(
+      'list cursors preserve microseconds and ties, survive deletion, and exclude new and hidden links',
+      async () => {
+        const target = await actor(5);
+        const members = [await actor(6), await actor(7), await actor(8)];
+        for (const [index, member] of members.entries())
+          await data!.query(
+            'INSERT INTO user_follows(follower_id,followed_id,created_at) VALUES($1,$2,$3)',
+            [
+              member.id,
+              target.id,
+              index === 0 ? '2026-01-01T00:00:00.123455Z' : '2026-01-01T00:00:00.123456Z',
+            ],
+          );
+        const page = async (id: number, kind: string, cursor?: string) => {
+          const query = new URLSearchParams({ pageSize: '1' });
+          if (cursor) query.set('cursor', cursor);
+          const response = await fetch(`${host}/api/v1/profiles/${id}/${kind}?${query}`, {
+            headers: { Cookie: a.cookie },
+          });
+          assert.equal(response.status, 200);
+          assert.equal(response.headers.get('cache-control'), 'no-store');
+          assert.equal(response.headers.get('set-cookie'), null);
+          const body = await response.json();
+          const text = JSON.stringify(body);
+          for (const value of [
+            target.id,
+            members[0].id,
+            'example.test',
+            'email',
+            'accountId',
+            'token',
+          ])
+            assert.equal(text.includes(value), false);
+          return body;
+        };
+        const first = await page(target.profileId, 'followers');
+        assert.deepEqual(first.items, [
+          { id: members[2].profileId, userName: 'Follow8', avatars: [] },
+        ]);
+        assert.equal(first.nextCursor, `2026-01-01T00:00:00.123456Z|${members[2].profileId}`);
+        await data!.query('DELETE FROM user_follows WHERE follower_id=$1 AND followed_id=$2', [
+          members[2].id,
+          target.id,
+        ]);
+        await data!.query('INSERT INTO user_follows(follower_id,followed_id) VALUES($1,$2)', [
+          d.id,
+          target.id,
+        ]);
+        const second = await page(target.profileId, 'followers', first.nextCursor);
+        assert.equal(second.items[0].id, members[1].profileId);
+        const third = await page(target.profileId, 'followers', second.nextCursor);
+        assert.equal(third.items[0].id, members[0].profileId);
+        assert.equal(third.nextCursor, null);
+        const reverse = await page(members[0].profileId, 'following');
+        assert.equal(reverse.items[0].id, target.profileId);
+        assert.equal(reverse.nextCursor, null);
+        assert.deepEqual((await page(target.profileId, 'following')).items, []);
+        for (const statement of [
+          'UPDATE accounts SET blocked_at=now() WHERE id=$1',
+          'UPDATE accounts SET email_verified_at=NULL WHERE id=$1',
+        ]) {
+          try {
+            await data!.query(statement, [members[1].id]);
+            const visible = await page(target.profileId, 'followers', first.nextCursor);
+            assert.equal(visible.items[0].id, members[0].profileId);
+            assert.equal((await profile(target.profileId)).userMetadata.followers, 2);
+          } finally {
+            await data!.query(
+              'UPDATE accounts SET blocked_at=NULL,email_verified_at=now() WHERE id=$1',
+              [members[1].id],
+            );
+          }
+        }
+        assert.deepEqual((await session()).rows, before);
+      },
+    );
   } finally {
     streams.abort();
     await app?.close();

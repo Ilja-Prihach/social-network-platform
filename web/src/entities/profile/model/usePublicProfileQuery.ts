@@ -9,6 +9,7 @@ export const usePublicProfileQuery = (
   profileId: number | null,
   viewerId: string,
   initialData?: PublicProfile,
+  options: { staleTime?: number } = {},
 ) => {
   const queryClient = useQueryClient();
   const sameAccount = () => {
@@ -32,7 +33,7 @@ export const usePublicProfileQuery = (
     },
     enabled: Number.isFinite(profileId) && sameAccount(),
     initialData: initialData?.id === profileId ? initialData : undefined,
-    staleTime: 60 * 1000,
+    staleTime: options.staleTime ?? 60 * 1000,
     gcTime: 10 * 60 * 1000,
     retry: false,
   });

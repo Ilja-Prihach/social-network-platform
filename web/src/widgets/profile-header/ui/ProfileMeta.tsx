@@ -8,6 +8,8 @@ import { Button } from '@/shared/ui/Button';
 import { useDictionary, useLocale } from 'next-intlayer';
 import profileHeaderContent from '../profile-header.content';
 import styles from './ProfileMeta.module.scss';
+import Link from 'next/link';
+import { getLocalizedUrl } from 'intlayer';
 
 export type ProfileHeaderData = Pick<PublicProfile, 'id' | 'userName' | 'aboutMe'> & {
   isFollowing?: boolean;
@@ -55,12 +57,22 @@ export function ProfileMeta({ profile, isOwner, viewer }: ProfileMetaProps) {
 
       <ul className={styles.stats}>
         <li className={styles.stat_item}>
-          <strong>{formatCount(profile.userMetadata?.following)}</strong>
-          <span>{content.following.value}</span>
+          <Link
+            className={styles.stat_button}
+            href={getLocalizedUrl(`/profile/${profile.id}/following`, locale)}
+          >
+            <strong>{formatCount(profile.userMetadata?.following)}</strong>
+            <span>{content.following.value}</span>
+          </Link>
         </li>
         <li className={styles.stat_item}>
-          <strong>{formatCount(profile.userMetadata?.followers)}</strong>
-          <span>{content.followers.value}</span>
+          <Link
+            className={styles.stat_button}
+            href={getLocalizedUrl(`/profile/${profile.id}/followers`, locale)}
+          >
+            <strong>{formatCount(profile.userMetadata?.followers)}</strong>
+            <span>{content.followers.value}</span>
+          </Link>
         </li>
         <li className={styles.stat_item}>
           <strong>{formatCount(profile.userMetadata?.publications)}</strong>
