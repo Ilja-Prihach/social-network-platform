@@ -9,7 +9,7 @@ import type { NotificationPageInput } from './notifications.validation';
 
 export interface NotificationItem {
   id: number;
-  kind: 'post-like';
+  kind: 'post-like' | 'follow';
   actorName: string;
   message: string;
   isRead: boolean;
@@ -60,6 +60,7 @@ export class NotificationsService {
         .select({
           id: notifications.id,
           actorName: notifications.actorName,
+          kind: notifications.kind,
           createdAt: notifications.createdAt,
           readAt: notifications.readAt,
         })
@@ -79,9 +80,12 @@ export class NotificationsService {
     return {
       items: selected.map((row) => ({
         id: row.id,
-        kind: 'post-like',
+        kind: row.kind,
         actorName: row.actorName,
-        message: `${row.actorName} liked your post`,
+        message:
+          row.kind === 'follow'
+            ? `${row.actorName} started following you`
+            : `${row.actorName} liked your post`,
         isRead: row.readAt !== null,
         notifyAt: row.createdAt.toISOString(),
         createdAt: row.createdAt.toISOString(),

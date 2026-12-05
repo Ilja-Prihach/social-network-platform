@@ -30,6 +30,8 @@ export function FeedPostCard({ vm, onOpen, onHover, profileHref }: Props) {
   const postForActions = useMemo<PostViewerPost>(
     () => ({
       id: post.id,
+      ownerId: Number(author.id),
+      isFollowing: vm.isFollowing,
       createdAt: post.createdAt,
       text: post.text,
       userName: author.username,
@@ -41,6 +43,8 @@ export function FeedPostCard({ vm, onOpen, onHover, profileHref }: Props) {
       likesUserName: vm.likesUserName,
     }),
     [
+      author.id,
+      vm.isFollowing,
       author.avatarUrl,
       author.username,
       isLiked,
@@ -63,7 +67,7 @@ export function FeedPostCard({ vm, onOpen, onHover, profileHref }: Props) {
   } = usePostViewerActions({
     post: postForActions,
     isOwner,
-    isFriendPost: false,
+    viewer: me,
     onClose: () => {
       setIsMenuOpen(false);
     },

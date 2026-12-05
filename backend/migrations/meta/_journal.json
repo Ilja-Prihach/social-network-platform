@@ -64,6 +64,20 @@
       "when": 1796399516628,
       "tag": "0008_like_notifications",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1796471259656,
+      "tag": "0009_user_follows",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1796474610838,
+      "tag": "0010_follow_notifications",
+      "breakpoints": true
     }
   ]
 }

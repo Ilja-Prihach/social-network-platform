@@ -1,0 +1,12 @@
+import type { NotificationItem } from '../model/types';
+
+export type NotificationMessages = Record<'post-like' | 'follow', string>;
+
+export function formatNotificationMessage(
+  item: NotificationItem,
+  messages: NotificationMessages,
+): string {
+  const template = item.kind ? messages[item.kind] : undefined;
+  const name = item.actorName;
+  return template && name ? template.replace('{name}', () => name) : item.message;
+}

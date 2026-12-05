@@ -9,6 +9,7 @@ import {
   useNotificationsInfiniteQuery,
   useNotificationRealtimeSync,
   type NotificationItem,
+  formatNotificationMessage,
 } from '@/entities/notification';
 import { showAlert } from '@/shared/ui/Alert';
 import { Icon } from '@/shared/ui/Icon/Icon';
@@ -51,16 +52,22 @@ export const HeaderNotifications = ({ userId }: HeaderNotificationsProps) => {
     openAriaLabel: toText(content.openAriaLabel),
     justNow: toText(content.justNow),
     postLike: toText(content.postLike),
+    follow: toText(content.profileFollow),
     readError: toText(content.readError),
   };
   const postLike = labels.postLike;
+  const follow = labels.follow;
   const onNewNotification = useCallback(
     (item: NotificationItem) => {
-      if (item.kind === 'post-like' && item.actorName) {
-        showAlert(postLike.replace('{name}', item.actorName), 'notification');
+      if (item.kind === 'post-like' || item.kind === 'follow') {
+        showAlert(
+          formatNotificationMessage(item, { 'post-like': postLike, follow }),
+          'notification',
+          item.kind === 'follow' ? 'person-add-outline' : 'heart-outline',
+        );
       }
     },
-    [postLike],
+    [postLike, follow],
   );
   useNotificationRealtimeSync({ enabled: true, userId, onNewNotification });
   const readError = labels.readError;
@@ -154,6 +161,7 @@ export const HeaderNotifications = ({ userId }: HeaderNotificationsProps) => {
                   justNow={labels.justNow}
                   locale={locale}
                   postLikeText={labels.postLike}
+                  followText={labels.follow}
                 />
               ))}
 

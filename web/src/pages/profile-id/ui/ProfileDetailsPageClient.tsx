@@ -114,7 +114,13 @@ export function ProfileDetailsPageClient({
     : publicProfile;
   const headerProfile =
     profile && ownProfile
-      ? { ...profile, userMetadata: { publications: postsQuery.data?.pages[0]?.totalCount } }
+      ? {
+          ...profile,
+          userMetadata: {
+            ...profile.userMetadata,
+            publications: postsQuery.data?.pages[0]?.totalCount,
+          },
+        }
       : profile;
   const avatarUrl = pickProfileAvatar(profile?.avatars);
   const viewer = usePostViewer<ProfilePostsPage['items'][number]>({
@@ -132,6 +138,7 @@ export function ProfileDetailsPageClient({
       return current
         ? {
             ...initialPost,
+            isFollowing: current.isFollowing,
             likesCount: current.likesCount,
             isLiked: current.isLiked,
             likesAvatars: current.likesAvatars,
@@ -202,7 +209,12 @@ export function ProfileDetailsPageClient({
             )}
 
             {profile && (
-              <ProfileHeader profile={headerProfile!} avatarUrl={avatarUrl} isOwner={isOwner} />
+              <ProfileHeader
+                viewer={visitor}
+                profile={headerProfile!}
+                avatarUrl={avatarUrl}
+                isOwner={isOwner}
+              />
             )}
 
             <div className={styles.posts_grid}>

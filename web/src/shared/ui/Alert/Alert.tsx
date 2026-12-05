@@ -12,22 +12,23 @@ type Toast = {
   id: string;
   text: string;
   variant: AlertVariant;
+  iconId?: string;
 };
 
 // Глобальная функция для вызова алерта из любого места
-let showAlertFunc: (text: string, variant: AlertVariant) => void;
+let showAlertFunc: (text: string, variant: AlertVariant, iconId?: string) => void;
 
-export const showAlert = (text: string, variant: AlertVariant) => {
-  showAlertFunc?.(text, variant);
+export const showAlert = (text: string, variant: AlertVariant, iconId?: string) => {
+  showAlertFunc?.(text, variant, iconId);
 };
 
 export const Alert = () => {
   const [alerts, setAlerts] = useState<Toast[]>([]);
 
   useEffect(() => {
-    showAlertFunc = (text: string, variant: AlertVariant) => {
+    showAlertFunc = (text: string, variant: AlertVariant, iconId?: string) => {
       const id = crypto.randomUUID();
-      setAlerts((prev) => [...prev, { id, text, variant }]);
+      setAlerts((prev) => [...prev, { id, text, variant, iconId }]);
 
       setTimeout(() => {
         setAlerts((prev) => prev.filter((a) => a.id !== id));
@@ -45,7 +46,7 @@ export const Alert = () => {
         >
           {alert.variant === 'notification' && (
             <span className={styles.notification_icon} aria-hidden>
-              <Icon iconId="heart-outline" width="20" height="20" />
+              <Icon iconId={alert.iconId ?? 'heart-outline'} width="20" height="20" />
             </span>
           )}
           <span className={styles.text}>{alert.text}</span>

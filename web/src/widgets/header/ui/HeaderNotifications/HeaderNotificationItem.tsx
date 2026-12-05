@@ -1,7 +1,7 @@
 'use client';
 
 import type { NotificationItem } from '@/entities/notification';
-import { formatNotificationRelativeTime } from '@/entities/notification';
+import { formatNotificationRelativeTime, formatNotificationMessage } from '@/entities/notification';
 
 import styles from './HeaderNotifications.module.scss';
 
@@ -12,6 +12,7 @@ type HeaderNotificationItemProps = {
   justNow: string;
   locale: string;
   postLikeText: string;
+  followText: string;
 };
 
 export const HeaderNotificationItem = ({
@@ -21,6 +22,7 @@ export const HeaderNotificationItem = ({
   justNow,
   locale,
   postLikeText,
+  followText,
 }: HeaderNotificationItemProps) => {
   return (
     <article className={styles.notification_item} data-notification-id={item.id}>
@@ -29,9 +31,7 @@ export const HeaderNotificationItem = ({
         {!item.isRead && <span className={styles.notification_item_new}>{newLabel}</span>}
       </div>
       <p className={styles.notification_message}>
-        {item.kind === 'post-like' && item.actorName
-          ? postLikeText.replace('{name}', item.actorName)
-          : item.message}
+        {formatNotificationMessage(item, { 'post-like': postLikeText, follow: followText })}
       </p>
       <time className={styles.notification_time} dateTime={item.notifyAt}>
         {formatNotificationRelativeTime(item.notifyAt, locale, justNow)}

@@ -116,3 +116,10 @@ export function validateProfileUpdate(body: unknown, today = new Date()): Profil
   // Never spread the caller's object into a database update.
   return { userName, firstName, lastName, country, city, region, dateOfBirth, aboutMe };
 }
+
+export function parseProfileId(rawId: string): number {
+  const id = /^[1-9][0-9]*$/.test(rawId) ? Number(rawId) : NaN;
+  if (!Number.isSafeInteger(id) || id > 2147483647)
+    throw new PublicHttpError(404, 'PROFILE_NOT_FOUND', 'Profile not found');
+  return id;
+}

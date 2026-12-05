@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef } from 'react';
 import { useDictionary } from 'next-intlayer';
+import { useFollow, type FollowViewer } from '@/entities/profile';
 import type { PostViewerPost } from '@/entities/post';
 import { showModal } from '@/shared/ui/ModalWindow/ModalWindow';
 import { usePostEditMode } from './usePostEditMode';
@@ -18,16 +19,21 @@ export type PostActionMenuItem = {
 type UsePostViewerActionsParams = {
   post: PostViewerPost | null;
   isOwner: boolean;
-  isFriendPost: boolean;
+  viewer: FollowViewer | null | undefined;
   onClose: () => void;
 };
 
 export function usePostViewerActions({
   post,
   isOwner,
-  isFriendPost,
+  viewer,
   onClose,
 }: UsePostViewerActionsParams) {
+  const follow = useFollow({
+    profileId: post?.ownerId ?? null,
+    isFollowing: post?.isFollowing,
+    viewer,
+  });
   const dictionary = useDictionary(postActionsContent);
   const currentPostId = useRef(post?.id);
   useEffect(() => {
@@ -135,22 +141,32 @@ export function usePostViewerActions({
       ];
     }
 
-    if (isFriendPost) {
+    if (post?.isFollowing) {
       return [
-        { id: 'unfollow', label: dictionary.unfollow.value, iconId: 'person-remove-outline' },
+        {
+          id: 'unfollow',
+          label: dictionary.unfollow.value,
+          iconId: 'person-remove-outline',
+          onClick: follow.onToggle,
+        },
         { id: 'copyLink', label: dictionary.copyLink.value, iconId: 'copy-outline' },
       ];
     }
 
     return [
-      { id: 'follow', label: dictionary.follow.value, iconId: 'person-add-outline' },
+      {
+        id: 'follow',
+        label: dictionary.follow.value,
+        iconId: 'person-add-outline',
+        onClick: follow.onToggle,
+      },
       { id: 'copyLink', label: dictionary.copyLink.value, iconId: 'copy-outline' },
     ];
-  }, [dictionary, handleDeletePost, handleStartEdit, isFriendPost, isOwner]);
+  }, [dictionary, handleDeletePost, handleStartEdit, post?.isFollowing, follow.onToggle, isOwner]);
 
   return {
     menuItems,
-    isActionPending,
+    isActionPending: isActionPending || follow.isPending,
     isEditMode,
     descriptionDraft,
     setDescriptionDraft,
