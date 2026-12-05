@@ -2,6 +2,14 @@
 
 Результаты конкретных этапов сохраняются с датой, проверенной версией и ограничениями. Они не заменяют [текущий статус](project-status.md) и не означают повторный запуск всех проверок при последующих изменениях документации.
 
+## 2026-12-05: подпись лайков под постом и ручная приёмка
+
+Владелец подтвердил «проверил вроде все ок». Исправленная нейтральная всплывашка и подпись текущего этапа приняты; push/PR ещё не разрешён. Подпись общая для ленты/viewer: имя+число остальных с локализацией/Intl.PluralRules, нейтральный fallback при недоступном имени. Backend добавляет nullable likesUserName в прежний batch response без N+1, имени не нужен аватар; отдельный rank ненулевых аватаров сохраняет top3. Миграций/новых env/infra/deps/SCSS нет.
+
+Backend lint/build и целевой posts API14/14 PASS: mutation/detail/feed/profile, имя пользователя без аватара, top3avatars после более нового лайка без аватара, изоляция viewer/отсутствие приватных IDs. Web lint0errors/12existing warnings и tsc --noEmit PASS. Узкий render-check настоящего PostLikesSummary PASS: named/remaining counts, RU0/1/2/5/11/21/22/25,6локалей и HTML-escaping username. Самопроверка охватила DTO→mapper→mutation/cache→оба UI, удалены только заменённые likesLabel translations. Неизменённые SSE результаты шага76d41ea переиспользованы. Web build повторно не запускалась после зафиксированного зависания предыдущей попытки; это ограничение сохранено, успешная production build текущей версии не заявляется. Browser automation/full suites/stylelint не запускались.
+
+Local backend перезапущен и ready без миграции/сброса данных. Более10файлов нужны для backend response/window rank+целевого теста; web DTO/mappers/mutation и двух consumers; одного общего summary/словаря вместо двух «2Лайк»; актуальной документации.
+
 ## 2026-12-05: пропуск первого toast во время ready-fetch
 
 Владелец сообщил: первый лайк специально созданного поста появился только в колокольчике. Узкий reproducer на текущем hook и настоящем TanStack QueryClient подтвердил: последовательный ready→changed работал, перекрывающиеся ready-fetch/changed теряли toast, принимая новую запись за baseline. Исправление передаёт post-commit notificationId в SSE, ставит ID в очередь до успешного REST refresh и показывает соответствующий toast один раз. ready/read-only payload остаётся пустым, текст/аккаунты/секреты в SSE не передаются. Таблицы/запросы/REST contract не менялись.

@@ -118,6 +118,7 @@ const mapProfilePost = (rawItem: unknown): ProfilePost | null => {
     media,
     userName: typeof rawItem.userName === 'string' ? rawItem.userName : 'User',
     avatarOwner: typeof rawItem.avatarOwner === 'string' ? rawItem.avatarOwner : undefined,
+    likesUserName: typeof rawItem.likesUserName === 'string' ? rawItem.likesUserName : null,
     likesCount: toNumber(rawItem.likesCount ?? rawItem.likeCount) ?? undefined,
     likesAvatars: toLikesAvatars(rawItem.likesAvatars ?? rawItem.likesUsers ?? rawItem.newestLikes),
     isLiked: toBoolean(rawItem.isLiked ?? rawItem.isLikedByMe ?? rawItem.myLike) ?? undefined,

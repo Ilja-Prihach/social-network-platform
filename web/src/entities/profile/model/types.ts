@@ -37,6 +37,7 @@ export type ProfilePost = {
   avatarOwner?: string;
   likesCount?: number;
   likesAvatars?: string[];
+  likesUserName?: string | null;
   isLiked?: boolean;
 };
 

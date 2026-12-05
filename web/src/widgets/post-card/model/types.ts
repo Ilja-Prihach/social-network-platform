@@ -11,4 +11,5 @@ export type PostCardVM = {
   likesCount?: number;
   isLiked?: boolean;
   likesAvatars?: string[];
+  likesUserName?: string | null;
 };

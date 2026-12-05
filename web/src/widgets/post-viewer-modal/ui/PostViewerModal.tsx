@@ -203,10 +203,9 @@ export function PostViewerModal({ post, isOwner, isFriendPost, onClose }: PostVi
             likePostLabel={dictionary.likePost.value}
             sharePostLabel={dictionary.sharePost.value}
             savePostLabel={dictionary.savePost.value}
-            likesLabel={dictionary.likesLabel.value}
+            likesUserName={like.likesUserName}
             addCommentPlaceholder={dictionary.addCommentPlaceholder.value}
             publishText={dictionary.publish.value}
-            localeTag={localeTag}
           />
         </aside>
       </div>

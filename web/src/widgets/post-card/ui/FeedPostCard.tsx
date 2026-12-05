@@ -1,7 +1,8 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { useDictionary, useLocale } from 'next-intlayer';
+import { useDictionary } from 'next-intlayer';
+import { PostLikesSummary } from '@/entities/post';
 import type { PostViewerPost } from '@/entities/post';
 import { Icon } from '@/shared/ui/Icon';
 import { UserBadge } from '@/entities/user';
@@ -23,7 +24,6 @@ type Props = {
 export function FeedPostCard({ vm, onOpen, onHover, profileHref }: Props) {
   const { post, author, likesCount, isLiked } = vm;
   const dictionary = useDictionary(feedPostCardContent);
-  const { locale } = useLocale();
   const { data: me, isPending: isAuthPending } = useMe();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const isOwner = String(me?.profileId ?? '') === author.id;
@@ -38,8 +38,17 @@ export function FeedPostCard({ vm, onOpen, onHover, profileHref }: Props) {
       likesCount,
       isLiked,
       likesAvatars: vm.likesAvatars,
+      likesUserName: vm.likesUserName,
     }),
-    [author.avatarUrl, author.username, isLiked, likesCount, post, vm.likesAvatars],
+    [
+      author.avatarUrl,
+      author.username,
+      isLiked,
+      likesCount,
+      post,
+      vm.likesAvatars,
+      vm.likesUserName,
+    ],
   );
   const like = usePostLike(postForActions, me === undefined ? undefined : (me?.userId ?? null));
   const {
@@ -198,8 +207,7 @@ export function FeedPostCard({ vm, onOpen, onHover, profileHref }: Props) {
 
             {typeof like.likesCount === 'number' && like.likesCount > 0 && (
               <p className={s.likes}>
-                {new Intl.NumberFormat(locale).format(like.likesCount)}{' '}
-                <span className={s.likes_label}>{dictionary.likesLabel.value}</span>
+                <PostLikesSummary count={like.likesCount} userName={like.likesUserName} />
               </p>
             )}
 

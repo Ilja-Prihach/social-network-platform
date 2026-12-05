@@ -43,14 +43,6 @@ const feedPostCardContent = {
       ru: 'Сохранить пост',
       it: 'Salva post',
     }),
-    likesLabel: t({
-      en: 'Like',
-      he: 'לייק',
-      fr: 'Like',
-      es: 'Like',
-      ru: 'Лайк',
-      it: 'Like',
-    }),
     viewAllComments: t({
       en: 'View All Comments',
       he: 'הצג את כל התגובות',

@@ -16,6 +16,7 @@ export interface PostReaction {
   likesCount: number;
   isLiked: boolean;
   likesAvatars: string[];
+  likesUserName: string | null;
 }
 
 @Injectable()
@@ -86,16 +87,24 @@ export class PostLikesService {
     db: Pick<DatabaseService['db'], 'select'> = this.database.db,
   ): Promise<Map<number, PostReaction>> {
     const result = new Map<number, PostReaction>(
-      ids.map((id) => [id, { likesCount: 0, isLiked: false, likesAvatars: [] }]),
+      ids.map((id) => [
+        id,
+        { likesCount: 0, isLiked: false, likesAvatars: [], likesUserName: null },
+      ]),
     );
     if (!ids.length) return result;
     const ranked = db
       .select({
         postId: postLikes.postId,
         avatar: profiles.avatarUploadId,
-        rank: sql<number>`row_number() over (partition by ${postLikes.postId} order by ${postLikes.createdAt} desc, ${postLikes.accountId} desc)`.as(
-          'rank',
-        ),
+        userName: profiles.userName,
+        rank: sql<number>`row_number() over (partition by ${postLikes.postId} order by ${postLikes.createdAt} desc, ${postLikes.accountId} desc)`
+          .mapWith(Number)
+          .as('rank'),
+        avatarRank:
+          sql<number>`count(${profiles.avatarUploadId}) over (partition by ${postLikes.postId} order by ${postLikes.createdAt} desc, ${postLikes.accountId} desc)`.as(
+            'avatar_rank',
+          ),
       })
       .from(postLikes)
       .innerJoin(profiles, eq(profiles.accountId, postLikes.accountId))
@@ -103,7 +112,6 @@ export class PostLikesService {
       .where(
         and(
           inArray(postLikes.postId, ids),
-          isNotNull(profiles.avatarUploadId),
           isNull(accounts.blockedAt),
           isNotNull(accounts.emailVerifiedAt),
         ),
@@ -120,15 +128,24 @@ export class PostLikesService {
         .where(inArray(postLikes.postId, ids))
         .groupBy(postLikes.postId),
       db
-        .select({ postId: ranked.postId, avatar: ranked.avatar })
+        .select({
+          postId: ranked.postId,
+          avatar: ranked.avatar,
+          userName: ranked.userName,
+          rank: ranked.rank,
+        })
         .from(ranked)
-        .where(sql`${ranked.rank} <= 3`)
+        .where(
+          sql`${ranked.rank} = 1 OR (${ranked.avatar} IS NOT NULL AND ${ranked.avatarRank} <= 3)`,
+        )
         .orderBy(ranked.postId, ranked.rank),
     ]);
     for (const row of counts)
       Object.assign(result.get(row.postId)!, { likesCount: row.likesCount, isLiked: row.isLiked });
-    for (const row of avatars)
+    for (const row of avatars) {
+      if (row.rank === 1) result.get(row.postId)!.likesUserName = row.userName;
       if (row.avatar) result.get(row.postId)!.likesAvatars.push(profileAvatarUrl(row.avatar));
+    }
     return result;
   }
 }

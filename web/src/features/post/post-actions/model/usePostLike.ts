@@ -93,6 +93,7 @@ export function usePostLike(post: PostViewerPost | null, userId?: string | null)
     isLiked: Boolean(reaction?.isLiked),
     likesCount: reaction?.likesCount,
     likesAvatars: reaction?.likesAvatars ?? [],
+    likesUserName: reaction?.likesUserName ?? null,
     isLikePending: mutation.isPending,
     onLike: () => {
       if (!post || mutation.isPending || userId === undefined) return;
