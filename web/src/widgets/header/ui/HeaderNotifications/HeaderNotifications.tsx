@@ -202,6 +202,9 @@ export const HeaderNotifications = ({ userId }: HeaderNotificationsProps) => {
                       });
                   }}
                   unavailableText={labels.targetUnavailable}
+                  onActivate={() => {
+                    if (!item.isRead) onRead(item.id, () => {});
+                  }}
                 />
               ))}
 

@@ -406,3 +406,6 @@ Backend build/scoped ESLint и feature14/14 PASS после уточнения; 
 ## 2026-12-06 — owner acceptance: hydration в ленте
 
 Владелец сообщил server/client mismatch p.likes vs comments button. Причина — module-level QueryClient в ReactQueryProvider: серверный cache переиспользовался между запросами. Client/provider instance теперь создаётся useState factory, без suppression hydration и без скрытия likes/UI. Узкий SSR regression harness на реальном transpiled provider подтвердил: old provider отдаёт stale count для двух последовательных renderToString, fixed provider отдаёт0/2 независимо. Это доказывает изоляцию SSR cache; browser acceptance остаётся владельцу. Scoped ESLint/TypeScript PASS.
+
+
+Owner acceptance: переходы работают, но badge2 оставался. Read-only inspection подтвердило две старые unread записи (follow/post-comment), не удаляли/не отмечали их административно. По окончательному уточнению владельца click должен mark-read. Header вызывает existing onRead/PUT для каждой unread activation, включая follow/unavailable записи без href; keyboard Enter/Space поддержан. Existing visibility75%/3сек/ошибки/account-scoped mutation сохранены, records остаются в истории. Scoped ESLint/TypeScript/stylelint PASS; backend API не менялся, повторный full suite/build не запускался. Owner должен повторно проверить badge и hydration после обновления страницы.

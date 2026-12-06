@@ -252,3 +252,8 @@ FK notifications.comment_id проверяется в конце транзак�
 Context возвращает только root и exact target (до2записей); surrounding history читается existing pagination. Renderer объединяет context отдельно от cursor chain, existing mutations обновляют оба cache. Это позволяет открыть старую цель без N sequential requests или новых экранов/пейджеров. Недоступный root адресного context может быть нейтральным marker с0children; ordinary lists по-прежнему не показывают пустые anchors.
 
 Inbox Link строит локализованный URL из public IDs, сохраняет смонтированную ленту. Existing visibility/read policy не меняется на click. Повторный click перечитывает только exact context; клиентский token обновляется на network result, не на обычный cache/count patch, чтобы повторно раскрывать цель без нежелательного scroll при других mutations. Даты/история/SSE прежние; sounds/reactions вне scope.
+
+
+## 2026-12-06 — уточнение прочтения уведомлений владельцем
+
+Заменяет ограничение «click не меняет прочтение» из плана переходов: click сразу подтверждает read через existing PUT, просмотр без click сохраняет75%/3сек. Счётчик и isRead обновляются existing mutation после успеха; история не удаляется. Статические follow/unavailable записи также принимают click и Enter/Space. Нового endpoint/transport или изменения серверных прав не требуется.

@@ -18,6 +18,7 @@ type HeaderNotificationItemProps = {
   replyText: string;
   href: string | null;
   onNavigate: () => void;
+  onActivate: () => void;
   unavailableText: string;
 };
 
@@ -33,6 +34,7 @@ export const HeaderNotificationItem = ({
   replyText,
   href,
   onNavigate,
+  onActivate,
   unavailableText,
 }: HeaderNotificationItemProps) => {
   const body = (
@@ -58,12 +60,25 @@ export const HeaderNotificationItem = ({
     </>
   );
   return (
-    <article className={styles.notification_item} data-notification-id={item.id}>
+    <article
+      className={styles.notification_item}
+      data-notification-id={item.id}
+      role={href ? undefined : 'button'}
+      tabIndex={href ? undefined : 0}
+      onClick={href ? undefined : onActivate}
+      onKeyDown={(event) => {
+        if (!href && (event.key === 'Enter' || event.key === ' ')) {
+          event.preventDefault();
+          onActivate();
+        }
+      }}
+    >
       {href ? (
         <Link
           href={href}
           scroll={false}
           onClick={() => {
+            onActivate();
             onNavigate();
             // Repeated clicks may keep the same URL while the target is already mounted.
             if (item.target?.commentId)
