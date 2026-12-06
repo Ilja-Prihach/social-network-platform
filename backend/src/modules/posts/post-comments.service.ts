@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { createHash } from 'node:crypto';
-import { and, eq, sql, type SQL } from 'drizzle-orm';
+import { and, eq, isNull, sql, type SQL } from 'drizzle-orm';
 import { DatabaseService } from '../../infrastructure/database/database.service';
 import {
   accounts,
@@ -45,6 +45,11 @@ export interface CommentPage {
   nextCursor: number | null;
   commentsCount: number;
 }
+export interface CommentContext {
+  root: CommentEntry | null;
+  comment: PostComment | null;
+  commentsCount: number;
+}
 
 const requestHash = (text: string) => createHash('sha256').update(text, 'utf8').digest('hex');
 
@@ -55,13 +60,54 @@ export class PostCommentsService {
     private readonly events: NotificationEventsService,
   ) {}
 
-  async page(postId: number, input: CommentPageInput, rootId?: number): Promise<CommentPage> {
+  private async requirePost(postId: number): Promise<void> {
     const [post] = await this.database.db
       .select({ id: posts.id })
       .from(posts)
       .innerJoin(accounts, eq(accounts.id, posts.accountId))
       .where(and(eq(posts.id, postId), visibleCommentAuthor()));
     if (!post) throw this.notFound();
+  }
+
+  async context(postId: number, commentId: number): Promise<CommentContext> {
+    await this.requirePost(postId);
+    const [target] = await this.database.db
+      .select({ rootId: postComments.rootId })
+      .from(postComments)
+      .where(and(eq(postComments.postId, postId), eq(postComments.id, commentId)));
+    let root = target ? await this.root(postId, target.rootId ?? commentId) : null;
+    if (target && !root) {
+      const [marker] = await this.database.db
+        .select({ id: postComments.id, createdAt: postComments.createdAt })
+        .from(postComments)
+        .where(
+          and(
+            eq(postComments.postId, postId),
+            eq(postComments.id, target.rootId ?? commentId),
+            isNull(postComments.rootId),
+          ),
+        );
+      if (marker)
+        root = {
+          id: marker.id,
+          createdAt: marker.createdAt.toISOString(),
+          unavailable: true,
+          repliesCount: 0,
+        };
+    }
+    const entry =
+      root && target?.rootId !== null
+        ? (await this.entries(sql`c.post_id = ${postId} AND c.id = ${commentId}`, 1))[0]
+        : root;
+    return {
+      root,
+      comment: entry && !('unavailable' in entry) ? entry : null,
+      commentsCount: await this.count(postId),
+    };
+  }
+
+  async page(postId: number, input: CommentPageInput, rootId?: number): Promise<CommentPage> {
+    await this.requirePost(postId);
     if (rootId !== undefined && !(await this.root(postId, rootId)))
       throw new PublicHttpError(404, 'COMMENT_NOT_FOUND', 'Comment not found');
     const partition = rootId === undefined ? sql`c.root_id IS NULL` : sql`c.root_id = ${rootId}`;
@@ -226,6 +272,7 @@ export class PostCommentsService {
           .values({
             kind: target ? 'comment-reply' : 'post-comment',
             commentId: target?.id ?? null,
+            sourceCommentId: comment.id,
             postId,
             actorId,
             recipientId: recipient,

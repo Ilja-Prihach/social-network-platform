@@ -294,6 +294,9 @@ export const notifications = pgTable(
       .references(() => accounts.id, { onDelete: 'restrict' }),
     postId: integer('post_id').references(() => posts.id, { onDelete: 'set null' }),
     commentId: integer('comment_id').references(() => postComments.id, { onDelete: 'set null' }),
+    sourceCommentId: integer('source_comment_id').references(() => postComments.id, {
+      onDelete: 'set null',
+    }),
     actorName: text('actor_name').notNull(),
     createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
     readAt: timestamp('read_at', { withTimezone: true }),

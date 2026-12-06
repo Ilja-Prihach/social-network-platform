@@ -25,6 +25,13 @@ type Props = {
 export function HomePostViewer({ items, viewerId, mode, onViewingChange }: Props) {
   const params = useSearchParams();
   const postId = params?.get('postId') ?? null;
+  const rawComment = params?.get('commentId');
+  const focusCommentId =
+    rawComment == null
+      ? undefined
+      : /^[1-9][0-9]*$/.test(rawComment) && Number(rawComment) <= 2147483647
+        ? Number(rawComment)
+        : 0;
   const valid = postId !== null && /^[1-9][0-9]*$/.test(postId) && Number(postId) <= 2147483647;
   const router = useRouter();
   const pathname = usePathname();
@@ -66,6 +73,7 @@ export function HomePostViewer({ items, viewerId, mode, onViewingChange }: Props
     }
     const next = new URLSearchParams(params?.toString() ?? '');
     next.delete('postId');
+    next.delete('commentId');
     const target = pathname ?? window.location.pathname;
     router.replace(next.size ? `${target}?${next}` : target, { scroll: false });
   };
@@ -100,6 +108,7 @@ export function HomePostViewer({ items, viewerId, mode, onViewingChange }: Props
     <PostViewerModal
       key={`${viewerId}:${postId}`}
       post={query.data}
+      focusCommentId={focusCommentId}
       isOwner={query.data.ownerId === client.getQueryData<MeResponse | null>(['me'])?.profileId}
       isFriendPost={false}
       onClose={close}

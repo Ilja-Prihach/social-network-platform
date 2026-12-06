@@ -290,14 +290,12 @@ test('identity migration and PostgreSQL integrity constraints', async (t) => {
           const {
             rows: [notification],
           } = await client.query(
-            `INSERT INTO notifications(kind,actor_id,recipient_id,actor_name,post_id,comment_id,read_at)
-             VALUES('comment-reply',$1,$2,'Replier',$3,$4,now()) RETURNING *`,
+            `INSERT INTO notifications(kind,actor_id,recipient_id,actor_name,post_id,comment_id,source_comment_id,read_at)
+             VALUES('comment-reply',$1,$2,'Replier',$3,$4,$4,now()) RETURNING *`,
             [accountId, recipient.id, post.id, second],
           );
           await client.query('DELETE FROM posts WHERE id=$1', [post.id]);
-          await client.query(
-            'SET CONSTRAINTS notifications_comment_id_post_comments_id_fk IMMEDIATE',
-          );
+          await client.query('SET CONSTRAINTS ALL IMMEDIATE');
           assert.equal(
             (await client.query('SELECT id FROM post_comments WHERE post_id=$1', [post.id]))
               .rowCount,
@@ -305,7 +303,7 @@ test('identity migration and PostgreSQL integrity constraints', async (t) => {
           );
           assert.deepEqual(
             (await client.query('SELECT * FROM notifications WHERE id=$1', [notification.id])).rows,
-            [{ ...notification, post_id: null, comment_id: null }],
+            [{ ...notification, post_id: null, comment_id: null, source_comment_id: null }],
           );
           await rejected(
             client,

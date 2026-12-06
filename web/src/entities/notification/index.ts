@@ -16,3 +16,5 @@ export {
   formatNotificationMessage,
   type NotificationMessages,
 } from './lib/formatNotificationMessage';
+
+export { notificationTargetHref } from './lib/notificationTargetHref';

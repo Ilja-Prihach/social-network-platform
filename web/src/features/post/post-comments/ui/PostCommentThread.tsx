@@ -24,6 +24,9 @@ export function PostCommentThread({
   date,
   onReply,
   submittedReply,
+  focusId,
+  focusComment,
+  focusToken,
 }: {
   root: PostCommentEntry;
   postId: string;
@@ -32,13 +35,24 @@ export function PostCommentThread({
   date: Intl.DateTimeFormat;
   onReply: (comment: PostComment) => void;
   submittedReply?: { id: number; rootId: number };
+  focusId?: number;
+  focusToken?: string;
+  focusComment?: PostComment | null;
 }) {
   const text = useDictionary(content);
   const client = useQueryClient();
   const [expanded, setExpanded] = useState(false);
   const [seenSubmission, setSeenSubmission] = useState<number | null>(null);
   const submittedId = submittedReply?.rootId === root.id ? submittedReply.id : null;
-  const open = expanded || (submittedId !== null && submittedId !== seenSubmission);
+  const [seenFocus, setSeenFocus] = useState<string | undefined>(undefined);
+  const focusOpensThread =
+    focusId !== undefined &&
+    focusToken !== seenFocus &&
+    (focusId !== root.id || 'unavailable' in root);
+  const open =
+    expanded || (submittedId !== null && submittedId !== seenSubmission) || focusOpensThread;
+  const focusedRef = useRef<HTMLLIElement>(null);
+  const scrolledFocus = useRef<string | undefined>(undefined);
   const submittedRef = useRef<HTMLLIElement>(null);
   const scrolled = useRef<number | null>(null);
   const actor = viewer?.userId ?? 'guest';
@@ -68,6 +82,24 @@ export function PostCommentThread({
       query.data?.pages.flatMap((page) => page.items).map((item) => [item.id, item]),
     ).values(),
   ].reverse();
+  if (focusId !== undefined && focusComment === null) {
+    const index = items.findIndex((item) => item.id === focusId);
+    if (index >= 0) items.splice(index, 1);
+  }
+  if (focusComment?.rootId === root.id) {
+    const index = items.findIndex((item) => item.id === focusComment.id);
+    if (index >= 0) items[index] = focusComment;
+    else {
+      items.push(focusComment);
+      items.sort((a, b) => a.createdAt.localeCompare(b.createdAt) || a.id - b.id);
+    }
+  }
+  useEffect(() => {
+    if (focusId === undefined || scrolledFocus.current === focusToken || !focusedRef.current)
+      return;
+    focusedRef.current.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    scrolledFocus.current = focusToken;
+  }, [focusId, focusToken, focusComment, query.data, open]);
   const emptyReread = useRef<string | null>(null);
   const scope = `${actor}:${postId}:${root.id}`;
   const { isSuccess, isFetching, hasNextPage, fetchNextPage, refetch } = query;
@@ -132,6 +164,7 @@ export function PostCommentThread({
             aria-expanded={open}
             onClick={() => {
               setSeenSubmission(submittedId);
+              setSeenFocus(focusToken);
               setExpanded(!open);
             }}
           >
@@ -170,8 +203,15 @@ export function PostCommentThread({
                   'unavailable' in item ? null : (
                     <li
                       key={item.id}
-                      className={styles.row}
-                      ref={item.id === submittedId ? submittedRef : undefined}
+                      id={`post-comment-${item.id}`}
+                      className={`${styles.row} ${item.id === focusId ? styles.focused : ''}`}
+                      ref={
+                        item.id === focusId
+                          ? focusedRef
+                          : item.id === submittedId
+                            ? submittedRef
+                            : undefined
+                      }
                     >
                       <PostCommentItem
                         comment={item}

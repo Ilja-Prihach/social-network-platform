@@ -242,3 +242,25 @@
     color: var(--light-900-color);
   }
 }
+
+.focused {
+  scroll-margin-block: 24px;
+  border-radius: 8px;
+  animation: comment-focus 3s ease-out;
+}
+
+@keyframes comment-focus {
+  from {
+    background-color: rgb(57 125 246 / 20%);
+  }
+
+  to {
+    background-color: transparent;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .focused {
+    animation: none;
+  }
+}

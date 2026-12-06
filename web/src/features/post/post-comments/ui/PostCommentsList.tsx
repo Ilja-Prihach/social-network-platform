@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from 'react';
 import { useDictionary, useLocale } from 'next-intlayer';
+import { isApiError } from '@/shared/api/types';
 import { Button } from '@/shared/ui/Button';
 import type { usePostComments } from '../model/usePostComments';
 import content from '../post-comments.content';
@@ -25,6 +26,22 @@ export function PostCommentsList({
   const { query } = comments;
   const submittedRef = useRef<HTMLLIElement>(null);
   const scrolled = useRef<number | undefined>(undefined);
+  const focusedRef = useRef<HTMLLIElement>(null);
+  const focused = useRef<string | undefined>(undefined);
+  useEffect(() => {
+    if (
+      comments.focusId === undefined ||
+      focused.current === comments.context.data?.focusToken ||
+      !focusedRef.current
+    )
+      return;
+    focusedRef.current.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    focused.current = comments.context.data?.focusToken;
+  }, [comments.focusId, comments.context.data, comments.items]);
+  const contextUnavailable =
+    comments.context.isError &&
+    isApiError(comments.context.error) &&
+    [400, 404].includes(comments.context.error.status);
   useEffect(() => {
     if (
       !query.isSuccess ||
@@ -44,8 +61,34 @@ export function PostCommentsList({
           {text.title.value} · {comments.count}
         </h3>
       )}
+      {comments.focusId !== undefined && (
+        <>
+          {comments.context.isPending && <p role="status">{text.loading.value}</p>}
+          {(contextUnavailable ||
+            (comments.context.isSuccess &&
+              !comments.context.data.comment &&
+              comments.context.data.root?.id !== comments.focusId)) && (
+            <p role="status">{text.unavailableComment.value}</p>
+          )}
+          {comments.context.isError && !contextUnavailable && (
+            <div role="alert">
+              <p>{text.loadFailed.value}</p>
+              <Button
+                type="button"
+                variant="text"
+                disabled={comments.context.isFetching}
+                onClick={() => void comments.context.refetch()}
+              >
+                {text.retry.value}
+              </Button>
+            </div>
+          )}
+        </>
+      )}
       {query.isPending && <p role="status">{text.loading.value}</p>}
-      {query.isSuccess && comments.count === 0 && <p role="status">{text.empty.value}</p>}
+      {query.isSuccess && comments.count === 0 && comments.items.length === 0 && (
+        <p role="status">{text.empty.value}</p>
+      )}
       {comments.listError && (
         <div role="alert">
           <p>{comments.listError}</p>
@@ -73,7 +116,18 @@ export function PostCommentsList({
       )}
       <ul className={styles.list}>
         {comments.items.map((item) => (
-          <li key={item.id} ref={item.id === comments.submittedId ? submittedRef : undefined}>
+          <li
+            key={item.id}
+            id={`post-comment-${item.id}`}
+            className={item.id === comments.focusId ? styles.focused : undefined}
+            ref={
+              item.id === comments.focusId
+                ? focusedRef
+                : item.id === comments.submittedId
+                  ? submittedRef
+                  : undefined
+            }
+          >
             <PostCommentThread
               key={viewer?.userId ?? 'guest'}
               root={item}
@@ -83,6 +137,11 @@ export function PostCommentsList({
               date={date}
               onReply={comments.chooseReply}
               submittedReply={comments.submittedReply}
+              focusToken={comments.context.data?.focusToken}
+              focusId={comments.context.data?.root?.id === item.id ? comments.focusId : undefined}
+              focusComment={
+                comments.context.data?.root?.id === item.id ? comments.context.data.comment : null
+              }
             />
           </li>
         ))}

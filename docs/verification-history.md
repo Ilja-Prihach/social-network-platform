@@ -378,3 +378,39 @@ OAuth2: явные URL для full-document API/provider redirect сохраня
 Изменения16файлов: backend test cleanup; frontend OAuth/preview Image/crop prop chain/эффект;3документа current state/index/verification. Функции UI не удалялись; удалён только реально неиспользуемый параметр без потребителей.
 
 Итоговое read-only review не нашло блокирующих замечаний: проверены порядок shutdown обоих pools, сохранность OAuth redirect parameters, размеры/crop styles изображений и стабильность зависимостей effect. Дополнительные тесты/браузер review не запускал.
+
+
+## 2026-12-06 — notification targets, хранение источника
+
+feat/notification-post-targets от main04a8304 после owner mergePR29.0014 sourceCommentId/deferred FK, atomic insert for root/reply; old target reference не переписан. Backend lint/build PASS; schema11/11 и existing comments/notifications12/12 PASS (всего23), проверены точный source, сохранность старых dates/read-state и SET NULL обеих comment references при cascade. Generated snapshot не редактировался. API/UI/local0014 пока не подключены.
+
+
+Notification target DTO: bounded joins in existing page query, no per-item query. Backend build/scoped ESLint and feature13/13 PASS: exact new source, legacy like fallback, follow null, recipient isolation, blocked/unverified post owner and deleted post target null; history/read-state unchanged. Schema11/11 reused unchanged. UI has only target type so far, navigation pending.
+
+
+Direct context API: backend build/scoped ESLint and feature14/14 PASS. Target root/reply are older than latest20 in fixtures, same-post enforced, blocked/unverified/deleted targets stripped, available replies keep neutral deleted/hidden root, post deletion404, guest read/no-store consistent. Simplified plan: return root+exact target (at most2rows), reuse ordinary pagination for surrounding history rather than add another page cursor contract. UI will merge/dedup context outside normal cursor pages.
+
+
+Notification links: entity href helper валидирует public numeric IDs и строит localized internal URL, без server-supplied arbitrary URL. Existing item/read observer сохранены, panel close/keyboard focus/unavailable label6локалей подключены. Scoped ESLint--max-warnings0/tsc/stylelint PASS. Точный context scroll/viewer пока впереди, browser acceptance не выполнялась.
+
+
+## 2026-12-06 — notification targets, viewer и итоговое review
+
+Existing viewer принимает commentId из URL, separate actor-scoped context query с source/neutral root объединяется с root/reply lists без fake cursor pages. Focus opens/scroll/highlight, cache/count/edit/delete/new reply обновляют context и обычные readers; known unavailable focused row исключён из stale обычной страницы. Read-only review: исправлены type typo в cache state и повторный click свёрнутой ветки. Exact context invalidation даёт новый client focus token, count-only cache patches сохраняют его. Backend review blockers по правам/источнику/миграции не найдено. Self-review уточнило neutral empty root для адресного unavailable target, ordinary lists его не показывают.
+
+Backend build/scoped ESLint и feature14/14 PASS после уточнения; schema11/11 успешный результат переиспользован. Full web lint--max-warnings0 PASS, stylelint выявил keyframe kebab-case/blank line — исправлены, точечный stylelint PASS. Production build первоначально выявила type typo, после исправления focus-token контракта повторная build/TypeScript PASS. После последнего scoped rendering fix узкие ESLint/tsc PASS; без новой полной сборки/неизменённых backend suites.
+
+0014 после приватного pg_dump backup локально применена, backend ready; после API review загружена последняя исправленная версия без повторной миграции/изменения данных. Browser automation/скриншоты/full suites/CI duplication не запускались. Owner manual acceptance до push ещё впереди. Generated snapshot1754строки штатный, остальное сгруппировано по source/schema/API/tests, notification links, viewer/comments cache/render/locales/styles и обязательной документации.
+
+
+## 2026-12-06 — owner acceptance: hydration в ленте
+
+Владелец сообщил server/client mismatch p.likes vs comments button. Причина — module-level QueryClient в ReactQueryProvider: серверный cache переиспользовался между запросами. Client/provider instance теперь создаётся useState factory, без suppression hydration и без скрытия likes/UI. Узкий SSR regression harness на реальном transpiled provider подтвердил: old provider отдаёт stale count для двух последовательных renderToString, fixed provider отдаёт0/2 независимо. Это доказывает изоляцию SSR cache; browser acceptance остаётся владельцу. Scoped ESLint/TypeScript PASS.
+
+
+Owner acceptance: переходы работают, но badge2 оставался. Read-only inspection подтвердило две старые unread записи (follow/post-comment), не удаляли/не отмечали их административно. По окончательному уточнению владельца click должен mark-read. Header вызывает existing onRead/PUT для каждой unread activation, включая follow/unavailable записи без href; keyboard Enter/Space поддержан. Existing visibility75%/3сек/ошибки/account-scoped mutation сохранены, records остаются в истории. Scoped ESLint/TypeScript/stylelint PASS; backend API не менялся, повторный full suite/build не запускался. Owner должен повторно проверить badge и hydration после обновления страницы.
+
+
+## 2026-12-06 — PR30 CI: точный HTTP-контракт уведомлений
+
+Run47655648900 упал на allowlist полей NotificationItem: старый test не учитывал новое target. Обновлён точный Object.keys список, дополнительно проверен target:null для всей fixture истории без сохранившегося поста; проверки изоляции/UUID не ослаблены. Приложение не менялось. Scoped ESLint/backend build и только notifications-http suite7/7 PASS; web/schema/прочие suites повторно не запускались. Исправление публикуется в текущий PR30.

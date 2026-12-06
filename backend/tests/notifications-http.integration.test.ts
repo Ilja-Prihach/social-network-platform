@@ -152,7 +152,9 @@ test('notification HTTP history and read state are private, bounded and idempote
           'kind',
           'message',
           'notifyAt',
+          'target',
         ]);
+        assert.ok(result.items.every((item) => item.target === null));
         assert.equal(result.items[0].actorName, 'SnapshotUser');
         assert.equal(result.items[0].kind, 'post-like');
         assert.equal(result.items[0].notifyAt, result.items[0].createdAt);

@@ -240,3 +240,20 @@ FK notifications.comment_id проверяется в конце транзак�
 Корневой список и пагинируемая плоская ветка читаются отдельно; сервер сам вычисляет root из доступного адресата того же поста. Reply-to-reply остаётся в той же ветке, уведомляется только actual target author. Deleted/hidden root остаётся нейтральным anchor при доступных чужих ответах, без имени/текста/действий. Ответ на доступный reply такой ветки разрешён; прямой reply на недоступный target запрещён. Автор корня не получает прав модератора чужих ответов.
 
 Переиспользованы существующие composer/editor/delete/SSE/bell/toast. Reply сохраняет draft/requestId при ошибке; прежний target сохраняет ключ, другой target получает новый. Успех перечитывает только целевую ветку и server counts/root, сохраняя загруженные корни и ленту. Нет обещания live-перерисовки чужих списков; SSE доставляет уведомления. После отправки режим ответа сохраняется до отмены/другого target. Реакции и общий EmojiPicker остаются следующим PR после merge.
+
+
+## 2026-12-06 — источник уведомления для адресного перехода
+
+0014 добавляет nullable sourceCommentId: ссылка на новую запись, создавшую post-comment/comment-reply notification. Прежний commentId адресата не переписывается. Старой истории не назначаем угаданные источники: неизвестная точная цель остаётся NULL для fallback к посту. Source сохраняется атомарно с comment/notice, retry не создаёт новое уведомление. SET NULL с deferred FK, как0013, сохраняет историю на post cascade; даты/read-state прежние. Target DTO и переход UI подключаются последующими шагами.
+
+
+## 2026-12-06 — адресный контекст вместо обхода страниц
+
+Context возвращает только root и exact target (до2записей); surrounding history читается existing pagination. Renderer объединяет context отдельно от cursor chain, existing mutations обновляют оба cache. Это позволяет открыть старую цель без N sequential requests или новых экранов/пейджеров. Недоступный root адресного context может быть нейтральным marker с0children; ordinary lists по-прежнему не показывают пустые anchors.
+
+Inbox Link строит локализованный URL из public IDs, сохраняет смонтированную ленту. Existing visibility/read policy не меняется на click. Повторный click перечитывает только exact context; клиентский token обновляется на network result, не на обычный cache/count patch, чтобы повторно раскрывать цель без нежелательного scroll при других mutations. Даты/история/SSE прежние; sounds/reactions вне scope.
+
+
+## 2026-12-06 — уточнение прочтения уведомлений владельцем
+
+Заменяет ограничение «click не меняет прочтение» из плана переходов: click сразу подтверждает read через existing PUT, просмотр без click сохраняет75%/3сек. Счётчик и isRead обновляются existing mutation после успеха; история не удаляется. Статические follow/unavailable записи также принимают click и Enter/Space. Нового endpoint/transport или изменения серверных прав не требуется.

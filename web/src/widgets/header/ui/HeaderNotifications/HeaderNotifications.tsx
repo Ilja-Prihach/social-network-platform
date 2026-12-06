@@ -1,5 +1,7 @@
 'use client';
 
+import { commentContextKey } from '@/features/post/post-comments';
+import { usePathname, useSearchParams } from 'next/navigation';
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { useDictionary, useLocale } from 'next-intlayer';
 import { useQueryClient } from '@tanstack/react-query';
@@ -10,6 +12,7 @@ import {
   useNotificationRealtimeSync,
   type NotificationItem,
   formatNotificationMessage,
+  notificationTargetHref,
 } from '@/entities/notification';
 import { showAlert } from '@/shared/ui/Alert';
 import { Icon } from '@/shared/ui/Icon/Icon';
@@ -30,6 +33,8 @@ export const HeaderNotifications = ({ userId }: HeaderNotificationsProps) => {
   const content = useDictionary(headerNotificationsContent);
   const { locale } = useLocale();
   const [isOpen, setIsOpen] = useState(false);
+  const pathname = usePathname();
+  const search = useSearchParams();
   const rootRef = useRef<HTMLDivElement | null>(null);
   const panelBodyRef = useRef<HTMLDivElement | null>(null);
   const loadMoreRef = useRef<HTMLDivElement | null>(null);
@@ -55,6 +60,7 @@ export const HeaderNotifications = ({ userId }: HeaderNotificationsProps) => {
     follow: toText(content.profileFollow),
     comment: toText(content.postComment),
     reply: toText(content.commentReply),
+    targetUnavailable: toText(content.targetUnavailable),
     readError: toText(content.readError),
   };
   const postLike = labels.postLike;
@@ -182,6 +188,23 @@ export const HeaderNotifications = ({ userId }: HeaderNotificationsProps) => {
                   followText={labels.follow}
                   commentText={labels.comment}
                   replyText={labels.reply}
+                  href={notificationTargetHref(item, locale, pathname, search?.toString() ?? '')}
+                  onNavigate={() => {
+                    closePanel();
+                    if (item.target?.commentId)
+                      void queryClient.invalidateQueries({
+                        queryKey: commentContextKey(
+                          String(item.target.postId),
+                          userId,
+                          item.target.commentId,
+                        ),
+                        exact: true,
+                      });
+                  }}
+                  unavailableText={labels.targetUnavailable}
+                  onActivate={() => {
+                    if (!item.isRead) onRead(item.id, () => {});
+                  }}
                 />
               ))}
 

@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import {
   useInfiniteQuery,
+  useQuery,
   useIsMutating,
   useMutation,
   useQueryClient,
@@ -13,6 +14,7 @@ import { getLocalizedUrl } from 'intlayer';
 import { useDictionary, useLocale } from 'next-intlayer';
 import {
   createPostComment,
+  getCommentContext,
   createCommentReply,
   type PostComment,
   getPostComments,
@@ -30,6 +32,7 @@ import {
   updateCommentCounts,
   updateCommentState,
   replyKey,
+  commentContextKey,
 } from './commentCache';
 
 type Draft = { scope: string; text: string; requestId: string; error: string | null };
@@ -48,6 +51,7 @@ export function usePostComments(
   userId: string | null | undefined,
   initialCount?: number,
   load = false,
+  focusId?: number,
 ) {
   const queryClient = useQueryClient();
   const router = useRouter();
@@ -92,6 +96,24 @@ export function usePostComments(
     enabled: load && Boolean(postId) && userId !== undefined && sameActor(userId ?? null),
     retry: false,
     staleTime: 0,
+    refetchOnWindowFocus: false,
+  });
+  const context = useQuery({
+    queryKey: commentContextKey(postId, userId, focusId),
+    queryFn: async ({ signal }) => {
+      if (!postId || focusId === undefined || !sameActor(userId ?? null))
+        throw { status: 409, data: null };
+      const result = await getCommentContext(postId, focusId, signal);
+      if (!sameActor(userId ?? null)) throw { status: 409, data: null };
+      return { ...result, focusToken: crypto.randomUUID() };
+    },
+    enabled:
+      load &&
+      Boolean(postId) &&
+      focusId !== undefined &&
+      userId !== undefined &&
+      sameActor(userId ?? null),
+    retry: false,
     refetchOnWindowFocus: false,
   });
   const mutation = useMutation<CreatedComment, ApiError, Submission>({
@@ -153,8 +175,17 @@ export function usePostComments(
         ).values(),
       ].reverse()
     : [];
+  if (load && context.data?.root) {
+    const index = items.findIndex((item) => item.id === context.data.root!.id);
+    if (index >= 0) items[index] = context.data.root;
+    else {
+      items.push(context.data.root);
+      items.sort((a, b) => a.createdAt.localeCompare(b.createdAt) || a.id - b.id);
+    }
+  }
   const count = load
-    ? (query.data?.pages[0]?.commentsCount ??
+    ? (context.data?.commentsCount ??
+      query.data?.pages[0]?.commentsCount ??
       (confirmed?.scope === baseScope ? confirmed.count : initialCount))
     : initialCount;
   const { isSuccess, hasNextPage, isFetching, fetchNextPage, refetch } = query;
@@ -200,6 +231,8 @@ export function usePostComments(
 
   return {
     query,
+    context,
+    focusId,
     items,
     submittedId:
       confirmed?.scope === baseScope && confirmed.rootId === null ? confirmed.commentId : undefined,

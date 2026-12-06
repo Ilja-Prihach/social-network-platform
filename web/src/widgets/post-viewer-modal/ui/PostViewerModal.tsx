@@ -22,9 +22,10 @@ type PostViewerModalProps = {
   isOwner: boolean;
   isFriendPost: boolean;
   onClose: () => void;
+  focusCommentId?: number;
 };
 
-export function PostViewerModal({ post, isOwner, onClose }: PostViewerModalProps) {
+export function PostViewerModal({ post, isOwner, onClose, focusCommentId }: PostViewerModalProps) {
   const dictionary = useDictionary(postViewerModalContent);
   const { locale } = useLocale();
   const { data: me, isPending: isAuthPending } = useMe();
@@ -33,6 +34,7 @@ export function PostViewerModal({ post, isOwner, onClose }: PostViewerModalProps
     me === undefined ? undefined : (me?.userId ?? null),
     post?.commentsCount,
     Boolean(post),
+    focusCommentId,
   );
   const like = usePostLike(post, me === undefined ? undefined : (me?.userId ?? null));
   const [mediaIndex, setMediaIndex] = useState(0);
