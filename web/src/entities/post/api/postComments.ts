@@ -19,3 +19,18 @@ export function createPostComment(postId: string, text: string, requestId: strin
 export function getPublicPost(postId: string, signal?: AbortSignal) {
   return baseApi<PublicPostDto>(`/api/v1/posts/${postId}`, { signal });
 }
+
+export function updatePostComment(postId: string, commentId: number, text: string) {
+  return baseApi<CreatedComment>(`/api/v1/posts/${postId}/comments/${commentId}`, {
+    method: 'PUT',
+    headers: { 'X-CSRF-Protection': '1' },
+    body: { text },
+  });
+}
+
+export function deletePostComment(postId: string, commentId: number) {
+  return baseApi<{ commentsCount: number }>(`/api/v1/posts/${postId}/comments/${commentId}`, {
+    method: 'DELETE',
+    headers: { 'X-CSRF-Protection': '1' },
+  });
+}
