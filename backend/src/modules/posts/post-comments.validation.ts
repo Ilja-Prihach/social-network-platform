@@ -16,16 +16,38 @@ export function newComment(body: unknown): NewComment {
   const input = body as Record<string, unknown>;
   if (
     Object.keys(input).some((key) => !['text', 'requestId'].includes(key)) ||
-    typeof input.text !== 'string' ||
-    input.text.includes('\0') ||
-    Buffer.from(input.text, 'utf8').toString('utf8') !== input.text ||
-    !input.text.trim() ||
-    Array.from(input.text.trim()).length > 2000 ||
     typeof input.requestId !== 'string' ||
     !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(input.requestId)
   )
     throw invalid();
-  return { text: input.text.trim(), requestId: input.requestId.toLowerCase() };
+  return { text: commentText(input.text), requestId: input.requestId.toLowerCase() };
+}
+
+function commentText(value: unknown): string {
+  if (
+    typeof value !== 'string' ||
+    value.includes('\0') ||
+    Buffer.from(value, 'utf8').toString('utf8') !== value ||
+    !value.trim() ||
+    Array.from(value.trim()).length > 2000
+  )
+    throw invalid();
+  return value.trim();
+}
+
+export function commentUpdate(body: unknown): string {
+  if (!body || typeof body !== 'object' || Array.isArray(body)) throw invalid();
+  const input = body as Record<string, unknown>;
+  if (Object.keys(input).some((key) => key !== 'text')) throw invalid();
+  return commentText(input.text);
+}
+
+export function commentDelete(body: unknown): void {
+  if (
+    body !== undefined &&
+    (!body || typeof body !== 'object' || Array.isArray(body) || Object.keys(body).length)
+  )
+    throw invalid();
 }
 
 export function commentPage(query: Record<string, unknown>): CommentPageInput {

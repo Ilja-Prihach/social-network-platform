@@ -319,3 +319,10 @@ Read-only review выявило: broad cancellation мог отменить пе
 Локальная0011 применена после приватного pg_dump backup, backend перезапущен/ready; прежние аккаунты/данные сохранены. Это проверка запуска, не browser acceptance.
 
 Новый home detail cache также подключён к usePostLike: отмена старого GET и запись подтверждённой реакции сохраняют уже работающие лайки при новом способе открытия. Узкие ESLint и tsc PASS, build не повторяли. Объём frontend-этапа45файлов:37web (API/types/DTO forwarding, общий comments handler/list, исходные две формы, home viewer/back и existing notification/follow/like integration),8связанных docs. Backend13файлов с migrations/tests уже в отдельном коммите; штатный snapshot1631строк составляет основную генерацию.
+
+
+## 2026-12-06 — comment actions, backend
+
+feat/edit-delete-post-comments от main1b72e3c после owner mergePR26.0012/schema immutable hash+deleted marker/clear text, same guard PUT/DELETE/roles, shared validation/count/row-lock transaction. Backend lint/build PASS; feature10/10 +schema10/10 PASS. Existing comments UTF8 hash backfill и preservation проверены, edit2000Unicode/unknown fields/Origin/session/CSRF/foreign rights, current resource on original POST retry, conflict on changed payload, owner-only moderation, repeated delete/marker timestamp/empty body/cursor по deleted/последний count0/history/no renewal проходят.
+
+Review нашло отсутствие author visibility в target lookup mutation; добавлены accounts join/filter и blocked/unverified tests, повторены только feature10/10 и узкий lint/build. Успешный schema10/10 не повторялся. UI/runtime/рабочая0012 ещё не менялись; ручная приёмка/публикация впереди, replies/reactions не реализовывались.

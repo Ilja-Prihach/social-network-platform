@@ -236,7 +236,9 @@ export const postComments = pgTable(
       .notNull()
       .references(() => accounts.id, { onDelete: 'restrict' }),
     requestId: uuid('request_id').notNull(),
+    requestHash: text('request_hash').notNull(),
     text: text('text').notNull(),
+    deletedAt: timestamp('deleted_at', { withTimezone: true }),
     createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
   },
   (table) => [
@@ -244,8 +246,9 @@ export const postComments = pgTable(
     index('post_comments_post_created_idx').on(table.postId, table.createdAt, table.id),
     check(
       'post_comments_text_length',
-      sql`char_length(${table.text}) BETWEEN 1 AND 2000 AND ${table.text} ~ '[^[:space:]]'`,
+      sql`(${table.deletedAt} IS NULL AND char_length(${table.text}) BETWEEN 1 AND 2000 AND ${table.text} ~ '[^[:space:]]') OR (${table.deletedAt} IS NOT NULL AND ${table.text} = '')`,
     ),
+    check('post_comments_request_hash', sql`${table.requestHash} ~ '^[0-9a-f]{64}$'`),
     check('post_comments_id_positive', sql`${table.id} > 0`),
   ],
 );

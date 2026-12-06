@@ -39,7 +39,7 @@ test('comments preserve public reading, authenticated creation and atomic SSE no
     const journal = JSON.parse(
       await readFile(join(migrationsFolder, 'meta/_journal.json'), 'utf8'),
     ) as { entries: { idx: number; tag: string }[] };
-    const previous = { ...journal, entries: journal.entries.filter((entry) => entry.idx < 11) };
+    const previous = { ...journal, entries: journal.entries.filter((entry) => entry.idx < 12) };
     const previousFolder = join(directory, 'previous');
     await mkdir(join(previousFolder, 'meta'), { recursive: true });
     await writeFile(join(previousFolder, 'meta/_journal.json'), JSON.stringify(previous));
@@ -94,7 +94,31 @@ test('comments preserve public reading, authenticated creation and atomic SSE no
       [owner.id, b.id],
     );
     const legacy = (await data.query('SELECT * FROM notifications ORDER BY id')).rows;
+    const {
+      rows: [upgradePost],
+    } = await data.query(
+      "INSERT INTO posts(account_id,description) VALUES($1,'Upgrade fixture') RETURNING id",
+      [owner.id],
+    );
+    const {
+      rows: [upgradeComment],
+    } = await data.query(
+      "INSERT INTO post_comments(post_id,account_id,request_id,text) VALUES($1,$2,$3,'Legacy 😀') RETURNING id,text,created_at",
+      [upgradePost.id, owner.id, randomUUID()],
+    );
     await migrate(drizzle({ client: data }), { migrationsFolder });
+    const {
+      rows: [upgraded],
+    } = await data.query(
+      'SELECT id,text,created_at,request_hash,deleted_at FROM post_comments WHERE id=$1',
+      [upgradeComment.id],
+    );
+    assert.deepEqual(upgraded, {
+      ...upgradeComment,
+      request_hash: createHash('sha256').update('Legacy 😀').digest('hex'),
+      deleted_at: null,
+    });
+
     assert.deepEqual((await data.query('SELECT * FROM notifications ORDER BY id')).rows, legacy);
     app = await createApp({
       ...readConfig({ DATABASE_URL: url.toString(), PUBLIC_WEB_URL: origin }),
@@ -399,6 +423,157 @@ test('comments preserve public reading, authenticated creation and atomic SSE no
         await data!.query('DROP FUNCTION reject_comment_notice()');
       }
     });
+
+    await t.test(
+      'authors edit, post owners moderate, deleted cursors work and retired request keys cannot revive comments',
+      async () => {
+        const {
+          rows: [target],
+        } = await data!.query(
+          "INSERT INTO posts(account_id,description) VALUES($1,'Action fixture') RETURNING id",
+          [a.id],
+        );
+        const key = randomUUID();
+        const originalText = 'Original 😀';
+        const created = await send(originalText, key, { ...headers, Cookie: b.cookie }, target.id);
+        assert.equal(created.status, 201);
+        const initial = await created.json();
+        const id = initial.comment.id;
+        const path = `${host}/api/v1/posts/${target.id}/comments/${id}`;
+        const change = (method: string, body: unknown, cookie = b.cookie, supplied = headers) =>
+          fetch(path, {
+            method,
+            headers: { ...supplied, Cookie: cookie },
+            body: body === undefined ? undefined : JSON.stringify(body),
+          });
+        const history = (
+          await data!.query('SELECT * FROM notifications WHERE recipient_id=$1 ORDER BY id', [a.id])
+        ).rows;
+        for (const method of ['PUT', 'DELETE']) {
+          const body = method === 'PUT' ? { text: 'Changed' } : {};
+          assert.equal((await change(method, body, '')).status, 401);
+          assert.equal((await change(method, body, owner.cookie)).status, 404);
+          assert.equal(
+            (await change(method, body, b.cookie, { ...headers, Origin: 'https://other.test' }))
+              .status,
+            403,
+          );
+          assert.equal(
+            (await change(method, body, b.cookie, { ...headers, 'X-CSRF-Protection': '' })).status,
+            403,
+          );
+          assert.equal(
+            (await fetch(`${base}/${id}`, { method, headers, body: JSON.stringify(body) })).status,
+            404,
+          );
+        }
+        assert.equal((await change('PUT', { text: 'Owner cannot edit' }, a.cookie)).status, 404);
+        for (const statement of [
+          'UPDATE accounts SET blocked_at=now() WHERE id=$1',
+          'UPDATE accounts SET email_verified_at=NULL WHERE id=$1',
+        ]) {
+          try {
+            await data!.query(statement, [b.id]);
+            assert.equal((await change('DELETE', {}, a.cookie)).status, 404);
+          } finally {
+            await data!.query(
+              'UPDATE accounts SET blocked_at=NULL,email_verified_at=now() WHERE id=$1',
+              [b.id],
+            );
+          }
+        }
+
+        for (const text of ['', ' \n ', 'x'.repeat(2001), '\u0000', '\ud800'])
+          assert.equal((await change('PUT', { text })).status, 400);
+        assert.equal((await change('PUT', { text: 'Changed', accountId: a.id })).status, 400);
+        assert.equal((await change('DELETE', { accountId: a.id })).status, 400);
+        assert.equal((await change('PUT', { text: '😀'.repeat(2000) })).status, 200);
+        const edited = await change('PUT', { text: 'Changed' });
+        assert.equal(edited.status, 200);
+        assert.equal(edited.headers.get('set-cookie'), null);
+        assert.equal(edited.headers.get('cache-control'), 'private, no-store');
+        const changed = await edited.json();
+        assert.equal(changed.comment.id, id);
+        assert.equal(changed.comment.createdAt, initial.comment.createdAt);
+        assert.equal(changed.comment.text, 'Changed');
+        assert.equal(changed.commentsCount, 1);
+        const retry = await send(originalText, key, { ...headers, Cookie: b.cookie }, target.id);
+        assert.equal(retry.status, 201);
+        const retried = await retry.json();
+        assert.equal(retried.comment.id, id);
+        assert.equal(retried.comment.text, 'Changed');
+        assert.equal(
+          (await send('Changed', key, { ...headers, Cookie: b.cookie }, target.id)).status,
+          409,
+        );
+        const older = await send('Older', randomUUID(), headers, target.id);
+        assert.equal(older.status, 201);
+        const olderId = (await older.json()).comment.id;
+        await data!.query(
+          "UPDATE post_comments SET created_at=(SELECT created_at-interval '1 second' FROM post_comments WHERE id=$1) WHERE id=$2",
+          [id, olderId],
+        );
+        const first = await page('?pageSize=1', target.id);
+        assert.equal(first.nextCursor, id);
+        const removed = await change('DELETE', {}, a.cookie);
+        assert.equal(removed.status, 200);
+        assert.equal((await removed.json()).commentsCount, 1);
+        const marker = (
+          await data!.query('SELECT text,deleted_at,request_hash FROM post_comments WHERE id=$1', [
+            id,
+          ])
+        ).rows[0];
+        assert.equal(marker.text, '');
+        assert.ok(marker.deleted_at);
+        assert.equal(marker.request_hash, createHash('sha256').update(originalText).digest('hex'));
+        const after = await page(`?pageSize=1&cursor=${id}`, target.id);
+        assert.deepEqual(
+          after.items.map((item: { id: number }) => item.id),
+          [olderId],
+        );
+        assert.equal(
+          (await send(originalText, key, { ...headers, Cookie: b.cookie }, target.id)).status,
+          409,
+        );
+        assert.equal((await change('PUT', { text: 'Cannot restore' })).status, 404);
+        for (const cookie of [a.cookie, b.cookie]) {
+          const again = await change('DELETE', undefined, cookie);
+          assert.equal(again.status, 200);
+          assert.equal((await again.json()).commentsCount, 1);
+        }
+        assert.deepEqual(
+          (
+            await data!.query(
+              'SELECT text,deleted_at,request_hash FROM post_comments WHERE id=$1',
+              [id],
+            )
+          ).rows[0],
+          marker,
+        );
+        const last = await fetch(`${host}/api/v1/posts/${target.id}/comments/${olderId}`, {
+          method: 'DELETE',
+          headers,
+        });
+        assert.equal(last.status, 200);
+        assert.equal((await last.json()).commentsCount, 0);
+        assert.deepEqual((await page('', target.id)).items, []);
+        assert.deepEqual(
+          (
+            await data!.query('SELECT * FROM notifications WHERE recipient_id=$1 ORDER BY id', [
+              a.id,
+            ])
+          ).rows,
+          history,
+        );
+        await assert.rejects(
+          data!.query('UPDATE post_comments SET deleted_at=NULL WHERE id=$1', [id]),
+          { code: '23514' },
+        );
+        const safe = JSON.stringify(changed);
+        for (const value of [a.id, b.id, key, marker.request_hash, 'requestHash'])
+          assert.equal(safe.includes(value), false);
+      },
+    );
 
     await t.test(
       'deleting a post cascades comments, preserves notification history and never renews sessions',
