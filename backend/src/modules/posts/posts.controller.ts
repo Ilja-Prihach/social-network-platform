@@ -77,6 +77,16 @@ export class PostsController {
     return this.comments.page(postInteger(postId), commentPage(query), postInteger(commentId));
   }
 
+  @Get(':postId/comments/:commentId/context')
+  @Header('Cache-Control', 'no-store')
+  @Header('X-Content-Type-Options', 'nosniff')
+  commentContext(
+    @Param('postId') postId: string,
+    @Param('commentId') commentId: string,
+  ): ReturnType<PostCommentsService['context']> {
+    return this.comments.context(postInteger(postId), postInteger(commentId));
+  }
+
   @Post(':postId/comments/:commentId/replies')
   @UseGuards(PostImagesGuard)
   createReply(

@@ -386,3 +386,6 @@ feat/notification-post-targets от main04a8304 после owner mergePR29.0014 
 
 
 Notification target DTO: bounded joins in existing page query, no per-item query. Backend build/scoped ESLint and feature13/13 PASS: exact new source, legacy like fallback, follow null, recipient isolation, blocked/unverified post owner and deleted post target null; history/read-state unchanged. Schema11/11 reused unchanged. UI has only target type so far, navigation pending.
+
+
+Direct context API: backend build/scoped ESLint and feature14/14 PASS. Target root/reply are older than latest20 in fixtures, same-post enforced, blocked/unverified/deleted targets stripped, available replies keep neutral deleted/hidden root, post deletion404, guest read/no-store consistent. Simplified plan: return root+exact target (at most2rows), reuse ordinary pagination for surrounding history rather than add another page cursor contract. UI will merge/dedup context outside normal cursor pages.
