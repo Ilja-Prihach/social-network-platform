@@ -16,8 +16,10 @@ export const useOauthLogin = () => {
     if (typeof window === 'undefined') return;
     const origin = window.location.origin;
     const redirectUrl = buildRedirectUrl(origin, locale, 'github');
-    const url = `/api/auth/github/login?redirect_url=${encodeURIComponent(redirectUrl)}`;
-    window.location.assign(url);
+    const url = new URL('/api/auth/github/login', origin);
+    url.searchParams.set('redirect_url', redirectUrl);
+    // OAuth is a full-document redirect through the API to the provider.
+    window.location.assign(url.href);
   };
 
   const startGoogleLogin = () => {
@@ -38,7 +40,9 @@ export const useOauthLogin = () => {
       prompt: 'consent',
     });
 
-    window.location.assign(`${GOOGLE_AUTH_URL}?${params.toString()}`);
+    const url = new URL(GOOGLE_AUTH_URL);
+    url.search = params.toString();
+    window.location.assign(url.href);
   };
 
   return { startGithubLogin, startGoogleLogin };
