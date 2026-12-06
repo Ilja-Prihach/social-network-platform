@@ -347,3 +347,6 @@ Backend lint/build PASS; существующий comments feature10/10 PASS (м
 
 
 Replies API: backend build и точечный ESLint PASS; comments/replies feature11/11 PASS. Проверены root/reply-to-reply, target другого поста, поддельный root, guest/CSRF/2000, target-bound retry после edit, hidden/deleted root без утечки, сохранность детей и cursor после удаления, отсутствие прав root author на чужой reply. Исправлено преобразование raw SQL timestamp в Date, повторён только feature. Schema11/11 не повторяли. Reply notifications/UI/local0013 пока не подключены.
+
+
+Replies notifications: backend build/узкий ESLint PASS, feature12/12 PASS. Реальный HTTP SSE ready/changed содержит committed notificationId, recipient actual target (включая reply-to-reply), own/retry без дублей; notification failure откатывает reply и не сигналит. Post cascade сохраняет read-state и обнуляет ссылки. Frontend notification kind/formatter/bell/toast6локалей: узкие ESLint и tsc PASS, финальная web-сборка после подключения веток. Неизменённый транспорт/heartbeat/schema не гоняли заново.

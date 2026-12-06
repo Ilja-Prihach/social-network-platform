@@ -219,18 +219,20 @@ export class PostCommentsService {
           'COMMENT_REQUEST_CONFLICT',
           'Use a new request ID for changed text',
         );
-      if (inserted && !target && post.owner !== actorId) {
+      const recipient = target?.accountId ?? post.owner;
+      if (inserted && recipient !== actorId) {
         const [notification] = await tx
           .insert(notifications)
           .values({
-            kind: 'post-comment',
+            kind: target ? 'comment-reply' : 'post-comment',
+            commentId: target?.id ?? null,
             postId,
             actorId,
-            recipientId: post.owner,
+            recipientId: recipient,
             actorName: actor.name,
           })
           .returning({ id: notifications.id });
-        event = { recipient: post.owner, id: notification.id };
+        event = { recipient, id: notification.id };
       }
       return {
         comment: (await this.entries(sql`c.id = ${comment.id}`, 1, tx))[0] as PostComment,

@@ -626,6 +626,15 @@ test('comments preserve public reading, authenticated creation and atomic SSE no
         assert.equal(second.comment.rootId, root.id);
         assert.equal(second.comment.replyToId, first.comment.id);
         assert.equal(second.comment.replyToName, 'Comment2');
+        assert.deepEqual(
+          (
+            await data!.query(
+              "SELECT recipient_id FROM notifications WHERE kind='comment-reply' AND comment_id=$1 AND actor_id=$2",
+              [first.comment.id, owner.id],
+            )
+          ).rows,
+          [{ recipient_id: a.id }],
+        );
         assert.equal(second.root.repliesCount, 2);
         assert.equal((await reply(first.comment.id, payload)).status, 409);
         assert.equal(
@@ -715,6 +724,112 @@ test('comments preserve public reading, authenticated creation and atomic SSE no
         ]);
         assert.deepEqual((await page('', threadPost.id)).items, []);
         assert.equal((await page('', threadPost.id)).commentsCount, 0);
+      },
+    );
+
+    await t.test(
+      'reply notifications reach the actual target once, commit before SSE and roll back atomically',
+      async () => {
+        const {
+          rows: [replyPost],
+        } = await data!.query(
+          "INSERT INTO posts(account_id,description) VALUES($1,'Reply events') RETURNING id",
+          [a.id],
+        );
+        const root = (
+          await (
+            await send('Root', randomUUID(), { ...headers, Cookie: b.cookie }, replyPost.id)
+          ).json()
+        ).comment;
+        const target = `${host}/api/v1/posts/${replyPost.id}/comments/${root.id}/replies`;
+        const streamAbort = new AbortController();
+        const deadline = setTimeout(() => streamAbort.abort(), 8000);
+        const stream = await fetch(`${host}/api/v1/notifications/stream`, {
+          headers: { Cookie: b.cookie },
+          signal: streamAbort.signal,
+        });
+        assert.equal(stream.status, 200);
+        const reader = stream.body!.getReader();
+        let frames = '';
+        const decoder = new TextDecoder();
+        const until = async (value: string) => {
+          while (!frames.includes(value)) {
+            const part = await reader.read();
+            assert.equal(part.done, false);
+            frames += decoder.decode(part.value, { stream: true });
+          }
+        };
+        const observed: unknown[] = [];
+        const stop = events
+          .open(b.id, async () => {}, streamAbort.signal)
+          .subscribe((event) => {
+            if (event.type === 'changed') observed.push(event.data);
+          });
+        const payload = { text: 'Notified reply', requestId: randomUUID() };
+        const submit = (body = payload, cookie = a.cookie) =>
+          fetch(target, {
+            method: 'POST',
+            headers: { ...headers, Cookie: cookie },
+            body: JSON.stringify(body),
+          });
+        try {
+          await until('event: ready');
+          assert.equal((await submit()).status, 201);
+          const history = (
+            await data!.query(
+              "SELECT * FROM notifications WHERE post_id=$1 AND kind='comment-reply'",
+              [replyPost.id],
+            )
+          ).rows;
+          assert.equal(history.length, 1);
+          assert.equal(history[0].recipient_id, b.id);
+          assert.equal(history[0].comment_id, root.id);
+          assert.equal(history[0].actor_id, a.id);
+          await until(`"notificationId":${history[0].id}`);
+          assert.equal(observed.length, 1);
+          assert.equal((await submit()).status, 201);
+          assert.equal(
+            (await submit({ text: 'Self reply', requestId: randomUUID() }, b.cookie)).status,
+            201,
+          );
+          assert.equal(observed.length, 1);
+          const inbox = await fetch(`${host}/api/v1/notifications`, {
+            headers: { Cookie: b.cookie },
+          });
+          assert.equal(
+            (await inbox.json()).items.find((n: { id: number }) => n.id === history[0].id).message,
+            'Comment2 replied to your comment',
+          );
+          await data!.query(
+            "CREATE FUNCTION reject_reply_notice() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'private failure'; END $$",
+          );
+          await data!.query(
+            "CREATE TRIGGER reject_reply_notice BEFORE INSERT ON notifications FOR EACH ROW WHEN (NEW.kind='comment-reply') EXECUTE FUNCTION reject_reply_notice()",
+          );
+          const before = (await page('', replyPost.id)).commentsCount;
+          try {
+            assert.equal((await submit({ text: 'Rollback', requestId: randomUUID() })).status, 500);
+            assert.equal((await page('', replyPost.id)).commentsCount, before);
+            assert.equal(observed.length, 1);
+          } finally {
+            await data!.query('DROP TRIGGER reject_reply_notice ON notifications');
+            await data!.query('DROP FUNCTION reject_reply_notice()');
+          }
+          await data!.query('UPDATE notifications SET read_at=now() WHERE id=$1', [history[0].id]);
+          const stored = (
+            await data!.query('SELECT * FROM notifications WHERE id=$1', [history[0].id])
+          ).rows[0];
+          await data!.query('DELETE FROM posts WHERE id=$1', [replyPost.id]);
+          assert.deepEqual(
+            (await data!.query('SELECT * FROM notifications WHERE id=$1', [stored.id])).rows[0],
+            { ...stored, post_id: null, comment_id: null },
+          );
+        } finally {
+          stop.unsubscribe();
+          await reader.cancel();
+          streamAbort.abort();
+          clearTimeout(deadline);
+        }
       },
     );
 
