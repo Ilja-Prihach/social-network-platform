@@ -24,6 +24,12 @@ export { PostMediaCarousel } from './ui/PostMediaCarousel';
 export { PostLikesSummary } from './ui/PostLikesSummary';
 
 export { getPostComments, createPostComment, getPublicPost } from './api/postComments';
-export type { PostComment, PostCommentPage, CreatedComment } from './model/types';
+export type {
+  PostComment,
+  PostCommentPage,
+  CreatedComment,
+  PostCommentEntry,
+  CommentState,
+} from './model/types';
 
-export { updatePostComment, deletePostComment } from './api/postComments';
+export { updatePostComment, deletePostComment, getCommentReplies } from './api/postComments';

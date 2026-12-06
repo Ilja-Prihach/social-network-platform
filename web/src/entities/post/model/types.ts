@@ -38,10 +38,22 @@ export type PostComment = {
   avatarOwner: string | null;
   text: string;
   createdAt: string;
+  rootId: number | null;
+  replyToId: number | null;
+  replyToName: string | null;
+  repliesCount: number;
 };
+export type CommentAnchor = {
+  id: number;
+  unavailable: true;
+  createdAt: string;
+  repliesCount: number;
+};
+export type PostCommentEntry = PostComment | CommentAnchor;
+export type CommentState = { commentsCount: number; rootId: number; root: PostCommentEntry | null };
 export type PostCommentPage = {
-  items: PostComment[];
+  items: PostCommentEntry[];
   nextCursor: number | null;
   commentsCount: number;
 };
-export type CreatedComment = { comment: PostComment; commentsCount: number };
+export type CreatedComment = CommentState & { comment: PostComment };

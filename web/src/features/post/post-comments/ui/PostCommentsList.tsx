@@ -6,7 +6,7 @@ import { Button } from '@/shared/ui/Button';
 import type { usePostComments } from '../model/usePostComments';
 import content from '../post-comments.content';
 import styles from './PostCommentsList.module.scss';
-import { PostCommentItem } from './PostCommentItem';
+import { PostCommentThread } from './PostCommentThread';
 import type { MeResponse } from '@/entities/user/api/me';
 
 export function PostCommentsList({
@@ -73,18 +73,14 @@ export function PostCommentsList({
       )}
       <ul className={styles.list}>
         {comments.items.map((item) => (
-          <li
-            key={item.id}
-            className={styles.row}
-            ref={item.id === comments.submittedId ? submittedRef : undefined}
-          >
-            <PostCommentItem
+          <li key={item.id} ref={item.id === comments.submittedId ? submittedRef : undefined}>
+            <PostCommentThread
               key={viewer?.userId ?? 'guest'}
-              comment={item}
+              root={item}
               postId={postId}
               postOwnerId={postOwnerId}
               viewer={viewer}
-              dateLabel={date.format(new Date(item.createdAt))}
+              date={date}
             />
           </li>
         ))}

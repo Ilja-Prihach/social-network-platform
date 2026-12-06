@@ -184,7 +184,14 @@ export function PostCommentItem({ comment, postId, postOwnerId, viewer, dateLabe
             </div>
           </form>
         ) : (
-          <p className={styles.text}>{comment.text}</p>
+          <p className={styles.text}>
+            {comment.replyToId !== null && (
+              <span className={styles.reply_target}>
+                {comment.replyToName ?? text.unavailableComment.value} ·{' '}
+              </span>
+            )}
+            {comment.text}
+          </p>
         )}
         <time className={styles.date} dateTime={comment.createdAt}>
           {dateLabel}

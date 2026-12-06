@@ -350,3 +350,6 @@ Replies API: backend build и точечный ESLint PASS; comments/replies fea
 
 
 Replies notifications: backend build/узкий ESLint PASS, feature12/12 PASS. Реальный HTTP SSE ready/changed содержит committed notificationId, recipient actual target (включая reply-to-reply), own/retry без дублей; notification failure откатывает reply и не сигналит. Post cascade сохраняет read-state и обнуляет ссылки. Frontend notification kind/formatter/bell/toast6локалей: узкие ESLint и tsc PASS, финальная web-сборка после подключения веток. Неизменённый транспорт/heartbeat/schema не гоняли заново.
+
+
+Replies UI чтения: entity DTO/API, нейтральный anchor, actor/post/root-scoped infinite query, раскрытие и предыдущие ответы, общий row/editor/delete и canonical root/count cache подключены. Точечные ESLint/tsc/stylelint PASS; финальная lint/build после composer. Owner visual acceptance ещё не выполнялась; новый экран/вторая система edit-delete не добавлены. Изменения сгруппированы по entity API/types, comments renderer/cache/локали/стили и guide/history.
