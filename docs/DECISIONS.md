@@ -245,3 +245,10 @@ FK notifications.comment_id проверяется в конце транзак�
 ## 2026-12-06 — источник уведомления для адресного перехода
 
 0014 добавляет nullable sourceCommentId: ссылка на новую запись, создавшую post-comment/comment-reply notification. Прежний commentId адресата не переписывается. Старой истории не назначаем угаданные источники: неизвестная точная цель остаётся NULL для fallback к посту. Source сохраняется атомарно с comment/notice, retry не создаёт новое уведомление. SET NULL с deferred FK, как0013, сохраняет историю на post cascade; даты/read-state прежние. Target DTO и переход UI подключаются последующими шагами.
+
+
+## 2026-12-06 — адресный контекст вместо обхода страниц
+
+Context возвращает только root и exact target (до2записей); surrounding history читается existing pagination. Renderer объединяет context отдельно от cursor chain, existing mutations обновляют оба cache. Это позволяет открыть старую цель без N sequential requests или новых экранов/пейджеров. Недоступный root адресного context может быть нейтральным marker с0children; ordinary lists по-прежнему не показывают пустые anchors.
+
+Inbox Link строит локализованный URL из public IDs, сохраняет смонтированную ленту. Existing visibility/read policy не меняется на click. Повторный click перечитывает только exact context; клиентский token обновляется на network result, не на обычный cache/count patch, чтобы повторно раскрывать цель без нежелательного scroll при других mutations. Даты/история/SSE прежние; sounds/reactions вне scope.

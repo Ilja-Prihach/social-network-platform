@@ -16,7 +16,7 @@ PR27 редактирования/удаления комментариев вм
 
 PR28 ответов одной веткой и SSE-уведомлений вмержен по подтверждению владельца после ручной приёмки. Доступны раскрытие ветки, ответ на ответ, прежние edit/delete, нейтральные anchors и target-author notifications. Реакции и переходы из уведомлений остаются отдельными задачами.
 
-Текущая ветка fix/ci-cleanup-and-lint-warnings: устранена гонка завершения profiles integration test (ожидание закрытия соединений вместо DROP FORCE) и12web lint warnings. Existing OAuth URL/crop previews/avatar/SVG/profile-viewer effect сохранены с точечными изменениями; backend profiles6/6/build/ESLint, web lint--max-warnings=0 и production build PASS. Ручная приёмка UI до push впереди. Ни CI-конфигурация, ни зависимости/env/инфраструктура/рабочая БД не менялись.
+PR29 CI cleanup и12lint warnings вмержен по подтверждению владельца. Текущая ветка feat/notification-post-targets от main04a8304: записи колокольчика открывают существующий viewer поста, новый комментарий/ответ загружается адресно и выделяется в нужной ветке, включая цели вне последних20. Старые records без source открывают пост; скрытые/удалённые цели не раскрывают body/автора. Source/target сохранены раздельно, read-state/SSE прежние. Context cache получает изменения вместе с ordinary pages, не ломая cursors/ленту; повторный клик снова раскрывает ветку. Backend feature14/14/schema11/11 и web lint/build/stylelint плюс точечные review-fix проверки PASS.0014 локально после private backup, backend ready; owner manual acceptance до push впереди. Реакции/shared EmojiPicker остаются отдельной следующей задачей.
 
 ## Проверки и ограничения
 

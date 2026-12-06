@@ -973,6 +973,17 @@ test('comments preserve public reading, authenticated creation and atomic SSE no
         const safe = JSON.stringify(await context());
         for (const value of [a.id, b.id, 'Focus', 'Comment3'])
           assert.equal(safe.includes(value), false);
+        await data!.query("UPDATE post_comments SET text='',deleted_at=now() WHERE root_id=$1", [
+          root,
+        ]);
+        const emptyAnchor = await context();
+        assert.equal(emptyAnchor.root.unavailable, true);
+        assert.equal(emptyAnchor.root.repliesCount, 0);
+        assert.equal(emptyAnchor.comment, null);
+        assert.equal(
+          (await page('', focusPost.id)).items.some((item: { id: number }) => item.id === root),
+          false,
+        );
         await data!.query('DELETE FROM posts WHERE id=$1', [focusPost.id]);
         assert.equal((await fetch(`${address}/${reply}/context`)).status, 404);
       },

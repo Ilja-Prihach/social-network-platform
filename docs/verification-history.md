@@ -392,3 +392,12 @@ Direct context API: backend build/scoped ESLint and feature14/14 PASS. Target ro
 
 
 Notification links: entity href helper валидирует public numeric IDs и строит localized internal URL, без server-supplied arbitrary URL. Existing item/read observer сохранены, panel close/keyboard focus/unavailable label6локалей подключены. Scoped ESLint--max-warnings0/tsc/stylelint PASS. Точный context scroll/viewer пока впереди, browser acceptance не выполнялась.
+
+
+## 2026-12-06 — notification targets, viewer и итоговое review
+
+Existing viewer принимает commentId из URL, separate actor-scoped context query с source/neutral root объединяется с root/reply lists без fake cursor pages. Focus opens/scroll/highlight, cache/count/edit/delete/new reply обновляют context и обычные readers; known unavailable focused row исключён из stale обычной страницы. Read-only review: исправлены type typo в cache state и повторный click свёрнутой ветки. Exact context invalidation даёт новый client focus token, count-only cache patches сохраняют его. Backend review blockers по правам/источнику/миграции не найдено. Self-review уточнило neutral empty root для адресного unavailable target, ordinary lists его не показывают.
+
+Backend build/scoped ESLint и feature14/14 PASS после уточнения; schema11/11 успешный результат переиспользован. Full web lint--max-warnings0 PASS, stylelint выявил keyframe kebab-case/blank line — исправлены, точечный stylelint PASS. Production build первоначально выявила type typo, после исправления focus-token контракта повторная build/TypeScript PASS. После последнего scoped rendering fix узкие ESLint/tsc PASS; без новой полной сборки/неизменённых backend suites.
+
+0014 после приватного pg_dump backup локально применена, backend ready; после API review загружена последняя исправленная версия без повторной миграции/изменения данных. Browser automation/скриншоты/full suites/CI duplication не запускались. Owner manual acceptance до push ещё впереди. Generated snapshot1754строки штатный, остальное сгруппировано по source/schema/API/tests, notification links, viewer/comments cache/render/locales/styles и обязательной документации.

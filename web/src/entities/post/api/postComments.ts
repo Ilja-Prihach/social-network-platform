@@ -1,5 +1,10 @@
 import { baseApi } from '@/shared/api/baseApi';
-import type { PostCommentPage, CreatedComment, CommentState } from '../model/types';
+import type {
+  PostCommentPage,
+  CreatedComment,
+  CommentState,
+  PostCommentContext,
+} from '../model/types';
 import type { PublicPostDto } from './publicPosts.shared';
 
 export function getPostComments(postId: string, cursor: number | null, signal?: AbortSignal) {
@@ -58,5 +63,11 @@ export function createCommentReply(
     method: 'POST',
     headers: { 'X-CSRF-Protection': '1' },
     body: { text, requestId },
+  });
+}
+
+export function getCommentContext(postId: string, commentId: number, signal?: AbortSignal) {
+  return baseApi<PostCommentContext>(`/api/v1/posts/${postId}/comments/${commentId}/context`, {
+    signal,
   });
 }

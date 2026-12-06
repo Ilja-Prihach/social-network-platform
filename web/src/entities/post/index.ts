@@ -30,6 +30,7 @@ export type {
   CreatedComment,
   PostCommentEntry,
   CommentState,
+  PostCommentContext,
 } from './model/types';
 
 export {
@@ -38,3 +39,5 @@ export {
   getCommentReplies,
   createCommentReply,
 } from './api/postComments';
+
+export { getCommentContext } from './api/postComments';

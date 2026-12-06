@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { createHash } from 'node:crypto';
-import { and, eq, sql, type SQL } from 'drizzle-orm';
+import { and, eq, isNull, sql, type SQL } from 'drizzle-orm';
 import { DatabaseService } from '../../infrastructure/database/database.service';
 import {
   accounts,
@@ -75,7 +75,26 @@ export class PostCommentsService {
       .select({ rootId: postComments.rootId })
       .from(postComments)
       .where(and(eq(postComments.postId, postId), eq(postComments.id, commentId)));
-    const root = target ? await this.root(postId, target.rootId ?? commentId) : null;
+    let root = target ? await this.root(postId, target.rootId ?? commentId) : null;
+    if (target && !root) {
+      const [marker] = await this.database.db
+        .select({ id: postComments.id, createdAt: postComments.createdAt })
+        .from(postComments)
+        .where(
+          and(
+            eq(postComments.postId, postId),
+            eq(postComments.id, target.rootId ?? commentId),
+            isNull(postComments.rootId),
+          ),
+        );
+      if (marker)
+        root = {
+          id: marker.id,
+          createdAt: marker.createdAt.toISOString(),
+          unavailable: true,
+          repliesCount: 0,
+        };
+    }
     const entry =
       root && target?.rootId !== null
         ? (await this.entries(sql`c.post_id = ${postId} AND c.id = ${commentId}`, 1))[0]

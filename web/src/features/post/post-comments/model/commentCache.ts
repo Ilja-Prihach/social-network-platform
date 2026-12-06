@@ -1,5 +1,11 @@
 import type { InfiniteData, Query, QueryClient } from '@tanstack/react-query';
-import type { PostCommentPage, PostViewerPost, CommentState, PostComment } from '@/entities/post';
+import type {
+  PostCommentPage,
+  PostViewerPost,
+  CommentState,
+  PostComment,
+  PostCommentContext,
+} from '@/entities/post';
 
 type PostPage = { items: { id?: string; post?: { id: string }; commentsCount?: number }[] };
 export const commentKey = (postId: string | undefined, actor: string | null | undefined) =>
@@ -22,7 +28,11 @@ function containsPost(query: Query, postId: string): boolean {
 export async function cancelCommentReads(client: QueryClient, postId: string, actor: string) {
   const affected = (q: Query) => {
     if (q.queryKey[2] !== actor) return false;
-    if (['post-comments', 'post-comment-replies', 'home-post'].includes(String(q.queryKey[0])))
+    if (
+      ['post-comments', 'post-comment-replies', 'post-comment-context', 'home-post'].includes(
+        String(q.queryKey[0]),
+      )
+    )
       return q.queryKey[1] === postId;
     return (
       ['home-posts', 'profile-posts'].includes(String(q.queryKey[0])) && containsPost(q, postId)
@@ -63,6 +73,10 @@ export function updateCommentCounts(
   );
   client.setQueriesData<PostViewerPost>(
     { queryKey: ['home-post', postId, actor], exact: true },
+    (cached) => cached && { ...cached, commentsCount: count },
+  );
+  client.setQueriesData<PostCommentContext>(
+    { queryKey: ['post-comment-context', postId, actor] },
     (cached) => cached && { ...cached, commentsCount: count },
   );
   client.setQueryData<InfiniteData<PostCommentPage>>(
@@ -123,5 +137,24 @@ export function updateCommentState(
         })),
       },
   );
+  client.setQueriesData<PostCommentContext>(
+    { queryKey: ['post-comment-context', postId, actor] },
+    (cached) => {
+      if (!cached) return cached;
+      const sameRoot = cached.root?.id === state.rootId;
+      let comment = cached.comment;
+      if (comment?.id === removedId || (sameRoot && !state.root)) comment = null;
+      else if (comment && comment.id === state.comment?.id) comment = state.comment;
+      else if (comment && removedId !== undefined && comment.replyToId === removedId)
+        comment = { ...comment, replyToName: null };
+      return { ...cached, root: sameRoot ? state.root : cached.root, comment };
+    },
+  );
   updateCommentCounts(client, postId, actor, state.commentsCount);
 }
+
+export const commentContextKey = (
+  postId: string | undefined,
+  actor: string | null | undefined,
+  commentId: number | undefined,
+) => ['post-comment-context', postId, actor ?? 'guest', commentId] as const;

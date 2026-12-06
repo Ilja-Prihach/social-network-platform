@@ -1,5 +1,6 @@
 'use client';
 
+import { commentContextKey } from '@/features/post/post-comments';
 import { usePathname, useSearchParams } from 'next/navigation';
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { useDictionary, useLocale } from 'next-intlayer';
@@ -188,7 +189,18 @@ export const HeaderNotifications = ({ userId }: HeaderNotificationsProps) => {
                   commentText={labels.comment}
                   replyText={labels.reply}
                   href={notificationTargetHref(item, locale, pathname, search?.toString() ?? '')}
-                  onNavigate={closePanel}
+                  onNavigate={() => {
+                    closePanel();
+                    if (item.target?.commentId)
+                      void queryClient.invalidateQueries({
+                        queryKey: commentContextKey(
+                          String(item.target.postId),
+                          userId,
+                          item.target.commentId,
+                        ),
+                        exact: true,
+                      });
+                  }}
                   unavailableText={labels.targetUnavailable}
                 />
               ))}

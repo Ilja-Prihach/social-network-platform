@@ -57,3 +57,9 @@ export type PostCommentPage = {
   commentsCount: number;
 };
 export type CreatedComment = CommentState & { comment: PostComment };
+
+export type PostCommentContext = {
+  root: PostCommentEntry | null;
+  comment: PostComment | null;
+  commentsCount: number;
+};
