@@ -31,10 +31,11 @@ export function PostCommentsList({ comments }: { comments: ReturnType<typeof use
   const date = new Intl.DateTimeFormat(locale, { dateStyle: 'short', timeStyle: 'short' });
   return (
     <section className={styles.comments}>
-      <h3 className={styles.title}>
-        {text.title.value}
-        {comments.count !== undefined && <> · {comments.count}</>}
-      </h3>
+      {comments.count !== undefined && comments.count > 0 && (
+        <h3 className={styles.title}>
+          {text.title.value} · {comments.count}
+        </h3>
+      )}
       {query.isPending && <p role="status">{text.loading.value}</p>}
       {query.isSuccess && !comments.items.length && <p role="status">{text.empty.value}</p>}
       {comments.listError && (
