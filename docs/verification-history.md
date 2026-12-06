@@ -378,3 +378,8 @@ OAuth2: явные URL для full-document API/provider redirect сохраня
 Изменения16файлов: backend test cleanup; frontend OAuth/preview Image/crop prop chain/эффект;3документа current state/index/verification. Функции UI не удалялись; удалён только реально неиспользуемый параметр без потребителей.
 
 Итоговое read-only review не нашло блокирующих замечаний: проверены порядок shutdown обоих pools, сохранность OAuth redirect parameters, размеры/crop styles изображений и стабильность зависимостей effect. Дополнительные тесты/браузер review не запускал.
+
+
+## 2026-12-06 — notification targets, хранение источника
+
+feat/notification-post-targets от main04a8304 после owner mergePR29.0014 sourceCommentId/deferred FK, atomic insert for root/reply; old target reference не переписан. Backend lint/build PASS; schema11/11 и existing comments/notifications12/12 PASS (всего23), проверены точный source, сохранность старых dates/read-state и SET NULL обеих comment references при cascade. Generated snapshot не редактировался. API/UI/local0014 пока не подключены.

@@ -94,7 +94,7 @@ test('comments preserve public reading, authenticated creation and atomic SSE no
       [owner.id, b.id],
     );
     const legacy = (await data.query('SELECT * FROM notifications ORDER BY id')).rows.map(
-      (row) => ({ ...row, comment_id: null }),
+      (row) => ({ ...row, comment_id: null, source_comment_id: null }),
     );
     const {
       rows: [upgradePost],
@@ -258,6 +258,14 @@ test('comments preserve public reading, authenticated creation and atomic SSE no
         assert.ok(changed.includes('event: changed'));
         const history = await notices();
         const notice = history.items.find((item: { kind: string }) => item.kind === 'post-comment');
+        assert.equal(
+          (
+            await data!.query('SELECT source_comment_id FROM notifications WHERE id=$1', [
+              notice.id,
+            ])
+          ).rows[0].source_comment_id,
+          firstId,
+        );
         assert.equal(notice.actorName, 'Comment2');
         assert.equal(notice.isRead, false);
         assert.ok(changed.includes(`"notificationId":${notice.id}`));
@@ -784,6 +792,14 @@ test('comments preserve public reading, authenticated creation and atomic SSE no
           assert.equal(history.length, 1);
           assert.equal(history[0].recipient_id, b.id);
           assert.equal(history[0].comment_id, root.id);
+          assert.equal(
+            history[0].source_comment_id,
+            (
+              await data!.query('SELECT id FROM post_comments WHERE request_id=$1', [
+                payload.requestId,
+              ])
+            ).rows[0].id,
+          );
           assert.equal(history[0].actor_id, a.id);
           await until(`"notificationId":${history[0].id}`);
           assert.equal(observed.length, 1);
@@ -822,7 +838,7 @@ test('comments preserve public reading, authenticated creation and atomic SSE no
           await data!.query('DELETE FROM posts WHERE id=$1', [replyPost.id]);
           assert.deepEqual(
             (await data!.query('SELECT * FROM notifications WHERE id=$1', [stored.id])).rows[0],
-            { ...stored, post_id: null, comment_id: null },
+            { ...stored, post_id: null, comment_id: null, source_comment_id: null },
           );
         } finally {
           stop.unsubscribe();

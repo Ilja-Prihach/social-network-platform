@@ -129,3 +129,8 @@ FK notifications.comment_id проверяется в конце транзак�
 
 
 Reply API uses one comments service and validation/permissions. Root queries and thread queries share an SQL projection, including bounded indexed reply counts and visibility-filtered target names; one list query rather than a request per row. Deleted/hidden roots expose only a neutral anchor while visible children remain. Create resolves/locks a same-post visible target and stores rootId/replyToId; retry compares original hash and target. Mutations return canonical root state for targeted cache updates. Reply notifications target the actual replyTo author. Frontend reuses the item/editor/delete/composer; actor/post/root-scoped thread queries preserve the loaded root window. Canonical mutation root state handles deleted anchors and server counts without client arithmetic. Reply drafts and request IDs are actor/post/target bound, and empty-positive threads use bounded recovery. Owner manual acceptance remains pending.
+
+
+### Источник уведомления (подготовка переходов)
+
+notifications.sourceCommentId с0014 хранит id созданного комментария/ответа, а commentId сохраняет прежний смысл адресата. Nullable FK с SET NULL/отложенной проверкой сохраняет историю при физическом удалении; штатный snapshot, явный ALTER deferrability в SQL. PostCommentsService записывает source в текущей транзакции. Старые records без source не изменяются; API target/context и UI ещё не подключены.

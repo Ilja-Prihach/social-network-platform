@@ -226,6 +226,7 @@ export class PostCommentsService {
           .values({
             kind: target ? 'comment-reply' : 'post-comment',
             commentId: target?.id ?? null,
+            sourceCommentId: comment.id,
             postId,
             actorId,
             recipientId: recipient,

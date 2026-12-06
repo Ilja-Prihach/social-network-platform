@@ -318,3 +318,8 @@ POST /api/v1/posts/:postId/comments/:targetId/replies reuses session/Origin/CSRF
 Inserted foreign reply creates kind:comment-reply with recipient=actual target author and commentId=target. The ordinary root comment still notifies the post owner. Own/retried replies emit nothing; notification failure rolls back the reply, SSE.changed follows commit. Existing private REST/bell/neutral toast formatter handles the new kind in six locales; no new transport or BFF handler.
 
 Frontend expands a flat thread, paginates older replies and reuses the current item/editor/delete/composer. Reply mode shows the target and cancellation; draft/requestId are actor/post/target bound, unchanged target keeps the key. Success rereads only the target thread and canonical root/counts; loaded roots/feed scroll remain. Empty-positive threads fetch an older page or one guarded latest page. Editing/removing a root/reply updates canonical root state, and removed target names become neutral in cached replies. Cross-browser SSE updates notifications, not the comment lists. Local0013 applied after private backup; owner manual acceptance and push remain pending.
+
+
+### Notification source storage (0014, navigation pending)
+
+New post-comment/comment-reply notifications store sourceCommentId=id of the created row atomically; existing commentId remains the reply recipient target. Old history has NULL source, without inferred backfill. Deferred SET NULL FK preserves history/read-state on post cascade. Target DTO/context/navigation connect in following steps; no new Next BFF handler. Local database is not migrated to0014 yet.
