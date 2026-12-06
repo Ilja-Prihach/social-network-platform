@@ -113,7 +113,16 @@ HomePostViewer использует existing viewer над смонтирова�
 
 В текущем этапе добавлены PUT/DELETE comments через existing session/CSRF guard. Общая transaction change проверяет доступность поста/автора и серверные права; row lock comments сериализует edit/delete, post/account share-lock согласуется с удалением поста. Text validation и count query переиспользуются.
 
-requestHash хранит неизменяемый SHA256 исходного UTF8 text, post/requestId остаются прежними: edit не меняет допустимый payload старого retry.0012 backfill сохраняет существующие comments. Удаление очищает text и сохраняет deletedAt/id/requestId/hash: marker не читается/не учитывается, но служит cursor и запрещает повторное создание старым ключом. Пустой text допустим только у marker, активные constraints сохранены. Уведомления не меняются, frontend и рабочая миграция подключены следующим проверенным шагом, ручная приёмка впереди.
+requestHash хранит неизменяемый SHA256 исходного UTF8 text, post/requestId остаются прежними: edit не меняет допустимый payload старого retry.0012 backfill сохраняет существующие comments. Удаление очищает text и сохраняет deletedAt/id/requestId/hash: marker не читается/не учитывается, но служит cursor и запрещает повторное создание старым ключом. Пустой text допустим только у marker, активные constraints сохранены. Edit/delete не создают уведомлений; frontend и локальная0012 подключены, PR27 вмержен по подтверждению владельца.
 
 
 PostCommentItem использует существующие viewer/post owner для отображения действий, серверные права остаются обязательными. useCommentActions и создание используют общий commentCache и mutation scope per actor/post: изменение/count updates последовательны, поэтому поздний count не перетирает новый. Изменяем только затронутые loaded rows/счётчики, сохраняем cursor chain. Initial reads без data дожидаются завершения перед patch вместо вечного loading. При empty/count>0 догружается следующая страница либо один guarded latest reread; новый редактор/ошибки ограничены actor/post/comment и не затирают новый draft. Global confirmation переиспользован, изменения стиля меню/editor scoped.0012 локально применена после приватного backup, backend ready.
+
+
+### Ответы: подготовка хранения
+
+0013 добавляет nullable rootId/replyToId в post_comments: корень имеет обе связи NULL, ответ указывает корень ветки и непосредственного адресата. Self-FK требуют существования строк; CHECK запрещает неполную пару и ссылку на себя. Индекс root/createdAt/id обслуживает ограниченную пагинацию. Проверка одного поста/корня и видимости адресата будет выполняться сервером при создании; одни внешние ключи этого не гарантируют. Существующие записи остаются корнями, requestHash/дата/удалённые маркеры не меняются.
+
+В notifications подготовлены kind:comment-reply и nullable commentId. Ссылка не возвращает внутренние данные адресата и при физическом удалении комментария обнуляется, сохраняя историю/read-state; удаление поста каскадирует comments целиком. В этом шаге новый kind не создаётся, поддержан только серверный DTO/fallback. API/атомарное создание уведомления/SSE/UI ответов подключаются следующими шагами. Рабочая0013 пока не применялась.
+
+FK notifications.comment_id проверяется в конце транзакции (DEFERRABLE INITIALLY DEFERRED): при удалении поста обе ссылки уведомления должны успеть обнулиться независимо от порядка FK-триггеров. Drizzle не описывает deferrability в модели, поэтому к generated SQL0013 добавлен один явный ALTER CONSTRAINT; snapshot не менялся вручную.

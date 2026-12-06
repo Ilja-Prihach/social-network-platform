@@ -335,3 +335,12 @@ Review нашло отсутствие author visibility в target lookup mutati
 Review нашло empty-positive окно без старого nextCursor (добавлен guarded latest20 reread) и cancellation initial detail without data (дожидаемся initial read перед patch, unrelated feeds не отменяем). После двух правок narrow ESLint +tsc PASS; build повторно не дублировали. Владелец отклонил голое оформление действий, меню/editor доработаны локально: иконки/danger/hierarchy Save-Cancel/счётчик. Narrow ESLint прошёл; stylelint нашёл только порядок specificity, исправлен и narrow stylelint PASS. Новая визуальная приёмка не заявляется.
 
 0012 после приватного pg_dump backup применена локально, backend перезапущен/ready, прежние comments и аккаунты сохранены. Backendfeature10/10 +schema10/10 неизменны после frontend, не повторялись. Browser automation/скриншоты/full suites не запускались по предпочтению владельца; ручные права/вид меню/ошибки/переходы проверяет владелец перед push.
+
+
+## 2026-12-06 — replies, шаг хранения
+
+feat/post-comment-replies от main52bd93d после подтверждённого владельцем mergePR27.0013 добавляет rootId/replyToId/self-FK/pair-and-not-self CHECK/thread index, nullable notification commentId с SET NULL и kind:comment-reply. Backend notification DTO/fallback принимает kind, но его создание ещё не подключено; API/UI ответов не реализованы.
+
+Backend lint/build PASS; существующий comments feature10/10 PASS (миграция сохраняет UTF8 text/hash/date, старые notifications/read-state, новые ссылки NULL). Schema11/11 PASS: корень/ответ/ответ на ответ, неполные/self/dangling links, удалённый root сохраняет replies, удаление всего поста очищает comments и обе notification ссылки, сохраняя историю. Тест выявил преждевременную FK-проверку на двойном каскаде: scoped ALTER CONSTRAINT делает notification comment FK deferred. Повторён только schema набор; явный SET CONSTRAINTS IMMEDIATE после каскада проверяет целостность, последующая dangling-ссылка запрещена. После дополнения теста узкий ESLint/build PASS.
+
+Штатный snapshot сохранён без ручных изменений; явная deferrability добавлена только в SQL, так как Drizzle её не моделирует. Объём13файлов:7backend (schema/DTO, два теста, SQL/journal/snapshot),6docs (контракт/архитектура/решение/индекс/статус/проверки). Рабочая БД без0013, сервер не перезапускался, браузер/full suites/CI не запускались.

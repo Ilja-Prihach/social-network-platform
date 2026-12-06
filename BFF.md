@@ -305,3 +305,8 @@ Migration0012_comment_actions adds an immutable request_hash (backfilled from ex
 
 
 Frontend actions use existing session viewer/post-owner data, without per-row auth requests or trusting browser roles. CommentItem renders scoped ⋯/inline editor and shared confirmation;2000Unicode validation and six locales remain. Cache cancellation/count updates are shared with creation. Per-actor/post mutation scope serializes create/edit/delete; patches preserve loaded pages/cursors, clear only the submitted unchanged draft, and never affect a different actor/target. Counts update in feed/profile/detail and comments caches without client arithmetic. Empty-positive windows recover via next page or a once-per-window bounded latest-page reread; zero counts have only the existing empty state. Initial detail/comments reads are awaited rather than cancelled without data. Read errors cannot turn confirmed server mutation into false failure. Replies/reactions are still future PRs, no new notification/SSE transport added here.
+
+
+### Replies: storage preparation only (0013)
+
+Migration0013 adds nullable root_id/reply_to_id, self-reference constraints and the thread cursor index. It also permits notification kind:comment-reply with a nullable comment_id reference (SET NULL preserves history). Existing comments remain roots, notification history/read state are preserved. The backend notification DTO/fallback accepts the new kind, but no current action creates it yet. Reply endpoints, author visibility/recipient checks and frontend integration are pending; no new Next BFF handlers are added. Local application data has not been migrated to0013 at this step.

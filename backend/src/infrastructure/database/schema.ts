@@ -11,6 +11,7 @@ import {
   timestamp,
   uniqueIndex,
   uuid,
+  type AnyPgColumn,
 } from 'drizzle-orm/pg-core';
 
 export const accounts = pgTable(
@@ -237,6 +238,8 @@ export const postComments = pgTable(
       .references(() => accounts.id, { onDelete: 'restrict' }),
     requestId: uuid('request_id').notNull(),
     requestHash: text('request_hash').notNull(),
+    rootId: integer('root_id').references((): AnyPgColumn => postComments.id),
+    replyToId: integer('reply_to_id').references((): AnyPgColumn => postComments.id),
     text: text('text').notNull(),
     deletedAt: timestamp('deleted_at', { withTimezone: true }),
     createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
@@ -244,6 +247,11 @@ export const postComments = pgTable(
   (table) => [
     uniqueIndex('post_comments_actor_request_unique').on(table.accountId, table.requestId),
     index('post_comments_post_created_idx').on(table.postId, table.createdAt, table.id),
+    index('post_comments_root_created_idx').on(table.rootId, table.createdAt, table.id),
+    check(
+      'post_comments_reply_links',
+      sql`(${table.rootId} IS NULL AND ${table.replyToId} IS NULL) OR (${table.rootId} IS NOT NULL AND ${table.replyToId} IS NOT NULL AND ${table.rootId} <> ${table.id} AND ${table.replyToId} <> ${table.id})`,
+    ),
     check(
       'post_comments_text_length',
       sql`(${table.deletedAt} IS NULL AND char_length(${table.text}) BETWEEN 1 AND 2000 AND ${table.text} ~ '[^[:space:]]') OR (${table.deletedAt} IS NOT NULL AND ${table.text} = '')`,
@@ -275,7 +283,7 @@ export const notifications = pgTable(
   'notifications',
   {
     id: integer('id').primaryKey().generatedAlwaysAsIdentity(),
-    kind: text('kind', { enum: ['post-like', 'follow', 'post-comment'] })
+    kind: text('kind', { enum: ['post-like', 'follow', 'post-comment', 'comment-reply'] })
       .default('post-like')
       .notNull(),
     recipientId: uuid('recipient_id')
@@ -285,12 +293,16 @@ export const notifications = pgTable(
       .notNull()
       .references(() => accounts.id, { onDelete: 'restrict' }),
     postId: integer('post_id').references(() => posts.id, { onDelete: 'set null' }),
+    commentId: integer('comment_id').references(() => postComments.id, { onDelete: 'set null' }),
     actorName: text('actor_name').notNull(),
     createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
     readAt: timestamp('read_at', { withTimezone: true }),
   },
   (table) => [
-    check('notifications_kind', sql`${table.kind} IN ('post-like', 'follow', 'post-comment')`),
+    check(
+      'notifications_kind',
+      sql`${table.kind} IN ('post-like', 'follow', 'post-comment', 'comment-reply')`,
+    ),
     check(
       'notifications_follow_without_post',
       sql`${table.kind} <> 'follow' OR ${table.postId} IS NULL`,

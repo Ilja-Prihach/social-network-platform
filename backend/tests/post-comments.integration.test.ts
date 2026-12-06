@@ -93,7 +93,9 @@ test('comments preserve public reading, authenticated creation and atomic SSE no
       "INSERT INTO notifications(kind,recipient_id,actor_id,actor_name,read_at) VALUES('follow',$1,$2,'Comment3',now())",
       [owner.id, b.id],
     );
-    const legacy = (await data.query('SELECT * FROM notifications ORDER BY id')).rows;
+    const legacy = (await data.query('SELECT * FROM notifications ORDER BY id')).rows.map(
+      (row) => ({ ...row, comment_id: null }),
+    );
     const {
       rows: [upgradePost],
     } = await data.query(
@@ -110,13 +112,15 @@ test('comments preserve public reading, authenticated creation and atomic SSE no
     const {
       rows: [upgraded],
     } = await data.query(
-      'SELECT id,text,created_at,request_hash,deleted_at FROM post_comments WHERE id=$1',
+      'SELECT id,text,created_at,request_hash,deleted_at,root_id,reply_to_id FROM post_comments WHERE id=$1',
       [upgradeComment.id],
     );
     assert.deepEqual(upgraded, {
       ...upgradeComment,
       request_hash: createHash('sha256').update('Legacy 😀').digest('hex'),
       deleted_at: null,
+      root_id: null,
+      reply_to_id: null,
     });
 
     assert.deepEqual((await data.query('SELECT * FROM notifications ORDER BY id')).rows, legacy);
