@@ -383,3 +383,6 @@ OAuth2: явные URL для full-document API/provider redirect сохраня
 ## 2026-12-06 — notification targets, хранение источника
 
 feat/notification-post-targets от main04a8304 после owner mergePR29.0014 sourceCommentId/deferred FK, atomic insert for root/reply; old target reference не переписан. Backend lint/build PASS; schema11/11 и existing comments/notifications12/12 PASS (всего23), проверены точный source, сохранность старых dates/read-state и SET NULL обеих comment references при cascade. Generated snapshot не редактировался. API/UI/local0014 пока не подключены.
+
+
+Notification target DTO: bounded joins in existing page query, no per-item query. Backend build/scoped ESLint and feature13/13 PASS: exact new source, legacy like fallback, follow null, recipient isolation, blocked/unverified post owner and deleted post target null; history/read-state unchanged. Schema11/11 reused unchanged. UI has only target type so far, navigation pending.

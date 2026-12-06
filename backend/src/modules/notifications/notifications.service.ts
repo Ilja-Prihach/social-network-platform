@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { and, asc, desc, eq, inArray, isNotNull, isNull, sql } from 'drizzle-orm';
 import type { SQL } from 'drizzle-orm';
 import { DatabaseService } from '../../infrastructure/database/database.service';
-import { notifications } from '../../infrastructure/database/schema';
+import { accounts, notifications, postComments, posts } from '../../infrastructure/database/schema';
 import { NotificationEventsService } from './notification-events.service';
 import { PublicHttpError } from '../../shared/public-http-error';
 import type { NotificationPageInput } from './notifications.validation';
@@ -15,6 +15,7 @@ export interface NotificationItem {
   isRead: boolean;
   notifyAt: string;
   createdAt: string;
+  target: { postId: number; commentId: number | null } | null;
 }
 
 export interface NotificationPage {
@@ -63,8 +64,21 @@ export class NotificationsService {
           kind: notifications.kind,
           createdAt: notifications.createdAt,
           readAt: notifications.readAt,
+          postId: sql<
+            number | null
+          >`CASE WHEN ${accounts.blockedAt} IS NULL AND ${accounts.emailVerifiedAt} IS NOT NULL THEN ${posts.id} ELSE NULL END`,
+          sourceCommentId: postComments.id,
         })
         .from(notifications)
+        .leftJoin(posts, eq(posts.id, notifications.postId))
+        .leftJoin(accounts, eq(accounts.id, posts.accountId))
+        .leftJoin(
+          postComments,
+          and(
+            eq(postComments.id, notifications.sourceCommentId),
+            eq(postComments.postId, posts.id),
+          ),
+        )
         .where(and(owner, filter, boundary))
         .orderBy(order(notifications.createdAt), order(notifications.id))
         .limit(input.pageSize + 1),
@@ -93,6 +107,10 @@ export class NotificationsService {
         isRead: row.readAt !== null,
         notifyAt: row.createdAt.toISOString(),
         createdAt: row.createdAt.toISOString(),
+        target:
+          row.postId !== null && row.kind !== 'follow'
+            ? { postId: row.postId, commentId: row.sourceCommentId }
+            : null,
       })),
       pageSize: input.pageSize,
       totalCount: counts.totalCount,

@@ -6,6 +6,7 @@ export type NotificationItem = {
   isRead: boolean;
   notifyAt: string;
   createdAt: string;
+  target?: { postId: number; commentId: number | null } | null;
 };
 
 export type NotificationPage = {

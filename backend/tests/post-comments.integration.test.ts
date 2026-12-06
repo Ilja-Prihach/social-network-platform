@@ -266,6 +266,7 @@ test('comments preserve public reading, authenticated creation and atomic SSE no
           ).rows[0].source_comment_id,
           firstId,
         );
+        assert.deepEqual(notice.target, { postId: post.id, commentId: firstId });
         assert.equal(notice.actorName, 'Comment2');
         assert.equal(notice.isRead, false);
         assert.ok(changed.includes(`"notificationId":${notice.id}`));
@@ -846,6 +847,60 @@ test('comments preserve public reading, authenticated creation and atomic SSE no
           streamAbort.abort();
           clearTimeout(deadline);
         }
+      },
+    );
+
+    await t.test(
+      'notification targets are recipient-scoped, tolerate legacy history and hide unavailable posts',
+      async () => {
+        const history = await notices();
+        assert.deepEqual(history.items.find((n: { id: number }) => n.id === legacy[0].id).target, {
+          postId: post.id,
+          commentId: null,
+        });
+        assert.equal(history.items.find((n: { kind: string }) => n.kind === 'follow').target, null);
+        const {
+          rows: [targetPost],
+        } = await data!.query(
+          "INSERT INTO posts(account_id,description) VALUES($1,'Target privacy') RETURNING id",
+          [a.id],
+        );
+        const {
+          rows: [source],
+        } = await data!.query(
+          "INSERT INTO post_comments(post_id,account_id,text,request_id,request_hash) VALUES($1,$2,'Source',$3,$4) RETURNING id",
+          [targetPost.id, b.id, randomUUID(), 'a'.repeat(64)],
+        );
+        const {
+          rows: [notice],
+        } = await data!.query(
+          "INSERT INTO notifications(kind,actor_id,recipient_id,actor_name,post_id,source_comment_id) VALUES('comment-reply',$1,$2,'Comment3',$3,$4) RETURNING *",
+          [b.id, owner.id, targetPost.id, source.id],
+        );
+        const target = async () =>
+          (await notices()).items.find((n: { id: number }) => n.id === notice.id).target;
+        assert.deepEqual(await target(), { postId: targetPost.id, commentId: source.id });
+        const other = await fetch(`${host}/api/v1/notifications`, {
+          headers: { Cookie: a.cookie },
+        });
+        assert.equal(
+          (await other.json()).items.some((n: { id: number }) => n.id === notice.id),
+          false,
+        );
+        for (const statement of ['blocked_at=now()', 'email_verified_at=NULL']) {
+          await data!.query(`UPDATE accounts SET ${statement} WHERE id=$1`, [a.id]);
+          assert.equal(await target(), null);
+          await data!.query(
+            'UPDATE accounts SET blocked_at=NULL,email_verified_at=now() WHERE id=$1',
+            [a.id],
+          );
+        }
+        assert.deepEqual(
+          (await data!.query('SELECT * FROM notifications WHERE id=$1', [notice.id])).rows[0],
+          notice,
+        );
+        await data!.query('DELETE FROM posts WHERE id=$1', [targetPost.id]);
+        assert.equal(await target(), null);
       },
     );
 

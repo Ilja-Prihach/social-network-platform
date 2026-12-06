@@ -323,3 +323,5 @@ Frontend expands a flat thread, paginates older replies and reuses the current i
 ### Notification source storage (0014, navigation pending)
 
 New post-comment/comment-reply notifications store sourceCommentId=id of the created row atomically; existing commentId remains the reply recipient target. Old history has NULL source, without inferred backfill. Deferred SET NULL FK preserves history/read-state on post cascade. Target DTO/context/navigation connect in following steps; no new Next BFF handler. Local database is not migrated to0014 yet.
+
+Notification REST now adds target:{postId,commentId|null}|null. Post availability is checked through its author; unavailable/deleted posts and follow records have no post target. Source ids are joined only to the same post, legacy rows fall back to postId without inventing a comment. All target metadata remains recipient-scoped/private and IDs are public numeric IDs; the client builds the localized href. GET does not change read-state. Context/UI remain pending.
