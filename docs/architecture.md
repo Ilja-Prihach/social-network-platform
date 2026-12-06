@@ -137,3 +137,5 @@ notifications.sourceCommentId с0014 хранит id созданного ком
 
 
 Контекст — отдельный actor/post/target query, а не новая cursor page. Renderer дедуплицирует root/reply с ordinary lists, existing mutations отменяют затронутые reads и обновляют оба cache. Публичный href строится из проверенных ids, existing viewer/лента остаются смонтированными. Точный context reread при повторном клике создаёт только клиентский focus token для раскрытия/scroll; обычные count patches сохраняют token и не перетягивают прокрутку. Source-less legacy notifications имеют fallback к посту; read policy и SSE не изменены.0014 после private backup применена локально, backend ready; ручная приёмка владельца впереди.
+
+ReactQueryProvider создаёт QueryClient на свой lifecycle через useState, а не хранит instance в серверном module scope. SSR requests получают изолированный cache, клиент сохраняет cache на время жизни provider; stale данные предыдущего server request не подменяют initialData текущей страницы при hydration.

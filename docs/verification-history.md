@@ -401,3 +401,8 @@ Existing viewer принимает commentId из URL, separate actor-scoped con
 Backend build/scoped ESLint и feature14/14 PASS после уточнения; schema11/11 успешный результат переиспользован. Full web lint--max-warnings0 PASS, stylelint выявил keyframe kebab-case/blank line — исправлены, точечный stylelint PASS. Production build первоначально выявила type typo, после исправления focus-token контракта повторная build/TypeScript PASS. После последнего scoped rendering fix узкие ESLint/tsc PASS; без новой полной сборки/неизменённых backend suites.
 
 0014 после приватного pg_dump backup локально применена, backend ready; после API review загружена последняя исправленная версия без повторной миграции/изменения данных. Browser automation/скриншоты/full suites/CI duplication не запускались. Owner manual acceptance до push ещё впереди. Generated snapshot1754строки штатный, остальное сгруппировано по source/schema/API/tests, notification links, viewer/comments cache/render/locales/styles и обязательной документации.
+
+
+## 2026-12-06 — owner acceptance: hydration в ленте
+
+Владелец сообщил server/client mismatch p.likes vs comments button. Причина — module-level QueryClient в ReactQueryProvider: серверный cache переиспользовался между запросами. Client/provider instance теперь создаётся useState factory, без suppression hydration и без скрытия likes/UI. Узкий SSR regression harness на реальном transpiled provider подтвердил: old provider отдаёт stale count для двух последовательных renderToString, fixed provider отдаёт0/2 независимо. Это доказывает изоляцию SSR cache; browser acceptance остаётся владельцу. Scoped ESLint/TypeScript PASS.
