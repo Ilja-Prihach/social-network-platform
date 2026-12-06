@@ -4,6 +4,13 @@ import type { PostCardVM } from '@/widgets/post-card';
 export function mapPostCardVmToViewerPost(item: PostCardVM): PostViewerPost {
   return {
     id: item.post.id,
+    ownerId: Number(item.author.id),
+    isFollowing: item.isFollowing,
+    commentsCount: item.commentsCount,
+    likesCount: item.likesCount,
+    isLiked: item.isLiked,
+    likesAvatars: item.likesAvatars,
+    likesUserName: item.likesUserName,
     createdAt: item.post.createdAt,
     text: item.post.text,
     userName: item.author.username,

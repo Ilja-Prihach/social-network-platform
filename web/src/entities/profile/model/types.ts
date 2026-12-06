@@ -35,6 +35,7 @@ export type ProfilePostMedia = {
 };
 
 export type ProfilePost = {
+  commentsCount?: number;
   ownerId?: number;
   isFollowing?: boolean;
   id: string;

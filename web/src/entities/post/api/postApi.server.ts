@@ -43,6 +43,7 @@ const mapPostViewerPost = (raw: unknown): PostViewerPost | null => {
     media,
     likesUserName: typeof candidate.likesUserName === 'string' ? candidate.likesUserName : null,
     likesCount: toNumber(candidate.likesCount ?? candidate.likeCount) ?? undefined,
+    commentsCount: toNumber(candidate.commentsCount) ?? undefined,
     likesAvatars: toLikesAvatars(
       candidate.likesAvatars ?? candidate.likesUsers ?? candidate.newestLikes,
     ),

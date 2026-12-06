@@ -13,6 +13,7 @@ type HeaderNotificationItemProps = {
   locale: string;
   postLikeText: string;
   followText: string;
+  commentText: string;
 };
 
 export const HeaderNotificationItem = ({
@@ -23,6 +24,7 @@ export const HeaderNotificationItem = ({
   locale,
   postLikeText,
   followText,
+  commentText,
 }: HeaderNotificationItemProps) => {
   return (
     <article className={styles.notification_item} data-notification-id={item.id}>
@@ -31,7 +33,11 @@ export const HeaderNotificationItem = ({
         {!item.isRead && <span className={styles.notification_item_new}>{newLabel}</span>}
       </div>
       <p className={styles.notification_message}>
-        {formatNotificationMessage(item, { 'post-like': postLikeText, follow: followText })}
+        {formatNotificationMessage(item, {
+          'post-like': postLikeText,
+          follow: followText,
+          'post-comment': commentText,
+        })}
       </p>
       <time className={styles.notification_time} dateTime={item.notifyAt}>
         {formatNotificationRelativeTime(item.notifyAt, locale, justNow)}

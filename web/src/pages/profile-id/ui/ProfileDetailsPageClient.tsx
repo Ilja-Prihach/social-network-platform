@@ -140,6 +140,7 @@ export function ProfileDetailsPageClient({
             ...initialPost,
             isFollowing: current.isFollowing,
             likesCount: current.likesCount,
+            commentsCount: current.commentsCount,
             isLiked: current.isLiked,
             likesAvatars: current.likesAvatars,
             likesUserName: current.likesUserName,

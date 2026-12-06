@@ -13,6 +13,7 @@ import { PostViewerDescriptionSection } from './components/PostViewerDescription
 import { PostViewerFooter } from './components/PostViewerFooter';
 import postViewerModalContent from '../post-viewer-modal.content';
 import { useMe } from '@/features/auth/model/useMe';
+import { usePostComments, PostCommentsList } from '@/features/post/post-comments';
 
 const AVATAR_FALLBACK = '/mock/Avatar1.jpg';
 
@@ -27,6 +28,12 @@ export function PostViewerModal({ post, isOwner, onClose }: PostViewerModalProps
   const dictionary = useDictionary(postViewerModalContent);
   const { locale } = useLocale();
   const { data: me, isPending: isAuthPending } = useMe();
+  const comments = usePostComments(
+    post?.id,
+    me === undefined ? undefined : (me?.userId ?? null),
+    post?.commentsCount,
+    Boolean(post),
+  );
   const like = usePostLike(post, me === undefined ? undefined : (me?.userId ?? null));
   const [mediaIndex, setMediaIndex] = useState(0);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
@@ -185,9 +192,16 @@ export function PostViewerModal({ post, isOwner, onClose }: PostViewerModalProps
             descriptionDraft={descriptionDraft}
             onDescriptionDraftChange={setDescriptionDraft}
             editDescriptionPlaceholder={dictionary.editDescriptionPlaceholder.value}
-          />
+          >
+            <PostCommentsList comments={comments} />
+          </PostViewerDescriptionSection>
 
           <PostViewerFooter
+            commentDraft={comments.draft}
+            onCommentChange={comments.onChange}
+            onCommentSubmit={comments.submit}
+            canComment={comments.canSubmit}
+            commentError={comments.error}
             isAuthPending={isAuthPending}
             isEditMode={isEditMode}
             isActionPending={isActionPending}

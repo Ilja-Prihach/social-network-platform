@@ -53,21 +53,31 @@ export const HeaderNotifications = ({ userId }: HeaderNotificationsProps) => {
     justNow: toText(content.justNow),
     postLike: toText(content.postLike),
     follow: toText(content.profileFollow),
+    comment: toText(content.postComment),
     readError: toText(content.readError),
   };
   const postLike = labels.postLike;
   const follow = labels.follow;
+  const comment = labels.comment;
   const onNewNotification = useCallback(
     (item: NotificationItem) => {
-      if (item.kind === 'post-like' || item.kind === 'follow') {
+      if (item.kind === 'post-like' || item.kind === 'follow' || item.kind === 'post-comment') {
         showAlert(
-          formatNotificationMessage(item, { 'post-like': postLike, follow }),
+          formatNotificationMessage(item, {
+            'post-like': postLike,
+            follow,
+            'post-comment': comment,
+          }),
           'notification',
-          item.kind === 'follow' ? 'person-add-outline' : 'heart-outline',
+          item.kind === 'follow'
+            ? 'person-add-outline'
+            : item.kind === 'post-comment'
+              ? 'message-circle-outline'
+              : 'heart-outline',
         );
       }
     },
-    [postLike, follow],
+    [postLike, follow, comment],
   );
   useNotificationRealtimeSync({ enabled: true, userId, onNewNotification });
   const readError = labels.readError;
@@ -162,6 +172,7 @@ export const HeaderNotifications = ({ userId }: HeaderNotificationsProps) => {
                   locale={locale}
                   postLikeText={labels.postLike}
                   followText={labels.follow}
+                  commentText={labels.comment}
                 />
               ))}
 

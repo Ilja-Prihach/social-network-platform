@@ -9,6 +9,7 @@ export type Post = {
 };
 
 export type PostViewerPost = {
+  commentsCount?: number;
   id: string;
   ownerId?: number;
   isFollowing?: boolean;
@@ -29,3 +30,18 @@ export type PostReaction = {
   likesAvatars: string[];
   likesUserName: string | null;
 };
+
+export type PostComment = {
+  id: number;
+  ownerId: number;
+  userName: string;
+  avatarOwner: string | null;
+  text: string;
+  createdAt: string;
+};
+export type PostCommentPage = {
+  items: PostComment[];
+  nextCursor: number | null;
+  commentsCount: number;
+};
+export type CreatedComment = { comment: PostComment; commentsCount: number };

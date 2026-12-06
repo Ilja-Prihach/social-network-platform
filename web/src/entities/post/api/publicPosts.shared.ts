@@ -13,6 +13,7 @@ export type PublicPostImageDto = {
 };
 
 export type PublicPostDto = {
+  commentsCount: number;
   id: number;
   userName: string;
   description: string;
