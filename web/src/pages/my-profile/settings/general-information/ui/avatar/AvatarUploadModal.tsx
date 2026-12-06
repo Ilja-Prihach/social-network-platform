@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import Image from 'next/image';
 import clsx from 'clsx';
 import { Button } from '@/shared/ui/Button';
 import { Icon } from '@/shared/ui/Icon';
@@ -43,7 +44,7 @@ export const AvatarUploadModal = ({
   const CROP_SIZE = 316;
   const OUTPUT_SIZE = 512;
 
-  const { offset, scale, onPointerDown, onPointerMove, onPointerUp, buildCroppedFile } =
+  const { naturalSize, offset, scale, onPointerDown, onPointerMove, onPointerUp, buildCroppedFile } =
     useAvatarCrop({
       modalPreviewUrl,
       pendingFile,
@@ -114,8 +115,12 @@ export const AvatarUploadModal = ({
               onPointerUp={onPointerUp}
               onPointerLeave={onPointerUp}
             >
-              {modalPreviewUrl ? (
-                <img
+              {modalPreviewUrl && naturalSize.width > 0 ? (
+                <Image
+                  unoptimized
+                  loading="eager"
+                  width={naturalSize.width}
+                  height={naturalSize.height}
                   src={modalPreviewUrl}
                   alt=""
                   className={styles.avatar_modal_preview_img}

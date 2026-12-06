@@ -16,7 +16,6 @@ type Props = {
   activePhoto: PhotoItem;
   activePhotoIndex: number;
   aspectRatio: AspectRatio;
-  cropGalleryPage: number;
   cropRatioPanelRef: RefObject<HTMLDivElement | null>;
   cropRatioToggleRef: RefObject<HTMLButtonElement | null>;
   cropGalleryToggleRef: RefObject<HTMLButtonElement | null>;
@@ -61,7 +60,6 @@ export function CreatePostEditorContent({
   activePhoto,
   activePhotoIndex,
   aspectRatio,
-  cropGalleryPage,
   cropRatioPanelRef,
   cropRatioToggleRef,
   cropGalleryToggleRef,
@@ -114,7 +112,6 @@ export function CreatePostEditorContent({
         activePhoto={activePhoto}
         activePhotoIndex={activePhotoIndex}
         aspectRatio={aspectRatio}
-        cropGalleryPage={cropGalleryPage}
         cropRatioPanelRef={cropRatioPanelRef}
         cropRatioToggleRef={cropRatioToggleRef}
         cropGalleryToggleRef={cropGalleryToggleRef}

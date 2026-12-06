@@ -1,5 +1,6 @@
 'use client';
 
+import Image from 'next/image';
 import styles from './EmailVerificationWidget.module.scss';
 import { Input } from '@/shared/ui/Input';
 import { Button } from '@/shared/ui/Button';
@@ -64,7 +65,10 @@ export function EmailVerificationWidget({ variant, email: emailProp }: Props) {
           </div>
           <div className={styles.verif_resend}></div>
           <div className={styles.verif_image}>
-            <img
+            <Image
+              unoptimized
+              width={473}
+              height={353}
               src="/email-verification.svg"
               alt={content.imageAlt.value}
               className={styles.verif_img}

@@ -1,3 +1,4 @@
+import Image from 'next/image';
 import type { LocationSuggestion } from '@/features/create-post';
 import type { CreatePostStyles } from '@/features/create-post/model/uiTypes';
 import { Icon } from '@/shared/ui/Icon';
@@ -40,7 +41,10 @@ export function CreatePostPublishPanel({
     <div className={styles.publish_panel}>
       <div className={styles.publish_profile}>
         <span className={styles.publish_avatar}>
-          <img
+          <Image
+            unoptimized
+            width={36}
+            height={36}
             src={profileAvatar || '/mock/Avatar1.jpg'}
             alt={`${profileUsername} ${dictionary.avatar.value}`}
           />

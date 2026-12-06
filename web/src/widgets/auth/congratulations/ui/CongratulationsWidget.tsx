@@ -1,5 +1,6 @@
 'use client';
 
+import Image from 'next/image';
 import styles from './CongratulationsWidget.module.scss';
 import { Button } from '@/shared/ui/Button';
 import { useDictionary } from 'next-intlayer';
@@ -19,7 +20,10 @@ export function CongratulationsWidget() {
               {content.signIn}
             </Button>
             <div className={styles.congrat_image}>
-              <img
+              <Image
+                unoptimized
+                width={432}
+                height={300}
                 src="/congratulations.svg"
                 alt={content.imageAlt.value}
                 className={styles.congrat_img}

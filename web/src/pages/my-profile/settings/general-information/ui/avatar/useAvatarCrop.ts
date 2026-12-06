@@ -123,6 +123,7 @@ export const useAvatarCrop = ({
   };
 
   return {
+    naturalSize,
     offset,
     scale,
     onPointerDown,

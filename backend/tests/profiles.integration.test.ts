@@ -9,6 +9,7 @@ import { migrate } from 'drizzle-orm/node-postgres/migrator';
 import { Pool } from 'pg';
 import { createApp } from '../src/app/create-app';
 import { readConfig } from '../src/config/env';
+import { DatabaseService } from '../src/infrastructure/database/database.service';
 
 test('profile views require a session and expose only permitted fields', async (t) => {
   assert.ok(process.env.TEST_DATABASE_URL);
@@ -17,6 +18,12 @@ test('profile views require a session and expose only permitted fields', async (
   const url = new URL(process.env.TEST_DATABASE_URL);
   url.pathname = `/${name}`;
   const directory = await mkdtemp(join(tmpdir(), 'profile-view-'));
+  const closedClients: Promise<void>[] = [];
+  const trackClients = (pool: Pool) => {
+    pool.on('connect', (client) => {
+      closedClients.push(new Promise<void>((resolve) => client.once('end', resolve)));
+    });
+  };
   let created = false;
   let data: Pool | undefined;
   let app: Awaited<ReturnType<typeof createApp>> | undefined;
@@ -24,6 +31,7 @@ test('profile views require a session and expose only permitted fields', async (
     await admin.query(`CREATE DATABASE "${name}"`);
     created = true;
     data = new Pool({ connectionString: url.toString(), max: 1 });
+    trackClients(data);
     await migrate(drizzle({ client: data }), {
       migrationsFolder: resolve(__dirname, '../../migrations'),
     });
@@ -62,6 +70,7 @@ test('profile views require a session and expose only permitted fields', async (
       ...readConfig({ DATABASE_URL: url.toString(), PUBLIC_WEB_URL: 'http://localhost:3000' }),
       postImagesDirectory: directory,
     });
+    trackClients(app.get(DatabaseService).pool);
     await app.listen(0, '127.0.0.1');
     const base = `${await app.getUrl()}/api/v1/profiles`;
     const read = (id: number | string = target.profileId, cookie = viewer.cookie, method = 'GET') =>
@@ -227,7 +236,9 @@ test('profile views require a session and expose only permitted fields', async (
   } finally {
     await app?.close();
     await data?.end();
-    if (created) await admin.query(`DROP DATABASE "${name}" WITH (FORCE)`);
+    // Pool.end() may resolve before the sockets finish closing.
+    await Promise.all(closedClients);
+    if (created) await admin.query(`DROP DATABASE "${name}"`);
     await admin.end();
     await rm(directory, { recursive: true, force: true });
   }
