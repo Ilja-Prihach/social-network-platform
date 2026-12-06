@@ -3,6 +3,46 @@ import { t, type Dictionary } from 'intlayer';
 export default {
   key: 'post-comments',
   content: {
+    reply: t({
+      en: 'Reply',
+      ru: 'Ответить',
+      fr: 'Répondre',
+      es: 'Responder',
+      it: 'Rispondi',
+      he: 'השב',
+    }),
+    replyingTo: t({
+      en: 'Replying to {name}',
+      ru: 'Ответ для {name}',
+      fr: 'Réponse à {name}',
+      es: 'Respuesta a {name}',
+      it: 'Risposta a {name}',
+      he: 'תשובה ל־{name}',
+    }),
+    replies: t({
+      en: 'Replies',
+      ru: 'Ответы',
+      fr: 'Réponses',
+      es: 'Respuestas',
+      it: 'Risposte',
+      he: 'תשובות',
+    }),
+    hideReplies: t({
+      en: 'Hide replies',
+      ru: 'Скрыть ответы',
+      fr: 'Masquer les réponses',
+      es: 'Ocultar respuestas',
+      it: 'Nascondi risposte',
+      he: 'הסתר תשובות',
+    }),
+    unavailableComment: t({
+      en: 'Comment unavailable',
+      ru: 'Комментарий недоступен',
+      fr: 'Commentaire indisponible',
+      es: 'Comentario no disponible',
+      it: 'Commento non disponibile',
+      he: 'התגובה אינה זמינה',
+    }),
     actions: t({
       en: 'Comment actions',
       ru: 'Действия с комментарием',

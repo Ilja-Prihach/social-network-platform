@@ -225,6 +225,99 @@ test('identity migration and PostgreSQL integrity constraints', async (t) => {
       }
 
       await scenario(
+        'reply links retain deleted anchors and post deletion preserves notification history',
+        async (accountId) => {
+          const {
+            rows: [post],
+          } = await client.query(
+            "INSERT INTO posts(account_id,description) VALUES($1,'Thread') RETURNING id",
+            [accountId],
+          );
+          const insert = `INSERT INTO post_comments(post_id,account_id,request_id,request_hash,text,root_id,reply_to_id)
+            VALUES($1,$2,$3,$4,'Comment',$5,$6) RETURNING id`;
+          const create = async (root: number | null, target: number | null) => {
+            const {
+              rows: [comment],
+            } = await client.query(insert, [post.id, accountId, randomUUID(), token, root, target]);
+            return comment.id as number;
+          };
+          const root = await create(null, null);
+          const first = await create(root, root);
+          const second = await create(root, first);
+          for (const [rootId, targetId] of [
+            [root, null],
+            [null, root],
+          ])
+            await rejected(
+              client,
+              insert,
+              [post.id, accountId, randomUUID(), token, rootId, targetId],
+              '23514',
+              'post_comments_reply_links',
+            );
+          for (const field of ['root_id', 'reply_to_id']) {
+            await rejected(
+              client,
+              `UPDATE post_comments SET ${field}=id WHERE id=$1`,
+              [first],
+              '23514',
+              'post_comments_reply_links',
+            );
+            await rejected(
+              client,
+              `UPDATE post_comments SET ${field}=$1 WHERE id=$2`,
+              [2147483647, first],
+              '23503',
+              `post_comments_${field}_post_comments_id_fk`,
+            );
+          }
+          await client.query("UPDATE post_comments SET text='',deleted_at=now() WHERE id=$1", [
+            root,
+          ]);
+          assert.deepEqual(
+            (
+              await client.query('SELECT id FROM post_comments WHERE root_id=$1 ORDER BY id', [
+                root,
+              ])
+            ).rows,
+            [{ id: first }, { id: second }],
+          );
+          const {
+            rows: [recipient],
+          } = await client.query(
+            "INSERT INTO accounts(email) VALUES('Recipient@example.test') RETURNING id",
+          );
+          const {
+            rows: [notification],
+          } = await client.query(
+            `INSERT INTO notifications(kind,actor_id,recipient_id,actor_name,post_id,comment_id,read_at)
+             VALUES('comment-reply',$1,$2,'Replier',$3,$4,now()) RETURNING *`,
+            [accountId, recipient.id, post.id, second],
+          );
+          await client.query('DELETE FROM posts WHERE id=$1', [post.id]);
+          await client.query(
+            'SET CONSTRAINTS notifications_comment_id_post_comments_id_fk IMMEDIATE',
+          );
+          assert.equal(
+            (await client.query('SELECT id FROM post_comments WHERE post_id=$1', [post.id]))
+              .rowCount,
+            0,
+          );
+          assert.deepEqual(
+            (await client.query('SELECT * FROM notifications WHERE id=$1', [notification.id])).rows,
+            [{ ...notification, post_id: null, comment_id: null }],
+          );
+          await rejected(
+            client,
+            'UPDATE notifications SET comment_id=$1 WHERE id=$2',
+            [second, notification.id],
+            '23503',
+            'notifications_comment_id_post_comments_id_fk',
+          );
+        },
+      );
+
+      await scenario(
         'post likes are unique, require existing records and follow post deletion',
         async (accountId) => {
           const {

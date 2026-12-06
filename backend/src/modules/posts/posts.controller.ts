@@ -66,6 +66,33 @@ export class PostsController {
     return this.comments.create(request.user.userId, postInteger(postId), newComment(body));
   }
 
+  @Get(':postId/comments/:commentId/replies')
+  @Header('Cache-Control', 'no-store')
+  @Header('X-Content-Type-Options', 'nosniff')
+  repliesPage(
+    @Param('postId') postId: string,
+    @Param('commentId') commentId: string,
+    @Query() query: Record<string, unknown>,
+  ): ReturnType<PostCommentsService['page']> {
+    return this.comments.page(postInteger(postId), commentPage(query), postInteger(commentId));
+  }
+
+  @Post(':postId/comments/:commentId/replies')
+  @UseGuards(PostImagesGuard)
+  createReply(
+    @Req() request: PostImagesRequest,
+    @Param('postId') postId: string,
+    @Param('commentId') commentId: string,
+    @Body() body: unknown,
+  ): ReturnType<PostCommentsService['create']> {
+    return this.comments.create(
+      request.user.userId,
+      postInteger(postId),
+      newComment(body),
+      postInteger(commentId),
+    );
+  }
+
   @Put(':postId/comments/:commentId')
   @UseGuards(PostImagesGuard)
   updateComment(

@@ -1,5 +1,5 @@
 import type { InfiniteData, Query, QueryClient } from '@tanstack/react-query';
-import type { PostCommentPage, PostViewerPost } from '@/entities/post';
+import type { PostCommentPage, PostViewerPost, CommentState, PostComment } from '@/entities/post';
 
 type PostPage = { items: { id?: string; post?: { id: string }; commentsCount?: number }[] };
 export const commentKey = (postId: string | undefined, actor: string | null | undefined) =>
@@ -22,7 +22,7 @@ function containsPost(query: Query, postId: string): boolean {
 export async function cancelCommentReads(client: QueryClient, postId: string, actor: string) {
   const affected = (q: Query) => {
     if (q.queryKey[2] !== actor) return false;
-    if (q.queryKey[0] === 'post-comments' || q.queryKey[0] === 'home-post')
+    if (['post-comments', 'post-comment-replies', 'home-post'].includes(String(q.queryKey[0])))
       return q.queryKey[1] === postId;
     return (
       ['home-posts', 'profile-posts'].includes(String(q.queryKey[0])) && containsPost(q, postId)
@@ -77,4 +77,51 @@ export function updateCommentCounts(
         })),
       },
   );
+}
+
+export const replyKey = (postId: string, actor: string | null | undefined, rootId: number) =>
+  ['post-comment-replies', postId, actor ?? 'guest', rootId] as const;
+
+export function updateCommentState(
+  client: QueryClient,
+  postId: string,
+  actor: string,
+  state: CommentState & { comment?: PostComment },
+  removedId?: number,
+) {
+  client.setQueryData<InfiniteData<PostCommentPage>>(
+    commentKey(postId, actor),
+    (cached) =>
+      cached && {
+        ...cached,
+        pages: cached.pages.map((page) => ({
+          ...page,
+          items: page.items.flatMap((item) =>
+            item.id === state.rootId ? (state.root ? [state.root] : []) : [item],
+          ),
+        })),
+      },
+  );
+  client.setQueryData<InfiniteData<PostCommentPage>>(
+    replyKey(postId, actor, state.rootId),
+    (cached) =>
+      cached && {
+        ...cached,
+        pages: cached.pages.map((page) => ({
+          ...page,
+          items: page.items
+            .filter((item) => item.id !== removedId)
+            .map((item) =>
+              item.id === state.comment?.id
+                ? state.comment
+                : removedId !== undefined &&
+                    !('unavailable' in item) &&
+                    item.replyToId === removedId
+                  ? { ...item, replyToName: null }
+                  : item,
+            ),
+        })),
+      },
+  );
+  updateCommentCounts(client, postId, actor, state.commentsCount);
 }

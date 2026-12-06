@@ -204,3 +204,28 @@
   opacity: 0.5;
   cursor: not-allowed;
 }
+
+.reply_context {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 16px;
+  border-top: 1px solid var(--dark-100-color);
+  background: var(--dark-500-color);
+  font-size: 13px;
+  color: var(--light-900-color);
+
+  span {
+    min-width: 0;
+    flex: 1;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  button {
+    padding: 4px;
+    font-size: 13px;
+    flex-shrink: 0;
+  }
+}

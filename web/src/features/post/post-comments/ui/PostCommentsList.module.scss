@@ -198,3 +198,47 @@
 .error {
   color: var(--danger-500-color);
 }
+
+.thread {
+  margin-top: 12px;
+  margin-inline-start: 48px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding-inline-start: 12px;
+  border-inline-start: 1px solid var(--dark-100-color);
+
+  .avatar {
+    width: 28px;
+    height: 28px;
+  }
+
+  @media (width <= 480px) {
+    margin-inline-start: 16px;
+  }
+}
+
+.reply_target {
+  color: var(--accent-300-color);
+  font-weight: 500;
+}
+
+.unavailable {
+  padding-block: 8px;
+  color: var(--light-900-color);
+  font-style: italic;
+}
+
+.meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+
+  .reply_button {
+    padding: 2px 0;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--light-900-color);
+  }
+}

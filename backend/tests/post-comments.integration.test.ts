@@ -93,7 +93,9 @@ test('comments preserve public reading, authenticated creation and atomic SSE no
       "INSERT INTO notifications(kind,recipient_id,actor_id,actor_name,read_at) VALUES('follow',$1,$2,'Comment3',now())",
       [owner.id, b.id],
     );
-    const legacy = (await data.query('SELECT * FROM notifications ORDER BY id')).rows;
+    const legacy = (await data.query('SELECT * FROM notifications ORDER BY id')).rows.map(
+      (row) => ({ ...row, comment_id: null }),
+    );
     const {
       rows: [upgradePost],
     } = await data.query(
@@ -110,13 +112,15 @@ test('comments preserve public reading, authenticated creation and atomic SSE no
     const {
       rows: [upgraded],
     } = await data.query(
-      'SELECT id,text,created_at,request_hash,deleted_at FROM post_comments WHERE id=$1',
+      'SELECT id,text,created_at,request_hash,deleted_at,root_id,reply_to_id FROM post_comments WHERE id=$1',
       [upgradeComment.id],
     );
     assert.deepEqual(upgraded, {
       ...upgradeComment,
       request_hash: createHash('sha256').update('Legacy 😀').digest('hex'),
       deleted_at: null,
+      root_id: null,
+      reply_to_id: null,
     });
 
     assert.deepEqual((await data.query('SELECT * FROM notifications ORDER BY id')).rows, legacy);
@@ -572,6 +576,260 @@ test('comments preserve public reading, authenticated creation and atomic SSE no
         const safe = JSON.stringify(changed);
         for (const value of [a.id, b.id, key, marker.request_hash, 'requestHash'])
           assert.equal(safe.includes(value), false);
+      },
+    );
+
+    await t.test(
+      'replies keep one thread, private anchors, stable cursors and target-bound retries',
+      async () => {
+        const {
+          rows: [threadPost],
+        } = await data!.query(
+          "INSERT INTO posts(account_id,description) VALUES($1,'Replies') RETURNING id",
+          [a.id],
+        );
+        const threadBase = `${host}/api/v1/posts/${threadPost.id}/comments`;
+        const rootResponse = await send(
+          'Private root',
+          randomUUID(),
+          { ...headers, Cookie: b.cookie },
+          threadPost.id,
+        );
+        assert.equal(rootResponse.status, 201);
+        const root = (await rootResponse.json()).comment;
+        const reply = (target: number, body: unknown, cookie = a.cookie, extra = {}) =>
+          fetch(`${threadBase}/${target}/replies`, {
+            method: 'POST',
+            headers: { ...headers, Cookie: cookie, ...extra },
+            body: JSON.stringify(body),
+          });
+        const key = randomUUID();
+        const payload = { text: 'First reply', requestId: key };
+        const firstResponse = await reply(root.id, payload);
+        assert.equal(firstResponse.status, 201);
+        const first = await firstResponse.json();
+        assert.equal(first.comment.rootId, root.id);
+        assert.equal(first.comment.replyToId, root.id);
+        assert.equal(first.comment.replyToName, 'Comment3');
+        assert.equal(first.root.repliesCount, 1);
+        assert.equal(first.commentsCount, 2);
+        const retry = await reply(root.id, payload);
+        assert.equal(retry.status, 201);
+        assert.equal((await retry.json()).comment.id, first.comment.id);
+        const secondResponse = await reply(
+          first.comment.id,
+          { text: 'Reply to reply', requestId: randomUUID() },
+          owner.cookie,
+        );
+        assert.equal(secondResponse.status, 201);
+        const second = await secondResponse.json();
+        assert.equal(second.comment.rootId, root.id);
+        assert.equal(second.comment.replyToId, first.comment.id);
+        assert.equal(second.comment.replyToName, 'Comment2');
+        assert.deepEqual(
+          (
+            await data!.query(
+              "SELECT recipient_id FROM notifications WHERE kind='comment-reply' AND comment_id=$1 AND actor_id=$2",
+              [first.comment.id, owner.id],
+            )
+          ).rows,
+          [{ recipient_id: a.id }],
+        );
+        assert.equal(second.root.repliesCount, 2);
+        assert.equal((await reply(first.comment.id, payload)).status, 409);
+        assert.equal(
+          (await reply(firstId, { text: 'Wrong post', requestId: randomUUID() })).status,
+          404,
+        );
+        assert.equal((await reply(root.id, { ...payload, rootId: 1 })).status, 400);
+        assert.equal(
+          (await reply(root.id, { text: 'x'.repeat(2001), requestId: randomUUID() })).status,
+          400,
+        );
+        assert.equal((await reply(root.id, payload, '')).status, 401);
+        assert.equal(
+          (await reply(root.id, payload, a.cookie, { 'X-CSRF-Protection': '' })).status,
+          403,
+        );
+        const roots = await page('', threadPost.id);
+        assert.equal(roots.items.length, 1);
+        assert.equal(roots.items[0].repliesCount, 2);
+        assert.equal(roots.commentsCount, 3);
+        const latestResponse = await fetch(`${threadBase}/${root.id}/replies?pageSize=1`);
+        assert.equal(latestResponse.status, 200);
+        const latest = await latestResponse.json();
+        assert.equal(latest.items[0].id, second.comment.id);
+        assert.equal(latest.nextCursor, second.comment.id);
+        assert.equal(
+          (await fetch(`${threadBase}/${root.id}/replies?cursor=${root.id}`)).status,
+          400,
+        );
+        assert.equal((await fetch(`${threadBase}/${first.comment.id}/replies`)).status, 404);
+        const edit = await fetch(`${threadBase}/${first.comment.id}`, {
+          method: 'PUT',
+          headers,
+          body: JSON.stringify({ text: 'Edited reply' }),
+        });
+        assert.equal(edit.status, 200);
+        assert.equal((await edit.json()).comment.rootId, root.id);
+        assert.equal((await reply(root.id, payload)).status, 201);
+        // A root author has no moderation rights over foreign replies.
+        assert.equal(
+          (
+            await fetch(`${threadBase}/${first.comment.id}`, {
+              method: 'DELETE',
+              headers: { ...headers, Cookie: b.cookie },
+            })
+          ).status,
+          404,
+        );
+        await data!.query('UPDATE accounts SET blocked_at=now() WHERE id=$1', [b.id]);
+        const hidden = (await page('', threadPost.id)).items[0];
+        assert.deepEqual(Object.keys(hidden).sort(), [
+          'createdAt',
+          'id',
+          'repliesCount',
+          'unavailable',
+        ]);
+        assert.equal(
+          (await reply(root.id, { text: 'Hidden target', requestId: randomUUID() })).status,
+          404,
+        );
+        await data!.query('UPDATE accounts SET blocked_at=NULL WHERE id=$1', [b.id]);
+        const removed = await fetch(`${threadBase}/${root.id}`, {
+          method: 'DELETE',
+          headers: { ...headers, Cookie: b.cookie },
+        });
+        assert.equal(removed.status, 200);
+        assert.equal((await removed.json()).root.unavailable, true);
+        assert.equal((await page('', threadPost.id)).commentsCount, 2);
+        assert.equal(
+          (await reply(root.id, { text: 'Deleted target', requestId: randomUUID() })).status,
+          404,
+        );
+        assert.equal(
+          (await reply(first.comment.id, { text: 'Still reachable', requestId: randomUUID() }))
+            .status,
+          201,
+        );
+        await fetch(`${threadBase}/${second.comment.id}`, {
+          method: 'DELETE',
+          headers: { ...headers, Cookie: owner.cookie },
+        });
+        const older = await fetch(`${threadBase}/${root.id}/replies?cursor=${latest.nextCursor}`);
+        assert.equal(older.status, 200);
+        assert.equal((await older.json()).items[0].id, first.comment.id);
+        await data!.query("UPDATE post_comments SET text='',deleted_at=now() WHERE root_id=$1", [
+          root.id,
+        ]);
+        assert.deepEqual((await page('', threadPost.id)).items, []);
+        assert.equal((await page('', threadPost.id)).commentsCount, 0);
+      },
+    );
+
+    await t.test(
+      'reply notifications reach the actual target once, commit before SSE and roll back atomically',
+      async () => {
+        const {
+          rows: [replyPost],
+        } = await data!.query(
+          "INSERT INTO posts(account_id,description) VALUES($1,'Reply events') RETURNING id",
+          [a.id],
+        );
+        const root = (
+          await (
+            await send('Root', randomUUID(), { ...headers, Cookie: b.cookie }, replyPost.id)
+          ).json()
+        ).comment;
+        const target = `${host}/api/v1/posts/${replyPost.id}/comments/${root.id}/replies`;
+        const streamAbort = new AbortController();
+        const deadline = setTimeout(() => streamAbort.abort(), 8000);
+        const stream = await fetch(`${host}/api/v1/notifications/stream`, {
+          headers: { Cookie: b.cookie },
+          signal: streamAbort.signal,
+        });
+        assert.equal(stream.status, 200);
+        const reader = stream.body!.getReader();
+        let frames = '';
+        const decoder = new TextDecoder();
+        const until = async (value: string) => {
+          while (!frames.includes(value)) {
+            const part = await reader.read();
+            assert.equal(part.done, false);
+            frames += decoder.decode(part.value, { stream: true });
+          }
+        };
+        const observed: unknown[] = [];
+        const stop = events
+          .open(b.id, async () => {}, streamAbort.signal)
+          .subscribe((event) => {
+            if (event.type === 'changed') observed.push(event.data);
+          });
+        const payload = { text: 'Notified reply', requestId: randomUUID() };
+        const submit = (body = payload, cookie = a.cookie) =>
+          fetch(target, {
+            method: 'POST',
+            headers: { ...headers, Cookie: cookie },
+            body: JSON.stringify(body),
+          });
+        try {
+          await until('event: ready');
+          assert.equal((await submit()).status, 201);
+          const history = (
+            await data!.query(
+              "SELECT * FROM notifications WHERE post_id=$1 AND kind='comment-reply'",
+              [replyPost.id],
+            )
+          ).rows;
+          assert.equal(history.length, 1);
+          assert.equal(history[0].recipient_id, b.id);
+          assert.equal(history[0].comment_id, root.id);
+          assert.equal(history[0].actor_id, a.id);
+          await until(`"notificationId":${history[0].id}`);
+          assert.equal(observed.length, 1);
+          assert.equal((await submit()).status, 201);
+          assert.equal(
+            (await submit({ text: 'Self reply', requestId: randomUUID() }, b.cookie)).status,
+            201,
+          );
+          assert.equal(observed.length, 1);
+          const inbox = await fetch(`${host}/api/v1/notifications`, {
+            headers: { Cookie: b.cookie },
+          });
+          assert.equal(
+            (await inbox.json()).items.find((n: { id: number }) => n.id === history[0].id).message,
+            'Comment2 replied to your comment',
+          );
+          await data!.query(
+            "CREATE FUNCTION reject_reply_notice() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'private failure'; END $$",
+          );
+          await data!.query(
+            "CREATE TRIGGER reject_reply_notice BEFORE INSERT ON notifications FOR EACH ROW WHEN (NEW.kind='comment-reply') EXECUTE FUNCTION reject_reply_notice()",
+          );
+          const before = (await page('', replyPost.id)).commentsCount;
+          try {
+            assert.equal((await submit({ text: 'Rollback', requestId: randomUUID() })).status, 500);
+            assert.equal((await page('', replyPost.id)).commentsCount, before);
+            assert.equal(observed.length, 1);
+          } finally {
+            await data!.query('DROP TRIGGER reject_reply_notice ON notifications');
+            await data!.query('DROP FUNCTION reject_reply_notice()');
+          }
+          await data!.query('UPDATE notifications SET read_at=now() WHERE id=$1', [history[0].id]);
+          const stored = (
+            await data!.query('SELECT * FROM notifications WHERE id=$1', [history[0].id])
+          ).rows[0];
+          await data!.query('DELETE FROM posts WHERE id=$1', [replyPost.id]);
+          assert.deepEqual(
+            (await data!.query('SELECT * FROM notifications WHERE id=$1', [stored.id])).rows[0],
+            { ...stored, post_id: null, comment_id: null },
+          );
+        } finally {
+          stop.unsubscribe();
+          await reader.cancel();
+          streamAbort.abort();
+          clearTimeout(deadline);
+        }
       },
     );
 

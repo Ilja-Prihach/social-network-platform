@@ -1,12 +1,7 @@
 'use client';
 
 import { useEffect, useRef } from 'react';
-import {
-  useIsMutating,
-  useMutation,
-  useQueryClient,
-  type InfiniteData,
-} from '@tanstack/react-query';
+import { useIsMutating, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
 import { useDictionary, useLocale } from 'next-intlayer';
 import { getLocalizedUrl } from 'intlayer';
@@ -14,7 +9,7 @@ import {
   deletePostComment,
   updatePostComment,
   type PostComment,
-  type PostCommentPage,
+  type CommentState,
 } from '@/entities/post';
 import type { MeResponse } from '@/entities/user/api/me';
 import type { ApiError } from '@/shared/api/types';
@@ -22,10 +17,9 @@ import { showAlert } from '@/shared/ui/Alert';
 import content from '../post-comments.content';
 import {
   cancelCommentReads,
-  commentKey,
   commentMutationKey,
   commentMutationScope,
-  updateCommentCounts,
+  updateCommentState,
 } from './commentCache';
 
 type Action = { kind: 'update'; text: string } | { kind: 'delete' };
@@ -47,7 +41,7 @@ export function useCommentActions(postId: string, commentId: number, actor: stri
   const sameActor = (id: string) => client.getQueryData<MeResponse | null>(['me'])?.userId === id;
   const mutationKey = commentMutationKey(postId, actor);
   const pending = useIsMutating({ mutationKey }) > 0;
-  const mutation = useMutation<{ comment?: PostComment; commentsCount: number }, ApiError, Input>({
+  const mutation = useMutation<CommentState & { comment?: PostComment }, ApiError, Input>({
     mutationKey,
     scope: commentMutationScope(postId, actor),
     mutationFn: (input) => {
@@ -64,23 +58,13 @@ export function useCommentActions(postId: string, commentId: number, actor: stri
       if (!sameActor(input.actor)) return;
       await cancelCommentReads(client, input.postId, input.actor);
       if (!sameActor(input.actor)) return;
-      client.setQueryData<InfiniteData<PostCommentPage>>(
-        commentKey(input.postId, input.actor),
-        (cached) =>
-          cached && {
-            ...cached,
-            pages: cached.pages.map((page) => ({
-              ...page,
-              items:
-                input.kind === 'delete'
-                  ? page.items.filter((item) => item.id !== input.commentId)
-                  : page.items.map((item) =>
-                      item.id === input.commentId ? result.comment! : item,
-                    ),
-            })),
-          },
+      updateCommentState(
+        client,
+        input.postId,
+        input.actor,
+        result,
+        input.kind === 'delete' ? input.commentId : undefined,
       );
-      updateCommentCounts(client, input.postId, input.actor, result.commentsCount);
     },
     onError: (error, input) => {
       if (

@@ -54,30 +54,38 @@ export const HeaderNotifications = ({ userId }: HeaderNotificationsProps) => {
     postLike: toText(content.postLike),
     follow: toText(content.profileFollow),
     comment: toText(content.postComment),
+    reply: toText(content.commentReply),
     readError: toText(content.readError),
   };
   const postLike = labels.postLike;
   const follow = labels.follow;
   const comment = labels.comment;
+  const reply = labels.reply;
   const onNewNotification = useCallback(
     (item: NotificationItem) => {
-      if (item.kind === 'post-like' || item.kind === 'follow' || item.kind === 'post-comment') {
+      if (
+        item.kind === 'post-like' ||
+        item.kind === 'follow' ||
+        item.kind === 'post-comment' ||
+        item.kind === 'comment-reply'
+      ) {
         showAlert(
           formatNotificationMessage(item, {
             'post-like': postLike,
             follow,
             'post-comment': comment,
+            'comment-reply': reply,
           }),
           'notification',
           item.kind === 'follow'
             ? 'person-add-outline'
-            : item.kind === 'post-comment'
+            : item.kind === 'post-comment' || item.kind === 'comment-reply'
               ? 'message-circle-outline'
               : 'heart-outline',
         );
       }
     },
-    [postLike, follow, comment],
+    [postLike, follow, comment, reply],
   );
   useNotificationRealtimeSync({ enabled: true, userId, onNewNotification });
   const readError = labels.readError;
@@ -173,6 +181,7 @@ export const HeaderNotifications = ({ userId }: HeaderNotificationsProps) => {
                   postLikeText={labels.postLike}
                   followText={labels.follow}
                   commentText={labels.comment}
+                  replyText={labels.reply}
                 />
               ))}
 

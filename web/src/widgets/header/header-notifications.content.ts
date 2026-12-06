@@ -3,6 +3,14 @@ import { t, type Dictionary } from 'intlayer';
 const headerNotificationsContent = {
   key: 'header-notifications',
   content: {
+    commentReply: t({
+      en: '{name} replied to your comment',
+      ru: '{name} ответил(а) на ваш комментарий',
+      fr: '{name} a répondu à votre commentaire',
+      es: '{name} respondió a tu comentario',
+      it: '{name} ha risposto al tuo commento',
+      he: '{name} השיב/ה לתגובה שלך',
+    }),
     postComment: t({
       en: '{name} commented on your post',
       ru: '{name} оставил(а) комментарий к вашей публикации',

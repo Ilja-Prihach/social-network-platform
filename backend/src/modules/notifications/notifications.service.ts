@@ -9,7 +9,7 @@ import type { NotificationPageInput } from './notifications.validation';
 
 export interface NotificationItem {
   id: number;
-  kind: 'post-like' | 'follow' | 'post-comment';
+  kind: 'post-like' | 'follow' | 'post-comment' | 'comment-reply';
   actorName: string;
   message: string;
   isRead: boolean;
@@ -87,7 +87,9 @@ export class NotificationsService {
             ? `${row.actorName} started following you`
             : row.kind === 'post-comment'
               ? `${row.actorName} commented on your post`
-              : `${row.actorName} liked your post`,
+              : row.kind === 'comment-reply'
+                ? `${row.actorName} replied to your comment`
+                : `${row.actorName} liked your post`,
         isRead: row.readAt !== null,
         notifyAt: row.createdAt.toISOString(),
         createdAt: row.createdAt.toISOString(),

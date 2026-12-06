@@ -14,6 +14,7 @@ type HeaderNotificationItemProps = {
   postLikeText: string;
   followText: string;
   commentText: string;
+  replyText: string;
 };
 
 export const HeaderNotificationItem = ({
@@ -25,6 +26,7 @@ export const HeaderNotificationItem = ({
   postLikeText,
   followText,
   commentText,
+  replyText,
 }: HeaderNotificationItemProps) => {
   return (
     <article className={styles.notification_item} data-notification-id={item.id}>
@@ -37,6 +39,7 @@ export const HeaderNotificationItem = ({
           'post-like': postLikeText,
           follow: followText,
           'post-comment': commentText,
+          'comment-reply': replyText,
         })}
       </p>
       <time className={styles.notification_time} dateTime={item.notifyAt}>

@@ -335,3 +335,30 @@ Review нашло отсутствие author visibility в target lookup mutati
 Review нашло empty-positive окно без старого nextCursor (добавлен guarded latest20 reread) и cancellation initial detail without data (дожидаемся initial read перед patch, unrelated feeds не отменяем). После двух правок narrow ESLint +tsc PASS; build повторно не дублировали. Владелец отклонил голое оформление действий, меню/editor доработаны локально: иконки/danger/hierarchy Save-Cancel/счётчик. Narrow ESLint прошёл; stylelint нашёл только порядок specificity, исправлен и narrow stylelint PASS. Новая визуальная приёмка не заявляется.
 
 0012 после приватного pg_dump backup применена локально, backend перезапущен/ready, прежние comments и аккаунты сохранены. Backendfeature10/10 +schema10/10 неизменны после frontend, не повторялись. Browser automation/скриншоты/full suites не запускались по предпочтению владельца; ручные права/вид меню/ошибки/переходы проверяет владелец перед push.
+
+
+## 2026-12-06 — replies, шаг хранения
+
+feat/post-comment-replies от main52bd93d после подтверждённого владельцем mergePR27.0013 добавляет rootId/replyToId/self-FK/pair-and-not-self CHECK/thread index, nullable notification commentId с SET NULL и kind:comment-reply. Backend notification DTO/fallback принимает kind, но его создание ещё не подключено; API/UI ответов не реализованы.
+
+Backend lint/build PASS; существующий comments feature10/10 PASS (миграция сохраняет UTF8 text/hash/date, старые notifications/read-state, новые ссылки NULL). Schema11/11 PASS: корень/ответ/ответ на ответ, неполные/self/dangling links, удалённый root сохраняет replies, удаление всего поста очищает comments и обе notification ссылки, сохраняя историю. Тест выявил преждевременную FK-проверку на двойном каскаде: scoped ALTER CONSTRAINT делает notification comment FK deferred. Повторён только schema набор; явный SET CONSTRAINTS IMMEDIATE после каскада проверяет целостность, последующая dangling-ссылка запрещена. После дополнения теста узкий ESLint/build PASS.
+
+Штатный snapshot сохранён без ручных изменений; явная deferrability добавлена только в SQL, так как Drizzle её не моделирует. Объём13файлов:7backend (schema/DTO, два теста, SQL/journal/snapshot),6docs (контракт/архитектура/решение/индекс/статус/проверки). Рабочая БД без0013, сервер не перезапускался, браузер/full suites/CI не запускались.
+
+
+Replies API: backend build и точечный ESLint PASS; comments/replies feature11/11 PASS. Проверены root/reply-to-reply, target другого поста, поддельный root, guest/CSRF/2000, target-bound retry после edit, hidden/deleted root без утечки, сохранность детей и cursor после удаления, отсутствие прав root author на чужой reply. Исправлено преобразование raw SQL timestamp в Date, повторён только feature. Schema11/11 не повторяли. Reply notifications/UI/local0013 пока не подключены.
+
+
+Replies notifications: backend build/узкий ESLint PASS, feature12/12 PASS. Реальный HTTP SSE ready/changed содержит committed notificationId, recipient actual target (включая reply-to-reply), own/retry без дублей; notification failure откатывает reply и не сигналит. Post cascade сохраняет read-state и обнуляет ссылки. Frontend notification kind/formatter/bell/toast6локалей: узкие ESLint и tsc PASS, финальная web-сборка после подключения веток. Неизменённый транспорт/heartbeat/schema не гоняли заново.
+
+
+Replies UI чтения: entity DTO/API, нейтральный anchor, actor/post/root-scoped infinite query, раскрытие и предыдущие ответы, общий row/editor/delete и canonical root/count cache подключены. Точечные ESLint/tsc/stylelint PASS; финальная lint/build после composer. Owner visual acceptance ещё не выполнялась; новый экран/вторая система edit-delete не добавлены. Изменения сгруппированы по entity API/types, comments renderer/cache/локали/стили и guide/history.
+
+
+## 2026-12-06 — replies, отправка и итоговое review
+
+Existing composer переведён в target-bound reply mode с адресатом/отменой/фокусом; успех раскрывает только нужную ветку, перечитывает её и обновляет server root/count без reset загруженных корней. Черновик/ключ сохраняются при error и не очищаются поздним success после изменения текста/адресата. Реакции и звуки не добавлялись.
+
+Web lint PASS (0errors/12прежних warnings), stylelint PASS. Sandbox build завис на compile и остановлен; запуск вне sandbox выявил отсутствующий export createCommentReply, исправлен. Повторная production build/TypeScript PASS. Read-only review выявило регенерацию requestId при повторном выборе того же target и empty-positive thread: исправлены сохранение key и bounded recovery только этой ветки, без reset корней; backend blockers не найдено. После исправлений повторён только узкий ESLint, полная сборка уже включает финальные правки. Backend feature12/12 и schema11/11 повторно не гонялись после web-only правок.
+
+0013 после private pg_dump backup применена локально; backend обновлён/ready, существующие аккаунты/публикации сохранены. Browser automation/скриншоты/full suites/CI не запускались; визуальную и пользовательскую приёмку выполняет владелец, push ещё не разрешён. Последний этап затрагивает entity API/export, comments model/renderer/локали/стили, существующий viewer/footer composer и документы контракта/текущего состояния/приёмки.
