@@ -1,3 +1,4 @@
+import Image from 'next/image';
 import { filters, type FilterId, type PhotoItem } from '@/features/create-post';
 import type { CreatePostStyles } from '@/features/create-post/model/uiTypes';
 
@@ -20,7 +21,10 @@ export function CreatePostFiltersPanel({ activePhoto, filterId, setFilterId, sty
           onClick={() => setFilterId(item.id)}
         >
           <span className={styles.filter_tile_image}>
-            <img
+            <Image
+              unoptimized
+              width={activePhoto.width ?? 1}
+              height={activePhoto.height ?? 1}
               src={activePhoto.preview_url}
               alt={`${item.label} preview`}
               style={{ filter: item.css }}

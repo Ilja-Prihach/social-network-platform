@@ -1,3 +1,4 @@
+import Image from 'next/image';
 import type { Dispatch, RefObject, SetStateAction } from 'react';
 import { MAX_FILES_COUNT, ratios, type AspectRatio, type PhotoItem } from '@/features/create-post';
 import type { CreatePostStyles } from '@/features/create-post/model/uiTypes';
@@ -9,7 +10,6 @@ import createPostFlowContent from '@/features/create-post/model/create-post-flow
 type Props = {
   activePhoto: PhotoItem;
   aspectRatio: AspectRatio;
-  cropGalleryPage: number;
   cropRatioPanelRef: RefObject<HTMLDivElement | null>;
   cropRatioToggleRef: RefObject<HTMLButtonElement | null>;
   cropGalleryToggleRef: RefObject<HTMLButtonElement | null>;
@@ -37,7 +37,6 @@ type Props = {
 export function CreatePostCropOverlays({
   activePhoto,
   aspectRatio,
-  cropGalleryPage,
   cropRatioPanelRef,
   cropRatioToggleRef,
   cropGalleryToggleRef,
@@ -174,7 +173,13 @@ export function CreatePostCropOverlays({
                       onSelectPhoto(photo.id);
                     }}
                   >
-                    <img src={photo.preview_url} alt={photo.name} />
+                    <Image
+                      unoptimized
+                      src={photo.preview_url}
+                      alt={photo.name}
+                      width={photo.width ?? 1}
+                      height={photo.height ?? 1}
+                    />
                   </button>
                   <button
                     type="button"

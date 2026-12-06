@@ -83,7 +83,6 @@ export function CreatePostFlowWidget() {
     setAccount,
     active_photo_id,
     aspect_ratio,
-    crop_gallery_page,
     description,
     filter_id,
     has_draft,
@@ -731,7 +730,6 @@ export function CreatePostFlowWidget() {
             activePhoto={active_photo}
             activePhotoIndex={active_photo_index}
             aspectRatio={aspect_ratio}
-            cropGalleryPage={crop_gallery_page}
             cropRatioPanelRef={crop_ratio_panel_ref}
             cropRatioToggleRef={crop_ratio_toggle_ref}
             cropGalleryToggleRef={crop_gallery_toggle_ref}

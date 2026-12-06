@@ -1,3 +1,4 @@
+import Image from 'next/image';
 import type { Dispatch, RefObject, SetStateAction } from 'react';
 import clsx from 'clsx';
 import { type AspectRatio, type PhotoItem, type Step } from '@/features/create-post';
@@ -10,7 +11,6 @@ type Props = {
   activePhoto: PhotoItem;
   activePhotoIndex: number;
   aspectRatio: AspectRatio;
-  cropGalleryPage: number;
   cropRatioPanelRef: RefObject<HTMLDivElement | null>;
   cropRatioToggleRef: RefObject<HTMLButtonElement | null>;
   cropGalleryToggleRef: RefObject<HTMLButtonElement | null>;
@@ -42,7 +42,6 @@ export function CreatePostPreviewColumn({
   activePhoto,
   activePhotoIndex,
   aspectRatio,
-  cropGalleryPage,
   cropRatioPanelRef,
   cropRatioToggleRef,
   cropGalleryToggleRef,
@@ -96,7 +95,11 @@ export function CreatePostPreviewColumn({
           }}
           data-original={aspectRatio === 'original' ? 'true' : 'false'}
         >
-          <img
+          <Image
+            unoptimized
+            loading="eager"
+            width={activePhoto.width ?? 1}
+            height={activePhoto.height ?? 1}
             src={activePhoto.preview_url}
             alt={activePhoto.name}
             style={{
@@ -122,7 +125,13 @@ export function CreatePostPreviewColumn({
             data-active={photo.id === activePhoto.id}
             onClick={() => onSelectPhoto(photo.id)}
           >
-            <img src={photo.preview_url} alt={photo.name} />
+            <Image
+              unoptimized
+              src={photo.preview_url}
+              alt={photo.name}
+              width={photo.width ?? 1}
+              height={photo.height ?? 1}
+            />
           </button>
         ))}
       </div>
@@ -131,7 +140,6 @@ export function CreatePostPreviewColumn({
         <CreatePostCropOverlays
           activePhoto={activePhoto}
           aspectRatio={aspectRatio}
-          cropGalleryPage={cropGalleryPage}
           cropRatioPanelRef={cropRatioPanelRef}
           cropRatioToggleRef={cropRatioToggleRef}
           cropGalleryToggleRef={cropGalleryToggleRef}
