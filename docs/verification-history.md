@@ -367,3 +367,14 @@ Web lint PASS (0errors/12прежних warnings), stylelint PASS. Sandbox build
 ## 2026-12-06 — CI после PR28: завершение profiles suite
 
 Main run47647160712:140/141 PASS, profiles suite падал terminating connection due to administrator command на DROP DATABASE WITH(FORCE). В fix/ci-cleanup-and-lint-warnings тест отслеживает end соединений обоих pool и ждёт их до обычного DROP своей временной БД, как existing follows suite. Узкие backend ESLint/build и profiles suite PASS. Приложение, CI-конфигурация, рабочая БД не менялись; полный integration набор не повторяли. По решению владельца оставшиеся12web warnings входят в тот же PR отдельными коммитами.
+
+
+## 2026-12-06 — устранение12web lint warnings в том же fix PR
+
+OAuth2: явные URL для full-document API/provider redirect сохраняют параметры/обработчики; фактическое восстановление OAuth/CAPTCHA остаётся отдельной задачей. Create-post6:5image warnings и unused cropGalleryPage устранены Next Image с исходными размерами/unoptimized blob previews и удалением только неиспользуемой цепочки prop. Avatar1: existing crop hook отдаёт naturalSize для Image, crop math/offset/scale/pointer events не меняются. Auth illustrations2: реальные SVG размеры432×300/473×353, прежние CSS/alt. Profile effect1: stable openPost/closePost и выбранный ID вместо whole viewer dependency.
+
+По шагам узкие ESLint и TS PASS; после удаления оставшегося unused destructuring повторён только его lint. Итоговые npm run lint -- --max-warnings=0 и production build/TypeScript PASS. Служебные сообщения boundaries о legacy configuration не входят в12diagnostics; настройки правил/зависимости не менялись. Backendprofiles6/6 успешный результат не повторялся после web-only правок. SCSS не менялся — stylelint не нужен; browser/full suites/ручная CI-дубликация не запускались. Визуальную приёмку crop/filter/avatar/profile выполняет владелец до push.
+
+Изменения16файлов: backend test cleanup; frontend OAuth/preview Image/crop prop chain/эффект;3документа current state/index/verification. Функции UI не удалялись; удалён только реально неиспользуемый параметр без потребителей.
+
+Итоговое read-only review не нашло блокирующих замечаний: проверены порядок shutdown обоих pools, сохранность OAuth redirect parameters, размеры/crop styles изображений и стабильность зависимостей effect. Дополнительные тесты/браузер review не запускал.

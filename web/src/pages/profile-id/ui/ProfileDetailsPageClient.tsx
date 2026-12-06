@@ -161,6 +161,8 @@ export function ProfileDetailsPageClient({
       ? Boolean(publicProfile?.isFollowing && publicProfile?.isFollowedBy)
       : viewer.isFriendPost;
 
+  const { openPost, closePost } = viewer;
+  const viewerPostId = viewer.selectedPost?.id;
   useEffect(() => {
     if (pendingCloseRef.current) {
       if (!selectedPostIdFromUrl) {
@@ -171,7 +173,7 @@ export function ProfileDetailsPageClient({
 
     if (!selectedPostIdFromUrl) {
       if (pendingOpenRef.current) return;
-      if (viewer.selectedPost) viewer.closePost();
+      if (viewerPostId) closePost();
       return;
     }
 
@@ -179,10 +181,10 @@ export function ProfileDetailsPageClient({
       pendingOpenRef.current = null;
     }
 
-    if (viewer.selectedPost?.id !== selectedPostIdFromUrl) {
-      viewer.openPost(selectedPostIdFromUrl);
+    if (viewerPostId !== selectedPostIdFromUrl) {
+      openPost(selectedPostIdFromUrl);
     }
-  }, [selectedPostIdFromUrl, viewer.openPost, viewer.closePost, viewer.selectedPost?.id]);
+  }, [selectedPostIdFromUrl, openPost, closePost, viewerPostId]);
 
   const isOwnView = ownProfile !== undefined;
   useEffect(() => {

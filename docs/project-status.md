@@ -14,7 +14,9 @@ PR26 комментариев вмержен по подтверждению в�
 
 PR27 редактирования/удаления комментариев вмержен по подтверждению владельца. Меню⋯, редактор и подтверждение подключены; сервер проверяет права, сохраняет историю уведомлений, защищает повторные запросы и курсоры. Локальная0012 применена после резервной копии.
 
-Текущая ветка feat/post-comment-replies от main52bd93d. Ответы идут одной раскрываемой веткой, reply-to-reply указывает конкретного адресата; API проверяет видимость/права/повторные запросы и возвращает реальные counts. Deleted/hidden root сохраняет доступ к чужим ответам через нейтральный anchor. Existing composer/editor/delete переиспользованы; target-bound draft/requestId, локальные query/cache updates сохраняют загруженные корни и ленту. Comment-reply атомарно уведомляет target author через SSE/колокольчик/neutral toast; self/retry без события. Backend feature12/12 и schema11/11 PASS.0013 после private backup локально применена, backend ready. Ручная приёмка ответов и разрешение push впереди. Родительская карточка открыта до реакций; зависимости/env/infra не менялись.
+PR28 ответов одной веткой и SSE-уведомлений вмержен по подтверждению владельца после ручной приёмки. Доступны раскрытие ветки, ответ на ответ, прежние edit/delete, нейтральные anchors и target-author notifications. Реакции и переходы из уведомлений остаются отдельными задачами.
+
+Текущая ветка fix/ci-cleanup-and-lint-warnings: устранена гонка завершения profiles integration test (ожидание закрытия соединений вместо DROP FORCE) и12web lint warnings. Existing OAuth URL/crop previews/avatar/SVG/profile-viewer effect сохранены с точечными изменениями; backend profiles6/6/build/ESLint, web lint--max-warnings=0 и production build PASS. Ручная приёмка UI до push впереди. Ни CI-конфигурация, ни зависимости/env/инфраструктура/рабочая БД не менялись.
 
 ## Проверки и ограничения
 
