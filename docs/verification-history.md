@@ -409,3 +409,8 @@ Backend build/scoped ESLint и feature14/14 PASS после уточнения; 
 
 
 Owner acceptance: переходы работают, но badge2 оставался. Read-only inspection подтвердило две старые unread записи (follow/post-comment), не удаляли/не отмечали их административно. По окончательному уточнению владельца click должен mark-read. Header вызывает existing onRead/PUT для каждой unread activation, включая follow/unavailable записи без href; keyboard Enter/Space поддержан. Existing visibility75%/3сек/ошибки/account-scoped mutation сохранены, records остаются в истории. Scoped ESLint/TypeScript/stylelint PASS; backend API не менялся, повторный full suite/build не запускался. Owner должен повторно проверить badge и hydration после обновления страницы.
+
+
+## 2026-12-06 — PR30 CI: точный HTTP-контракт уведомлений
+
+Run47655648900 упал на allowlist полей NotificationItem: старый test не учитывал новое target. Обновлён точный Object.keys список, дополнительно проверен target:null для всей fixture истории без сохранившегося поста; проверки изоляции/UUID не ослаблены. Приложение не менялось. Scoped ESLint/backend build и только notifications-http suite7/7 PASS; web/schema/прочие suites повторно не запускались. Исправление публикуется в текущий PR30.
