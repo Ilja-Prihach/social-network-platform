@@ -389,3 +389,6 @@ Notification target DTO: bounded joins in existing page query, no per-item query
 
 
 Direct context API: backend build/scoped ESLint and feature14/14 PASS. Target root/reply are older than latest20 in fixtures, same-post enforced, blocked/unverified/deleted targets stripped, available replies keep neutral deleted/hidden root, post deletion404, guest read/no-store consistent. Simplified plan: return root+exact target (at most2rows), reuse ordinary pagination for surrounding history rather than add another page cursor contract. UI will merge/dedup context outside normal cursor pages.
+
+
+Notification links: entity href helper валидирует public numeric IDs и строит localized internal URL, без server-supplied arbitrary URL. Existing item/read observer сохранены, panel close/keyboard focus/unavailable label6локалей подключены. Scoped ESLint--max-warnings0/tsc/stylelint PASS. Точный context scroll/viewer пока впереди, browser acceptance не выполнялась.

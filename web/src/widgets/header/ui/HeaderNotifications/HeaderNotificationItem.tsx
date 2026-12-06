@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import type { NotificationItem } from '@/entities/notification';
 import { formatNotificationRelativeTime, formatNotificationMessage } from '@/entities/notification';
 
@@ -15,6 +16,9 @@ type HeaderNotificationItemProps = {
   followText: string;
   commentText: string;
   replyText: string;
+  href: string | null;
+  onNavigate: () => void;
+  unavailableText: string;
 };
 
 export const HeaderNotificationItem = ({
@@ -27,9 +31,12 @@ export const HeaderNotificationItem = ({
   followText,
   commentText,
   replyText,
+  href,
+  onNavigate,
+  unavailableText,
 }: HeaderNotificationItemProps) => {
-  return (
-    <article className={styles.notification_item} data-notification-id={item.id}>
+  const body = (
+    <>
       <div className={styles.notification_item_header}>
         <span className={styles.notification_item_title}>{itemTitle}</span>
         {!item.isRead && <span className={styles.notification_item_new}>{newLabel}</span>}
@@ -45,6 +52,32 @@ export const HeaderNotificationItem = ({
       <time className={styles.notification_time} dateTime={item.notifyAt}>
         {formatNotificationRelativeTime(item.notifyAt, locale, justNow)}
       </time>
+      {item.kind && item.kind !== 'follow' && item.target === null && (
+        <span className={styles.notification_time}>{unavailableText}</span>
+      )}
+    </>
+  );
+  return (
+    <article className={styles.notification_item} data-notification-id={item.id}>
+      {href ? (
+        <Link
+          href={href}
+          scroll={false}
+          onClick={() => {
+            onNavigate();
+            // Repeated clicks may keep the same URL while the target is already mounted.
+            if (item.target?.commentId)
+              document
+                .getElementById(`post-comment-${item.target.commentId}`)
+                ?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+          }}
+          className={styles.notification_link}
+        >
+          {body}
+        </Link>
+      ) : (
+        body
+      )}
     </article>
   );
 };

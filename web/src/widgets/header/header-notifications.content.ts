@@ -3,6 +3,14 @@ import { t, type Dictionary } from 'intlayer';
 const headerNotificationsContent = {
   key: 'header-notifications',
   content: {
+    targetUnavailable: t({
+      en: 'Publication unavailable',
+      ru: 'Публикация недоступна',
+      fr: 'Publication indisponible',
+      es: 'Publicación no disponible',
+      it: 'Pubblicazione non disponibile',
+      he: 'הפרסום אינו זמין',
+    }),
     commentReply: t({
       en: '{name} replied to your comment',
       ru: '{name} ответил(а) на ваш комментарий',
