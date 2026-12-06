@@ -3,6 +3,22 @@ import { t, type Dictionary } from 'intlayer';
 export default {
   key: 'post-comments',
   content: {
+    reply: t({
+      en: 'Reply',
+      ru: 'Ответить',
+      fr: 'Répondre',
+      es: 'Responder',
+      it: 'Rispondi',
+      he: 'השב',
+    }),
+    replyingTo: t({
+      en: 'Replying to {name}',
+      ru: 'Ответ для {name}',
+      fr: 'Réponse à {name}',
+      es: 'Respuesta a {name}',
+      it: 'Risposta a {name}',
+      he: 'תשובה ל־{name}',
+    }),
     replies: t({
       en: 'Replies',
       ru: 'Ответы',

@@ -32,4 +32,9 @@ export type {
   CommentState,
 } from './model/types';
 
-export { updatePostComment, deletePostComment, getCommentReplies } from './api/postComments';
+export {
+  updatePostComment,
+  deletePostComment,
+  getCommentReplies,
+  createCommentReply,
+} from './api/postComments';

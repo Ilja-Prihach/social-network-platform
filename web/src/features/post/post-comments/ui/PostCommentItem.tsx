@@ -20,9 +20,17 @@ type Props = {
   postOwnerId?: number;
   viewer?: Pick<MeResponse, 'userId' | 'profileId'> | null;
   dateLabel: string;
+  onReply: (comment: PostComment) => void;
 };
 
-export function PostCommentItem({ comment, postId, postOwnerId, viewer, dateLabel }: Props) {
+export function PostCommentItem({
+  comment,
+  postId,
+  postOwnerId,
+  viewer,
+  dateLabel,
+  onReply,
+}: Props) {
   const text = useDictionary(content);
   const { locale } = useLocale();
   const [open, setOpen] = useState(false);
@@ -193,9 +201,22 @@ export function PostCommentItem({ comment, postId, postOwnerId, viewer, dateLabe
             {comment.text}
           </p>
         )}
-        <time className={styles.date} dateTime={comment.createdAt}>
-          {dateLabel}
-        </time>
+        <div className={styles.meta}>
+          <time className={styles.date} dateTime={comment.createdAt}>
+            {dateLabel}
+          </time>
+          {!editing && (
+            <Button
+              type="button"
+              variant="text"
+              className={styles.reply_button}
+              disabled={actions.pending || viewer === undefined}
+              onClick={() => onReply(comment)}
+            >
+              {text.reply.value}
+            </Button>
+          )}
+        </div>
       </div>
     </>
   );

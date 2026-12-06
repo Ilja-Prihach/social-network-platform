@@ -13,6 +13,8 @@ import { getLocalizedUrl } from 'intlayer';
 import { useDictionary, useLocale } from 'next-intlayer';
 import {
   createPostComment,
+  createCommentReply,
+  type PostComment,
   getPostComments,
   type CreatedComment,
   type PostCommentPage,
@@ -26,10 +28,20 @@ import {
   commentMutationKey,
   commentMutationScope,
   updateCommentCounts,
+  updateCommentState,
+  replyKey,
 } from './commentCache';
 
 type Draft = { scope: string; text: string; requestId: string; error: string | null };
-type Submission = { postId: string; actor: string; scope: string; text: string; requestId: string };
+type Submission = {
+  postId: string;
+  actor: string;
+  scope: string;
+  baseScope: string;
+  replyToId: number | null;
+  text: string;
+  requestId: string;
+};
 
 export function usePostComments(
   postId: string | undefined,
@@ -41,7 +53,10 @@ export function usePostComments(
   const router = useRouter();
   const { locale } = useLocale();
   const text = useDictionary(content);
-  const scope = `${userId ?? 'guest'}:${postId}`;
+  const baseScope = `${userId ?? 'guest'}:${postId}`;
+  const [target, setTarget] = useState<{ scope: string; comment: PostComment } | null>(null);
+  const replyTo = target?.scope === baseScope ? target.comment : null;
+  const scope = `${baseScope}:${replyTo?.id ?? 'root'}`;
   const current = useRef<string | null>(scope);
   useEffect(() => {
     current.current = scope;
@@ -54,6 +69,7 @@ export function usePostComments(
     scope: string;
     count: number;
     commentId: number;
+    rootId: number | null;
   } | null>(null);
   const draft = form.scope === scope ? form.text : '';
   const queryKey = commentKey(postId, userId);
@@ -83,7 +99,9 @@ export function usePostComments(
     scope: commentMutationScope(postId, userId),
     mutationFn: (input) => {
       if (!sameActor(input.actor)) return Promise.reject({ status: 409, data: null });
-      return createPostComment(input.postId, input.text, input.requestId);
+      return input.replyToId === null
+        ? createPostComment(input.postId, input.text, input.requestId)
+        : createCommentReply(input.postId, input.replyToId, input.text, input.requestId);
     },
     onSuccess: async (result, input) => {
       if (!sameActor(input.actor)) return;
@@ -92,7 +110,8 @@ export function usePostComments(
       if (!sameActor(input.actor)) return;
       if (current.current === input.scope)
         setConfirmed({
-          scope: input.scope,
+          scope: input.baseScope,
+          rootId: input.replyToId === null ? null : result.rootId,
           count: result.commentsCount,
           commentId: result.comment.id,
         });
@@ -104,7 +123,14 @@ export function usePostComments(
       updateCommentCounts(queryClient, input.postId, input.actor, result.commentsCount);
       // Reset the cursor chain: a plain append could hide intervening comments from other authors.
       // A failed reread is a list error; the confirmed POST must never be resubmitted with a new key.
-      await queryClient.resetQueries({ queryKey: key, exact: true });
+      if (input.replyToId === null) await queryClient.resetQueries({ queryKey: key, exact: true });
+      else {
+        updateCommentState(queryClient, input.postId, input.actor, result);
+        await queryClient.resetQueries({
+          queryKey: replyKey(input.postId, input.actor, result.rootId),
+          exact: true,
+        });
+      }
     },
     onError: (error, input) => {
       if (!sameActor(input.actor) || current.current !== input.scope) return;
@@ -129,7 +155,7 @@ export function usePostComments(
     : [];
   const count = load
     ? (query.data?.pages[0]?.commentsCount ??
-      (confirmed?.scope === scope ? confirmed.count : initialCount))
+      (confirmed?.scope === baseScope ? confirmed.count : initialCount))
     : initialCount;
   const { isSuccess, hasNextPage, isFetching, fetchNextPage, refetch } = query;
   const emptyReread = useRef<string | null>(null);
@@ -144,8 +170,8 @@ export function usePostComments(
       void fetchNextPage({ cancelRefetch: false });
       return;
     }
-    if (emptyReread.current === scope) return;
-    emptyReread.current = scope;
+    if (emptyReread.current === baseScope) return;
+    emptyReread.current = baseScope;
     // New comments may exist above an exhausted old cursor: recover one latest page, once.
     queryClient.setQueryData<InfiniteData<PostCommentPage>>(
       commentKey(postId, userId),
@@ -166,7 +192,7 @@ export function usePostComments(
     isFetching,
     fetchNextPage,
     refetch,
-    scope,
+    baseScope,
     postId,
     userId,
     queryClient,
@@ -175,7 +201,31 @@ export function usePostComments(
   return {
     query,
     items,
-    submittedId: confirmed?.scope === scope ? confirmed.commentId : undefined,
+    submittedId:
+      confirmed?.scope === baseScope && confirmed.rootId === null ? confirmed.commentId : undefined,
+    submittedReply:
+      confirmed?.scope === baseScope && confirmed.rootId !== null
+        ? { id: confirmed.commentId, rootId: confirmed.rootId }
+        : undefined,
+    replyLabel: replyTo ? text.replyingTo.value.replace('{name}', () => replyTo.userName) : null,
+    cancelReplyLabel: text.cancel.value,
+    replyTargetId: replyTo?.id,
+    chooseReply: (comment: PostComment | null) => {
+      if (userId === undefined) return;
+      if (!userId) {
+        router.push(getLocalizedUrl('/sign-in', locale));
+        return;
+      }
+      if (!sameActor(userId)) return;
+      if ((comment?.id ?? null) === (replyTo?.id ?? null)) return;
+      setTarget(comment ? { scope: baseScope, comment } : null);
+      setForm({
+        scope: `${baseScope}:${comment?.id ?? 'root'}`,
+        text: draft,
+        requestId: crypto.randomUUID(),
+        error: null,
+      });
+    },
     draft,
     error: tooLong ? text.tooLong.value : form.scope === scope ? form.error : null,
     count,
@@ -202,6 +252,8 @@ export function usePostComments(
         postId,
         actor: userId,
         scope,
+        baseScope,
+        replyToId: replyTo?.id ?? null,
         text: draft.trim(),
         requestId: form.requestId,
       });

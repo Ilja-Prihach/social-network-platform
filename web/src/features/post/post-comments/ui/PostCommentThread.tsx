@@ -1,9 +1,14 @@
 'use client';
 
-import { useState } from 'react';
-import { useInfiniteQuery, useQueryClient } from '@tanstack/react-query';
+import { useEffect, useRef, useState } from 'react';
+import { useInfiniteQuery, useQueryClient, type InfiniteData } from '@tanstack/react-query';
 import { useDictionary } from 'next-intlayer';
-import { getCommentReplies, type PostCommentEntry } from '@/entities/post';
+import {
+  getCommentReplies,
+  type PostComment,
+  type PostCommentEntry,
+  type PostCommentPage,
+} from '@/entities/post';
 import type { MeResponse } from '@/entities/user/api/me';
 import { Button } from '@/shared/ui/Button';
 import { replyKey } from '../model/commentCache';
@@ -17,16 +22,25 @@ export function PostCommentThread({
   postOwnerId,
   viewer,
   date,
+  onReply,
+  submittedReply,
 }: {
   root: PostCommentEntry;
   postId: string;
   postOwnerId?: number;
   viewer?: Pick<MeResponse, 'userId' | 'profileId'> | null;
   date: Intl.DateTimeFormat;
+  onReply: (comment: PostComment) => void;
+  submittedReply?: { id: number; rootId: number };
 }) {
   const text = useDictionary(content);
   const client = useQueryClient();
-  const [open, setOpen] = useState(false);
+  const [expanded, setExpanded] = useState(false);
+  const [seenSubmission, setSeenSubmission] = useState<number | null>(null);
+  const submittedId = submittedReply?.rootId === root.id ? submittedReply.id : null;
+  const open = expanded || (submittedId !== null && submittedId !== seenSubmission);
+  const submittedRef = useRef<HTMLLIElement>(null);
+  const scrolled = useRef<number | null>(null);
   const actor = viewer?.userId ?? 'guest';
   const query = useInfiniteQuery({
     queryKey: replyKey(postId, viewer?.userId, root.id),
@@ -44,11 +58,56 @@ export function PostCommentThread({
     retry: false,
     refetchOnWindowFocus: false,
   });
+  useEffect(() => {
+    if (!submittedId || scrolled.current === submittedId || !submittedRef.current) return;
+    submittedRef.current.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    scrolled.current = submittedId;
+  }, [submittedId, query.data]);
   const items = [
     ...new Map(
       query.data?.pages.flatMap((page) => page.items).map((item) => [item.id, item]),
     ).values(),
   ].reverse();
+  const emptyReread = useRef<string | null>(null);
+  const scope = `${actor}:${postId}:${root.id}`;
+  const { isSuccess, isFetching, hasNextPage, fetchNextPage, refetch } = query;
+  useEffect(() => {
+    if (items.length || root.repliesCount === 0) {
+      emptyReread.current = null;
+      return;
+    }
+    if (!open || !isSuccess || isFetching) return;
+    if (hasNextPage) {
+      void fetchNextPage({ cancelRefetch: false });
+      return;
+    }
+    if (emptyReread.current === scope) return;
+    emptyReread.current = scope;
+    client.setQueryData<InfiniteData<PostCommentPage>>(
+      replyKey(postId, viewer?.userId, root.id),
+      (cached) =>
+        cached && {
+          ...cached,
+          pages: cached.pages.slice(0, 1),
+          pageParams: cached.pageParams.slice(0, 1),
+        },
+    );
+    void refetch({ cancelRefetch: false });
+  }, [
+    items.length,
+    root.repliesCount,
+    root.id,
+    open,
+    isSuccess,
+    isFetching,
+    hasNextPage,
+    fetchNextPage,
+    refetch,
+    scope,
+    client,
+    postId,
+    viewer?.userId,
+  ]);
   return (
     <>
       <div className={styles.row}>
@@ -61,6 +120,7 @@ export function PostCommentThread({
             postOwnerId={postOwnerId}
             viewer={viewer}
             dateLabel={date.format(new Date(root.createdAt))}
+            onReply={onReply}
           />
         )}
       </div>
@@ -70,7 +130,10 @@ export function PostCommentThread({
             type="button"
             variant="text"
             aria-expanded={open}
-            onClick={() => setOpen((value) => !value)}
+            onClick={() => {
+              setSeenSubmission(submittedId);
+              setExpanded(!open);
+            }}
           >
             {open ? text.hideReplies.value : `${text.replies.value} · ${root.repliesCount}`}
           </Button>
@@ -105,13 +168,18 @@ export function PostCommentThread({
               <ul className={styles.list}>
                 {items.map((item) =>
                   'unavailable' in item ? null : (
-                    <li key={item.id} className={styles.row}>
+                    <li
+                      key={item.id}
+                      className={styles.row}
+                      ref={item.id === submittedId ? submittedRef : undefined}
+                    >
                       <PostCommentItem
                         comment={item}
                         postId={postId}
                         postOwnerId={postOwnerId}
                         viewer={viewer}
                         dateLabel={date.format(new Date(item.createdAt))}
+                        onReply={onReply}
                       />
                     </li>
                   ),

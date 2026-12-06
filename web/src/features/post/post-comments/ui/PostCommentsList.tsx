@@ -81,6 +81,8 @@ export function PostCommentsList({
               postOwnerId={postOwnerId}
               viewer={viewer}
               date={date}
+              onReply={comments.chooseReply}
+              submittedReply={comments.submittedReply}
             />
           </li>
         ))}

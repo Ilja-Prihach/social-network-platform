@@ -228,3 +228,17 @@
   color: var(--light-900-color);
   font-style: italic;
 }
+
+.meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+
+  .reply_button {
+    padding: 2px 0;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--light-900-color);
+  }
+}

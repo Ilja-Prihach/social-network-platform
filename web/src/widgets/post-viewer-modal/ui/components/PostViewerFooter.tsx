@@ -1,4 +1,5 @@
 import Image from 'next/image';
+import { useEffect, useRef } from 'react';
 import { PostLikesSummary } from '@/entities/post';
 import { Button } from '@/shared/ui/Button';
 import { Icon } from '@/shared/ui/Icon';
@@ -6,6 +7,10 @@ import styles from './PostViewerFooter.module.scss';
 
 type PostViewerFooterProps = {
   commentDraft: string;
+  replyLabel?: string | null;
+  replyTargetId?: number;
+  cancelReplyLabel?: string;
+  onCancelReply?: () => void;
   onCommentChange: (value: string) => void;
   onCommentSubmit: () => void;
   canComment: boolean;
@@ -32,6 +37,10 @@ type PostViewerFooterProps = {
 
 export function PostViewerFooter({
   commentDraft,
+  replyLabel,
+  replyTargetId,
+  cancelReplyLabel,
+  onCancelReply,
   onCommentChange,
   onCommentSubmit,
   canComment,
@@ -55,6 +64,10 @@ export function PostViewerFooter({
   addCommentPlaceholder,
   publishText,
 }: PostViewerFooterProps) {
+  const inputRef = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (replyTargetId) inputRef.current?.focus();
+  }, [replyTargetId]);
   const hasLikesData = likesCount !== null || likesAvatars.length > 0;
 
   if (isAuthPending) {
@@ -142,6 +155,15 @@ export function PostViewerFooter({
         <p className={styles.created_at}>{createdAtLabel}</p>
       </div>
 
+      {replyLabel && (
+        <div className={styles.reply_context} role="status">
+          <Icon iconId="message-circle-outline" width="18" height="18" />
+          <span>{replyLabel}</span>
+          <Button type="button" variant="text" onClick={onCancelReply}>
+            {cancelReplyLabel}
+          </Button>
+        </div>
+      )}
       <form
         className={styles.add_comment}
         onSubmit={(event) => {
@@ -150,6 +172,7 @@ export function PostViewerFooter({
         }}
       >
         <input
+          ref={inputRef}
           className={styles.add_comment_input}
           type="text"
           placeholder={addCommentPlaceholder}

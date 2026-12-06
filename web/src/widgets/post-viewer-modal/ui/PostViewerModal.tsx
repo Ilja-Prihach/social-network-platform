@@ -203,6 +203,10 @@ export function PostViewerModal({ post, isOwner, onClose }: PostViewerModalProps
 
           <PostViewerFooter
             commentDraft={comments.draft}
+            replyLabel={comments.replyLabel}
+            replyTargetId={comments.replyTargetId}
+            cancelReplyLabel={comments.cancelReplyLabel}
+            onCancelReply={() => comments.chooseReply(null)}
             onCommentChange={comments.onChange}
             onCommentSubmit={comments.submit}
             canComment={comments.canSubmit}

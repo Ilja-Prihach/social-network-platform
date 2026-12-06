@@ -353,3 +353,12 @@ Replies notifications: backend build/узкий ESLint PASS, feature12/12 PASS. 
 
 
 Replies UI чтения: entity DTO/API, нейтральный anchor, actor/post/root-scoped infinite query, раскрытие и предыдущие ответы, общий row/editor/delete и canonical root/count cache подключены. Точечные ESLint/tsc/stylelint PASS; финальная lint/build после composer. Owner visual acceptance ещё не выполнялась; новый экран/вторая система edit-delete не добавлены. Изменения сгруппированы по entity API/types, comments renderer/cache/локали/стили и guide/history.
+
+
+## 2026-12-06 — replies, отправка и итоговое review
+
+Existing composer переведён в target-bound reply mode с адресатом/отменой/фокусом; успех раскрывает только нужную ветку, перечитывает её и обновляет server root/count без reset загруженных корней. Черновик/ключ сохраняются при error и не очищаются поздним success после изменения текста/адресата. Реакции и звуки не добавлялись.
+
+Web lint PASS (0errors/12прежних warnings), stylelint PASS. Sandbox build завис на compile и остановлен; запуск вне sandbox выявил отсутствующий export createCommentReply, исправлен. Повторная production build/TypeScript PASS. Read-only review выявило регенерацию requestId при повторном выборе того же target и empty-positive thread: исправлены сохранение key и bounded recovery только этой ветки, без reset корней; backend blockers не найдено. После исправлений повторён только узкий ESLint, полная сборка уже включает финальные правки. Backend feature12/12 и schema11/11 повторно не гонялись после web-only правок.
+
+0013 после private pg_dump backup применена локально; backend обновлён/ready, существующие аккаунты/публикации сохранены. Browser automation/скриншоты/full suites/CI не запускались; визуальную и пользовательскую приёмку выполняет владелец, push ещё не разрешён. Последний этап затрагивает entity API/export, comments model/renderer/локали/стили, существующий viewer/footer composer и документы контракта/текущего состояния/приёмки.

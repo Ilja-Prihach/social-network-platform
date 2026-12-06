@@ -47,3 +47,16 @@ export function getCommentReplies(
     signal,
   });
 }
+
+export function createCommentReply(
+  postId: string,
+  targetId: number,
+  text: string,
+  requestId: string,
+) {
+  return baseApi<CreatedComment>(`/api/v1/posts/${postId}/comments/${targetId}/replies`, {
+    method: 'POST',
+    headers: { 'X-CSRF-Protection': '1' },
+    body: { text, requestId },
+  });
+}
