@@ -11,10 +11,22 @@ import {
 import { useRouter } from 'next/navigation';
 import { getLocalizedUrl } from 'intlayer';
 import { useDictionary, useLocale } from 'next-intlayer';
-import { createPostComment, getPostComments, type CreatedComment } from '@/entities/post';
+import {
+  createPostComment,
+  getPostComments,
+  type CreatedComment,
+  type PostCommentPage,
+} from '@/entities/post';
 import type { MeResponse } from '@/entities/user/api/me';
 import { isApiError, type ApiError } from '@/shared/api/types';
 import content from '../post-comments.content';
+import {
+  cancelCommentReads,
+  commentKey,
+  commentMutationKey,
+  commentMutationScope,
+  updateCommentCounts,
+} from './commentCache';
 
 type Draft = { scope: string; text: string; requestId: string; error: string | null };
 type Submission = { postId: string; actor: string; scope: string; text: string; requestId: string };
@@ -41,12 +53,11 @@ export function usePostComments(
   const [confirmed, setConfirmed] = useState<{
     scope: string;
     count: number;
-    source: number | undefined;
     commentId: number;
   } | null>(null);
   const draft = form.scope === scope ? form.text : '';
-  const queryKey = ['post-comments', postId, userId ?? 'guest'];
-  const mutationKey = ['create-post-comment', userId, postId];
+  const queryKey = commentKey(postId, userId);
+  const mutationKey = commentMutationKey(postId, userId);
   const pending = useIsMutating({ mutationKey }) > 0;
   const sameActor = (actor: string | null) => {
     const me = queryClient.getQueryData<MeResponse | null>(['me']);
@@ -69,6 +80,7 @@ export function usePostComments(
   });
   const mutation = useMutation<CreatedComment, ApiError, Submission>({
     mutationKey,
+    scope: commentMutationScope(postId, userId),
     mutationFn: (input) => {
       if (!sameActor(input.actor)) return Promise.reject({ status: 409, data: null });
       return createPostComment(input.postId, input.text, input.requestId);
@@ -76,26 +88,12 @@ export function usePostComments(
     onSuccess: async (result, input) => {
       if (!sameActor(input.actor)) return;
       const key = ['post-comments', input.postId, input.actor];
-      await queryClient.cancelQueries({
-        predicate: (q) => {
-          if (q.queryKey[2] !== input.actor) return false;
-          if (q.queryKey[0] === 'post-comments') return q.queryKey[1] === input.postId;
-          if (!['home-posts', 'profile-posts'].includes(String(q.queryKey[0]))) return false;
-          const cached = q.state.data as
-            InfiniteData<{ items: { id?: string; post?: { id: string } }[] }> | undefined;
-          return (
-            cached?.pages.some((page) =>
-              page.items.some((item) => (item.post?.id ?? item.id) === input.postId),
-            ) ?? false
-          );
-        },
-      });
+      await cancelCommentReads(queryClient, input.postId, input.actor);
       if (!sameActor(input.actor)) return;
       if (current.current === input.scope)
         setConfirmed({
           scope: input.scope,
           count: result.commentsCount,
-          source: initialCount,
           commentId: result.comment.id,
         });
       setForm((value) =>
@@ -103,36 +101,7 @@ export function usePostComments(
           ? { ...value, text: '', requestId: '', error: null }
           : value,
       );
-      queryClient.setQueriesData<InfiniteData<{ items: { id: string; commentsCount?: number }[] }>>(
-        { queryKey: ['profile-posts'], predicate: (q) => q.queryKey[2] === input.actor },
-        (cached) =>
-          cached && {
-            ...cached,
-            pages: cached.pages.map((page) => ({
-              ...page,
-              items: page.items.map((item) =>
-                item.id === input.postId ? { ...item, commentsCount: result.commentsCount } : item,
-              ),
-            })),
-          },
-      );
-      queryClient.setQueriesData<
-        InfiniteData<{ items: { post: { id: string }; commentsCount?: number }[] }>
-      >(
-        { queryKey: ['home-posts'], predicate: (q) => q.queryKey[2] === input.actor },
-        (cached) =>
-          cached && {
-            ...cached,
-            pages: cached.pages.map((page) => ({
-              ...page,
-              items: page.items.map((item) =>
-                item.post.id === input.postId
-                  ? { ...item, commentsCount: result.commentsCount }
-                  : item,
-              ),
-            })),
-          },
-      );
+      updateCommentCounts(queryClient, input.postId, input.actor, result.commentsCount);
       // Reset the cursor chain: a plain append could hide intervening comments from other authors.
       // A failed reread is a list error; the confirmed POST must never be resubmitted with a new key.
       await queryClient.resetQueries({ queryKey: key, exact: true });
@@ -158,17 +127,58 @@ export function usePostComments(
         ).values(),
       ].reverse()
     : [];
+  const count = load
+    ? (query.data?.pages[0]?.commentsCount ??
+      (confirmed?.scope === scope ? confirmed.count : initialCount))
+    : initialCount;
+  const { isSuccess, hasNextPage, isFetching, fetchNextPage, refetch } = query;
+  const emptyReread = useRef<string | null>(null);
+  useEffect(() => {
+    if (!load) return;
+    if (items.length || count === 0) {
+      emptyReread.current = null;
+      return;
+    }
+    if (!isSuccess || !count || isFetching) return;
+    if (hasNextPage) {
+      void fetchNextPage({ cancelRefetch: false });
+      return;
+    }
+    if (emptyReread.current === scope) return;
+    emptyReread.current = scope;
+    // New comments may exist above an exhausted old cursor: recover one latest page, once.
+    queryClient.setQueryData<InfiniteData<PostCommentPage>>(
+      commentKey(postId, userId),
+      (cached) =>
+        cached && {
+          ...cached,
+          pages: cached.pages.slice(0, 1),
+          pageParams: cached.pageParams.slice(0, 1),
+        },
+    );
+    void refetch({ cancelRefetch: false });
+  }, [
+    load,
+    isSuccess,
+    count,
+    items.length,
+    hasNextPage,
+    isFetching,
+    fetchNextPage,
+    refetch,
+    scope,
+    postId,
+    userId,
+    queryClient,
+  ]);
+
   return {
     query,
     items,
     submittedId: confirmed?.scope === scope ? confirmed.commentId : undefined,
     draft,
     error: tooLong ? text.tooLong.value : form.scope === scope ? form.error : null,
-    count:
-      (load ? query.data?.pages[0]?.commentsCount : undefined) ??
-      (confirmed?.scope === scope && confirmed.source === initialCount
-        ? confirmed.count
-        : initialCount),
+    count,
     isPending: pending,
     canSubmit: Boolean(draft.trim()) && !tooLong && !pending && userId !== undefined,
     onChange: (value: string) =>

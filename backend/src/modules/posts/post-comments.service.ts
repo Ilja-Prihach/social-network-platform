@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { createHash } from 'node:crypto';
 import { and, desc, eq, sql } from 'drizzle-orm';
 import { DatabaseService } from '../../infrastructure/database/database.service';
 import {
@@ -11,7 +12,7 @@ import {
 import { PublicHttpError } from '../../shared/public-http-error';
 import { NotificationEventsService } from '../notifications/notification-events.service';
 import { profileAvatarUrl } from '../identity/profile-avatar';
-import { commentCount, visibleCommentAuthor } from './post-comments.queries';
+import { commentCount, visibleComment, visibleCommentAuthor } from './post-comments.queries';
 import type { CommentPageInput, NewComment } from './post-comments.validation';
 
 export interface PostComment {
@@ -27,6 +28,8 @@ export interface CommentPage {
   nextCursor: number | null;
   commentsCount: number;
 }
+
+const requestHash = (text: string) => createHash('sha256').update(text, 'utf8').digest('hex');
 
 @Injectable()
 export class PostCommentsService {
@@ -52,7 +55,7 @@ export class PostCommentsService {
       if (!cursor) throw new PublicHttpError(400, 'INVALID_CURSOR', 'Reload the comment list');
       boundary = sql`(${postComments.createdAt}, ${postComments.id}) < (SELECT ${postComments.createdAt}, ${postComments.id} FROM ${postComments} WHERE ${owner})`;
     }
-    const [rows, counts] = await Promise.all([
+    const [rows, commentsCount] = await Promise.all([
       this.database.db
         .select({
           id: postComments.id,
@@ -65,15 +68,11 @@ export class PostCommentsService {
         .from(postComments)
         .innerJoin(accounts, eq(accounts.id, postComments.accountId))
         .innerJoin(profiles, eq(profiles.accountId, postComments.accountId))
-        .where(and(eq(postComments.postId, postId), visibleCommentAuthor(), boundary))
+        .where(and(eq(postComments.postId, postId), visibleComment(), boundary))
         .orderBy(desc(postComments.createdAt), desc(postComments.id))
         .limit(input.pageSize + 1),
-      this.database.db.execute<{ n: number }>(
-        sql`SELECT ${commentCount(postId)} AS n FROM ${posts} WHERE ${posts.id} = ${postId}`,
-      ),
+      this.count(postId),
     ]);
-    const count = counts.rows[0];
-    if (!count) throw this.notFound();
     const selected = rows.slice(0, input.pageSize);
     return {
       items: selected.map(({ avatar, createdAt, ...item }) => ({
@@ -82,7 +81,7 @@ export class PostCommentsService {
         createdAt: createdAt.toISOString(),
       })),
       nextCursor: rows.length > input.pageSize ? selected.at(-1)!.id : null,
-      commentsCount: count.n,
+      commentsCount,
     };
   }
 
@@ -109,7 +108,7 @@ export class PostCommentsService {
       if (!actor) throw new PublicHttpError(401, 'SESSION_INVALID', 'Sign in again');
       const [inserted] = await tx
         .insert(postComments)
-        .values({ postId, accountId: actorId, ...input })
+        .values({ postId, accountId: actorId, ...input, requestHash: requestHash(input.text) })
         .onConflictDoNothing()
         .returning();
       const comment =
@@ -122,7 +121,12 @@ export class PostCommentsService {
               and(eq(postComments.accountId, actorId), eq(postComments.requestId, input.requestId)),
             )
         )[0];
-      if (!comment || comment.postId !== postId || comment.text !== input.text)
+      if (
+        !comment ||
+        comment.deletedAt ||
+        comment.postId !== postId ||
+        comment.requestHash !== requestHash(input.text)
+      )
         throw new PublicHttpError(
           409,
           'COMMENT_REQUEST_CONFLICT',
@@ -141,11 +145,6 @@ export class PostCommentsService {
           .returning({ id: notifications.id });
         event = { recipient: post.owner, id: notification.id };
       }
-      const {
-        rows: [count],
-      } = await tx.execute<{ n: number }>(
-        sql`SELECT ${commentCount(postId)} AS n FROM ${posts} WHERE ${posts.id} = ${postId}`,
-      );
       return {
         comment: {
           id: comment.id,
@@ -155,11 +154,104 @@ export class PostCommentsService {
           text: comment.text,
           createdAt: comment.createdAt.toISOString(),
         },
-        commentsCount: count.n,
+        commentsCount: await this.count(postId, tx),
       };
     });
     if (event) this.events.changed(event.recipient, event.id);
     return result;
+  }
+
+  update(
+    actorId: string,
+    postId: number,
+    commentId: number,
+    text: string,
+  ): Promise<{ comment: PostComment; commentsCount: number }> {
+    return this.change(actorId, postId, commentId, text);
+  }
+
+  async remove(
+    actorId: string,
+    postId: number,
+    commentId: number,
+  ): Promise<{ commentsCount: number }> {
+    const result = await this.change(actorId, postId, commentId);
+    return { commentsCount: result.commentsCount };
+  }
+
+  private async change(
+    actorId: string,
+    postId: number,
+    commentId: number,
+    text?: string,
+  ): Promise<{ comment: PostComment; commentsCount: number }> {
+    return this.database.db.transaction(async (tx) => {
+      const [post] = await tx
+        .select({ owner: posts.accountId })
+        .from(posts)
+        .innerJoin(accounts, eq(accounts.id, posts.accountId))
+        .where(and(eq(posts.id, postId), visibleCommentAuthor()))
+        .for('share', { of: [posts, accounts] });
+      if (!post) throw this.notFound();
+      const [comment] = await tx
+        .select({
+          id: postComments.id,
+          accountId: postComments.accountId,
+          text: postComments.text,
+          deletedAt: postComments.deletedAt,
+          createdAt: postComments.createdAt,
+          ownerId: profiles.publicId,
+          userName: profiles.userName,
+          avatar: profiles.avatarUploadId,
+        })
+        .from(postComments)
+        .innerJoin(profiles, eq(profiles.accountId, postComments.accountId))
+        .innerJoin(accounts, eq(accounts.id, postComments.accountId))
+        .where(
+          and(
+            eq(postComments.postId, postId),
+            eq(postComments.id, commentId),
+            visibleCommentAuthor(),
+          ),
+        )
+        .for('update', { of: postComments });
+      const deleting = text === undefined;
+      if (
+        !comment ||
+        (actorId !== comment.accountId && !(deleting && actorId === post.owner)) ||
+        (!deleting && comment.deletedAt)
+      )
+        throw new PublicHttpError(404, 'COMMENT_NOT_FOUND', 'Comment not found');
+      if (!comment.deletedAt)
+        await tx
+          .update(postComments)
+          .set(deleting ? { text: '', deletedAt: sql`clock_timestamp()` } : { text })
+          .where(eq(postComments.id, commentId));
+      return {
+        comment: {
+          id: comment.id,
+          ownerId: comment.ownerId,
+          userName: comment.userName,
+          avatarOwner: comment.avatar ? profileAvatarUrl(comment.avatar) : null,
+          text: text ?? '',
+          createdAt: comment.createdAt.toISOString(),
+        },
+        commentsCount: await this.count(postId, tx),
+      };
+    });
+  }
+
+  private async count(
+    postId: number,
+    db: Pick<DatabaseService['db'], 'execute'> = this.database.db,
+  ): Promise<number> {
+    const {
+      rows: [count],
+    } = await db.execute<{ n: number }>(
+      sql`SELECT ${commentCount(postId)} AS n FROM ${posts} WHERE ${posts.id} = ${postId}`,
+    );
+    if (!count) throw this.notFound();
+    return count.n;
   }
 
   private notFound() {

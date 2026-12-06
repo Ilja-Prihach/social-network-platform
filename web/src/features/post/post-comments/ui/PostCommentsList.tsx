@@ -1,17 +1,25 @@
 'use client';
 
-import Image from 'next/image';
 import { useEffect, useRef } from 'react';
-import Link from 'next/link';
-import { getLocalizedUrl } from 'intlayer';
 import { useDictionary, useLocale } from 'next-intlayer';
 import { Button } from '@/shared/ui/Button';
-import { Icon } from '@/shared/ui/Icon';
 import type { usePostComments } from '../model/usePostComments';
 import content from '../post-comments.content';
 import styles from './PostCommentsList.module.scss';
+import { PostCommentItem } from './PostCommentItem';
+import type { MeResponse } from '@/entities/user/api/me';
 
-export function PostCommentsList({ comments }: { comments: ReturnType<typeof usePostComments> }) {
+export function PostCommentsList({
+  comments,
+  postId,
+  postOwnerId,
+  viewer,
+}: {
+  comments: ReturnType<typeof usePostComments>;
+  postId: string;
+  postOwnerId?: number;
+  viewer?: Pick<MeResponse, 'userId' | 'profileId'> | null;
+}) {
   const text = useDictionary(content);
   const { locale } = useLocale();
   const { query } = comments;
@@ -37,7 +45,7 @@ export function PostCommentsList({ comments }: { comments: ReturnType<typeof use
         </h3>
       )}
       {query.isPending && <p role="status">{text.loading.value}</p>}
-      {query.isSuccess && !comments.items.length && <p role="status">{text.empty.value}</p>}
+      {query.isSuccess && comments.count === 0 && <p role="status">{text.empty.value}</p>}
       {comments.listError && (
         <div role="alert">
           <p>{comments.listError}</p>
@@ -70,29 +78,14 @@ export function PostCommentsList({ comments }: { comments: ReturnType<typeof use
             className={styles.row}
             ref={item.id === comments.submittedId ? submittedRef : undefined}
           >
-            <Link
-              href={getLocalizedUrl(`/profile/${item.ownerId}`, locale)}
-              className={styles.avatar}
-              aria-label={item.userName}
-            >
-              {item.avatarOwner ? (
-                <Image unoptimized src={item.avatarOwner} alt="" width={36} height={36} />
-              ) : (
-                <Icon iconId="person-outline" />
-              )}
-            </Link>
-            <div className={styles.body}>
-              <Link
-                href={getLocalizedUrl(`/profile/${item.ownerId}`, locale)}
-                className={styles.author}
-              >
-                {item.userName}
-              </Link>
-              <p className={styles.text}>{item.text}</p>
-              <time className={styles.date} dateTime={item.createdAt}>
-                {date.format(new Date(item.createdAt))}
-              </time>
-            </div>
+            <PostCommentItem
+              key={viewer?.userId ?? 'guest'}
+              comment={item}
+              postId={postId}
+              postOwnerId={postOwnerId}
+              viewer={viewer}
+              dateLabel={date.format(new Date(item.createdAt))}
+            />
           </li>
         ))}
       </ul>

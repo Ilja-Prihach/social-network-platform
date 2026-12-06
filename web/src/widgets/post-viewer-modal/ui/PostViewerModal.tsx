@@ -193,7 +193,12 @@ export function PostViewerModal({ post, isOwner, onClose }: PostViewerModalProps
             onDescriptionDraftChange={setDescriptionDraft}
             editDescriptionPlaceholder={dictionary.editDescriptionPlaceholder.value}
           >
-            <PostCommentsList comments={comments} />
+            <PostCommentsList
+              comments={comments}
+              postId={post.id}
+              postOwnerId={post.ownerId}
+              viewer={me}
+            />
           </PostViewerDescriptionSection>
 
           <PostViewerFooter

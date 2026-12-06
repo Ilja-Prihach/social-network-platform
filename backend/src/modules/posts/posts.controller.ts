@@ -25,7 +25,7 @@ import type { PostImagesRequest } from './post-images.guard';
 import { postInteger, postPage, validatePost, validatePostUpdate } from './post.validation';
 import { PostsService } from './posts.service';
 import { PostCommentsService } from './post-comments.service';
-import { commentPage, newComment } from './post-comments.validation';
+import { commentDelete, commentPage, commentUpdate, newComment } from './post-comments.validation';
 
 @Controller('api/v1/posts')
 export class PostsController {
@@ -64,6 +64,34 @@ export class PostsController {
     @Body() body: unknown,
   ): ReturnType<PostCommentsService['create']> {
     return this.comments.create(request.user.userId, postInteger(postId), newComment(body));
+  }
+
+  @Put(':postId/comments/:commentId')
+  @UseGuards(PostImagesGuard)
+  updateComment(
+    @Req() request: PostImagesRequest,
+    @Param('postId') postId: string,
+    @Param('commentId') commentId: string,
+    @Body() body: unknown,
+  ): ReturnType<PostCommentsService['update']> {
+    return this.comments.update(
+      request.user.userId,
+      postInteger(postId),
+      postInteger(commentId),
+      commentUpdate(body),
+    );
+  }
+
+  @Delete(':postId/comments/:commentId')
+  @UseGuards(PostImagesGuard)
+  removeComment(
+    @Req() request: PostImagesRequest,
+    @Param('postId') postId: string,
+    @Param('commentId') commentId: string,
+    @Body() body: unknown,
+  ): ReturnType<PostCommentsService['remove']> {
+    commentDelete(body);
+    return this.comments.remove(request.user.userId, postInteger(postId), postInteger(commentId));
   }
 
   @Put(':postId')
