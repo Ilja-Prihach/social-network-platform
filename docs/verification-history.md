@@ -362,3 +362,8 @@ Existing composer переведён в target-bound reply mode с адреса�
 Web lint PASS (0errors/12прежних warnings), stylelint PASS. Sandbox build завис на compile и остановлен; запуск вне sandbox выявил отсутствующий export createCommentReply, исправлен. Повторная production build/TypeScript PASS. Read-only review выявило регенерацию requestId при повторном выборе того же target и empty-positive thread: исправлены сохранение key и bounded recovery только этой ветки, без reset корней; backend blockers не найдено. После исправлений повторён только узкий ESLint, полная сборка уже включает финальные правки. Backend feature12/12 и schema11/11 повторно не гонялись после web-only правок.
 
 0013 после private pg_dump backup применена локально; backend обновлён/ready, существующие аккаунты/публикации сохранены. Browser automation/скриншоты/full suites/CI не запускались; визуальную и пользовательскую приёмку выполняет владелец, push ещё не разрешён. Последний этап затрагивает entity API/export, comments model/renderer/локали/стили, существующий viewer/footer composer и документы контракта/текущего состояния/приёмки.
+
+
+## 2026-12-06 — CI после PR28: завершение profiles suite
+
+Main run47647160712:140/141 PASS, profiles suite падал terminating connection due to administrator command на DROP DATABASE WITH(FORCE). В fix/ci-cleanup-and-lint-warnings тест отслеживает end соединений обоих pool и ждёт их до обычного DROP своей временной БД, как existing follows suite. Узкие backend ESLint/build и profiles suite PASS. Приложение, CI-конфигурация, рабочая БД не менялись; полный integration набор не повторяли. По решению владельца оставшиеся12web warnings входят в тот же PR отдельными коммитами.
