@@ -19,6 +19,7 @@ export function mapProfilePostToViewerPost(item: ProfilePost): PostViewerPost {
       alt: mediaItem.alt,
     })),
     likesCount: item.likesCount,
+    commentsCount: item.commentsCount,
     likesAvatars: item.likesAvatars,
     likesUserName: item.likesUserName,
     isLiked: item.isLiked,

@@ -1,8 +1,10 @@
 import Image from 'next/image';
+import type { ReactNode } from 'react';
 import { PostText } from '@/features/post/toggle-text';
 import styles from './PostViewerDescriptionSection.module.scss';
 
 type PostViewerDescriptionSectionProps = {
+  children?: ReactNode;
   isEditMode: boolean;
   avatarUrl: string;
   userName: string;
@@ -13,6 +15,7 @@ type PostViewerDescriptionSectionProps = {
 };
 
 export function PostViewerDescriptionSection({
+  children,
   isEditMode,
   avatarUrl,
   userName,
@@ -58,6 +61,7 @@ export function PostViewerDescriptionSection({
           </article>
         )
       )}
+      {!isEditMode && children}
     </div>
   );
 }

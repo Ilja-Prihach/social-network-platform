@@ -1,6 +1,6 @@
 'use client';
 
-import { Suspense, useEffect, useMemo, useRef } from 'react';
+import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { getLocalizedUrl } from 'intlayer';
 import { useLocale } from 'next-intlayer';
@@ -11,6 +11,7 @@ import { useMe } from '@/features/auth/model/useMe';
 import { HomeQueryBridge } from './HomeQueryBridge';
 import { useHomePosts } from '../model/useHomePosts';
 import type { PostCardVM } from '@/widgets/post-card';
+import { HomePostViewer } from './HomePostViewer';
 
 type Props = {
   initialPosts?: PostCardVM[];
@@ -28,6 +29,7 @@ export function HomePage({
   initialViewerId,
 }: Props) {
   const router = useRouter();
+  const [isPostOpen, setIsPostOpen] = useState(false);
   const { locale } = useLocale();
   const loadMoreRef = useRef<HTMLDivElement | null>(null);
   const { data: me } = useMe();
@@ -43,6 +45,7 @@ export function HomePage({
     viewerId,
     enabled: isFeed,
     mode,
+    pauseRefresh: isPostOpen,
   });
   const { hasNextPage, isFetchingNextPage, fetchNextPage } = postsQuery;
   const items = useMemo(
@@ -52,7 +55,7 @@ export function HomePage({
   const shouldShowPostSkeleton = postsQuery.isLoading && items.length === 0;
 
   useEffect(() => {
-    if (!isFeed) return;
+    if (!isFeed || isPostOpen) return;
 
     const target = loadMoreRef.current;
     if (!target) return;
@@ -73,12 +76,20 @@ export function HomePage({
     observer.observe(target);
 
     return () => observer.disconnect();
-  }, [fetchNextPage, hasNextPage, isFeed, isFetchingNextPage]);
+  }, [fetchNextPage, hasNextPage, isFeed, isFetchingNextPage, isPostOpen]);
 
   return (
     <>
       <Suspense fallback={null}>
         <HomeQueryBridge />
+      </Suspense>
+      <Suspense fallback={null}>
+        <HomePostViewer
+          items={items}
+          viewerId={viewerId}
+          mode={mode}
+          onViewingChange={setIsPostOpen}
+        />
       </Suspense>
       <section className={styles.page}>
         <div className={styles.content}>
@@ -99,10 +110,7 @@ export function HomePage({
                     ))
                   : items.map((vm) => {
                       const profilePath = getLocalizedUrl(`/profile/${vm.author.id}`, locale);
-                      const next = new URLSearchParams();
-                      next.set('postId', vm.post.id);
-                      next.set('from', 'home');
-                      const href = `${profilePath}?${next.toString()}`;
+                      const href = `?postId=${vm.post.id}`;
 
                       return (
                         <FeedPostCard
@@ -111,7 +119,7 @@ export function HomePage({
                           profileHref={profilePath}
                           onHover={() => router.prefetch(href)}
                           onOpen={() => {
-                            router.push(href);
+                            router.push(href, { scroll: false });
                           }}
                         />
                       );
@@ -129,10 +137,7 @@ export function HomePage({
                     ))
                   : items.map((vm) => {
                       const profilePath = getLocalizedUrl(`/profile/${vm.author.id}`, locale);
-                      const next = new URLSearchParams();
-                      next.set('postId', vm.post.id);
-                      next.set('from', 'home');
-                      const href = `${profilePath}?${next.toString()}`;
+                      const href = `?postId=${vm.post.id}`;
 
                       return (
                         <PostCard
@@ -141,7 +146,7 @@ export function HomePage({
                           profileHref={profilePath}
                           onHover={() => router.prefetch(href)}
                           onOpen={() => {
-                            router.push(href);
+                            router.push(href, { scroll: false });
                           }}
                         />
                       );

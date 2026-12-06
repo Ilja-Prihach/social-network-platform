@@ -5,6 +5,11 @@ import { Icon } from '@/shared/ui/Icon';
 import styles from './PostViewerFooter.module.scss';
 
 type PostViewerFooterProps = {
+  commentDraft: string;
+  onCommentChange: (value: string) => void;
+  onCommentSubmit: () => void;
+  canComment: boolean;
+  commentError: string | null;
   isAuthPending?: boolean;
   isEditMode: boolean;
   isActionPending: boolean;
@@ -26,6 +31,11 @@ type PostViewerFooterProps = {
 };
 
 export function PostViewerFooter({
+  commentDraft,
+  onCommentChange,
+  onCommentSubmit,
+  canComment,
+  commentError,
   isAuthPending,
   isEditMode,
   isActionPending,
@@ -132,16 +142,31 @@ export function PostViewerFooter({
         <p className={styles.created_at}>{createdAtLabel}</p>
       </div>
 
-      <div className={styles.add_comment}>
+      <form
+        className={styles.add_comment}
+        onSubmit={(event) => {
+          event.preventDefault();
+          onCommentSubmit();
+        }}
+      >
         <input
           className={styles.add_comment_input}
           type="text"
           placeholder={addCommentPlaceholder}
+          aria-label={addCommentPlaceholder}
+          value={commentDraft}
+          onChange={(event) => onCommentChange(event.target.value)}
+          maxLength={4000}
         />
-        <button type="button" className={styles.publish_button}>
+        <button type="submit" className={styles.publish_button} disabled={!canComment}>
           {publishText}
         </button>
-      </div>
+        {commentError && (
+          <p className={styles.comment_error} role="alert">
+            {commentError}
+          </p>
+        )}
+      </form>
     </>
   );
 }

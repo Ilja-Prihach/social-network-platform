@@ -6,6 +6,7 @@ import type { User } from '@/entities/user';
  * Combines Post entity + User entity (author).
  */
 export type PostCardVM = {
+  commentsCount?: number;
   post: Post;
   author: User;
   likesCount?: number;

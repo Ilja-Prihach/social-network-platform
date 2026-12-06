@@ -55,7 +55,7 @@ export function useFollow({
     onSuccess: async (_, { profileId: target, actor, following }) => {
       if (!sameActor(actor)) return;
       const affected = (key: readonly unknown[]) =>
-        (['public-profile', 'profile-posts', 'home-posts'].includes(String(key[0])) &&
+        (['public-profile', 'profile-posts', 'home-posts', 'home-post'].includes(String(key[0])) &&
           key[2] === actor) ||
         (key[0] === 'my-profile-settings' && key[1] === actor);
       await queryClient.cancelQueries({ predicate: (q) => affected(q.queryKey) });
@@ -63,6 +63,10 @@ export function useFollow({
       queryClient.setQueriesData<PublicProfile>(
         { queryKey: ['public-profile', target, actor], exact: true },
         (cached) => cached && { ...cached, isFollowing: following },
+      );
+      queryClient.setQueriesData<FollowPost>(
+        { queryKey: ['home-post'], predicate: (q) => q.queryKey[2] === actor },
+        (cached) => (cached?.ownerId === target ? { ...cached, isFollowing: following } : cached),
       );
       queryClient.setQueriesData<InfiniteData<{ items: FollowPost[] }>>(
         { queryKey: ['profile-posts'], predicate: (q) => q.queryKey[2] === actor },

@@ -115,6 +115,7 @@ const mapProfilePost = (rawItem: unknown): ProfilePost | null => {
     id: String(id),
     ownerId: toNumber(rawItem.ownerId) ?? undefined,
     isFollowing: toBoolean(rawItem.isFollowing) ?? undefined,
+    commentsCount: toNumber(rawItem.commentsCount) ?? undefined,
     createdAt: typeof rawItem.createdAt === 'string' ? rawItem.createdAt : new Date().toISOString(),
     text,
     media,

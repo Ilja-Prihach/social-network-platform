@@ -22,3 +22,6 @@ export type { TranslatePostTextParams, TranslatePostTextResult } from './api/tra
 export { PostMediaCarousel } from './ui/PostMediaCarousel';
 
 export { PostLikesSummary } from './ui/PostLikesSummary';
+
+export { getPostComments, createPostComment, getPublicPost } from './api/postComments';
+export type { PostComment, PostCommentPage, CreatedComment } from './model/types';

@@ -43,8 +43,13 @@ export function usePostLike(post: PostViewerPost | null, userId?: string | null)
       const mine = (key: readonly unknown[]) => key[2] === actor;
       await queryClient.cancelQueries({
         predicate: (q) =>
-          ['home-posts', 'profile-posts'].includes(String(q.queryKey[0])) && mine(q.queryKey),
+          (['home-posts', 'profile-posts'].includes(String(q.queryKey[0])) && mine(q.queryKey)) ||
+          (q.queryKey[0] === 'home-post' && q.queryKey[1] === source.id && mine(q.queryKey)),
       });
+      queryClient.setQueriesData<PostViewerPost>(
+        { queryKey: ['home-post', source.id, actor], exact: true },
+        (cached) => cached && { ...cached, ...data },
+      );
       queryClient.setQueriesData<InfiniteData<ProfilePostsPage>>(
         { queryKey: ['profile-posts'], predicate: (q) => mine(q.queryKey) },
         (cached) =>

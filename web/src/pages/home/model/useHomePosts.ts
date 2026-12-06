@@ -21,7 +21,12 @@ type HomePostsPage = {
 export function useHomePosts(
   initialPosts: PostCardVM[] = [],
   initialNextCursorPostId: number | null = null,
-  options?: { enabled?: boolean; mode?: 'preview' | 'feed'; viewerId?: string | null },
+  options?: {
+    enabled?: boolean;
+    mode?: 'preview' | 'feed';
+    viewerId?: string | null;
+    pauseRefresh?: boolean;
+  },
 ) {
   const queryClient = useQueryClient();
   const mode = options?.mode ?? 'feed';
@@ -80,7 +85,8 @@ export function useHomePosts(
     enabled: (options?.enabled ?? true) && options?.viewerId !== undefined,
     staleTime: 60 * 1000,
     refetchOnMount: options?.enabled ?? true,
-    refetchInterval: options?.enabled ? 60 * 1000 : false,
+    refetchInterval: options?.enabled && !options.pauseRefresh ? 60 * 1000 : false,
+    refetchOnWindowFocus: !options?.pauseRefresh,
     refetchIntervalInBackground: options?.enabled ?? true,
   });
 }

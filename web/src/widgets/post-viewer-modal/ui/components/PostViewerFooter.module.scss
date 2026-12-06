@@ -76,6 +76,7 @@
 }
 
 .add_comment {
+  flex-wrap: wrap;
   display: flex;
   align-items: center;
   gap: 12px;
@@ -87,6 +88,8 @@
 }
 
 .add_comment_input {
+  flex: 1;
+  min-width: 0;
   border: none;
   outline: none;
   background: transparent;
@@ -189,4 +192,15 @@
   100% {
     transform: translateX(100%);
   }
+}
+
+.comment_error {
+  flex-basis: 100%;
+  color: var(--danger-500-color);
+  font-size: 13px;
+}
+
+.publish_button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
 }

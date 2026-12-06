@@ -1,6 +1,6 @@
 import type { NotificationItem } from '../model/types';
 
-export type NotificationMessages = Record<'post-like' | 'follow', string>;
+export type NotificationMessages = Record<'post-like' | 'follow' | 'post-comment', string>;
 
 export function formatNotificationMessage(
   item: NotificationItem,

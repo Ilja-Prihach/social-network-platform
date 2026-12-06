@@ -10,6 +10,7 @@ import { PostMediaCarousel } from '@/entities/post/ui/PostMediaCarousel';
 import { PostText } from '@/features/post/toggle-text';
 import { usePostViewerActions, usePostLike } from '@/features/post/post-actions';
 import { useMe } from '@/features/auth/model/useMe';
+import { usePostComments } from '@/features/post/post-comments';
 import type { PostCardVM } from '../model/types';
 import feedPostCardContent from '../feed-post-card.content';
 import s from './FeedPostCard.module.scss';
@@ -25,6 +26,11 @@ export function FeedPostCard({ vm, onOpen, onHover, profileHref }: Props) {
   const { post, author, likesCount, isLiked } = vm;
   const dictionary = useDictionary(feedPostCardContent);
   const { data: me, isPending: isAuthPending } = useMe();
+  const comments = usePostComments(
+    post.id,
+    me === undefined ? undefined : (me?.userId ?? null),
+    vm.commentsCount,
+  );
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const isOwner = String(me?.profileId ?? '') === author.id;
   const postForActions = useMemo<PostViewerPost>(
@@ -38,6 +44,7 @@ export function FeedPostCard({ vm, onOpen, onHover, profileHref }: Props) {
       avatarOwner: author.avatarUrl,
       media: post.media,
       likesCount,
+      commentsCount: vm.commentsCount,
       isLiked,
       likesAvatars: vm.likesAvatars,
       likesUserName: vm.likesUserName,
@@ -52,6 +59,7 @@ export function FeedPostCard({ vm, onOpen, onHover, profileHref }: Props) {
       post,
       vm.likesAvatars,
       vm.likesUserName,
+      vm.commentsCount,
     ],
   );
   const like = usePostLike(postForActions, me === undefined ? undefined : (me?.userId ?? null));
@@ -185,6 +193,7 @@ export function FeedPostCard({ vm, onOpen, onHover, profileHref }: Props) {
                 type="button"
                 className={s.icon_button}
                 aria-label={dictionary.viewComments.value}
+                onClick={onOpen}
               >
                 <Icon iconId="message-circle-outline" />
               </button>
@@ -215,21 +224,37 @@ export function FeedPostCard({ vm, onOpen, onHover, profileHref }: Props) {
               </p>
             )}
 
-            <button type="button" className={s.comments_link}>
+            <button type="button" className={s.comments_link} onClick={onOpen}>
               {dictionary.viewAllComments.value}
+              {comments.count !== undefined && <> ({comments.count})</>}
             </button>
           </div>
 
-          <div className={s.comment_box}>
+          <form
+            className={s.comment_box}
+            onSubmit={(event) => {
+              event.preventDefault();
+              comments.submit();
+            }}
+          >
             <input
               className={s.comment_input}
               type="text"
               placeholder={dictionary.addCommentPlaceholder.value}
+              aria-label={dictionary.addCommentPlaceholder.value}
+              value={comments.draft}
+              onChange={(event) => comments.onChange(event.target.value)}
+              maxLength={4000}
             />
-            <button type="button" className={s.publish_button}>
+            <button type="submit" className={s.publish_button} disabled={!comments.canSubmit}>
               {dictionary.publish.value}
             </button>
-          </div>
+            {comments.error && (
+              <p className={s.comment_error} role="alert">
+                {comments.error}
+              </p>
+            )}
+          </form>
         </>
       )}
     </article>

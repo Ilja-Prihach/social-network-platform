@@ -3,6 +3,14 @@ import { t, type Dictionary } from 'intlayer';
 const headerNotificationsContent = {
   key: 'header-notifications',
   content: {
+    postComment: t({
+      en: '{name} commented on your post',
+      ru: '{name} оставил(а) комментарий к вашей публикации',
+      fr: '{name} a commenté votre publication',
+      es: '{name} comentó tu publicación',
+      it: '{name} ha commentato il tuo post',
+      he: '{name} הגיב/ה לפוסט שלך',
+    }),
     profileFollow: t({
       en: '{name} started following you',
       ru: '{name} подписался на вас',
