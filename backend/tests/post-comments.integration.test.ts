@@ -580,6 +580,145 @@ test('comments preserve public reading, authenticated creation and atomic SSE no
     );
 
     await t.test(
+      'replies keep one thread, private anchors, stable cursors and target-bound retries',
+      async () => {
+        const {
+          rows: [threadPost],
+        } = await data!.query(
+          "INSERT INTO posts(account_id,description) VALUES($1,'Replies') RETURNING id",
+          [a.id],
+        );
+        const threadBase = `${host}/api/v1/posts/${threadPost.id}/comments`;
+        const rootResponse = await send(
+          'Private root',
+          randomUUID(),
+          { ...headers, Cookie: b.cookie },
+          threadPost.id,
+        );
+        assert.equal(rootResponse.status, 201);
+        const root = (await rootResponse.json()).comment;
+        const reply = (target: number, body: unknown, cookie = a.cookie, extra = {}) =>
+          fetch(`${threadBase}/${target}/replies`, {
+            method: 'POST',
+            headers: { ...headers, Cookie: cookie, ...extra },
+            body: JSON.stringify(body),
+          });
+        const key = randomUUID();
+        const payload = { text: 'First reply', requestId: key };
+        const firstResponse = await reply(root.id, payload);
+        assert.equal(firstResponse.status, 201);
+        const first = await firstResponse.json();
+        assert.equal(first.comment.rootId, root.id);
+        assert.equal(first.comment.replyToId, root.id);
+        assert.equal(first.comment.replyToName, 'Comment3');
+        assert.equal(first.root.repliesCount, 1);
+        assert.equal(first.commentsCount, 2);
+        const retry = await reply(root.id, payload);
+        assert.equal(retry.status, 201);
+        assert.equal((await retry.json()).comment.id, first.comment.id);
+        const secondResponse = await reply(
+          first.comment.id,
+          { text: 'Reply to reply', requestId: randomUUID() },
+          owner.cookie,
+        );
+        assert.equal(secondResponse.status, 201);
+        const second = await secondResponse.json();
+        assert.equal(second.comment.rootId, root.id);
+        assert.equal(second.comment.replyToId, first.comment.id);
+        assert.equal(second.comment.replyToName, 'Comment2');
+        assert.equal(second.root.repliesCount, 2);
+        assert.equal((await reply(first.comment.id, payload)).status, 409);
+        assert.equal(
+          (await reply(firstId, { text: 'Wrong post', requestId: randomUUID() })).status,
+          404,
+        );
+        assert.equal((await reply(root.id, { ...payload, rootId: 1 })).status, 400);
+        assert.equal(
+          (await reply(root.id, { text: 'x'.repeat(2001), requestId: randomUUID() })).status,
+          400,
+        );
+        assert.equal((await reply(root.id, payload, '')).status, 401);
+        assert.equal(
+          (await reply(root.id, payload, a.cookie, { 'X-CSRF-Protection': '' })).status,
+          403,
+        );
+        const roots = await page('', threadPost.id);
+        assert.equal(roots.items.length, 1);
+        assert.equal(roots.items[0].repliesCount, 2);
+        assert.equal(roots.commentsCount, 3);
+        const latestResponse = await fetch(`${threadBase}/${root.id}/replies?pageSize=1`);
+        assert.equal(latestResponse.status, 200);
+        const latest = await latestResponse.json();
+        assert.equal(latest.items[0].id, second.comment.id);
+        assert.equal(latest.nextCursor, second.comment.id);
+        assert.equal(
+          (await fetch(`${threadBase}/${root.id}/replies?cursor=${root.id}`)).status,
+          400,
+        );
+        assert.equal((await fetch(`${threadBase}/${first.comment.id}/replies`)).status, 404);
+        const edit = await fetch(`${threadBase}/${first.comment.id}`, {
+          method: 'PUT',
+          headers,
+          body: JSON.stringify({ text: 'Edited reply' }),
+        });
+        assert.equal(edit.status, 200);
+        assert.equal((await edit.json()).comment.rootId, root.id);
+        assert.equal((await reply(root.id, payload)).status, 201);
+        // A root author has no moderation rights over foreign replies.
+        assert.equal(
+          (
+            await fetch(`${threadBase}/${first.comment.id}`, {
+              method: 'DELETE',
+              headers: { ...headers, Cookie: b.cookie },
+            })
+          ).status,
+          404,
+        );
+        await data!.query('UPDATE accounts SET blocked_at=now() WHERE id=$1', [b.id]);
+        const hidden = (await page('', threadPost.id)).items[0];
+        assert.deepEqual(Object.keys(hidden).sort(), [
+          'createdAt',
+          'id',
+          'repliesCount',
+          'unavailable',
+        ]);
+        assert.equal(
+          (await reply(root.id, { text: 'Hidden target', requestId: randomUUID() })).status,
+          404,
+        );
+        await data!.query('UPDATE accounts SET blocked_at=NULL WHERE id=$1', [b.id]);
+        const removed = await fetch(`${threadBase}/${root.id}`, {
+          method: 'DELETE',
+          headers: { ...headers, Cookie: b.cookie },
+        });
+        assert.equal(removed.status, 200);
+        assert.equal((await removed.json()).root.unavailable, true);
+        assert.equal((await page('', threadPost.id)).commentsCount, 2);
+        assert.equal(
+          (await reply(root.id, { text: 'Deleted target', requestId: randomUUID() })).status,
+          404,
+        );
+        assert.equal(
+          (await reply(first.comment.id, { text: 'Still reachable', requestId: randomUUID() }))
+            .status,
+          201,
+        );
+        await fetch(`${threadBase}/${second.comment.id}`, {
+          method: 'DELETE',
+          headers: { ...headers, Cookie: owner.cookie },
+        });
+        const older = await fetch(`${threadBase}/${root.id}/replies?cursor=${latest.nextCursor}`);
+        assert.equal(older.status, 200);
+        assert.equal((await older.json()).items[0].id, first.comment.id);
+        await data!.query("UPDATE post_comments SET text='',deleted_at=now() WHERE root_id=$1", [
+          root.id,
+        ]);
+        assert.deepEqual((await page('', threadPost.id)).items, []);
+        assert.equal((await page('', threadPost.id)).commentsCount, 0);
+      },
+    );
+
+    await t.test(
       'deleting a post cascades comments, preserves notification history and never renews sessions',
       async () => {
         const response = await fetch(`${host}/api/v1/posts/${post.id}`, {

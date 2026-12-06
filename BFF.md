@@ -310,3 +310,10 @@ Frontend actions use existing session viewer/post-owner data, without per-row au
 ### Replies: storage preparation only (0013)
 
 Migration0013 adds nullable root_id/reply_to_id, self-reference constraints and the thread cursor index. It also permits notification kind:comment-reply with a nullable comment_id reference (SET NULL preserves history). Existing comments remain roots, notification history/read state are preserved. The backend notification DTO/fallback accepts the new kind, but no current action creates it yet. Reply endpoints, author visibility/recipient checks and frontend integration are pending; no new Next BFF handlers are added. Local application data has not been migrated to0013 at this step.
+
+
+### Reply API connected (UI and reply notifications pending)
+
+GET /api/v1/posts/:postId/comments now returns roots only, including neutral anchors with id/unavailable/createdAt/repliesCount when available replies remain under a deleted/hidden root. Normal entries add rootId/replyToId/replyToName/repliesCount. GET /api/v1/posts/:postId/comments/:rootId/replies reads available replies, latest20/max50 with earlier cursors; non-root or foreign cursor is rejected. Hidden target names are NULL. Counts include available roots+replies, never anchors.
+
+POST /api/v1/posts/:postId/comments/:targetId/replies reuses session/Origin/CSRF/no-store and text/requestId validation. Server resolves the same-post root, target visibility and request identity (original text hash+post+replyTo); no caller-defined graph. PUT/DELETE apply unchanged author/post-owner rights to replies. Mutation responses add rootId/root canonical state (nullable if the root has no visible content or replies), preserving loaded root history without a full reset. Existing ordinary-comment notifications remain; reply notifications connect next.

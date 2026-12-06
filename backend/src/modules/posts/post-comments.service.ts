@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { createHash } from 'node:crypto';
-import { and, desc, eq, sql } from 'drizzle-orm';
+import { and, eq, sql, type SQL } from 'drizzle-orm';
 import { DatabaseService } from '../../infrastructure/database/database.service';
 import {
   accounts,
@@ -22,9 +22,26 @@ export interface PostComment {
   avatarOwner: string | null;
   text: string;
   createdAt: string;
+  rootId: number | null;
+  replyToId: number | null;
+  replyToName: string | null;
+  repliesCount: number;
+}
+export interface CommentAnchor {
+  id: number;
+  unavailable: true;
+  createdAt: string;
+  repliesCount: number;
+}
+export type CommentEntry = PostComment | CommentAnchor;
+export interface CommentResult {
+  comment: PostComment;
+  commentsCount: number;
+  rootId: number;
+  root: CommentEntry | null;
 }
 export interface CommentPage {
-  items: PostComment[];
+  items: CommentEntry[];
   nextCursor: number | null;
   commentsCount: number;
 }
@@ -38,58 +55,103 @@ export class PostCommentsService {
     private readonly events: NotificationEventsService,
   ) {}
 
-  async page(postId: number, input: CommentPageInput): Promise<CommentPage> {
+  async page(postId: number, input: CommentPageInput, rootId?: number): Promise<CommentPage> {
     const [post] = await this.database.db
       .select({ id: posts.id })
       .from(posts)
       .innerJoin(accounts, eq(accounts.id, posts.accountId))
       .where(and(eq(posts.id, postId), visibleCommentAuthor()));
     if (!post) throw this.notFound();
-    let boundary;
+    if (rootId !== undefined && !(await this.root(postId, rootId)))
+      throw new PublicHttpError(404, 'COMMENT_NOT_FOUND', 'Comment not found');
+    const partition = rootId === undefined ? sql`c.root_id IS NULL` : sql`c.root_id = ${rootId}`;
+    let boundary: SQL | undefined;
     if (input.cursor !== undefined) {
-      const owner = and(eq(postComments.postId, postId), eq(postComments.id, input.cursor));
-      const [cursor] = await this.database.db
-        .select({ id: postComments.id })
-        .from(postComments)
-        .where(owner);
-      if (!cursor) throw new PublicHttpError(400, 'INVALID_CURSOR', 'Reload the comment list');
-      boundary = sql`(${postComments.createdAt}, ${postComments.id}) < (SELECT ${postComments.createdAt}, ${postComments.id} FROM ${postComments} WHERE ${owner})`;
+      const cursor = await this.database.db.execute(sql`
+        SELECT c.id FROM post_comments c WHERE c.post_id = ${postId}
+        AND c.id = ${input.cursor} AND ${partition}`);
+      if (!cursor.rowCount)
+        throw new PublicHttpError(400, 'INVALID_CURSOR', 'Reload the comment list');
+      boundary = sql`(c.created_at, c.id) < (SELECT created_at, id FROM post_comments WHERE id = ${input.cursor})`;
     }
     const [rows, commentsCount] = await Promise.all([
-      this.database.db
-        .select({
-          id: postComments.id,
-          ownerId: profiles.publicId,
-          userName: profiles.userName,
-          avatar: profiles.avatarUploadId,
-          text: postComments.text,
-          createdAt: postComments.createdAt,
-        })
-        .from(postComments)
-        .innerJoin(accounts, eq(accounts.id, postComments.accountId))
-        .innerJoin(profiles, eq(profiles.accountId, postComments.accountId))
-        .where(and(eq(postComments.postId, postId), visibleComment(), boundary))
-        .orderBy(desc(postComments.createdAt), desc(postComments.id))
-        .limit(input.pageSize + 1),
+      this.entries(
+        sql`c.post_id = ${postId} AND ${partition} ${boundary ? sql`AND ${boundary}` : sql``}`,
+        input.pageSize + 1,
+      ),
       this.count(postId),
     ]);
     const selected = rows.slice(0, input.pageSize);
     return {
-      items: selected.map(({ avatar, createdAt, ...item }) => ({
-        ...item,
-        avatarOwner: avatar ? profileAvatarUrl(avatar) : null,
-        createdAt: createdAt.toISOString(),
-      })),
+      items: selected,
       nextCursor: rows.length > input.pageSize ? selected.at(-1)!.id : null,
       commentsCount,
     };
+  }
+
+  private async entries(
+    condition: SQL,
+    limit: number,
+    db: Pick<DatabaseService['db'], 'execute'> = this.database.db,
+  ): Promise<CommentEntry[]> {
+    const available = sql`c.deleted_at IS NULL AND a.blocked_at IS NULL AND a.email_verified_at IS NOT NULL`;
+    const replies = sql`(SELECT count(*)::integer FROM post_comments r
+      JOIN accounts ra ON ra.id = r.account_id
+      WHERE r.root_id = c.id AND r.deleted_at IS NULL AND ra.blocked_at IS NULL AND ra.email_verified_at IS NOT NULL)`;
+    const { rows } = await db.execute<{
+      id: number;
+      ownerId: number;
+      userName: string;
+      avatar: string | null;
+      text: string;
+      createdAt: string;
+      rootId: number | null;
+      replyToId: number | null;
+      replyToName: string | null;
+      repliesCount: number;
+      available: boolean;
+    }>(sql`SELECT c.id, p.public_id AS "ownerId", p.user_name AS "userName",
+      p.avatar_upload_id AS avatar, c.text, c.created_at AS "createdAt",
+      c.root_id AS "rootId", c.reply_to_id AS "replyToId", ${replies} AS "repliesCount",
+      CASE WHEN t.deleted_at IS NULL AND ta.blocked_at IS NULL AND ta.email_verified_at IS NOT NULL
+        THEN tp.user_name ELSE NULL END AS "replyToName", ${available} AS available
+      FROM post_comments c JOIN accounts a ON a.id = c.account_id
+      JOIN profiles p ON p.account_id = c.account_id
+      LEFT JOIN post_comments t ON t.id = c.reply_to_id
+      LEFT JOIN accounts ta ON ta.id = t.account_id
+      LEFT JOIN profiles tp ON tp.account_id = t.account_id
+      WHERE ${condition} AND (${available} OR (c.root_id IS NULL AND ${replies} > 0))
+      ORDER BY c.created_at DESC, c.id DESC LIMIT ${limit}`);
+    return rows.map(({ available: visible, avatar, createdAt, ...row }) =>
+      visible
+        ? {
+            ...row,
+            createdAt: new Date(createdAt).toISOString(),
+            avatarOwner: avatar ? profileAvatarUrl(avatar) : null,
+          }
+        : {
+            id: row.id,
+            unavailable: true,
+            createdAt: new Date(createdAt).toISOString(),
+            repliesCount: row.repliesCount,
+          },
+    );
+  }
+
+  private async root(postId: number, id: number, db?: Pick<DatabaseService['db'], 'execute'>) {
+    return (
+      (
+        await this.entries(sql`c.post_id = ${postId} AND c.id = ${id} AND c.root_id IS NULL`, 1, db)
+      )[0] ?? null
+    );
   }
 
   async create(
     actorId: string,
     postId: number,
     input: NewComment,
-  ): Promise<{ comment: PostComment; commentsCount: number }> {
+    targetId?: number,
+  ): Promise<CommentResult> {
     let event: { recipient: string; id: number } | undefined;
     const result = await this.database.db.transaction(async (tx) => {
       const [post] = await tx
@@ -106,9 +168,33 @@ export class PostCommentsService {
         .where(and(eq(profiles.accountId, actorId), visibleCommentAuthor()))
         .for('share', { of: accounts });
       if (!actor) throw new PublicHttpError(401, 'SESSION_INVALID', 'Sign in again');
+      let target: { id: number; rootId: number | null; accountId: string } | undefined;
+      if (targetId !== undefined) {
+        [target] = await tx
+          .select({
+            id: postComments.id,
+            rootId: postComments.rootId,
+            accountId: postComments.accountId,
+          })
+          .from(postComments)
+          .innerJoin(accounts, eq(accounts.id, postComments.accountId))
+          .where(
+            and(eq(postComments.postId, postId), eq(postComments.id, targetId), visibleComment()),
+          )
+          .for('share', { of: [postComments, accounts] });
+        if (!target) throw new PublicHttpError(404, 'COMMENT_NOT_FOUND', 'Comment not found');
+      }
+      const rootId = target ? (target.rootId ?? target.id) : null;
       const [inserted] = await tx
         .insert(postComments)
-        .values({ postId, accountId: actorId, ...input, requestHash: requestHash(input.text) })
+        .values({
+          postId,
+          accountId: actorId,
+          ...input,
+          rootId,
+          replyToId: targetId ?? null,
+          requestHash: requestHash(input.text),
+        })
         .onConflictDoNothing()
         .returning();
       const comment =
@@ -125,6 +211,7 @@ export class PostCommentsService {
         !comment ||
         comment.deletedAt ||
         comment.postId !== postId ||
+        comment.replyToId !== (targetId ?? null) ||
         comment.requestHash !== requestHash(input.text)
       )
         throw new PublicHttpError(
@@ -132,7 +219,7 @@ export class PostCommentsService {
           'COMMENT_REQUEST_CONFLICT',
           'Use a new request ID for changed text',
         );
-      if (inserted && post.owner !== actorId) {
+      if (inserted && !target && post.owner !== actorId) {
         const [notification] = await tx
           .insert(notifications)
           .values({
@@ -146,14 +233,9 @@ export class PostCommentsService {
         event = { recipient: post.owner, id: notification.id };
       }
       return {
-        comment: {
-          id: comment.id,
-          ownerId: actor.id,
-          userName: actor.name,
-          avatarOwner: actor.avatar ? profileAvatarUrl(actor.avatar) : null,
-          text: comment.text,
-          createdAt: comment.createdAt.toISOString(),
-        },
+        comment: (await this.entries(sql`c.id = ${comment.id}`, 1, tx))[0] as PostComment,
+        rootId: rootId ?? comment.id,
+        root: await this.root(postId, rootId ?? comment.id, tx),
         commentsCount: await this.count(postId, tx),
       };
     });
@@ -161,12 +243,7 @@ export class PostCommentsService {
     return result;
   }
 
-  update(
-    actorId: string,
-    postId: number,
-    commentId: number,
-    text: string,
-  ): Promise<{ comment: PostComment; commentsCount: number }> {
+  update(actorId: string, postId: number, commentId: number, text: string): Promise<CommentResult> {
     return this.change(actorId, postId, commentId, text);
   }
 
@@ -174,9 +251,9 @@ export class PostCommentsService {
     actorId: string,
     postId: number,
     commentId: number,
-  ): Promise<{ commentsCount: number }> {
+  ): Promise<Omit<CommentResult, 'comment'>> {
     const result = await this.change(actorId, postId, commentId);
-    return { commentsCount: result.commentsCount };
+    return { commentsCount: result.commentsCount, rootId: result.rootId, root: result.root };
   }
 
   private async change(
@@ -184,7 +261,7 @@ export class PostCommentsService {
     postId: number,
     commentId: number,
     text?: string,
-  ): Promise<{ comment: PostComment; commentsCount: number }> {
+  ): Promise<CommentResult> {
     return this.database.db.transaction(async (tx) => {
       const [post] = await tx
         .select({ owner: posts.accountId })
@@ -197,6 +274,8 @@ export class PostCommentsService {
         .select({
           id: postComments.id,
           accountId: postComments.accountId,
+          rootId: postComments.rootId,
+          replyToId: postComments.replyToId,
           text: postComments.text,
           deletedAt: postComments.deletedAt,
           createdAt: postComments.createdAt,
@@ -227,15 +306,25 @@ export class PostCommentsService {
           .update(postComments)
           .set(deleting ? { text: '', deletedAt: sql`clock_timestamp()` } : { text })
           .where(eq(postComments.id, commentId));
+      const refreshed =
+        text === undefined
+          ? undefined
+          : ((await this.entries(sql`c.id = ${comment.id}`, 1, tx))[0] as PostComment);
       return {
-        comment: {
+        comment: refreshed ?? {
           id: comment.id,
           ownerId: comment.ownerId,
           userName: comment.userName,
           avatarOwner: comment.avatar ? profileAvatarUrl(comment.avatar) : null,
           text: text ?? '',
+          rootId: comment.rootId,
+          replyToId: comment.replyToId,
+          replyToName: null,
+          repliesCount: 0,
           createdAt: comment.createdAt.toISOString(),
         },
+        rootId: comment.rootId ?? comment.id,
+        root: await this.root(postId, comment.rootId ?? comment.id, tx),
         commentsCount: await this.count(postId, tx),
       };
     });
