@@ -52,11 +52,17 @@ export class PostsController {
   @Get(':postId/comments')
   @Header('Cache-Control', 'no-store')
   @Header('X-Content-Type-Options', 'nosniff')
-  commentsPage(
+  async commentsPage(
+    @Req() request: { headers: IncomingHttpHeaders },
     @Param('postId') postId: string,
     @Query() query: Record<string, unknown>,
   ): ReturnType<PostCommentsService['page']> {
-    return this.comments.page(postInteger(postId), commentPage(query));
+    return this.comments.page(
+      postInteger(postId),
+      commentPage(query),
+      undefined,
+      await this.viewer(request.headers),
+    );
   }
 
   @Post(':postId/comments')
@@ -72,22 +78,33 @@ export class PostsController {
   @Get(':postId/comments/:commentId/replies')
   @Header('Cache-Control', 'no-store')
   @Header('X-Content-Type-Options', 'nosniff')
-  repliesPage(
+  async repliesPage(
+    @Req() request: { headers: IncomingHttpHeaders },
     @Param('postId') postId: string,
     @Param('commentId') commentId: string,
     @Query() query: Record<string, unknown>,
   ): ReturnType<PostCommentsService['page']> {
-    return this.comments.page(postInteger(postId), commentPage(query), postInteger(commentId));
+    return this.comments.page(
+      postInteger(postId),
+      commentPage(query),
+      postInteger(commentId),
+      await this.viewer(request.headers),
+    );
   }
 
   @Get(':postId/comments/:commentId/context')
   @Header('Cache-Control', 'no-store')
   @Header('X-Content-Type-Options', 'nosniff')
-  commentContext(
+  async commentContext(
+    @Req() request: { headers: IncomingHttpHeaders },
     @Param('postId') postId: string,
     @Param('commentId') commentId: string,
   ): ReturnType<PostCommentsService['context']> {
-    return this.comments.context(postInteger(postId), postInteger(commentId));
+    return this.comments.context(
+      postInteger(postId),
+      postInteger(commentId),
+      await this.viewer(request.headers),
+    );
   }
 
   @Post(':postId/comments/:commentId/replies')

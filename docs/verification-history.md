@@ -426,3 +426,6 @@ UI/endpoints/SSE нового kind и рабочая0015 не менялись; 
 
 
 Reactions write API: dedicated posts-domain service/validation/provider, shared six-emoji catalog and batch summary helper. Scoped backend ESLint/build PASS; feature15/15 PASS: six choices/invalid/unknown fields, session/Origin/CSRF, own/foreign rows, duplicate PUT/repeated DELETE, replacement, hidden/unverified/deleted target, wrong post, visible reply under deleted root, concurrent choices one stored row and safe public DTO. Read endpoints/notifications/UI still pending; schema12 reused unchanged.
+
+
+Reactions read integration: existing PostCommentsService projection and optional PostsController viewer reused. Batch positive summaries/myReaction cover roots/replies/exact context and create/edit responses; neutral anchors unchanged. Backend scoped ESLint/build, feature15/15 and web tsc PASS. Added exact normal-comment field allowlist and nested summary keys, guest/other-actor/self selection, context/reply/edit consistency, hidden reactor omission; existing session no-renewal assertion still passes. No per-row request, unchanged schema12 not rerun.

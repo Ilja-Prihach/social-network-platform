@@ -1065,6 +1065,35 @@ test('comments preserve public reading, authenticated creation and atomic SSE no
           myReaction: null,
           reactions: [{ emoji: '❤️', count: 1 }],
         });
+        const rootPage = async (cookie = '') =>
+          (
+            await (
+              await fetch(`${host}/api/v1/posts/${reactionPost.id}/comments`, {
+                headers: { Cookie: cookie },
+              })
+            ).json()
+          ).items[0];
+        const guestRoot = await rootPage();
+        assert.deepEqual(guestRoot.reactions, [{ emoji: '❤️', count: 1 }]);
+        assert.equal(guestRoot.myReaction, null);
+        assert.equal((await rootPage(b.cookie)).myReaction, '❤️');
+        assert.equal((await rootPage(a.cookie)).myReaction, null);
+        assert.deepEqual(Object.keys(guestRoot).sort(), [
+          'avatarOwner',
+          'createdAt',
+          'id',
+          'myReaction',
+          'ownerId',
+          'reactions',
+          'repliesCount',
+          'replyToId',
+          'replyToName',
+          'rootId',
+          'text',
+          'userName',
+        ]);
+        assert.deepEqual(Object.keys(guestRoot.reactions[0]).sort(), ['count', 'emoji']);
+
         assert.equal(
           (
             await fetch(address(root.id, post.id), {
@@ -1103,6 +1132,28 @@ test('comments preserve public reading, authenticated creation and atomic SSE no
         ).rows;
         assert.equal(rows.length, 1);
         assert.ok(['😢', '🔥'].includes(rows[0].emoji));
+        await react('🔥', { ...headers, Cookie: b.cookie }, reply.id);
+        const readReply = async (suffix: string, cookie = '') =>
+          await (
+            await fetch(`${host}/api/v1/posts/${reactionPost.id}/comments/${suffix}`, {
+              headers: { Cookie: cookie },
+            })
+          ).json();
+        const selected = await readReply(`${reply.id}/context`, b.cookie);
+        assert.equal(selected.comment.myReaction, '🔥');
+        assert.deepEqual(selected.comment.reactions, [{ emoji: '🔥', count: 1 }]);
+        assert.equal('reactions' in selected.root, false);
+        assert.equal((await readReply(`${root.id}/replies`, b.cookie)).items[0].myReaction, '🔥');
+        assert.equal((await readReply(`${reply.id}/context`)).comment.myReaction, null);
+        const changed = await fetch(
+          `${host}/api/v1/posts/${reactionPost.id}/comments/${reply.id}`,
+          { method: 'PUT', headers, body: JSON.stringify({ text: 'Edited with reaction' }) },
+        );
+        assert.equal(changed.status, 200);
+        assert.deepEqual((await changed.json()).comment.reactions, [{ emoji: '🔥', count: 1 }]);
+        await data!.query('UPDATE accounts SET blocked_at=now() WHERE id=$1', [b.id]);
+        assert.deepEqual((await readReply(`${root.id}/replies`)).items[0].reactions, []);
+        await data!.query('UPDATE accounts SET blocked_at=NULL WHERE id=$1', [b.id]);
         const safe = await (await react('🔥', { ...headers, Cookie: b.cookie }, reply.id)).text();
         for (const value of [a.id, b.id, 'accountId', 'requestHash'])
           assert.equal(safe.includes(value), false);

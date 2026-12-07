@@ -11,11 +11,15 @@ import {
 } from '../../infrastructure/database/schema';
 import { PublicHttpError } from '../../shared/public-http-error';
 import { NotificationEventsService } from '../notifications/notification-events.service';
+import {
+  PostCommentReactionsService,
+  type CommentReactions,
+} from './post-comment-reactions.service';
 import { profileAvatarUrl } from '../identity/profile-avatar';
 import { commentCount, visibleComment, visibleCommentAuthor } from './post-comments.queries';
 import type { CommentPageInput, NewComment } from './post-comments.validation';
 
-export interface PostComment {
+export interface PostComment extends CommentReactions {
   id: number;
   ownerId: number;
   userName: string;
@@ -58,6 +62,7 @@ export class PostCommentsService {
   constructor(
     private readonly database: DatabaseService,
     private readonly events: NotificationEventsService,
+    private readonly reactions: PostCommentReactionsService,
   ) {}
 
   private async requirePost(postId: number): Promise<void> {
@@ -69,13 +74,15 @@ export class PostCommentsService {
     if (!post) throw this.notFound();
   }
 
-  async context(postId: number, commentId: number): Promise<CommentContext> {
+  async context(postId: number, commentId: number, viewerId?: string): Promise<CommentContext> {
     await this.requirePost(postId);
     const [target] = await this.database.db
       .select({ rootId: postComments.rootId })
       .from(postComments)
       .where(and(eq(postComments.postId, postId), eq(postComments.id, commentId)));
-    let root = target ? await this.root(postId, target.rootId ?? commentId) : null;
+    let root = target
+      ? await this.root(postId, target.rootId ?? commentId, undefined, viewerId)
+      : null;
     if (target && !root) {
       const [marker] = await this.database.db
         .select({ id: postComments.id, createdAt: postComments.createdAt })
@@ -97,7 +104,14 @@ export class PostCommentsService {
     }
     const entry =
       root && target?.rootId !== null
-        ? (await this.entries(sql`c.post_id = ${postId} AND c.id = ${commentId}`, 1))[0]
+        ? (
+            await this.entries(
+              sql`c.post_id = ${postId} AND c.id = ${commentId}`,
+              1,
+              undefined,
+              viewerId,
+            )
+          )[0]
         : root;
     return {
       root,
@@ -106,9 +120,14 @@ export class PostCommentsService {
     };
   }
 
-  async page(postId: number, input: CommentPageInput, rootId?: number): Promise<CommentPage> {
+  async page(
+    postId: number,
+    input: CommentPageInput,
+    rootId?: number,
+    viewerId?: string,
+  ): Promise<CommentPage> {
     await this.requirePost(postId);
-    if (rootId !== undefined && !(await this.root(postId, rootId)))
+    if (rootId !== undefined && !(await this.root(postId, rootId, undefined, viewerId)))
       throw new PublicHttpError(404, 'COMMENT_NOT_FOUND', 'Comment not found');
     const partition = rootId === undefined ? sql`c.root_id IS NULL` : sql`c.root_id = ${rootId}`;
     let boundary: SQL | undefined;
@@ -124,6 +143,8 @@ export class PostCommentsService {
       this.entries(
         sql`c.post_id = ${postId} AND ${partition} ${boundary ? sql`AND ${boundary}` : sql``}`,
         input.pageSize + 1,
+        undefined,
+        viewerId,
       ),
       this.count(postId),
     ]);
@@ -139,6 +160,7 @@ export class PostCommentsService {
     condition: SQL,
     limit: number,
     db: Pick<DatabaseService['db'], 'execute'> = this.database.db,
+    viewerId?: string,
   ): Promise<CommentEntry[]> {
     const available = sql`c.deleted_at IS NULL AND a.blocked_at IS NULL AND a.email_verified_at IS NOT NULL`;
     const replies = sql`(SELECT count(*)::integer FROM post_comments r
@@ -168,10 +190,16 @@ export class PostCommentsService {
       LEFT JOIN profiles tp ON tp.account_id = t.account_id
       WHERE ${condition} AND (${available} OR (c.root_id IS NULL AND ${replies} > 0))
       ORDER BY c.created_at DESC, c.id DESC LIMIT ${limit}`);
+    const summaries = await this.reactions.summaries(
+      rows.filter((row) => row.available).map((row) => row.id),
+      viewerId,
+      db,
+    );
     return rows.map(({ available: visible, avatar, createdAt, ...row }) =>
       visible
         ? {
             ...row,
+            ...summaries.get(row.id)!,
             createdAt: new Date(createdAt).toISOString(),
             avatarOwner: avatar ? profileAvatarUrl(avatar) : null,
           }
@@ -184,10 +212,20 @@ export class PostCommentsService {
     );
   }
 
-  private async root(postId: number, id: number, db?: Pick<DatabaseService['db'], 'execute'>) {
+  private async root(
+    postId: number,
+    id: number,
+    db?: Pick<DatabaseService['db'], 'execute'>,
+    viewerId?: string,
+  ) {
     return (
       (
-        await this.entries(sql`c.post_id = ${postId} AND c.id = ${id} AND c.root_id IS NULL`, 1, db)
+        await this.entries(
+          sql`c.post_id = ${postId} AND c.id = ${id} AND c.root_id IS NULL`,
+          1,
+          db,
+          viewerId,
+        )
       )[0] ?? null
     );
   }
@@ -282,9 +320,9 @@ export class PostCommentsService {
         event = { recipient, id: notification.id };
       }
       return {
-        comment: (await this.entries(sql`c.id = ${comment.id}`, 1, tx))[0] as PostComment,
+        comment: (await this.entries(sql`c.id = ${comment.id}`, 1, tx, actorId))[0] as PostComment,
         rootId: rootId ?? comment.id,
-        root: await this.root(postId, rootId ?? comment.id, tx),
+        root: await this.root(postId, rootId ?? comment.id, tx, actorId),
         commentsCount: await this.count(postId, tx),
       };
     });
@@ -358,7 +396,7 @@ export class PostCommentsService {
       const refreshed =
         text === undefined
           ? undefined
-          : ((await this.entries(sql`c.id = ${comment.id}`, 1, tx))[0] as PostComment);
+          : ((await this.entries(sql`c.id = ${comment.id}`, 1, tx, actorId))[0] as PostComment);
       return {
         comment: refreshed ?? {
           id: comment.id,
@@ -366,6 +404,8 @@ export class PostCommentsService {
           userName: comment.userName,
           avatarOwner: comment.avatar ? profileAvatarUrl(comment.avatar) : null,
           text: text ?? '',
+          reactions: [],
+          myReaction: null,
           rootId: comment.rootId,
           replyToId: comment.replyToId,
           replyToName: null,
@@ -373,7 +413,7 @@ export class PostCommentsService {
           createdAt: comment.createdAt.toISOString(),
         },
         rootId: comment.rootId ?? comment.id,
-        root: await this.root(postId, comment.rootId ?? comment.id, tx),
+        root: await this.root(postId, comment.rootId ?? comment.id, tx, actorId),
         commentsCount: await this.count(postId, tx),
       };
     });
