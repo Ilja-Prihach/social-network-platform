@@ -10,6 +10,7 @@ import type { MeResponse } from '@/entities/user/api/me';
 import { Button } from '@/shared/ui/Button';
 import { Icon } from '@/shared/ui/Icon';
 import { showModal } from '@/shared/ui/ModalWindow/ModalWindow';
+import { CommentReactions } from './CommentReactions';
 import { useCommentActions } from '../model/useCommentActions';
 import content from '../post-comments.content';
 import styles from './PostCommentsList.module.scss';
@@ -217,6 +218,12 @@ export function PostCommentItem({
             </Button>
           )}
         </div>
+        <CommentReactions
+          postId={postId}
+          comment={comment}
+          actor={viewer?.userId}
+          authPending={viewer === undefined}
+        />
       </div>
     </>
   );

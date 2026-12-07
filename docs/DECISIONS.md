@@ -264,3 +264,10 @@ Inbox Link строит локализованный URL из public IDs, сох
 Владелец подтвердил одну историческую notice actor/comment: смена emoji, снятие и повторная установка не создают новую unread запись и не меняют date/readAt. Политика похожа на post-like и не заменяет refollow policy. Отдельная relation с PK(comment,actor) хранит одну активную emoji; notification partial unique отделён по kind, поэтому активное состояние и история не зависят друг от друга. Multiple NULL links после post deletion допустимы, история сохраняется.
 
 Общий backend allowlist/types не завязан на comments и сможет использоваться другими доменами; FK/права/recipient остаются у comments. В этом шаге только schema/constraints и подготовка server DTO/fallback, без новых endpoints/UI/событий. Shared web EmojiPicker будет отдельным последующим шагом, без speculative polymorphic storage/messenger.
+
+
+## 2026-12-07 — сводки и общий picker без общей доменной storage
+
+Public read endpoints используют готовый optional viewer один раз; reactions агрегируются по выбранным normal IDs и исключают недоступных reactors, guest myReaction=null. PUT задаёт выбранное состояние, DELETE снимает: toggle остаётся UI-решением, чтобы retry не менял состояние повторно. Mutation summaries приходят с сервера, локальную арифметику не добавляем.
+
+EmojiPicker в shared имеет catalog/presentation/onSelect и не импортирует auth/comments/API. CommentReactions host управляет popup и доменным hook, будущие сообщения смогут использовать тот же callback. Доменный backend service и FK остаются comments-specific; common backend allowlist переиспользуем отдельно, без polymorphic storage. Canonical reaction patches используют текущую actor/post write очередь и сохраняют context focus/cursors/scroll.

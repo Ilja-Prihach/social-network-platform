@@ -18,7 +18,7 @@ PR28 ответов одной веткой и SSE-уведомлений вме
 
 PR30 переходов из уведомлений и исправлений hydration/read-by-click вмержен по подтверждению владельца. Адресный просмотр комментариев/ответов, их история, клик прочтения и изолированный SSR cache включены в main.
 
-Текущая ветка feat/comment-emoji-reactions от mainf4949df. Backend поддерживает идемпотентные PUT/DELETE и batch positive summaries/myReaction в comments/replies/context; public reads используют optional viewer без renewal. Comment-reaction notification атомарно создаётся один раз actor/comment, existing SSE/formatter/bell/toast и source links подключены. Self/replace/retry/remove-readd не создают новый unread. Schema12/12, feature15/15, backend lint/build и scoped web types/lint PASS. Общий EmojiPicker и кнопки в renderer ещё впереди; рабочая БД без0015. Parent comments открыт до merge/приёмки реакций.
+Текущая ветка feat/comment-emoji-reactions от mainf4949df. Реакции👍❤️😂😮😢🔥 подключены к корням/ответам/exact context через общий renderer: выбрать/заменить/снять, positive counters и выделение своей. Shared EmojiPicker не зависит от comments/auth/API и пригоден для будущих сообщений. Backend PUT/DELETE идемпотентны, batch summaries и optional viewer сохраняют гостевое чтение/нет renewal. Reaction notice атомарна, одна actor/comment, self/retry/replace/remove-readd без нового unread, existing SSE/bell/toast/source links/read-click сохранены. Schema12/12, feature15/15, notification HTTP7/7, backend lint/build и web lint--max-warnings0/build/stylelint PASS; read-only review без blockers.0015 локально после private backup, backend ready; owner manual acceptance до push впереди. Parent comments открыт до merge/приёмки этой задачи.
 
 ## Проверки и ограничения
 

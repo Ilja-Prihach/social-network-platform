@@ -435,3 +435,12 @@ Reaction notifications: backend scoped ESLint/build и feature15/15 PASS; existi
 
 
 Shared EmojiPicker: каталог6emoji, six-locales labels, native button keyboard/aria-pressed, initial focus и Escape callback, scoped SCSS. Никаких comments/auth/API зависимостей или новых packages. Scoped ESLint--max-warnings0/tsc/stylelint PASS; browser acceptance и подключение к comments renderer ещё впереди.
+
+
+## 2026-12-07 — реакции: UI, ревью и ручная приёмка
+
+Shared EmojiPicker подключён через CommentReactions к existing PostCommentItem для roots/replies/context. Selected counter click снимает, другой устанавливает; server summary patch обновляет оба page/context caches без изменения focusToken/cursors/черновика/scroll, без unrelated feed read cancellation. Existing actor/post write scope и account/target guards предотвращают позднее перетирание edit/create/delete snapshots. Old cached records без новых fields не вызывают crash, после read получают canonical summary.
+
+Итоговые web lint--max-warnings0, production build/TypeScript и stylelint PASS. Backend source после feature15/15 не менялся, повторный feature/schema не гоняли. Отдельно проверен exact HTTP notification contract вне feature suite:7/7 PASS; schema12/12 ранее PASS. Read-only review backend/migration/cache/Picker/notification wiring не нашло actionable blockers, дополнительных tests/browser/network review не запускал.
+
+0015 после private pg_dump backup локально применена, backend обновлён/ready, прежние аккаунты/публикации/история сохранены. Browser automation/скриншоты/full suites/CI duplication не запускались; owner manual acceptance до push/PR впереди. Финальный этап затрагивает entity reaction API/export, domain hook/cache/renderer/локали/стили и обязательную документацию; snapshot1847строк относится к первому schema-коммиту и штатно сгенерирован. Shared UI в отдельном проверенном коммите, UI/документация не смешаны с соседними restoration tasks.

@@ -42,3 +42,5 @@ export {
 } from './api/postComments';
 
 export { getCommentContext } from './api/postComments';
+
+export { setCommentReaction } from './api/postComments';

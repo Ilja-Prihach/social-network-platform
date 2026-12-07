@@ -4,6 +4,7 @@ import type {
   CreatedComment,
   CommentState,
   PostCommentContext,
+  CommentReactions,
 } from '../model/types';
 import type { PublicPostDto } from './publicPosts.shared';
 
@@ -70,4 +71,15 @@ export function getCommentContext(postId: string, commentId: number, signal?: Ab
   return baseApi<PostCommentContext>(`/api/v1/posts/${postId}/comments/${commentId}/context`, {
     signal,
   });
+}
+
+export function setCommentReaction(postId: string, commentId: number, emoji: string | null) {
+  return baseApi<CommentReactions & { commentId: number }>(
+    `/api/v1/posts/${postId}/comments/${commentId}/reaction`,
+    {
+      method: emoji === null ? 'DELETE' : 'PUT',
+      headers: { 'X-CSRF-Protection': '1' },
+      ...(emoji === null ? {} : { body: { emoji } }),
+    },
+  );
 }
