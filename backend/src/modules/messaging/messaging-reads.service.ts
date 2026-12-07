@@ -49,6 +49,20 @@ function conversation(row: ConversationRow): Conversation {
 export class MessagingReadsService {
   constructor(private readonly database: DatabaseService) {}
 
+  async sent(actorId: string, conversationId: string, messageId: string): Promise<Message> {
+    const { rows } = await this.database.pool.query<Message>(
+      `SELECT m.id,m.conversation_id AS "conversationId",p.public_id AS "authorProfileId",
+       m.client_message_id AS "clientMessageId",m.text,
+       to_char(m.created_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS "createdAt"
+       FROM messages m JOIN profiles p ON p.account_id=m.author_id
+       WHERE m.author_id=$1 AND m.conversation_id=$2 AND m.id=$3`,
+      [actorId, conversationId, messageId],
+    );
+    if (!rows[0])
+      throw new PublicHttpError(404, 'CONVERSATION_NOT_FOUND', 'Conversation not found');
+    return rows[0];
+  }
+
   async one(actorId: string, id: string): Promise<Conversation> {
     const { rows } = await this.database.pool.query<ConversationRow>(
       conversationSelect + ' AND c.id=$2',

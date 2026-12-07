@@ -243,6 +243,137 @@ test('messaging HTTP: private reads, direct creation and precise cursor pages', 
         );
       },
     );
+    const send = (sender: typeof a, body: unknown, id = conversationId, headers = sender.headers) =>
+      fetch(`${base}/conversations/${id}/messages`, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify(body),
+      });
+    const attempt = randomUUID();
+    const originalText = '  Hello\nworld 😀  ';
+    await t.test(
+      'HTTP retry and parallel retries return the same canonical public message',
+      async () => {
+        const body = { clientMessageId: attempt, text: originalText };
+        // The first successful HTTP response can be lost before the browser records it.
+        const initial = await send(a, body);
+        assert.equal(initial.status, 200);
+        assert.equal(initial.headers.get('cache-control'), 'no-store');
+        const original = await initial.json();
+        const retries = await Promise.all([send(a, body), send(a, body)]);
+        for (const response of retries) {
+          assert.equal(response.status, 200);
+          assert.deepEqual(await response.json(), original);
+        }
+        assert.deepEqual(Object.keys(original).sort(), [
+          'authorProfileId',
+          'clientMessageId',
+          'conversationId',
+          'createdAt',
+          'id',
+          'text',
+        ]);
+        assert.equal(original.authorProfileId, a.profileId);
+        assert.equal(original.text, originalText);
+        const history = await (await fetch(historyUrl, { headers: b.headers })).json();
+        assert.deepEqual(
+          history.items.find((message: { id: string }) => message.id === original.id),
+          original,
+        );
+        const { rows } = await pool!.query(
+          'SELECT count(*)::int AS count FROM messages WHERE author_id=$1 AND client_message_id=$2',
+          [a.id, attempt],
+        );
+        assert.equal(rows[0].count, 1);
+      },
+    );
+    await t.test('send validates text, Unicode and all request fields before writing', async () => {
+      const invalid = [
+        null,
+        [],
+        {},
+        { text: 'Missing ID' },
+        { clientMessageId: 'not-uuid', text: 'Hi' },
+        { clientMessageId: randomUUID(), text: 42 },
+        ...['', ' \n\t', '\0', '\uD800', '\uDC00', '😀'.repeat(10_001)].map((text) => ({
+          clientMessageId: randomUUID(),
+          text,
+        })),
+        { clientMessageId: randomUUID(), text: 'Spoof', authorId: outsider.id },
+        { clientMessageId: randomUUID(), text: 'Spoof', createdAt: '2000-01-01T00:00:00Z' },
+      ];
+      const before = await pool!.query('SELECT count(*)::int AS count FROM messages');
+      for (const body of invalid) assert.equal((await send(a, body)).status, 400);
+      const after = await pool!.query('SELECT count(*)::int AS count FROM messages');
+      assert.deepEqual(after.rows, before.rows);
+      const boundary = await send(a, { clientMessageId: randomUUID(), text: '😀'.repeat(10_000) });
+      assert.equal(boundary.status, 200);
+      assert.equal(Array.from((await boundary.json()).text).length, 10_000);
+    });
+    await t.test(
+      'same attempt conflicts across content or conversations, and is scoped to the author',
+      async () => {
+        const changed = await send(a, { clientMessageId: attempt, text: 'Changed' });
+        assert.equal(changed.status, 409);
+        assert.equal((await changed.json()).error.code, 'MESSAGE_ATTEMPT_CONFLICT');
+        const other = await (await open(a, outsider.profileId)).json();
+        assert.equal(
+          (await send(a, { clientMessageId: attempt, text: originalText }, other.id)).status,
+          409,
+        );
+        const reply = await send(b, { clientMessageId: attempt, text: 'Different author' });
+        assert.equal(reply.status, 200);
+        assert.equal((await reply.json()).authorProfileId, b.profileId);
+      },
+    );
+    await t.test(
+      'send enforces session, expected actor, Origin, CSRF and participant access',
+      async () => {
+        const body = { clientMessageId: randomUUID(), text: 'Not allowed' };
+        const denied = await send(outsider, body);
+        const missing = await send(outsider, body, randomUUID());
+        assert.equal(denied.status, 404);
+        assert.equal(missing.status, 404);
+        assert.deepEqual(await denied.json(), await missing.json());
+        for (const [changes, status] of [
+          [{ Cookie: '' }, 401],
+          [{ 'X-Expected-Viewer': outsider.id }, 409],
+          [{ 'X-Expected-Viewer': '' }, 400],
+          [{ Origin: 'https://other.example' }, 403],
+          [{ 'X-CSRF-Protection': '' }, 403],
+        ] as const) {
+          const response = await send(a, body, conversationId, { ...a.headers, ...changes });
+          assert.equal(response.status, status);
+          assert.equal(response.headers.get('cache-control'), 'no-store');
+        }
+      },
+    );
+    await t.test('send rate limit is independent of another authenticated sender', async () => {
+      const limited = await actor(300);
+      const dialog = await (await open(limited)).json();
+      for (let index = 0; index < 30; index++)
+        assert.equal(
+          (await send(limited, { clientMessageId: randomUUID(), text: 'Rate test' }, dialog.id))
+            .status,
+          200,
+        );
+      const response = await send(
+        limited,
+        { clientMessageId: randomUUID(), text: 'Over limit' },
+        dialog.id,
+      );
+      assert.equal(response.status, 429);
+      assert.equal((await response.json()).error.code, 'RATE_LIMITED');
+      assert.equal(
+        (await send(b, { clientMessageId: randomUUID(), text: 'Independent sender' })).status,
+        200,
+      );
+      const { rows } = await pool!.query(
+        'SELECT count(*)::int AS count FROM messages WHERE author_id=$1',
+        [limited.id],
+      );
+      assert.equal(rows[0].count, 30);
+    });
     await t.test('direct creation is rate limited by session actor', async () => {
       const limited = await actor(200);
       for (let index = 0; index < 10; index++) assert.equal((await open(limited)).status, 200);
@@ -260,6 +391,7 @@ test('messaging HTTP: private reads, direct creation and precise cursor pages', 
       assert.equal((await open(a, outsider.profileId)).status, 404);
       await pool!.query('UPDATE sessions SET revoked_at=now() WHERE account_id=$1', [a.id]);
       assert.equal((await fetch(historyUrl, { headers: a.headers })).status, 401);
+      assert.equal((await send(a, { clientMessageId: randomUUID(), text: 'Revoked' })).status, 401);
     });
   } finally {
     await app?.close();

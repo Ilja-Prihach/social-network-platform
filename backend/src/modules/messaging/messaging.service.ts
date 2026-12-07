@@ -3,12 +3,13 @@ import { and, eq, or } from 'drizzle-orm';
 import { DatabaseService } from '../../infrastructure/database/database.service';
 import { directConversations, messages } from '../../infrastructure/database/schema';
 import { PublicHttpError } from '../../shared/public-http-error';
+import { messageText } from './messaging.validation';
 
 @Injectable()
 export class MessagingService {
   constructor(private readonly database: DatabaseService) {}
 
-  // Internal account IDs are resolved by the authenticated HTTP boundary in the next step.
+  // Internal account IDs come from the authenticated HTTP boundary, never from request bodies.
   async getOrCreate(actorId: string, peerId: string) {
     if (actorId === peerId)
       throw new PublicHttpError(400, 'INVALID_RECIPIENT', 'Select another user');
@@ -37,8 +38,7 @@ export class MessagingService {
   }
 
   async append(actorId: string, conversationId: string, clientMessageId: string, text: string) {
-    if (!text.trim() || Array.from(text).length > 10_000 || text.includes('\0'))
-      throw new PublicHttpError(400, 'VALIDATION_ERROR', 'Enter at most 10000 characters');
+    messageText(text);
     return this.database.db.transaction(async (tx) => {
       const [conversation] = await tx
         .select({ id: directConversations.id })

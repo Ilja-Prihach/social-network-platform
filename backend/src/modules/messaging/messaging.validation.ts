@@ -23,6 +23,29 @@ export function directRecipient(body: unknown): number {
   return fields.profileId as number;
 }
 
+export function messageText(value: unknown): string {
+  if (
+    typeof value !== 'string' ||
+    !value.trim() ||
+    Array.from(value).length > 10_000 ||
+    value.includes('\0') ||
+    /[\uD800-\uDFFF]/u.test(value)
+  )
+    throw invalid();
+  return value;
+}
+
+export function newMessage(body: unknown): { clientMessageId: string; text: string } {
+  if (!body || typeof body !== 'object' || Array.isArray(body)) throw invalid();
+  const fields = body as Record<string, unknown>;
+  if (
+    Object.keys(fields).length !== 2 ||
+    Object.keys(fields).some((key) => !['clientMessageId', 'text'].includes(key))
+  )
+    throw invalid();
+  return { clientMessageId: messagingId(fields.clientMessageId), text: messageText(fields.text) };
+}
+
 function timestamp(value: string): string {
   if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{6}Z$/.test(value) || value.startsWith('0000'))
     throw invalid();

@@ -35,6 +35,4 @@ PR30 переходов из уведомлений и исправлений hy
 Во время приёмки переходов владелец сообщил hydration mismatch и unread badge. Исправлен module-level SSR QueryClient (per-provider useState, SSR regression proof PASS); по уточнению владельца click подтверждает прочтение через existing API, passive75%/3сек сохранено. Scoped ESLint/TypeScript/stylelint PASS; эти исправления вошли в PR30, merge подтверждён владельцем.
 
 
-Личная переписка PR01 начата в `feat/direct-messaging`: реализовано только хранение диалогов/сообщений с защитой от дублей и проверкой участия автора. HTTP API и UI ещё не подключены, рабочая база не мигрирована. План: [personal-messaging](../openspec/changes/personal-messaging/tasks.md). Остальные PR мессенджера остаются отдельными задачами доски.
-
-Следующий шаг PR01 выполнен: собственные endpoints создания/открытия диалога, списка и истории подключены к NestJS и проверены на изолированной базе. Нет внешнего endpoint отправки и UI; рабочая БД/локальный runtime ещё не переведены на новую схему.
+Личная переписка PR01 в работе (`feat/direct-messaging`): реализованы хранение, открытие единственного диалога пары, список, история с пагинацией и HTTP-отправка с session/CSRF/expected-viewer, доступом участников и защитой от дублей. Узкие проверки хранения/API 20/20, backend lint/build PASS. UI ещё не подключён, рабочая БД/runtime не мигрированы. План: [personal-messaging](../openspec/changes/personal-messaging/tasks.md). Остальные PR мессенджера — отдельные задачи доски; текущий PR ещё не открыт/не принят.

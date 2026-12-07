@@ -23,7 +23,7 @@ import {
 import { PublicHttpError } from '../../shared/public-http-error';
 import { MessagingService } from './messaging.service';
 import { MessagingReadsService } from './messaging-reads.service';
-import { directRecipient, messagingCursor, messagingId } from './messaging.validation';
+import { directRecipient, messagingCursor, messagingId, newMessage } from './messaging.validation';
 
 type Request = { headers: IncomingHttpHeaders };
 type Response = { setHeader(name: string, value: string): void };
@@ -93,5 +93,27 @@ export class MessagingController {
     const actor = await this.actor(request, response),
       id = messagingId(rawId);
     return this.reads.history(actor, id, messagingCursor(query, id));
+  }
+
+  @Post('conversations/:id/messages')
+  @HttpCode(200)
+  async send(
+    @Req() request: Request,
+    @Res({ passthrough: true }) response: Response,
+    @Param('id') rawId: string,
+    @Body() body: unknown,
+  ) {
+    const actor = await this.actor(request, response);
+    assertSessionMutation(request.headers, this.origin());
+    const conversationId = messagingId(rawId),
+      input = newMessage(body);
+    this.limiter.check(`messaging:send:${actor}`, 30);
+    const message = await this.messages.append(
+      actor,
+      conversationId,
+      input.clientMessageId,
+      input.text,
+    );
+    return this.reads.sent(actor, conversationId, message.id);
   }
 }

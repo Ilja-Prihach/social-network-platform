@@ -484,3 +484,10 @@ Web lint и итоговая production build/TypeScript PASS. Одно ново
 - Проверены session/no-store, обязательный/mismatched expected-viewer, Origin/CSRF, одинаковый 404 foreign/missing, недоступный профиль и self, body/query allowlists, privacy exact-shape DTO, курсоры микросекунд/равных timestamp: 65 сообщений страницами 30/30/5 и 24 диалога 20/4. Проверен лимит 10 direct-запросов/минуту по session actor и независимость другого actor.
 - Backend build и lint PASS; после дополнения тестов выполнены build, только изменившийся suite и eslint только изменённого теста. App health/unknown-route contract PASS при первом запуске; неизменённый не повторяли. Storage suite первого шага не повторяли: storage/schema неизменны. Полные suites/web/browser automation не запускались.
 - Тесты работали на одноразовой PostgreSQL; рабочая база и runtime не менялись. Итоговый независимый review и ручная приёмка всего PR впереди.
+
+
+### 2026-12-07 — PR01 переписки, шаг HTTP-отправки
+
+- TDD: новый POST messages сначала давал 404; после реализации HTTP+storage suites PASS 20/20. Проверены параллельный/последующий retry после потерянного ответа, один row в БД, canonical DTO с точным временем, конфликт ключа по содержимому/диалогу, независимость ключей разных авторов.
+- Границы 10 000/10 001 Unicode code points, пустой/пробельный текст, NUL, непарные surrogate, неверные типы/UUID, spoofed author/time отклоняются без записи. Session revoke, expected-viewer, Origin/CSRF и outsider/missing диалог проверены для POST. 30 отправок/минуту и независимость другого actor PASS.
+- Backend build и lint PASS. Storage suite повторён по причине переноса text validation в общий validator; приложение/CI/web/full suites не дублировались. Использована одноразовая PostgreSQL, рабочая БД/runtime не менялись. Итоговый review и приёмка полного PR ещё впереди.
