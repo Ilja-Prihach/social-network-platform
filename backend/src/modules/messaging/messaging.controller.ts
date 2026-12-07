@@ -95,6 +95,16 @@ export class MessagingController {
     return this.reads.history(actor, id, messagingCursor(query, id));
   }
 
+  @Get('conversations/:id')
+  async detail(
+    @Req() request: Request,
+    @Res({ passthrough: true }) response: Response,
+    @Param('id') rawId: string,
+  ) {
+    const actor = await this.actor(request, response);
+    return this.reads.one(actor, messagingId(rawId));
+  }
+
   @Post('conversations/:id/messages')
   @HttpCode(200)
   async send(

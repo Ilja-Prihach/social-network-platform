@@ -28,6 +28,7 @@ UNIQUE(authorId, clientMessageId) защищает повтор отправки
 Предлагаемые endpoints:
 - POST /api/v1/messaging/direct {profileId:number} → Conversation; идемпотентный get-or-create пары, self/недоступный профиль отклоняются.
 - GET /api/v1/messaging/conversations?cursor=... → {items:Conversation[],nextCursor:string|null}; по 20.
+- GET /api/v1/messaging/conversations/:id → Conversation для прямой ссылки на старый диалог независимо от загруженных страниц списка.
 - GET /api/v1/messaging/conversations/:id/messages?cursor=... → {items:Message[],nextCursor:string|null}; по 30 старых сообщений, UI отображает хронологически.
 - POST /api/v1/messaging/conversations/:id/messages {clientMessageId:UUID,text:string} → Message; первый/повтор одной отправки возвращает каноническую запись.
 
@@ -40,7 +41,7 @@ Guest/отозванная сессия → 401, неверные поля/curso
 entities/message/api и model: типы/API/query keys с actor, без импорта widgets/features. features/messaging: начало диалога и отправка. widgets/messenger: список, история, composer; pages/messenger подключает widget и состояние сессии. widgets/profile-header/ui/ProfileMeta.tsx получает работающую кнопку из features/messaging, существующие действия профиля сохраняются. Предлагаемый URL: /[locale]/messenger?conversationId=UUID.
 
 Широкий экран: список слева, история справа, поле внизу; узкий: список или выбранный чат с кнопкой назад. Intlayer/SCSS modules, существующие кнопки/поля и API-client переиспользуем. До web-кода читаем соответствующие локальные Next guides.
-Первое чтение приватной истории в браузере после me; не сериализуем приватную историю в SSR. В cache key входят actor+conversation. При 401/mismatch очищаем actor cache, возвращаем me в unknown. Mutation хранит clientMessageId на попытку; retry не меняет его, новая отправка получает новый. Запоздалые ответы старого actor игнорируются. Черновик в памяти текущего actor/диалога; при logout удаляется, в browser storage не сохраняется. Поле очищается только после канонического успеха и лишь если пользователь не успел набрать новый текст. После успеха обновляются история/список, сохраняется возможность подгрузить старые сообщения.
+Первое чтение приватной истории в браузере после me; не сериализуем приватную историю в SSR. В cache key входят actor+conversation. При 401/mismatch очищаем actor cache, возвращаем me в unknown. Позднее подтверждение старого экрана не отменяет initial GET нового mount: invalidate/refetch с cancelRefetch=false, затем patch текущего cache с повторной проверкой actor. Mutation хранит clientMessageId на попытку; retry не меняет его, новая отправка получает новый. Запоздалые ответы старого actor игнорируются. Черновик в памяти текущего actor/диалога; при logout удаляется, в browser storage не сохраняется. Поле очищается только после канонического успеха и лишь если пользователь не успел набрать новый текст. После успеха обновляются история/список, сохраняется возможность подгрузить старые сообщения.
 
 ### Проверки
 
@@ -56,3 +57,5 @@ entities/message/api и model: типы/API/query keys с actor, без импо
 ## Migration Plan
 
 После разрешения ветка feat/direct-messaging от актуального origin/main. Добавочная миграция в backend/migrations (номер после проверки актуального main), без изменения существующих данных. Генерация миграции не устанавливает зависимости. Применение к локальной базе отдельно после backup и разрешения, без чтения секретов. При rollback кода сохраняем новые таблицы/историю; разрушительный down автоматически не выполняем. Sensitive области API/auth затрагиваются только в рамках согласованного сценария; .env/CI/infra/lockfile не меняются.
+
+Дополнение владельца: общий мобильный layout адаптируется отдельным коммитом, все действия sidebar сохраняются в горизонтально прокручиваемой нижней навигации. Полноценный messenger получает ширину экрана без фиксированного бокового отступа 280px.

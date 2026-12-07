@@ -98,6 +98,9 @@ test('messaging HTTP: private reads, direct creation and precise cursor pages', 
       assert.equal(conversation.lastMessage, null);
       const back = await open(b, a.profileId);
       assert.equal((await back.json()).id, conversationId);
+      const detail = await fetch(`${base}/conversations/${conversationId}`, { headers: a.headers });
+      assert.equal(detail.status, 200);
+      assert.deepEqual(await detail.json(), conversation);
     });
     // Fail early if the opening endpoint is absent, rather than producing misleading dependent failures.
     assert.ok(conversationId);
@@ -148,6 +151,14 @@ test('messaging HTTP: private reads, direct creation and precise cursor pages', 
       assert.equal(denied.status, 404);
       assert.equal(missing.status, 404);
       assert.deepEqual(await denied.json(), await missing.json());
+      const deniedDetail = await fetch(`${base}/conversations/${conversationId}`, {
+        headers: outsider.headers,
+      });
+      const missingDetail = await fetch(`${base}/conversations/${randomUUID()}`, {
+        headers: outsider.headers,
+      });
+      assert.equal(deniedDetail.status, 404);
+      assert.deepEqual(await deniedDetail.json(), await missingDetail.json());
       const list = await fetch(`${base}/conversations`, { headers: outsider.headers });
       assert.deepEqual(await list.json(), { items: [], nextCursor: null });
     });
