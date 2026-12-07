@@ -16,7 +16,9 @@ PR27 редактирования/удаления комментариев вм
 
 PR28 ответов одной веткой и SSE-уведомлений вмержен по подтверждению владельца после ручной приёмки. Доступны раскрытие ветки, ответ на ответ, прежние edit/delete, нейтральные anchors и target-author notifications. Реакции и переходы из уведомлений остаются отдельными задачами.
 
-PR29 CI cleanup и12lint warnings вмержен по подтверждению владельца. Текущая ветка feat/notification-post-targets от main04a8304: записи колокольчика открывают существующий viewer поста, новый комментарий/ответ загружается адресно и выделяется в нужной ветке, включая цели вне последних20. Старые records без source открывают пост; скрытые/удалённые цели не раскрывают body/автора. Source/target сохранены раздельно, read-state/SSE прежние. Context cache получает изменения вместе с ordinary pages, не ломая cursors/ленту; повторный клик снова раскрывает ветку. Backend feature14/14/schema11/11 и web lint/build/stylelint плюс точечные review-fix проверки PASS.0014 локально после private backup, backend ready; owner manual acceptance до push впереди. Реакции/shared EmojiPicker остаются отдельной следующей задачей.
+PR30 переходов из уведомлений и исправлений hydration/read-by-click вмержен по подтверждению владельца. Адресный просмотр комментариев/ответов, их история, клик прочтения и изолированный SSR cache включены в main.
+
+Текущая ветка feat/comment-emoji-reactions от mainf4949df. Первый шаг добавляет0015: post_comment_reactions с одной выбранной emoji на actor/comment, allowlist6emoji и notification uniqueness actor/comment только для comment-reaction. Backend DTO/fallback принимает новый kind, но сервис ещё не создаёт такие события; API/UI/сводки реакций впереди. Backend lint/build, schema12/12 и прежний comments/context14/14 PASS. Рабочая БД без0015, текущий UI не менялся. Parent comments открыт до merge/приёмки реакций.
 
 ## Проверки и ограничения
 
@@ -30,4 +32,4 @@ PR29 CI cleanup и12lint warnings вмержен по подтверждению
 
 В `fix/restore-profile-interface` сохранённый ProfileDetailsPageClient снова подключён через прежний auth-gate: header, grid, viewer, клавиатура и URL-обработчики на месте. Presentation props шапки принимают доступные данные без ослабления общего PublicProfile DTO. Счётчики пока `—`, аватар без URL — иконка, ошибки публикаций/выбранного поста не ломают профиль. Backend этих данных не объявляется готовым, ничего из исходных компонентов не удаляется.
 
-Во время приёмки переходов владелец сообщил hydration mismatch и unread badge. Исправлен module-level SSR QueryClient (per-provider useState, SSR regression proof PASS); по уточнению владельца click подтверждает прочтение через existing API, passive75%/3сек сохранено. Scoped ESLint/TypeScript/stylelint PASS; повторная ручная приёмка этих исправлений впереди.
+Во время приёмки переходов владелец сообщил hydration mismatch и unread badge. Исправлен module-level SSR QueryClient (per-provider useState, SSR regression proof PASS); по уточнению владельца click подтверждает прочтение через existing API, passive75%/3сек сохранено. Scoped ESLint/TypeScript/stylelint PASS; эти исправления вошли в PR30, merge подтверждён владельцем.

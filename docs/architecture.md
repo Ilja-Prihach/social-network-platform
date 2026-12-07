@@ -139,3 +139,10 @@ notifications.sourceCommentId с0014 хранит id созданного ком
 Контекст — отдельный actor/post/target query, а не новая cursor page. Renderer дедуплицирует root/reply с ordinary lists, existing mutations отменяют затронутые reads и обновляют оба cache. Публичный href строится из проверенных ids, existing viewer/лента остаются смонтированными. Точный context reread при повторном клике создаёт только клиентский focus token для раскрытия/scroll; обычные count patches сохраняют token и не перетягивают прокрутку. Source-less legacy notifications имеют fallback к посту; SSE прежний; по уточнению владельца click вызывает existing mark-as-read, passive visibility75%/3сек сохранена.0014 после private backup применена локально, backend ready; ручная приёмка владельца впереди.
 
 ReactQueryProvider создаёт QueryClient на свой lifecycle через useState, а не хранит instance в серверном module scope. SSR requests получают изолированный cache, клиент сохраняет cache на время жизни provider; stale данные предыдущего server request не подменяют initialData текущей страницы при hydration.
+
+
+### Реакции: хранение первого шага
+
+0015 добавляет post_comment_reactions(commentId,accountId,emoji). Составной PK обеспечивает одну выбранную emoji на пользователя/комментарий и обслуживает выборки по commentId; FK comments CASCADE удаляет активные реакции вместе с физически удаляемым постом, account FK RESTRICT сохраняет существующую модель владения. CHECK и общий backend REACTION_EMOJIS допускают только👍❤️😂😮😢🔥; timestamp не добавляется без потребителя. При soft delete комментария данные остаются, доступность будет проверяться сервисом чтения/изменения следующего шага.
+
+Notification kind comment-reaction подготовлен в enum/CHECK/DTO/fallback. Partial unique(actorId,commentId) только для него обеспечивает одно историческое уведомление независимо от replace/remove-readd. Существующие kinds/политики не меняются; sourceCommentId/commentId и deferred SET NULL уже готовы для навигации и сохранения истории. API установки/снятия, сводки, atomic event delivery и общий web EmojiPicker подключаются следующими шагами. Рабочая0015 пока не применялась.

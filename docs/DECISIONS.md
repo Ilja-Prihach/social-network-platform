@@ -257,3 +257,10 @@ Inbox Link строит локализованный URL из public IDs, сох
 ## 2026-12-06 — уточнение прочтения уведомлений владельцем
 
 Заменяет ограничение «click не меняет прочтение» из плана переходов: click сразу подтверждает read через existing PUT, просмотр без click сохраняет75%/3сек. Счётчик и isRead обновляются existing mutation после успеха; история не удаляется. Статические follow/unavailable записи также принимают click и Enter/Space. Нового endpoint/transport или изменения серверных прав не требуется.
+
+
+## 2026-12-07 — реакция и история уведомлений
+
+Владелец подтвердил одну историческую notice actor/comment: смена emoji, снятие и повторная установка не создают новую unread запись и не меняют date/readAt. Политика похожа на post-like и не заменяет refollow policy. Отдельная relation с PK(comment,actor) хранит одну активную emoji; notification partial unique отделён по kind, поэтому активное состояние и история не зависят друг от друга. Multiple NULL links после post deletion допустимы, история сохраняется.
+
+Общий backend allowlist/types не завязан на comments и сможет использоваться другими доменами; FK/права/recipient остаются у comments. В этом шаге только schema/constraints и подготовка server DTO/fallback, без новых endpoints/UI/событий. Shared web EmojiPicker будет отдельным последующим шагом, без speculative polymorphic storage/messenger.

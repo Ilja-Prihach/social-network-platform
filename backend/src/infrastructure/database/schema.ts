@@ -1,4 +1,5 @@
 import { sql } from 'drizzle-orm';
+import { REACTION_EMOJIS } from '../../shared/reaction-emoji';
 import {
   check,
   date,
@@ -261,6 +262,29 @@ export const postComments = pgTable(
   ],
 );
 
+export const postCommentReactions = pgTable(
+  'post_comment_reactions',
+  {
+    commentId: integer('comment_id')
+      .notNull()
+      .references(() => postComments.id, { onDelete: 'cascade' }),
+    accountId: uuid('account_id')
+      .notNull()
+      .references(() => accounts.id, { onDelete: 'restrict' }),
+    emoji: text('emoji', { enum: REACTION_EMOJIS }).notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.commentId, table.accountId] }),
+    check(
+      'post_comment_reactions_emoji',
+      sql`${table.emoji} IN (${sql.join(
+        REACTION_EMOJIS.map((emoji) => sql.raw(`'${emoji}'`)),
+        sql`, `,
+      )})`,
+    ),
+  ],
+);
+
 export const userFollows = pgTable(
   'user_follows',
   {
@@ -283,7 +307,9 @@ export const notifications = pgTable(
   'notifications',
   {
     id: integer('id').primaryKey().generatedAlwaysAsIdentity(),
-    kind: text('kind', { enum: ['post-like', 'follow', 'post-comment', 'comment-reply'] })
+    kind: text('kind', {
+      enum: ['post-like', 'follow', 'post-comment', 'comment-reply', 'comment-reaction'],
+    })
       .default('post-like')
       .notNull(),
     recipientId: uuid('recipient_id')
@@ -304,7 +330,7 @@ export const notifications = pgTable(
   (table) => [
     check(
       'notifications_kind',
-      sql`${table.kind} IN ('post-like', 'follow', 'post-comment', 'comment-reply')`,
+      sql`${table.kind} IN ('post-like', 'follow', 'post-comment', 'comment-reply', 'comment-reaction')`,
     ),
     check(
       'notifications_follow_without_post',
@@ -313,6 +339,9 @@ export const notifications = pgTable(
     uniqueIndex('notifications_actor_post_unique')
       .on(table.actorId, table.postId)
       .where(sql`${table.kind} = 'post-like'`),
+    uniqueIndex('notifications_actor_comment_reaction_unique')
+      .on(table.actorId, table.commentId)
+      .where(sql`${table.kind} = 'comment-reaction'`),
     index('notifications_recipient_created_idx').on(table.recipientId, table.createdAt, table.id),
     index('notifications_recipient_unread_idx')
       .on(table.recipientId)
