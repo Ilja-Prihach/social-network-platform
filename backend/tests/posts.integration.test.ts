@@ -13,6 +13,7 @@ import { readConfig } from '../src/config/env';
 import { PostImageStorage } from '../src/modules/posts/post-image-storage';
 import { PostImageCleanup } from '../src/modules/posts/post-image-cleanup';
 import type { PublicPost } from '../src/modules/posts/posts.service';
+import { DatabaseService } from '../src/infrastructure/database/database.service';
 
 const origin = 'http://localhost:3000';
 
@@ -356,6 +357,225 @@ test('posts API: atomic creation, public reads, image retention and cursor feeds
           assert.equal((await fetch(base + path)).status, 400);
         assert.equal((await fetch(`${base}/user/2147483647`)).status, 404);
         assert.equal((await fetch(`${base}/2147483647`)).status, 404);
+      },
+    );
+
+    await t.test(
+      'personal feed scopes rows, totals and cursors to the session actor',
+      async (personalTest) => {
+        const reader = await actor(10);
+        const followed = await actor(11);
+        const outside = await actor(12);
+        const blocked = await actor(13);
+        const unverified = await actor(14);
+        const empty = await actor(15);
+        const authors = [reader, followed, outside, blocked, unverified, empty];
+        const page = (cookie = reader.cookie, cursor = 0, query = '') =>
+          fetch(`${base}/feed/${cursor}?pageSize=2${query}`, {
+            headers: { Cookie: cookie },
+          });
+        const publishAs = async (author: typeof reader) => {
+          const response = await publish(body([await photo(author.id)]), {
+            ...headers,
+            Cookie: author.cookie,
+          });
+          assert.equal(response.status, 201);
+          return (await response.json()) as PublicPost;
+        };
+        try {
+          const ownFirst = await publishAs(reader);
+          const followedFirst = await publishAs(followed);
+          const followedLast = await publishAs(followed);
+          const ownLast = await publishAs(reader);
+          const unrelated = await publishAs(outside);
+          await publishAs(blocked);
+          await publishAs(unverified);
+          await data!.query(
+            'INSERT INTO user_follows(follower_id,followed_id) VALUES($1,$2),($1,$3),($1,$4)',
+            [reader.id, followed.id, blocked.id, unverified.id],
+          );
+          await data!.query('UPDATE accounts SET blocked_at=now() WHERE id=$1', [blocked.id]);
+          await data!.query('UPDATE accounts SET email_verified_at=NULL WHERE id=$1', [
+            unverified.id,
+          ]);
+          await data!.query(
+            "UPDATE posts SET created_at='2026-01-01 00:00:00.000200+00',updated_at=now() WHERE account_id=ANY($1::uuid[])",
+            [[reader.id, followed.id]],
+          );
+          await data!.query(
+            "UPDATE posts SET created_at='2026-01-01 00:00:00.000100+00' WHERE id=$1",
+            [ownFirst.id],
+          );
+          const sessionBefore = await data!.query('SELECT * FROM sessions WHERE account_id=$1', [
+            reader.id,
+          ]);
+          const response = await page();
+          assert.equal(response.status, 200);
+          assert.equal(response.headers.get('cache-control'), 'private, no-store');
+          assert.equal(response.headers.get('x-content-type-options'), 'nosniff');
+          assert.equal(response.headers.get('set-cookie'), null);
+          const firstPage = await response.json();
+          assert.deepEqual(Object.keys(firstPage).sort(), [
+            'items',
+            'nextCursor',
+            'pageSize',
+            'totalCount',
+          ]);
+          assert.equal(firstPage.totalCount, 4);
+          assert.equal(firstPage.pageSize, 2);
+          assert.deepEqual(
+            firstPage.items.map((post: PublicPost) => post.id),
+            [ownLast.id, followedLast.id],
+          );
+          assert.equal(firstPage.nextCursor, followedLast.id);
+          const lastPage = await (await page(reader.cookie, firstPage.nextCursor)).json();
+          assert.deepEqual(
+            lastPage.items.map((post: PublicPost) => post.id),
+            [followedFirst.id, ownFirst.id],
+          );
+          assert.equal(lastPage.totalCount, 4);
+          assert.equal(lastPage.nextCursor, null);
+          assert.equal(firstPage.items[0].isFollowing, false);
+          assert.equal(firstPage.items[1].isFollowing, true);
+          assert.deepEqual(firstPage.items[1].images, followedLast.images);
+          assert.deepEqual(Object.keys(firstPage.items[1]).sort(), [
+            'avatarOwner',
+            'commentsCount',
+            'createdAt',
+            'description',
+            'id',
+            'images',
+            'isFollowing',
+            'isLiked',
+            'likesAvatars',
+            'likesCount',
+            'likesUserName',
+            'location',
+            'ownerId',
+            'updatedAt',
+            'userName',
+          ]);
+          assert.equal(
+            authors.some((author) => JSON.stringify(firstPage).includes(author.id)),
+            false,
+          );
+          assert.deepEqual(
+            (await data!.query('SELECT * FROM sessions WHERE account_id=$1', [reader.id])).rows,
+            sessionBefore.rows,
+          );
+
+          // A viewer with no outgoing follows sees only their own posts, or a genuine empty page.
+          const otherPage = await (await page(outside.cookie)).json();
+          assert.deepEqual(
+            otherPage.items.map((post: PublicPost) => post.id),
+            [unrelated.id],
+          );
+          assert.equal(otherPage.totalCount, 1);
+          const emptyPage = await (await page(empty.cookie)).json();
+          assert.deepEqual(emptyPage, { items: [], totalCount: 0, pageSize: 2, nextCursor: null });
+          assert.equal((await page('')).status, 401);
+          assert.equal((await page('session=invalid')).status, 401);
+          assert.equal((await page(blocked.cookie)).status, 401);
+          assert.equal((await page(unverified.cookie)).status, 401);
+          await personalTest.test(
+            'expected viewer is a precondition, never the source of authorization',
+            async () => {
+              for (const endpoint of ['feed', 'all']) {
+                for (const expected of [outside.id, 'guest']) {
+                  const response = await fetch(`${base}/${endpoint}/0`, {
+                    headers: { Cookie: reader.cookie, 'X-Expected-Viewer': expected },
+                  });
+                  assert.equal(response.status, 409);
+                  assert.equal((await response.json()).error.code, 'VIEWER_CHANGED');
+                }
+                assert.equal(
+                  (
+                    await fetch(`${base}/${endpoint}/0`, {
+                      headers: { Cookie: reader.cookie, 'X-Expected-Viewer': reader.id },
+                    })
+                  ).status,
+                  200,
+                );
+              }
+              assert.equal(
+                (
+                  await fetch(`${base}/all/0`, {
+                    headers: { 'X-Expected-Viewer': 'guest' },
+                  })
+                ).status,
+                200,
+              );
+            },
+          );
+          for (const query of ['&pageSize=51', '&sortBy=description', '&endCursorPostId=1'])
+            assert.equal((await page(reader.cookie, 0, query)).status, 400);
+
+          await personalTest.test(
+            'personal feed rejects ascending order without changing public sorting',
+            async () => {
+              assert.equal((await page(reader.cookie, 0, '&sortDirection=asc')).status, 400);
+              assert.equal((await fetch(`${base}/all/0?sortDirection=asc`)).status, 200);
+            },
+          );
+
+          // Another author's valid public post is still not a cursor into this viewer's feed.
+          for (const cursor of [unrelated.id, 2147483647]) {
+            const invalid = await page(reader.cookie, cursor);
+            assert.equal(invalid.status, 400);
+            assert.equal((await invalid.json()).error.code, 'INVALID_CURSOR');
+          }
+          await data!.query('DELETE FROM user_follows WHERE follower_id=$1 AND followed_id=$2', [
+            reader.id,
+            followed.id,
+          ]);
+          const afterUnfollow = await (await page()).json();
+          assert.equal(afterUnfollow.totalCount, 2);
+          assert.deepEqual(
+            afterUnfollow.items.map((post: PublicPost) => post.id),
+            [ownLast.id, ownFirst.id],
+          );
+          const oldCursor = await page(reader.cookie, followedLast.id);
+          assert.equal(oldCursor.status, 400);
+          assert.equal((await oldCursor.json()).error.code, 'INVALID_CURSOR');
+          assert.equal((await fetch(`${base}/${followedLast.id}`)).status, 200);
+          await personalTest.test(
+            'deleting the cursor during the page query never reports a false end',
+            async () => {
+              const pool = app!.get(DatabaseService).pool;
+              const originalQuery = pool.query;
+              let deleted = false;
+              // Keep the real queries; inject a committed deletion just before the boundary SELECT.
+              const hook = t.mock.method(pool, 'query', async (...args: unknown[]) => {
+                const config = args[0] as { text?: string };
+                if (
+                  !deleted &&
+                  config.text?.includes('(SELECT "posts"."created_at", "posts"."id"')
+                ) {
+                  deleted = true;
+                  await data!.query('DELETE FROM post_images WHERE post_id=$1', [ownLast.id]);
+                  await data!.query('DELETE FROM posts WHERE id=$1', [ownLast.id]);
+                }
+                return Reflect.apply(originalQuery, pool, args);
+              });
+              try {
+                const deletedCursor = await page(reader.cookie, ownLast.id);
+                assert.equal(deleted, true, 'Deletion must happen during the page query');
+                assert.equal(deletedCursor.status, 400);
+                assert.equal((await deletedCursor.json()).error.code, 'INVALID_CURSOR');
+              } finally {
+                hook.mock.restore();
+              }
+            },
+          );
+        } finally {
+          await data!.query(
+            'DELETE FROM post_images WHERE post_id IN (SELECT id FROM posts WHERE account_id=ANY($1::uuid[]))',
+            [authors.map((author) => author.id)],
+          );
+          await data!.query('DELETE FROM posts WHERE account_id=ANY($1::uuid[])', [
+            authors.map((author) => author.id),
+          ]);
+        }
       },
     );
 

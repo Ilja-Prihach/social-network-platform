@@ -1,5 +1,6 @@
 export type { Post, PostMedia, PostViewerPost, PostReaction } from './model/types';
 export { getPublicPostsPage } from './api/getPublicPosts';
+export { getPersonalPostsPage } from './api/getPersonalPosts';
 export type {
   GetPublicPostsParams,
   PublicPostDto,

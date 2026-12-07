@@ -80,6 +80,12 @@ export const buildBackendPublicPostsPath = ({
   return `/api/v1/posts/all/${endCursorPostId}?${query.toString()}`;
 };
 
+export const buildPersonalPostsPath = ({
+  endCursorPostId = 0,
+  pageSize,
+}: Pick<GetPublicPostsParams, 'endCursorPostId' | 'pageSize'> = {}) =>
+  `/api/v1/posts/feed/${endCursorPostId}?${buildPublicPostsQuery({ pageSize }).toString()}`;
+
 export const normalizeCursorPageItems = (
   rawItems: PublicPostDto[] | undefined,
   cursor: number | null,

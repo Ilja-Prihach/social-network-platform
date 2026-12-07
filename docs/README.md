@@ -29,7 +29,7 @@
 
 ## План и работа команды
 
-PR30 переходов из уведомлений вмержен по подтверждению владельца. Текущая задача — реакции комментариев/ответов и общий EmojiPicker для последующих сообщений. Подключены API, сводки, уведомления без дублей и общий EmojiPicker в существующем renderer; локальные проверки/review пройдены, ручная приёмка впереди. Правила — [комментарии](features/comments.md), контракт — [BFF.md](../BFF.md), состояние — [project-status](project-status.md), результаты — [история](verification-history.md), задачи — [доска](https://github.com/users/Ilja-Prihach/projects/2).
+PR30 переходов из уведомлений вмержен по подтверждению владельца. Текущая задача — персональная лента: backend, SSR/client/cache и loading/empty/error/retry подключены; локальные проверки пройдены, ручная приёмка впереди. Сценарии — [персональная лента](features/personal-feed.md). План — [OpenSpec](../openspec/changes/restore-personal-feed/tasks.md), текущий результат — [project-status](project-status.md). Правила — [комментарии](features/comments.md), контракт — [BFF.md](../BFF.md), состояние — [project-status](project-status.md), результаты — [история](verification-history.md), задачи — [доска](https://github.com/users/Ilja-Prihach/projects/2).
 
 | Вопрос                                       | Документ                                                       |
 | -------------------------------------------- | -------------------------------------------------------------- |

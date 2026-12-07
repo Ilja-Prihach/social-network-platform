@@ -1,6 +1,18 @@
 import { Injectable } from '@nestjs/common';
 import type { ReadStream } from 'node:fs';
-import { and, asc, desc, eq, gt, inArray, isNotNull, isNull, notExists, sql } from 'drizzle-orm';
+import {
+  and,
+  asc,
+  desc,
+  eq,
+  gt,
+  inArray,
+  isNotNull,
+  isNull,
+  notExists,
+  or,
+  sql,
+} from 'drizzle-orm';
 import type { SQL } from 'drizzle-orm';
 import { DatabaseService } from '../../infrastructure/database/database.service';
 import {
@@ -42,6 +54,13 @@ export interface PublicPost extends Omit<PostRow, 'createdAt' | 'updatedAt' | 'a
   likesAvatars: string[];
   likesUserName: string | null;
 }
+
+type PostsPage = {
+  items: PublicPost[];
+  totalCount: number;
+  pageSize: number;
+  nextCursor: number | null;
+};
 
 @Injectable()
 export class PostsService {
@@ -202,28 +221,32 @@ export class PostsService {
     return (await this.views(rows, viewerId))[0];
   }
 
-  async page(
-    page: PostPage,
-    profileId?: number,
-    viewerId?: string,
-  ): Promise<{
-    items: PublicPost[];
-    totalCount: number;
-    pageSize: number;
-    nextCursor: number | null;
-  }> {
+  async page(page: PostPage, profileId?: number, viewerId?: string): Promise<PostsPage> {
     if (profileId !== undefined)
       await this.profilesService.requireVisibleProfile(String(profileId));
-    const visible = and(
-      this.visible(),
+    return this.queryPage(
+      page,
+      viewerId,
       profileId === undefined ? undefined : eq(profiles.publicId, profileId),
     );
+  }
+
+  feed(page: PostPage, viewerId: string): Promise<PostsPage> {
+    return this.queryPage(
+      page,
+      viewerId,
+      or(eq(posts.accountId, viewerId), isFollowingSql(viewerId, posts.accountId)),
+    );
+  }
+
+  private async queryPage(
+    page: PostPage,
+    viewerId?: string,
+    authorFilter?: SQL,
+  ): Promise<PostsPage> {
+    const visible = and(this.visible(), authorFilter);
     let boundary: SQL | undefined;
     if (page.cursor) {
-      const [cursor] = await this.query(viewerId)
-        .where(and(visible, eq(posts.id, page.cursor)))
-        .limit(1);
-      if (!cursor) throw new PublicHttpError(400, 'INVALID_CURSOR', 'Reload the post list');
       // Compare the database timestamp directly; JS Date loses PostgreSQL microseconds.
       const position = sql`(SELECT ${posts.createdAt}, ${posts.id} FROM ${posts} WHERE ${posts.id} = ${page.cursor})`;
       boundary =
@@ -244,6 +267,13 @@ export class PostsService {
         .innerJoin(profiles, eq(profiles.accountId, posts.accountId))
         .where(visible),
     ]);
+    // Validate after reading: deleting the boundary during the SELECT must not look like the end.
+    if (page.cursor) {
+      const [cursor] = await this.query(viewerId)
+        .where(and(visible, eq(posts.id, page.cursor)))
+        .limit(1);
+      if (!cursor) throw new PublicHttpError(400, 'INVALID_CURSOR', 'Reload the post list');
+    }
     const selected = rows.slice(0, page.pageSize);
     return {
       items: await this.views(selected, viewerId),

@@ -1,6 +1,6 @@
 # Состояние проекта
 
-Обновлено: 2026-12-05. Владелец подтвердил merge PR11–24. Исходный frontend профиля восстановлен с сохранением компонентов и обработчиков. Текущая задача — списки подписчиков и подписок. Недостающий backend подключается по отдельным карточкам; ошибки данных показываются локально, без вымышленных значений. Результаты — в [истории проверок](verification-history.md).
+Обновлено: 2026-12-07. Текущая задача — персональная лента, ветка feat/personal-feed. Backend GET /api/v1/posts/feed/:cursor реализован: свои посты и посты подписок, прежние DTO/пакетная загрузка/курсор, обязательная сессия и private no-store. Backend lint/typecheck/build и узкий posts-suite (18/18) прошли. SSR и клиент /feed подключены к персональному источнику, guest/preview сохраняют public. Подписки сбрасывают actor-specific цепочку страниц; detail viewer независим. Состояния loading/empty/end/error/retry и восстановление курсора подключены; web21/21, lint и production build/TypeScript прошли. Ручная приёмка, push/PR и merge впереди. Карточка остаётся «В работе». План — [OpenSpec tasks](../openspec/changes/restore-personal-feed/tasks.md), результаты — [история проверок](verification-history.md).
 
 ## Что реализовано
 
@@ -18,7 +18,7 @@ PR28 ответов одной веткой и SSE-уведомлений вме
 
 PR30 переходов из уведомлений и исправлений hydration/read-by-click вмержен по подтверждению владельца. Адресный просмотр комментариев/ответов, их история, клик прочтения и изолированный SSR cache включены в main.
 
-Текущая ветка feat/comment-emoji-reactions от mainf4949df. Реакции👍❤️😂😮😢🔥 подключены к корням/ответам/exact context через общий renderer: выбрать/заменить/снять, positive counters и выделение своей. Shared EmojiPicker не зависит от comments/auth/API и пригоден для будущих сообщений. Backend PUT/DELETE идемпотентны, batch summaries и optional viewer сохраняют гостевое чтение/нет renewal. Reaction notice атомарна, одна actor/comment, self/retry/replace/remove-readd без нового unread, existing SSE/bell/toast/source links/read-click сохранены. Schema12/12, feature15/15, notification HTTP7/7, backend lint/build и web lint--max-warnings0/build/stylelint PASS; read-only review без blockers.0015 локально после private backup, backend ready; owner manual acceptance до push впереди. Parent comments открыт до merge/приёмки этой задачи.
+Этап реакций: feat/comment-emoji-reactions от mainf4949df. Реакции👍❤️😂😮😢🔥 подключены к корням/ответам/exact context через общий renderer: выбрать/заменить/снять, positive counters и выделение своей. Shared EmojiPicker не зависит от comments/auth/API и пригоден для будущих сообщений. Backend PUT/DELETE идемпотентны, batch summaries и optional viewer сохраняют гостевое чтение/нет renewal. Reaction notice атомарна, одна actor/comment, self/retry/replace/remove-readd без нового unread, existing SSE/bell/toast/source links/read-click сохранены. Schema12/12, feature15/15, notification HTTP7/7, backend lint/build и web lint--max-warnings0/build/stylelint PASS; read-only review без blockers.0015 локально после private backup, backend ready; owner manual acceptance до push впереди. Parent comments открыт до merge/приёмки этой задачи.
 
 ## Проверки и ограничения
 

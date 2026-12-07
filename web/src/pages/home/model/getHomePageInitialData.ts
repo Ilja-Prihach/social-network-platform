@@ -4,6 +4,7 @@ import { getMeServerSafe } from '@/entities/user/api/me.server';
 import type { PublicPostsPageDto } from '@/entities/post';
 import {
   buildBackendPublicPostsPath,
+  buildPersonalPostsPath,
   normalizeCursorPageItems,
   resolveNextCursor,
 } from '@/entities/post/api/publicPosts.shared';
@@ -21,26 +22,28 @@ type HomePageInitialData = {
   nextCursorPostId: number | null;
   peopleCount: number | null;
   viewerId: string | null | undefined;
+  postsError: boolean;
 };
 
 export async function getHomePageInitialData(
   pageSize: number = HOME_PREVIEW_PAGE_SIZE,
+  mode: 'preview' | 'feed' = 'preview',
 ): Promise<HomePageInitialData> {
   const viewer = await getMeServerSafe().catch(() => undefined);
   const viewerId = viewer === undefined ? undefined : (viewer?.userId ?? null);
   let postsResponse: PublicPostsPageDto | null = null;
   let peopleResponse: PublicUsersResponse | null = null;
 
-  try {
-    postsResponse = await serverApi<PublicPostsPageDto>(
-      buildBackendPublicPostsPath({
-        endCursorPostId: 0,
-        pageSize,
-      }),
-      { session: 'optional' },
-    );
-  } catch {
-    postsResponse = null;
+  if (viewerId !== undefined || mode === 'preview') {
+    const personal = mode === 'feed' && viewerId !== null;
+    const path = personal ? buildPersonalPostsPath : buildBackendPublicPostsPath;
+    try {
+      postsResponse = await serverApi<PublicPostsPageDto>(path({ endCursorPostId: 0, pageSize }), {
+        session: personal ? true : 'optional',
+      });
+    } catch {
+      postsResponse = null;
+    }
   }
 
   try {
@@ -51,14 +54,12 @@ export async function getHomePageInitialData(
 
   const normalizedItems = normalizeCursorPageItems(postsResponse?.items, 0, pageSize);
   const posts = mapPublicPostsToPostCardVM(normalizedItems);
-  const nextCursorPostId = resolveNextCursor(
-    normalizedItems,
-    postsResponse?.nextCursor,
-    pageSize,
-    0,
-  );
+  const nextCursorPostId =
+    postsResponse?.nextCursor === null
+      ? null
+      : resolveNextCursor(normalizedItems, postsResponse?.nextCursor, pageSize, 0);
   const peopleCount =
     typeof peopleResponse?.totalCount === 'number' ? peopleResponse.totalCount : null;
 
-  return { posts, nextCursorPostId, peopleCount, viewerId };
+  return { posts, nextCursorPostId, peopleCount, viewerId, postsError: postsResponse === null };
 }
