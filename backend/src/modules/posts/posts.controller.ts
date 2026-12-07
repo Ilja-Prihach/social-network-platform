@@ -223,6 +223,7 @@ export class PostsController {
     @Param('cursor') cursor: string,
     @Query() query: Record<string, unknown>,
   ): ReturnType<PostsService['feed']> {
+    this.assertExpectedViewer(request.headers, request.user.userId);
     const page = postPage(query, 12, cursor);
     if (page.direction !== 'desc')
       throw new PublicHttpError(400, 'VALIDATION_ERROR', 'Feed order must be descending');
@@ -237,11 +238,9 @@ export class PostsController {
     @Param('cursor') cursor: string,
     @Query() query: Record<string, unknown>,
   ): ReturnType<PostsService['page']> {
-    return this.posts.page(
-      postPage(query, 12, cursor),
-      undefined,
-      await this.viewer(request.headers),
-    );
+    const viewerId = await this.viewer(request.headers);
+    this.assertExpectedViewer(request.headers, viewerId);
+    return this.posts.page(postPage(query, 12, cursor), undefined, viewerId);
   }
 
   @Get(['user/:profileId', 'user/:profileId/:cursor'])
@@ -284,6 +283,12 @@ export class PostsController {
   ): ReturnType<PostsService['read']> {
     return this.posts.read(postInteger(postId), await this.viewer(request.headers));
   }
+  private assertExpectedViewer(headers: IncomingHttpHeaders, viewerId?: string): void {
+    const expected = headers['x-expected-viewer'];
+    if (expected !== undefined && expected !== (viewerId ?? 'guest'))
+      throw new PublicHttpError(409, 'VIEWER_CHANGED', 'Reload the current session');
+  }
+
   private async viewer(headers: IncomingHttpHeaders): Promise<string | undefined> {
     if (!this.origin) return undefined;
     const secret = readSessionSecret(headers.cookie, sessionCookieName(this.origin));

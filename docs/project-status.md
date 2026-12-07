@@ -1,6 +1,6 @@
 # Состояние проекта
 
-Обновлено: 2026-12-07. Текущая задача — персональная лента, ветка feat/personal-feed. Backend GET /api/v1/posts/feed/:cursor реализован: свои посты и посты подписок, прежние DTO/пакетная загрузка/курсор, обязательная сессия и private no-store. Backend lint/typecheck/build и узкий posts-suite (17/17) прошли. Web пока читает публичную выдачу; SSR/client/cache/states и ручная приёмка впереди. Карточка остаётся «В работе». План — [OpenSpec tasks](../openspec/changes/restore-personal-feed/tasks.md), результаты — [история проверок](verification-history.md).
+Обновлено: 2026-12-07. Текущая задача — персональная лента, ветка feat/personal-feed. Backend GET /api/v1/posts/feed/:cursor реализован: свои посты и посты подписок, прежние DTO/пакетная загрузка/курсор, обязательная сессия и private no-store. Backend lint/typecheck/build и узкий posts-suite (18/18) прошли. SSR и клиент /feed подключены к персональному источнику, guest/preview сохраняют public. Подписки сбрасывают actor-specific цепочку страниц; detail viewer независим. Состояния empty/error/retry и ручная приёмка впереди. Карточка остаётся «В работе». План — [OpenSpec tasks](../openspec/changes/restore-personal-feed/tasks.md), результаты — [история проверок](verification-history.md).
 
 ## Что реализовано
 

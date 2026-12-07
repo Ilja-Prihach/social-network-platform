@@ -94,6 +94,11 @@ export function useFollow({
             })),
           },
       );
+      // Keep the query (and its observers), but discard every old cursor and SSR seed.
+      queryClient.setQueriesData<InfiniteData<{ items: FeedFollowPost[] }>>(
+        { queryKey: ['home-posts', 'feed', actor], exact: true },
+        (cached) => cached && { pages: [], pageParams: [] },
+      );
       await queryClient.invalidateQueries({ predicate: (q) => affected(q.queryKey) });
       if (sameActor(actor) && currentTarget.current === target) router.refresh();
     },

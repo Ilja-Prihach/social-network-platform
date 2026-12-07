@@ -477,6 +477,36 @@ test('posts API: atomic creation, public reads, image retention and cursor feeds
           assert.equal((await page('session=invalid')).status, 401);
           assert.equal((await page(blocked.cookie)).status, 401);
           assert.equal((await page(unverified.cookie)).status, 401);
+          await personalTest.test(
+            'expected viewer is a precondition, never the source of authorization',
+            async () => {
+              for (const endpoint of ['feed', 'all']) {
+                for (const expected of [outside.id, 'guest']) {
+                  const response = await fetch(`${base}/${endpoint}/0`, {
+                    headers: { Cookie: reader.cookie, 'X-Expected-Viewer': expected },
+                  });
+                  assert.equal(response.status, 409);
+                  assert.equal((await response.json()).error.code, 'VIEWER_CHANGED');
+                }
+                assert.equal(
+                  (
+                    await fetch(`${base}/${endpoint}/0`, {
+                      headers: { Cookie: reader.cookie, 'X-Expected-Viewer': reader.id },
+                    })
+                  ).status,
+                  200,
+                );
+              }
+              assert.equal(
+                (
+                  await fetch(`${base}/all/0`, {
+                    headers: { 'X-Expected-Viewer': 'guest' },
+                  })
+                ).status,
+                200,
+              );
+            },
+          );
           for (const query of ['&pageSize=51', '&sortBy=description', '&endCursorPostId=1'])
             assert.equal((await page(reader.cookie, 0, query)).status, 400);
 

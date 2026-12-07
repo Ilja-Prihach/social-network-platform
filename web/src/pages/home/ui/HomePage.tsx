@@ -19,6 +19,7 @@ type Props = {
   initialPeopleCount?: number | null;
   mode?: 'preview' | 'feed';
   initialViewerId?: string | null;
+  initialPostsError?: boolean;
 };
 
 export function HomePage({
@@ -27,14 +28,18 @@ export function HomePage({
   initialPeopleCount = null,
   mode = 'preview',
   initialViewerId,
+  initialPostsError = false,
 }: Props) {
   const router = useRouter();
   const [isPostOpen, setIsPostOpen] = useState(false);
   const { locale } = useLocale();
   const loadMoreRef = useRef<HTMLDivElement | null>(null);
   const { data: me } = useMe();
-  const viewerId = me === undefined ? initialViewerId : (me?.userId ?? null);
+  const viewerId = me === undefined ? undefined : (me?.userId ?? null);
+  const personal = mode === 'feed' && typeof viewerId === 'string';
   const initialForViewer = useMemo(() => {
+    // A personal snapshot must be validated by a browser request bound to the current session.
+    if (mode === 'feed' && initialViewerId !== null) return [];
     if (initialViewerId !== undefined && viewerId === initialViewerId) return initialPosts;
     return mode === 'preview'
       ? initialPosts.map((item) => ({ ...item, isLiked: false, isFollowing: undefined }))
@@ -43,14 +48,22 @@ export function HomePage({
   const isFeed = mode === 'feed';
   const postsQuery = useHomePosts(initialForViewer, initialNextCursorPostId, {
     viewerId,
-    enabled: isFeed,
+    enabled: isFeed && me !== undefined,
     mode,
     pauseRefresh: isPostOpen,
+    initialDataAvailable:
+      !personal &&
+      !initialPostsError &&
+      initialViewerId !== undefined &&
+      viewerId === initialViewerId,
   });
   const { hasNextPage, isFetchingNextPage, fetchNextPage } = postsQuery;
   const items = useMemo(
-    () => postsQuery.data?.pages.flatMap((page) => page.items) ?? initialForViewer,
-    [initialForViewer, postsQuery.data],
+    () =>
+      personal && !postsQuery.isViewerValidated
+        ? []
+        : (postsQuery.data?.pages.flatMap((page) => page.items) ?? initialForViewer),
+    [personal, initialForViewer, postsQuery.data, postsQuery.isViewerValidated],
   );
   const shouldShowPostSkeleton = postsQuery.isLoading && items.length === 0;
 
