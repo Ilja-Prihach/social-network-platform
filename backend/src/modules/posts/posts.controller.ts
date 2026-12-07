@@ -24,6 +24,8 @@ import { PostImagesGuard } from './post-images.guard';
 import type { PostImagesRequest } from './post-images.guard';
 import { postInteger, postPage, validatePost, validatePostUpdate } from './post.validation';
 import { PostsService } from './posts.service';
+import { PostCommentReactionsService } from './post-comment-reactions.service';
+import { reactionEmoji } from './post-comment-reactions.validation';
 import { PostCommentsService } from './post-comments.service';
 import { commentDelete, commentPage, commentUpdate, newComment } from './post-comments.validation';
 
@@ -33,6 +35,7 @@ export class PostsController {
     private readonly posts: PostsService,
     private readonly likes: PostLikesService,
     private readonly comments: PostCommentsService,
+    private readonly reactions: PostCommentReactionsService,
     private readonly sessions: SessionsService,
     @Inject(SESSION_ORIGIN) private readonly origin: string | null,
   ) {}
@@ -101,6 +104,34 @@ export class PostsController {
       newComment(body),
       postInteger(commentId),
     );
+  }
+
+  @Put(':postId/comments/:commentId/reaction')
+  @UseGuards(PostImagesGuard)
+  setCommentReaction(
+    @Req() request: PostImagesRequest,
+    @Param('postId') postId: string,
+    @Param('commentId') commentId: string,
+    @Body() body: unknown,
+  ): ReturnType<PostCommentReactionsService['set']> {
+    return this.reactions.set(
+      request.user.userId,
+      postInteger(postId),
+      postInteger(commentId),
+      reactionEmoji(body),
+    );
+  }
+
+  @Delete(':postId/comments/:commentId/reaction')
+  @UseGuards(PostImagesGuard)
+  removeCommentReaction(
+    @Req() request: PostImagesRequest,
+    @Param('postId') postId: string,
+    @Param('commentId') commentId: string,
+    @Body() body: unknown,
+  ): ReturnType<PostCommentReactionsService['set']> {
+    commentDelete(body);
+    return this.reactions.set(request.user.userId, postInteger(postId), postInteger(commentId));
   }
 
   @Put(':postId/comments/:commentId')

@@ -990,6 +990,126 @@ test('comments preserve public reading, authenticated creation and atomic SSE no
     );
 
     await t.test(
+      'reaction writes are actor-scoped, bounded and idempotent on roots and replies',
+      async () => {
+        const {
+          rows: [reactionPost],
+        } = await data!.query(
+          "INSERT INTO posts(account_id,description) VALUES($1,'Reaction API') RETURNING id",
+          [owner.id],
+        );
+        const {
+          rows: [root],
+        } = await data!.query(
+          "INSERT INTO post_comments(post_id,account_id,text,request_id,request_hash) VALUES($1,$2,'Root',$3,$4) RETURNING id",
+          [reactionPost.id, b.id, randomUUID(), 'a'.repeat(64)],
+        );
+        const {
+          rows: [reply],
+        } = await data!.query(
+          "INSERT INTO post_comments(post_id,account_id,text,request_id,request_hash,root_id,reply_to_id) VALUES($1,$2,'Reply',$3,$4,$5,$5) RETURNING id",
+          [reactionPost.id, a.id, randomUUID(), 'a'.repeat(64), root.id],
+        );
+        const address = (id = root.id, postId = reactionPost.id) =>
+          `${host}/api/v1/posts/${postId}/comments/${id}/reaction`;
+        const react = (emoji: unknown, supplied = headers, id = root.id) =>
+          fetch(address(id), { method: 'PUT', headers: supplied, body: JSON.stringify({ emoji }) });
+        for (const [supplied, status] of [
+          [{ ...headers, Cookie: '' }, 401],
+          [{ ...headers, Origin: 'https://other.test' }, 403],
+          [{ ...headers, 'X-CSRF-Protection': '' }, 403],
+        ] as const)
+          assert.equal((await react('👍', supplied)).status, status);
+        for (const emoji of ['', '❤', '💩', '👍👍', null, 1])
+          assert.equal((await react(emoji)).status, 400);
+        assert.equal(
+          (
+            await fetch(address(), {
+              method: 'PUT',
+              headers,
+              body: JSON.stringify({ emoji: '👍', accountId: b.id }),
+            })
+          ).status,
+          400,
+        );
+        for (const emoji of ['👍', '❤️', '😂', '😮', '😢', '🔥']) {
+          const response = await react(emoji);
+          assert.equal(response.status, 200);
+          assert.deepEqual(await response.json(), {
+            commentId: root.id,
+            myReaction: emoji,
+            reactions: [{ emoji, count: 1 }],
+          });
+        }
+        assert.equal((await react('🔥')).status, 200);
+        assert.equal(
+          (await data!.query('SELECT * FROM post_comment_reactions WHERE comment_id=$1', [root.id]))
+            .rowCount,
+          1,
+        );
+        const remove = () => fetch(address(), { method: 'DELETE', headers });
+        for (let i = 0; i < 2; i++) {
+          const response = await remove();
+          assert.equal(response.status, 200);
+          assert.deepEqual(await response.json(), {
+            commentId: root.id,
+            myReaction: null,
+            reactions: [],
+          });
+        }
+        assert.equal((await react('❤️', { ...headers, Cookie: b.cookie })).status, 200);
+        await react('👍');
+        const removed = await (await remove()).json();
+        assert.deepEqual(removed, {
+          commentId: root.id,
+          myReaction: null,
+          reactions: [{ emoji: '❤️', count: 1 }],
+        });
+        assert.equal(
+          (
+            await fetch(address(root.id, post.id), {
+              method: 'PUT',
+              headers,
+              body: JSON.stringify({ emoji: '👍' }),
+            })
+          ).status,
+          404,
+        );
+        for (const change of ['blocked_at=now()', 'email_verified_at=NULL']) {
+          await data!.query(`UPDATE accounts SET ${change} WHERE id=$1`, [b.id]);
+          assert.equal((await react('👍')).status, 404);
+          await data!.query(
+            'UPDATE accounts SET blocked_at=NULL,email_verified_at=now() WHERE id=$1',
+            [b.id],
+          );
+        }
+        await data!.query('UPDATE accounts SET blocked_at=now() WHERE id=$1', [a.id]);
+        assert.equal((await react('👍')).status, 401);
+        await data!.query('UPDATE accounts SET blocked_at=NULL WHERE id=$1', [a.id]);
+        await data!.query("UPDATE post_comments SET text='',deleted_at=now() WHERE id=$1", [
+          root.id,
+        ]);
+        assert.equal((await react('👍')).status, 404);
+        assert.equal((await remove()).status, 404);
+        const responses = await Promise.all([
+          react('😢', { ...headers, Cookie: b.cookie }, reply.id),
+          react('🔥', { ...headers, Cookie: b.cookie }, reply.id),
+        ]);
+        for (const response of responses) assert.equal(response.status, 200);
+        const rows = (
+          await data!.query('SELECT emoji FROM post_comment_reactions WHERE comment_id=$1', [
+            reply.id,
+          ])
+        ).rows;
+        assert.equal(rows.length, 1);
+        assert.ok(['😢', '🔥'].includes(rows[0].emoji));
+        const safe = await (await react('🔥', { ...headers, Cookie: b.cookie }, reply.id)).text();
+        for (const value of [a.id, b.id, 'accountId', 'requestHash'])
+          assert.equal(safe.includes(value), false);
+      },
+    );
+
+    await t.test(
       'deleting a post cascades comments, preserves notification history and never renews sessions',
       async () => {
         const response = await fetch(`${host}/api/v1/posts/${post.id}`, {
