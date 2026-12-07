@@ -1,0 +1,10 @@
+# Codex CLI 0.174.0. Только проектные defaults субагентов.
+# Модель основного агента, sandbox и approval policy наследуются без изменений.
+[agents]
+enabled = true
+# До трёх агентов суммарно: координатор и два дочерних потока.
+max_concurrent_threads_per_session = 2
+# Технический лимит V1; в V2 один уровень закреплён инструкциями проекта.
+max_depth = 1
+default_subagent_model = "gpt-6-luna"
+default_subagent_reasoning_effort = "low"
