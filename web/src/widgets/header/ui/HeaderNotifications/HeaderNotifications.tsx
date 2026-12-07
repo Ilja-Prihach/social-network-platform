@@ -60,6 +60,7 @@ export const HeaderNotifications = ({ userId }: HeaderNotificationsProps) => {
     follow: toText(content.profileFollow),
     comment: toText(content.postComment),
     reply: toText(content.commentReply),
+    reaction: toText(content.commentReaction),
     targetUnavailable: toText(content.targetUnavailable),
     readError: toText(content.readError),
   };
@@ -67,13 +68,15 @@ export const HeaderNotifications = ({ userId }: HeaderNotificationsProps) => {
   const follow = labels.follow;
   const comment = labels.comment;
   const reply = labels.reply;
+  const reaction = labels.reaction;
   const onNewNotification = useCallback(
     (item: NotificationItem) => {
       if (
         item.kind === 'post-like' ||
         item.kind === 'follow' ||
         item.kind === 'post-comment' ||
-        item.kind === 'comment-reply'
+        item.kind === 'comment-reply' ||
+        item.kind === 'comment-reaction'
       ) {
         showAlert(
           formatNotificationMessage(item, {
@@ -81,17 +84,20 @@ export const HeaderNotifications = ({ userId }: HeaderNotificationsProps) => {
             follow,
             'post-comment': comment,
             'comment-reply': reply,
+            'comment-reaction': reaction,
           }),
           'notification',
           item.kind === 'follow'
             ? 'person-add-outline'
-            : item.kind === 'post-comment' || item.kind === 'comment-reply'
+            : item.kind === 'post-comment' ||
+                item.kind === 'comment-reply' ||
+                item.kind === 'comment-reaction'
               ? 'message-circle-outline'
               : 'heart-outline',
         );
       }
     },
-    [postLike, follow, comment, reply],
+    [postLike, follow, comment, reply, reaction],
   );
   useNotificationRealtimeSync({ enabled: true, userId, onNewNotification });
   const readError = labels.readError;
@@ -188,6 +194,7 @@ export const HeaderNotifications = ({ userId }: HeaderNotificationsProps) => {
                   followText={labels.follow}
                   commentText={labels.comment}
                   replyText={labels.reply}
+                  reactionText={labels.reaction}
                   href={notificationTargetHref(item, locale, pathname, search?.toString() ?? '')}
                   onNavigate={() => {
                     closePanel();

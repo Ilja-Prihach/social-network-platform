@@ -429,3 +429,6 @@ Reactions write API: dedicated posts-domain service/validation/provider, shared 
 
 
 Reactions read integration: existing PostCommentsService projection and optional PostsController viewer reused. Batch positive summaries/myReaction cover roots/replies/exact context and create/edit responses; neutral anchors unchanged. Backend scoped ESLint/build, feature15/15 and web tsc PASS. Added exact normal-comment field allowlist and nested summary keys, guest/other-actor/self selection, context/reply/edit consistency, hidden reactor omission; existing session no-renewal assertion still passes. No per-row request, unchanged schema12 not rerun.
+
+
+Reaction notifications: backend scoped ESLint/build и feature15/15 PASS; existing real HTTP SSE scenario дополнен новым kind/точным recipient/source/target link, read-by-click API, replace/retry/delete-readd/self без дополнительных сигналов/unread/date changes. Искусственная notification failure откатывает reaction и не сигналит; post deletion сохраняет reaction notice/readAt с NULL references. Shared frontend formatter/bell/toast6locales: scoped ESLint/tsc PASS. UI buttons пока не подключены, неизменённые heartbeat/schema не повторяли.

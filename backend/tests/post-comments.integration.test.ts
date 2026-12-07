@@ -832,6 +832,83 @@ test('comments preserve public reading, authenticated creation and atomic SSE no
             await data!.query('DROP TRIGGER reject_reply_notice ON notifications');
             await data!.query('DROP FUNCTION reject_reply_notice()');
           }
+          const reactionUrl = `${host}/api/v1/posts/${replyPost.id}/comments/${root.id}/reaction`;
+          const react = (emoji: string, cookie = a.cookie) =>
+            fetch(reactionUrl, {
+              method: 'PUT',
+              headers: { ...headers, Cookie: cookie },
+              body: JSON.stringify({ emoji }),
+            });
+          assert.equal((await react('👍')).status, 200);
+          const {
+            rows: [reactionNotice],
+          } = await data!.query(
+            "SELECT * FROM notifications WHERE post_id=$1 AND kind='comment-reaction'",
+            [replyPost.id],
+          );
+          assert.equal(reactionNotice.recipient_id, b.id);
+          assert.equal(reactionNotice.actor_id, a.id);
+          assert.equal(reactionNotice.comment_id, root.id);
+          assert.equal(reactionNotice.source_comment_id, root.id);
+          await until(`"notificationId":${reactionNotice.id}`);
+          const reactionInbox = await (
+            await fetch(`${host}/api/v1/notifications`, { headers: { Cookie: b.cookie } })
+          ).json();
+          assert.deepEqual(
+            reactionInbox.items.find((n: { id: number }) => n.id === reactionNotice.id).target,
+            { postId: replyPost.id, commentId: root.id },
+          );
+          assert.equal(
+            (
+              await fetch(`${host}/api/v1/notifications/mark-as-read`, {
+                method: 'PUT',
+                headers: { ...headers, Cookie: b.cookie },
+                body: JSON.stringify({ ids: [reactionNotice.id] }),
+              })
+            ).status,
+            204,
+          );
+          const reactionHistory = (
+            await data!.query('SELECT * FROM notifications WHERE id=$1', [reactionNotice.id])
+          ).rows[0];
+          const signalCount = observed.length;
+          for (const emoji of ['👍', '❤️', '😂']) assert.equal((await react(emoji)).status, 200);
+          for (let i = 0; i < 2; i++)
+            assert.equal((await fetch(reactionUrl, { method: 'DELETE', headers })).status, 200);
+          assert.equal((await react('🔥')).status, 200);
+          assert.equal((await react('😮', b.cookie)).status, 200);
+          assert.equal(observed.length, signalCount);
+          assert.deepEqual(
+            (
+              await data!.query(
+                "SELECT * FROM notifications WHERE post_id=$1 AND kind='comment-reaction'",
+                [replyPost.id],
+              )
+            ).rows,
+            [reactionHistory],
+          );
+          await data!.query(
+            "CREATE FUNCTION reject_reaction_notice() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'private failure'; END $$",
+          );
+          await data!.query(
+            "CREATE TRIGGER reject_reaction_notice BEFORE INSERT ON notifications FOR EACH ROW WHEN (NEW.kind='comment-reaction') EXECUTE FUNCTION reject_reaction_notice()",
+          );
+          try {
+            assert.equal((await react('😢', owner.cookie)).status, 500);
+            assert.equal(
+              (
+                await data!.query(
+                  'SELECT * FROM post_comment_reactions WHERE comment_id=$1 AND account_id=$2',
+                  [root.id, owner.id],
+                )
+              ).rowCount,
+              0,
+            );
+            assert.equal(observed.length, signalCount);
+          } finally {
+            await data!.query('DROP TRIGGER reject_reaction_notice ON notifications');
+            await data!.query('DROP FUNCTION reject_reaction_notice()');
+          }
           await data!.query('UPDATE notifications SET read_at=now() WHERE id=$1', [history[0].id]);
           const stored = (
             await data!.query('SELECT * FROM notifications WHERE id=$1', [history[0].id])
@@ -840,6 +917,19 @@ test('comments preserve public reading, authenticated creation and atomic SSE no
           assert.deepEqual(
             (await data!.query('SELECT * FROM notifications WHERE id=$1', [stored.id])).rows[0],
             { ...stored, post_id: null, comment_id: null, source_comment_id: null },
+          );
+          assert.deepEqual(
+            (await data!.query('SELECT * FROM notifications WHERE id=$1', [reactionNotice.id]))
+              .rows[0],
+            { ...reactionHistory, post_id: null, comment_id: null, source_comment_id: null },
+          );
+          assert.equal(
+            (
+              await data!.query('SELECT * FROM post_comment_reactions WHERE comment_id=$1', [
+                root.id,
+              ])
+            ).rowCount,
+            0,
           );
         } finally {
           stop.unsubscribe();

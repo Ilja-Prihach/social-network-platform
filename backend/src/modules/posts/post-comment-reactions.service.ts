@@ -1,9 +1,15 @@
 import { Injectable } from '@nestjs/common';
 import { and, eq, sql } from 'drizzle-orm';
 import { DatabaseService } from '../../infrastructure/database/database.service';
-import { accounts, postCommentReactions } from '../../infrastructure/database/schema';
+import {
+  accounts,
+  postCommentReactions,
+  profiles,
+  notifications,
+} from '../../infrastructure/database/schema';
 import type { ReactionEmoji } from '../../shared/reaction-emoji';
 import { PublicHttpError } from '../../shared/public-http-error';
+import { NotificationEventsService } from '../notifications/notification-events.service';
 import { visibleCommentAuthor } from './post-comments.queries';
 
 export interface CommentReactions {
@@ -14,7 +20,10 @@ export type ReactionResult = CommentReactions & { commentId: number };
 
 @Injectable()
 export class PostCommentReactionsService {
-  constructor(private readonly database: DatabaseService) {}
+  constructor(
+    private readonly database: DatabaseService,
+    private readonly events: NotificationEventsService,
+  ) {}
 
   async summaries(
     ids: number[],
@@ -54,7 +63,8 @@ export class PostCommentReactionsService {
     commentId: number,
     emoji?: ReactionEmoji,
   ): Promise<ReactionResult> {
-    return this.database.db.transaction(async (tx) => {
+    let event: { recipient: string; id: number } | undefined;
+    const result = await this.database.db.transaction(async (tx) => {
       const {
         rows: [target],
       } = await tx.execute<{ owner: string }>(sql`
@@ -67,10 +77,11 @@ export class PostCommentReactionsService {
         FOR SHARE OF c, p, pa, ca`);
       if (!target) throw new PublicHttpError(404, 'COMMENT_NOT_FOUND', 'Comment not found');
       const [actor] = await tx
-        .select({ id: accounts.id })
+        .select({ id: accounts.id, name: profiles.userName })
         .from(accounts)
+        .innerJoin(profiles, eq(profiles.accountId, accounts.id))
         .where(and(eq(accounts.id, actorId), visibleCommentAuthor()))
-        .for('share');
+        .for('share', { of: accounts });
       if (!actor) throw new PublicHttpError(401, 'SESSION_INVALID', 'Sign in again');
       if (emoji === undefined) {
         await tx
@@ -90,7 +101,25 @@ export class PostCommentReactionsService {
             set: { emoji },
           });
       }
+      if (emoji !== undefined && target.owner !== actorId) {
+        const [notice] = await tx
+          .insert(notifications)
+          .values({
+            kind: 'comment-reaction',
+            postId,
+            commentId,
+            sourceCommentId: commentId,
+            actorId,
+            recipientId: target.owner,
+            actorName: actor.name,
+          })
+          .onConflictDoNothing()
+          .returning({ id: notifications.id });
+        if (notice) event = { recipient: target.owner, id: notice.id };
+      }
       return { commentId, ...(await this.summaries([commentId], actorId, tx)).get(commentId)! };
     });
+    if (event) this.events.changed(event.recipient, event.id);
+    return result;
   }
 }
