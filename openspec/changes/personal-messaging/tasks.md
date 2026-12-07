@@ -17,8 +17,8 @@
 
 ## 2. Чтение и доступ — commit 2
 
-- [ ] 2.1 Реализовать messaging.module.ts/controller.ts/types.ts/validation.ts и подключение в backend/src/app.module.ts. Endpoints get-or-create/list/history и DTO — design. До кода найти consumers/exact-shape assertions через rg. Проверить tests/messaging.integration.test.ts: 401, третья сторона 404, Origin, expected-viewer mismatch, недоступный профиль/self, гонка get-or-create и allowlist DTO.
-- [ ] 2.2 Реализовать exclusive cursor: список по 20, история по 30; тесты одинаковых timestamps и границ страниц без пропусков/дублей. Проверить узкий suite и backend lint; обновить BFF.md API/security в этом же шаге.
+- [x] 2.1 Реализовать messaging.controller.ts/messaging-reads.service.ts/messaging.types.ts/messaging.validation.ts и подключение в backend/src/app/app.module.ts. Endpoints get-or-create/list/history и DTO — design. До кода найти consumers/exact-shape assertions через rg. Проверить tests/messaging.integration.test.ts: 401, третья сторона 404, Origin, expected-viewer mismatch, недоступный профиль/self, гонка get-or-create и allowlist DTO.
+- [x] 2.2 Реализовать exclusive cursor: список по 20, история по 30; тесты одинаковых timestamps и границ страниц без пропусков/дублей. Проверить узкий suite и backend lint; обновить BFF.md API/security в этом же шаге.
 
 ## 3. Надёжная отправка — commit 3
 

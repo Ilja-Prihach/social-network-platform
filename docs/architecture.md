@@ -161,3 +161,10 @@ PostsController.feed использует существующий PostImagesGua
 В `backend/src/infrastructure/database/schema.ts` и добавочной миграции `0016_direct_messaging.sql` введены `direct_conversations` и `messages`. Упорядоченная уникальная пара аккаунтов исключает дубли личных диалогов; уникальность `(author_id, client_message_id)` обеспечивает повтор одной отправки без второй записи. FK ограничивают удаление связанных аккаунтов и диалогов, текст ограничен 10 000 символами. Индекс истории — `(conversation_id, created_at, id)`.
 
 `MessagingService.getOrCreate` возвращает канонический диалог при конкурентном создании; `append` проверяет участие автора, возвращает прежнее сообщение при точном повторе и 409 при повторе ключа с другим текстом/диалогом. Автор и время задаются серверной записью. Это внутренний сервис хранения; модуль ещё не подключён к HTTP, UI остаётся прежним. Миграция пока применена только в изолированном тесте. Подробный согласованный план: [personal-messaging](../openspec/changes/personal-messaging/tasks.md).
+
+
+### Личная переписка: API чтения PR01 (в работе)
+
+MessagingController и сервисы хранения/чтения подключены через существующий `backend/src/app/app.module.ts` по образцу posts. POST direct разрешает публичный числовой профиль в account UUID на сервере; DTO использует только публичные profile IDs. Сессии, Origin/CSRF и ограниченный per-process RegistrationLimiter переиспользованы; создание/open ограничено 10 запросами/минуту на actor.
+
+GET list/history проверяют session actor и обязательный X-Expected-Viewer, ответы no-store. Личный список/lastMessage получает один параметризованный SQL с LATERAL, история после проверки участия — один ограниченный запрос; нет N+1. Exclusive cursors сохраняют timestamp с микросекундами и UUID, история привязана к диалогу. Foreign/missing dialog одинаково 404; DTO allowlist не содержит email/account UUID. UI/отправка HTTP ещё не подключены. Контракт: [BFF](../BFF.md#direct-messaging-pr01--backend-read-stage-in-progress).

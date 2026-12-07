@@ -23,7 +23,7 @@ UNIQUE(authorId, clientMessageId) защищает повтор отправки
 
 ### API и доступ
 
-Новый backend/src/modules/messaging/: messaging.module.ts, messaging.controller.ts, messaging.service.ts, messaging.validation.ts, messaging.types.ts. Подключить модуль в app.module.ts. Переиспользовать session-http/assertSessionMutation и SessionsService, без собственной авторизации или Next route handler.
+Новый backend/src/modules/messaging/: messaging.controller.ts, messaging.service.ts, messaging-reads.service.ts, messaging.validation.ts, messaging.types.ts. Подключить controller/providers в существующем backend/src/app/app.module.ts по образцу posts; отдельный модуль не нужен. Переиспользовать session-http/assertSessionMutation и SessionsService, без собственной авторизации или Next route handler.
 
 Предлагаемые endpoints:
 - POST /api/v1/messaging/direct {profileId:number} → Conversation; идемпотентный get-or-create пары, self/недоступный профиль отклоняются.

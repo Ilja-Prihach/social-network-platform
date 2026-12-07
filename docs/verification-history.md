@@ -476,3 +476,11 @@ Web lint и итоговая production build/TypeScript PASS. Одно ново
 - Проверены конкурентное создание канонической пары, SQL-ограничения пары/FK, параллельный повтор отправки, конфликт ключа, запрет записи постороннего, границы 10 000/10 001 Unicode code points и пробельный текст.
 - `npm run build` и `npm run lint` в backend PASS. Тест: `TEST_DATABASE_URL=<isolated> node --test dist/tests/messaging.integration.test.js`. Полные suites/web build/browser automation не запускались: UI/API ещё не менялись.
 - Изолированная временная PostgreSQL из локального образа, миграции до 0016 применены в одноразовой базе, база удалена тестом. Рабочая БД/секреты/зависимости не затрагивались. Приёмка всей переписки и независимый итоговый review впереди.
+
+
+### 2026-12-07 — PR01 переписки, шаг API чтения
+
+- Новый HTTP integration test сначала подтвердил отсутствие POST direct (404 вместо 200); после реализации final messaging-http suite 8/8 PASS (родитель и 7 subtests).
+- Проверены session/no-store, обязательный/mismatched expected-viewer, Origin/CSRF, одинаковый 404 foreign/missing, недоступный профиль и self, body/query allowlists, privacy exact-shape DTO, курсоры микросекунд/равных timestamp: 65 сообщений страницами 30/30/5 и 24 диалога 20/4. Проверен лимит 10 direct-запросов/минуту по session actor и независимость другого actor.
+- Backend build и lint PASS; после дополнения тестов выполнены build, только изменившийся suite и eslint только изменённого теста. App health/unknown-route contract PASS при первом запуске; неизменённый не повторяли. Storage suite первого шага не повторяли: storage/schema неизменны. Полные suites/web/browser automation не запускались.
+- Тесты работали на одноразовой PostgreSQL; рабочая база и runtime не менялись. Итоговый независимый review и ручная приёмка всего PR впереди.
