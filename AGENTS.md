@@ -55,6 +55,7 @@ Project-specific operating guide for coding agents in this repository (v2 strict
 - Ask yourself: "Would a staff engineer approve this?"
 - Run tests, check logs, demonstrate correctness
 - Run the smallest required checks once for the changed code. Reuse recorded successful results while that code is unchanged; repeat or broaden checks only after relevant edits, a failure, a concrete unresolved concern, or an explicit owner request.
+- Before changing an API/DTO contract, use `rg` to find its consumers and exact-shape assertions (`Object.keys`, `deepEqual`, field allowlists, snapshots), including tests outside the feature's own suite. Update affected types, mappings, documentation and assertions together; cover nested fields, nullability and legacy records without weakening privacy or exact-field checks. Run the directly affected contract suites once before push, reusing already successful unchanged checks; this does not require the full test suite.
 - Documentation-only edits do not require rebuilding or retesting unchanged application code. Keep local validation and automatic CI results distinct; do not manually duplicate successful CI without a concrete reason.
 - Batch independent reads and checks. Avoid repeated status polling and repeated reviews of the same evidence; fetch a result when it is needed for the next action. Do not create extra commits merely to record check or CI status.
 

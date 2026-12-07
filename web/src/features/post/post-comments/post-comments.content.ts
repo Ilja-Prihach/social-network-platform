@@ -3,6 +3,30 @@ import { t, type Dictionary } from 'intlayer';
 export default {
   key: 'post-comments',
   content: {
+    react: t({
+      en: 'Add reaction',
+      ru: 'Добавить реакцию',
+      fr: 'Ajouter une réaction',
+      es: 'Añadir reacción',
+      it: 'Aggiungi reazione',
+      he: 'הוסף תגובת אימוג׳י',
+    }),
+    reactions: t({
+      en: 'Reactions',
+      ru: 'Реакции',
+      fr: 'Réactions',
+      es: 'Reacciones',
+      it: 'Reazioni',
+      he: 'תגובות אימוג׳י',
+    }),
+    reactionFailed: t({
+      en: 'Could not change the reaction. Try again.',
+      ru: 'Не удалось изменить реакцию. Попробуйте ещё раз.',
+      fr: 'Impossible de modifier la réaction. Réessayez.',
+      es: 'No se pudo cambiar la reacción. Inténtalo de nuevo.',
+      it: 'Impossibile modificare la reazione. Riprova.',
+      he: 'לא ניתן לשנות את תגובת האימוג׳י. נסו שוב.',
+    }),
     reply: t({
       en: 'Reply',
       ru: 'Ответить',

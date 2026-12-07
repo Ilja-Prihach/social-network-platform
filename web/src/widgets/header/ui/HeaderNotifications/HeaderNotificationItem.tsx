@@ -16,6 +16,7 @@ type HeaderNotificationItemProps = {
   followText: string;
   commentText: string;
   replyText: string;
+  reactionText: string;
   href: string | null;
   onNavigate: () => void;
   onActivate: () => void;
@@ -32,6 +33,7 @@ export const HeaderNotificationItem = ({
   followText,
   commentText,
   replyText,
+  reactionText,
   href,
   onNavigate,
   onActivate,
@@ -49,6 +51,7 @@ export const HeaderNotificationItem = ({
           follow: followText,
           'post-comment': commentText,
           'comment-reply': replyText,
+          'comment-reaction': reactionText,
         })}
       </p>
       <time className={styles.notification_time} dateTime={item.notifyAt}>

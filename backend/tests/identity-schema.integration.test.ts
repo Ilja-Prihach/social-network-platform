@@ -10,6 +10,7 @@ import { migrate } from 'drizzle-orm/node-postgres/migrator';
 import { Pool } from 'pg';
 import type { PoolClient } from 'pg';
 import { profiles } from '../src/infrastructure/database/schema';
+import { REACTION_EMOJIS } from '../src/shared/reaction-emoji';
 
 const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 const token = 'a'.repeat(64);
@@ -191,6 +192,7 @@ test('identity migration and PostgreSQL integrity constraints', async (t) => {
         'email_verifications',
         'notifications',
         'password_credentials',
+        'post_comment_reactions',
         'post_comments',
         'post_image_uploads',
         'post_images',
@@ -223,6 +225,154 @@ test('identity migration and PostgreSQL integrity constraints', async (t) => {
           }
         });
       }
+
+      await scenario(
+        'comment reactions enforce one choice and preserve deduplicated notification history',
+        async (accountId) => {
+          const {
+            rows: [post],
+          } = await client.query(
+            "INSERT INTO posts(account_id,description) VALUES($1,'Reactions') RETURNING id",
+            [accountId],
+          );
+          const { rows: comments } = await client.query(
+            "INSERT INTO post_comments(post_id,account_id,text,request_id,request_hash) VALUES($1,$2,'First',$3,$5),($1,$2,'Second',$4,$5) RETURNING id",
+            [post.id, accountId, randomUUID(), randomUUID(), token],
+          );
+          const {
+            rows: [actor],
+          } = await client.query(
+            "INSERT INTO accounts(email) VALUES('Reactor@example.test') RETURNING id",
+          );
+          const insert =
+            'INSERT INTO post_comment_reactions(comment_id,account_id,emoji) VALUES($1,$2,$3)';
+          const target = comments[0].id;
+          await client.query(insert, [target, actor.id, REACTION_EMOJIS[0]]);
+          for (const emoji of REACTION_EMOJIS) {
+            await client.query(
+              'UPDATE post_comment_reactions SET emoji=$1 WHERE comment_id=$2 AND account_id=$3',
+              [emoji, target, actor.id],
+            );
+            assert.deepEqual(
+              (
+                await client.query(
+                  'SELECT emoji FROM post_comment_reactions WHERE comment_id=$1 AND account_id=$2',
+                  [target, actor.id],
+                )
+              ).rows,
+              [{ emoji }],
+            );
+          }
+          await rejected(
+            client,
+            insert,
+            [target, actor.id, '👍'],
+            '23505',
+            'post_comment_reactions_comment_id_account_id_pk',
+          );
+          await rejected(
+            client,
+            insert,
+            [2147483647, actor.id, '👍'],
+            '23503',
+            'post_comment_reactions_comment_id_post_comments_id_fk',
+          );
+          await rejected(
+            client,
+            insert,
+            [target, randomUUID(), '👍'],
+            '23503',
+            'post_comment_reactions_account_id_accounts_id_fk',
+          );
+          for (const emoji of ['', '❤', '👍👍', '🔥 ', 'other']) {
+            await rejected(
+              client,
+              'UPDATE post_comment_reactions SET emoji=$1 WHERE comment_id=$2 AND account_id=$3',
+              [emoji, target, actor.id],
+              '23514',
+              'post_comment_reactions_emoji',
+            );
+          }
+          // Reacting to your own comment is allowed; a different actor has an independent choice.
+          await client.query(insert, [target, accountId, '❤️']);
+          assert.equal(
+            (
+              await client.query('SELECT * FROM post_comment_reactions WHERE comment_id=$1', [
+                target,
+              ])
+            ).rowCount,
+            2,
+          );
+          const notice = `INSERT INTO notifications(kind,actor_id,recipient_id,actor_name,post_id,comment_id,source_comment_id,read_at)
+            VALUES($1,$2,$3,'Reactor',$4,$5,$5,now()) RETURNING *`;
+          const {
+            rows: [firstNotice],
+          } = await client.query(notice, [
+            'comment-reaction',
+            actor.id,
+            accountId,
+            post.id,
+            target,
+          ]);
+          await rejected(
+            client,
+            notice,
+            ['comment-reaction', actor.id, accountId, post.id, target],
+            '23505',
+            'notifications_actor_comment_reaction_unique',
+          );
+          await client.query(
+            'DELETE FROM post_comment_reactions WHERE comment_id=$1 AND account_id=$2',
+            [target, actor.id],
+          );
+          await client.query(insert, [target, actor.id, '😮']);
+          await rejected(
+            client,
+            notice,
+            ['comment-reaction', actor.id, accountId, post.id, target],
+            '23505',
+            'notifications_actor_comment_reaction_unique',
+          );
+          assert.deepEqual(
+            (await client.query('SELECT * FROM notifications WHERE id=$1', [firstNotice.id])).rows,
+            [firstNotice],
+          );
+          // Another target is independent, and ordinary comment history keeps its existing policy.
+          await client.query(notice, [
+            'comment-reaction',
+            actor.id,
+            accountId,
+            post.id,
+            comments[1].id,
+          ]);
+          await client.query(notice, ['post-comment', actor.id, accountId, post.id, target]);
+          await client.query(notice, ['post-comment', actor.id, accountId, post.id, target]);
+          await client.query("UPDATE post_comments SET text='',deleted_at=now() WHERE id=$1", [
+            target,
+          ]);
+          assert.equal(
+            (
+              await client.query('SELECT * FROM post_comment_reactions WHERE comment_id=$1', [
+                target,
+              ])
+            ).rowCount,
+            2,
+          );
+          const history = (await client.query('SELECT * FROM notifications ORDER BY id')).rows;
+          await client.query('DELETE FROM posts WHERE id=$1', [post.id]);
+          await client.query('SET CONSTRAINTS ALL IMMEDIATE');
+          assert.equal((await client.query('SELECT * FROM post_comment_reactions')).rowCount, 0);
+          assert.deepEqual(
+            (await client.query('SELECT * FROM notifications ORDER BY id')).rows,
+            history.map((row) => ({
+              ...row,
+              post_id: null,
+              comment_id: null,
+              source_comment_id: null,
+            })),
+          );
+        },
+      );
 
       await scenario(
         'reply links retain deleted anchors and post deletion preserves notification history',

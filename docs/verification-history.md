@@ -414,3 +414,33 @@ Owner acceptance: переходы работают, но badge2 оставал�
 ## 2026-12-06 — PR30 CI: точный HTTP-контракт уведомлений
 
 Run47655648900 упал на allowlist полей NotificationItem: старый test не учитывал новое target. Обновлён точный Object.keys список, дополнительно проверен target:null для всей fixture истории без сохранившегося поста; проверки изоляции/UUID не ослаблены. Приложение не менялось. Scoped ESLint/backend build и только notifications-http suite7/7 PASS; web/schema/прочие suites повторно не запускались. Исправление публикуется в текущий PR30.
+
+
+## 2026-12-07 — reactions, шаг хранения
+
+feat/comment-emoji-reactions от mainf4949df после owner mergePR30; DTO impact-check rule сохранено отдельным a78707c.0015/schema: PK actor/comment, exact6emoji allowlist, FK, новый notification kind и partial unique только для comment-reaction. NotificationsService DTO/fallback подготовлены, production actions такой kind ещё не создают. Generated snapshot штатный, ручной правки meta нет.
+
+Backend lint/build PASS. Узкие schema12/12 и прежний comments/notifications/context14/14 PASS (всего26). Проверены все6emoji/invalid variants, duplicate reaction/foreign IDs/independent actor/self choice; notice dedup после remove/re-add с неизменными date/readAt, independent target и coexistence прежних comment notices. Soft delete сохраняет relation, физическое post deletion удаляет reactions и обнуляет обе notification ссылки, сохраняя всю историю. Schema inventory обновлён. Exact DTO assertions вне feature просмотрены: поля/обычные outputs пока не менялись, новые summary contracts будут проверяться при подключении чтения.
+
+UI/endpoints/SSE нового kind и рабочая0015 не менялись; web/full suites/browser/CI повторно не запускались.13файлов:7backend (schema/common catalog/notification type/tests/SQL+generated meta),6docs (index/state/architecture/decision/BFF/history). Следующий шаг — идемпотентный PUT/DELETE по серверным правам.
+
+
+Reactions write API: dedicated posts-domain service/validation/provider, shared six-emoji catalog and batch summary helper. Scoped backend ESLint/build PASS; feature15/15 PASS: six choices/invalid/unknown fields, session/Origin/CSRF, own/foreign rows, duplicate PUT/repeated DELETE, replacement, hidden/unverified/deleted target, wrong post, visible reply under deleted root, concurrent choices one stored row and safe public DTO. Read endpoints/notifications/UI still pending; schema12 reused unchanged.
+
+
+Reactions read integration: existing PostCommentsService projection and optional PostsController viewer reused. Batch positive summaries/myReaction cover roots/replies/exact context and create/edit responses; neutral anchors unchanged. Backend scoped ESLint/build, feature15/15 and web tsc PASS. Added exact normal-comment field allowlist and nested summary keys, guest/other-actor/self selection, context/reply/edit consistency, hidden reactor omission; existing session no-renewal assertion still passes. No per-row request, unchanged schema12 not rerun.
+
+
+Reaction notifications: backend scoped ESLint/build и feature15/15 PASS; existing real HTTP SSE scenario дополнен новым kind/точным recipient/source/target link, read-by-click API, replace/retry/delete-readd/self без дополнительных сигналов/unread/date changes. Искусственная notification failure откатывает reaction и не сигналит; post deletion сохраняет reaction notice/readAt с NULL references. Shared frontend formatter/bell/toast6locales: scoped ESLint/tsc PASS. UI buttons пока не подключены, неизменённые heartbeat/schema не повторяли.
+
+
+Shared EmojiPicker: каталог6emoji, six-locales labels, native button keyboard/aria-pressed, initial focus и Escape callback, scoped SCSS. Никаких comments/auth/API зависимостей или новых packages. Scoped ESLint--max-warnings0/tsc/stylelint PASS; browser acceptance и подключение к comments renderer ещё впереди.
+
+
+## 2026-12-07 — реакции: UI, ревью и ручная приёмка
+
+Shared EmojiPicker подключён через CommentReactions к existing PostCommentItem для roots/replies/context. Selected counter click снимает, другой устанавливает; server summary patch обновляет оба page/context caches без изменения focusToken/cursors/черновика/scroll, без unrelated feed read cancellation. Existing actor/post write scope и account/target guards предотвращают позднее перетирание edit/create/delete snapshots. Old cached records без новых fields не вызывают crash, после read получают canonical summary.
+
+Итоговые web lint--max-warnings0, production build/TypeScript и stylelint PASS. Backend source после feature15/15 не менялся, повторный feature/schema не гоняли. Отдельно проверен exact HTTP notification contract вне feature suite:7/7 PASS; schema12/12 ранее PASS. Read-only review backend/migration/cache/Picker/notification wiring не нашло actionable blockers, дополнительных tests/browser/network review не запускал.
+
+0015 после private pg_dump backup локально применена, backend обновлён/ready, прежние аккаунты/публикации/история сохранены. Browser automation/скриншоты/full suites/CI duplication не запускались; owner manual acceptance до push/PR впереди. Финальный этап затрагивает entity reaction API/export, domain hook/cache/renderer/локали/стили и обязательную документацию; snapshot1847строк относится к первому schema-коммиту и штатно сгенерирован. Shared UI в отдельном проверенном коммите, UI/документация не смешаны с соседними restoration tasks.

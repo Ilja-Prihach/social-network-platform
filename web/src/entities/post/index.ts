@@ -26,6 +26,7 @@ export { PostLikesSummary } from './ui/PostLikesSummary';
 export { getPostComments, createPostComment, getPublicPost } from './api/postComments';
 export type {
   PostComment,
+  CommentReactions,
   PostCommentPage,
   CreatedComment,
   PostCommentEntry,
@@ -41,3 +42,5 @@ export {
 } from './api/postComments';
 
 export { getCommentContext } from './api/postComments';
+
+export { setCommentReaction } from './api/postComments';

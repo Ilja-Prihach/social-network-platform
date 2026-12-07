@@ -31,7 +31,11 @@ export type PostReaction = {
   likesUserName: string | null;
 };
 
-export type PostComment = {
+export type CommentReactions = {
+  reactions: { emoji: string; count: number }[];
+  myReaction: string | null;
+};
+export type PostComment = CommentReactions & {
   id: number;
   ownerId: number;
   userName: string;

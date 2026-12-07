@@ -11,6 +11,14 @@ const headerNotificationsContent = {
       it: 'Pubblicazione non disponibile',
       he: 'הפרסום אינו זמין',
     }),
+    commentReaction: t({
+      en: '{name} reacted to your comment',
+      ru: '{name} отреагировал(а) на ваш комментарий',
+      fr: '{name} a réagi à votre commentaire',
+      es: '{name} reaccionó a tu comentario',
+      it: '{name} ha reagito al tuo commento',
+      he: '{name} הגיב/ה באימוג׳י לתגובה שלך',
+    }),
     commentReply: t({
       en: '{name} replied to your comment',
       ru: '{name} ответил(а) на ваш комментарий',

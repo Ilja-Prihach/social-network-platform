@@ -5,6 +5,7 @@ import type {
   CommentState,
   PostComment,
   PostCommentContext,
+  CommentReactions,
 } from '@/entities/post';
 
 type PostPage = { items: { id?: string; post?: { id: string }; commentsCount?: number }[] };
@@ -25,9 +26,19 @@ function containsPost(query: Query, postId: string): boolean {
   );
 }
 
-export async function cancelCommentReads(client: QueryClient, postId: string, actor: string) {
+export async function cancelCommentReads(
+  client: QueryClient,
+  postId: string,
+  actor: string,
+  includePostReads = true,
+) {
   const affected = (q: Query) => {
     if (q.queryKey[2] !== actor) return false;
+    if (
+      !includePostReads &&
+      ['home-post', 'home-posts', 'profile-posts'].includes(String(q.queryKey[0]))
+    )
+      return false;
     if (
       ['post-comments', 'post-comment-replies', 'post-comment-context', 'home-post'].includes(
         String(q.queryKey[0]),
@@ -158,3 +169,39 @@ export const commentContextKey = (
   actor: string | null | undefined,
   commentId: number | undefined,
 ) => ['post-comment-context', postId, actor ?? 'guest', commentId] as const;
+
+export function updateCommentReaction(
+  client: QueryClient,
+  postId: string,
+  actor: string,
+  result: CommentReactions & { commentId: number },
+) {
+  const data = { reactions: result.reactions, myReaction: result.myReaction };
+  const update = (item: PostComment) =>
+    item.id === result.commentId ? { ...item, ...data } : item;
+  client.setQueriesData<InfiniteData<PostCommentPage>>(
+    {
+      predicate: (query) =>
+        query.queryKey[1] === postId &&
+        query.queryKey[2] === actor &&
+        ['post-comments', 'post-comment-replies'].includes(String(query.queryKey[0])),
+    },
+    (cached) =>
+      cached && {
+        ...cached,
+        pages: cached.pages.map((page) => ({
+          ...page,
+          items: page.items.map((item) => ('unavailable' in item ? item : update(item))),
+        })),
+      },
+  );
+  client.setQueriesData<PostCommentContext>(
+    { queryKey: ['post-comment-context', postId, actor] },
+    (cached) =>
+      cached && {
+        ...cached,
+        root: cached.root && !('unavailable' in cached.root) ? update(cached.root) : cached.root,
+        comment: cached.comment ? update(cached.comment) : null,
+      },
+  );
+}

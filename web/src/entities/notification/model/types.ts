@@ -1,7 +1,7 @@
 export type NotificationItem = {
   id: number;
   message: string;
-  kind?: 'post-like' | 'follow' | 'post-comment' | 'comment-reply';
+  kind?: 'post-like' | 'follow' | 'post-comment' | 'comment-reply' | 'comment-reaction';
   actorName?: string;
   isRead: boolean;
   notifyAt: string;
