@@ -118,12 +118,31 @@ export function useHomePosts(
     retry: false,
     staleTime: 60 * 1000,
     refetchOnMount: options?.enabled === false ? false : 'always',
-    refetchInterval: options?.enabled && !options.pauseRefresh ? 60 * 1000 : false,
-    refetchOnWindowFocus: !options?.pauseRefresh,
+    refetchInterval: (current) =>
+      options?.enabled && !options.pauseRefresh && current.state.status !== 'error'
+        ? 60 * 1000
+        : false,
+    refetchOnWindowFocus: (current) => !options?.pauseRefresh && current.state.status !== 'error',
+    refetchOnReconnect: (current) => !options?.pauseRefresh && current.state.status !== 'error',
     refetchIntervalInBackground: options?.enabled ?? true,
   });
   return {
     ...query,
     isViewerValidated: query.data?.pages[0]?.validationToken === validationToken,
+    restart: async () => {
+      const sameViewer = () => {
+        const current = queryClient.getQueryData<MeResponse | null>(['me']);
+        return current !== undefined && (current?.userId ?? null) === options?.viewerId;
+      };
+      if (!(options?.enabled ?? true) || options?.viewerId === undefined || !sameViewer()) return;
+      const queryKey = ['home-posts', mode, options.viewerId] as const;
+      await queryClient.cancelQueries({ queryKey, exact: true });
+      if (!sameViewer()) return;
+      queryClient.setQueryData<InfiniteData<HomePostsPage>>(queryKey, {
+        pages: [],
+        pageParams: [],
+      });
+      await queryClient.invalidateQueries({ queryKey, exact: true });
+    },
   };
 }

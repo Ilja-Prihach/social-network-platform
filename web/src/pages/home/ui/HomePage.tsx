@@ -3,7 +3,7 @@
 import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { getLocalizedUrl } from 'intlayer';
-import { useLocale } from 'next-intlayer';
+import { useDictionary, useLocale } from 'next-intlayer';
 import styles from './HomePage.module.scss';
 import { FeedPostCard, PostCard } from '@/widgets/post-card';
 import { PeopleCounter } from '@/widgets/people-counter';
@@ -12,6 +12,9 @@ import { HomeQueryBridge } from './HomeQueryBridge';
 import { useHomePosts } from '../model/useHomePosts';
 import type { PostCardVM } from '@/widgets/post-card';
 import { HomePostViewer } from './HomePostViewer';
+import { Button } from '@/shared/ui/Button';
+import { isApiError } from '@/shared/api/types';
+import content from '../home.content';
 
 type Props = {
   initialPosts?: PostCardVM[];
@@ -33,8 +36,10 @@ export function HomePage({
   const router = useRouter();
   const [isPostOpen, setIsPostOpen] = useState(false);
   const { locale } = useLocale();
+  const text = useDictionary(content);
   const loadMoreRef = useRef<HTMLDivElement | null>(null);
-  const { data: me } = useMe();
+  const identity = useMe();
+  const me = identity.data;
   const viewerId = me === undefined ? undefined : (me?.userId ?? null);
   const personal = mode === 'feed' && typeof viewerId === 'string';
   const initialForViewer = useMemo(() => {
@@ -57,7 +62,16 @@ export function HomePage({
       initialViewerId !== undefined &&
       viewerId === initialViewerId,
   });
-  const { hasNextPage, isFetchingNextPage, fetchNextPage } = postsQuery;
+  const {
+    hasNextPage,
+    isFetchingNextPage,
+    fetchNextPage,
+    data: postsData,
+    isFetching: fetchingPosts,
+    isError: postsFailed,
+    isViewerValidated,
+    refetch: refetchPosts,
+  } = postsQuery;
   const items = useMemo(
     () =>
       personal && !postsQuery.isViewerValidated
@@ -65,7 +79,43 @@ export function HomePage({
         : (postsQuery.data?.pages.flatMap((page) => page.items) ?? initialForViewer),
     [personal, initialForViewer, postsQuery.data, postsQuery.isViewerValidated],
   );
-  const shouldShowPostSkeleton = postsQuery.isLoading && items.length === 0;
+  const sessionFailed = isFeed && viewerId === undefined && identity.isError;
+  const failed = sessionFailed || (isFeed ? postsQuery.isError : initialPostsError);
+  const cursorChanged =
+    isApiError<{ error?: { code?: string } }>(postsQuery.error) &&
+    postsQuery.error.data?.error?.code === 'INVALID_CURSOR';
+  const waitingForPosts =
+    isFeed &&
+    (viewerId === undefined ||
+      postsQuery.isPending ||
+      !postsQuery.data?.pages.length ||
+      (personal && !postsQuery.isViewerValidated));
+  const loading = items.length === 0 && !failed && (waitingForPosts || postsQuery.isFetching);
+  const empty = items.length === 0 && !failed && !loading;
+  const end = isFeed && items.length > 0 && !failed && !postsQuery.isFetching && !hasNextPage;
+  const shouldShowPostSkeleton = loading;
+  const retry = async () => {
+    if (sessionFailed) await identity.refetch();
+    else if (!isFeed) router.refresh();
+    else if (cursorChanged || items.length === 0) await postsQuery.restart();
+    else if (postsQuery.isFetchNextPageError) await fetchNextPage();
+    else await postsQuery.refetch();
+  };
+
+  useEffect(() => {
+    if (!isFeed || isPostOpen || viewerId === undefined || fetchingPosts || postsFailed) return;
+    if (!postsData?.pages.length || (personal && !isViewerValidated)) void refetchPosts();
+  }, [
+    isFeed,
+    isPostOpen,
+    viewerId,
+    personal,
+    postsData,
+    fetchingPosts,
+    postsFailed,
+    isViewerValidated,
+    refetchPosts,
+  ]);
 
   useEffect(() => {
     if (!isFeed || isPostOpen) return;
@@ -75,7 +125,13 @@ export function HomePage({
 
     const observer = new IntersectionObserver(
       ([entry]) => {
-        if (!entry?.isIntersecting || !hasNextPage || isFetchingNextPage) {
+        if (
+          !entry?.isIntersecting ||
+          !hasNextPage ||
+          isFetchingNextPage ||
+          postsQuery.isFetching ||
+          postsQuery.isError
+        ) {
           return;
         }
 
@@ -89,7 +145,15 @@ export function HomePage({
     observer.observe(target);
 
     return () => observer.disconnect();
-  }, [fetchNextPage, hasNextPage, isFeed, isFetchingNextPage, isPostOpen]);
+  }, [
+    fetchNextPage,
+    hasNextPage,
+    isFeed,
+    isFetchingNextPage,
+    isPostOpen,
+    postsQuery.isFetching,
+    postsQuery.isError,
+  ]);
 
   return (
     <>
@@ -166,10 +230,47 @@ export function HomePage({
                     })}
               </div>
             )}
-            {isFeed && isFetchingNextPage && (
-              <div className={styles.load_more}>Loading more posts...</div>
+            {loading && (
+              <div className={styles.load_more} role="status">
+                {text.feedLoading.value}
+              </div>
             )}
-            {isFeed && hasNextPage && (
+            {empty && (
+              <div className={styles.load_more} role="status">
+                {text.feedEmpty.value}
+              </div>
+            )}
+            {failed && (
+              <div className={styles.load_more} role="alert">
+                <p>
+                  {sessionFailed
+                    ? text.feedSessionFailed.value
+                    : cursorChanged
+                      ? text.feedCursorChanged.value
+                      : postsQuery.isFetchNextPageError
+                        ? text.feedMoreFailed.value
+                        : text.feedFailed.value}
+                </p>
+                <Button
+                  variant="secondary"
+                  onClick={retry}
+                  disabled={postsQuery.isFetching || identity.isFetching}
+                >
+                  {cursorChanged ? text.feedReload.value : text.feedRetry.value}
+                </Button>
+              </div>
+            )}
+            {isFeed && isFetchingNextPage && (
+              <div className={styles.load_more} role="status">
+                {text.feedMoreLoading.value}
+              </div>
+            )}
+            {end && (
+              <div className={styles.load_more} role="status">
+                {text.feedEnd.value}
+              </div>
+            )}
+            {isFeed && hasNextPage && !postsQuery.isError && (
               <div ref={loadMoreRef} className={styles.scroll_trigger} aria-hidden />
             )}
           </main>

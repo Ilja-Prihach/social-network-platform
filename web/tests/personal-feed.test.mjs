@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { test } from 'node:test';
 import { runInNewContext } from 'node:vm';
 import ts from 'typescript';
-import { InfiniteQueryObserver, QueryClient } from '@tanstack/react-query';
+import { focusManager, InfiniteQueryObserver, QueryClient } from '@tanstack/react-query';
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 
@@ -97,9 +97,14 @@ function harness({
     'next/navigation': { useRouter: () => ({ refresh() {}, push() {} }) },
     'next-intlayer': {
       useLocale: () => ({ locale: 'en' }),
-      useDictionary: () => ({ failed: { value: 'Failed' } }),
+      useDictionary: () => new Proxy({}, { get: (_target, key) => ({ value: key }) }),
     },
     '@/shared/ui/Alert': { showAlert() {} },
+    '@/shared/ui/Button': {
+      Button: function TestButton({ children }) {
+        return React.createElement('button', null, children);
+      },
+    },
     '@/entities/profile/profile-follow.content': {},
     '@/entities/user/api/me.server': { getMeServerSafe: async () => me },
     '@/shared/api/server/serverApi': {
@@ -477,6 +482,219 @@ test('SSR personal request forwards only session cookies and disables shared HTT
   assert.equal(request.options.headers.Cookie, 'session=test-session');
   assert.equal(request.options.cache, 'no-store');
   assert.equal(request.options.method, 'GET');
+});
+
+function renderHome({ query = {}, me = { data: { userId: 'A' } }, props = {}, open = false } = {}) {
+  const h = harness();
+  const actions = [];
+  const effects = [];
+  const buttons = [];
+  const items = h.mocks['@/widgets/post-card'].mapPublicPostsToPostCardVM([dto(1)]);
+  h.mocks.react = {
+    ...React,
+    useEffect: (effect) => effects.push(effect),
+    ...(open ? { useState: () => [true, () => {}] } : {}),
+  };
+  h.mocks['next-intlayer'].useDictionary = () =>
+    new Proxy({}, { get: (_target, key) => ({ value: key }) });
+  h.mocks['@/features/auth/model/useMe'] = {
+    useMe: () => ({
+      refetch: async () => {
+        actions.push('identity');
+      },
+      ...me,
+    }),
+  };
+  h.mocks['../model/useHomePosts'] = {
+    useHomePosts: () => ({
+      data: { pages: [{ items, nextCursorPostId: null }] },
+      isViewerValidated: true,
+      isPending: false,
+      isFetching: false,
+      isError: false,
+      hasNextPage: false,
+      isFetchingNextPage: false,
+      refetch: async () => {
+        actions.push('refetch');
+      },
+      fetchNextPage: async () => {
+        actions.push('next');
+      },
+      restart: async () => {
+        actions.push('restart');
+      },
+      ...query,
+    }),
+  };
+  h.mocks['./HomePostViewer'] = { HomePostViewer: () => null };
+  h.mocks['./HomeQueryBridge'] = { HomeQueryBridge: () => null };
+  h.mocks['@/widgets/people-counter'] = { PeopleCounter: () => null };
+  h.mocks['@/widgets/post-card'].FeedPostCard = function TestFeedPostCard({ vm }) {
+    return React.createElement('p', null, `Post-${vm.post.id}`);
+  };
+  h.mocks['@/shared/ui/Button'] = {
+    Button: function TestButton({ children, onClick, disabled }) {
+      buttons.push({ label: children, onClick, disabled });
+      return React.createElement('button', { disabled }, children);
+    },
+  };
+  const { HomePage } = h.load('pages/home/ui/HomePage.tsx');
+  const html = renderToStaticMarkup(React.createElement(HomePage, { mode: 'feed', ...props }));
+  h.client.clear();
+  return { html, buttons, actions, effects };
+}
+
+test('home distinguishes pending identity, successful empty feed and exhausted feed', () => {
+  const loading = renderHome({
+    me: { data: undefined },
+    query: { data: undefined, isPending: true },
+  });
+  assert.ok(loading.html.includes('feedLoading'));
+  assert.equal(loading.html.includes('feedEmpty'), false);
+  const empty = renderHome({ query: { data: { pages: [{ items: [], nextCursorPostId: null }] } } });
+  assert.ok(empty.html.includes('feedEmpty'));
+  assert.equal(empty.html.includes('feedEnd'), false);
+  const end = renderHome();
+  assert.ok(end.html.includes('Post-1'));
+  assert.ok(end.html.includes('feedEnd'));
+});
+
+test('unknown identity failure retries identity without claiming guest or empty', async () => {
+  const view = renderHome({ me: { data: undefined, isError: true }, query: { data: undefined } });
+  assert.ok(view.html.includes('feedSessionFailed'));
+  assert.equal(view.html.includes('feedEmpty'), false);
+  await view.buttons[0].onClick();
+  assert.deepEqual(view.actions, ['identity']);
+});
+
+test('next-page error retains cards and retries only next page; bad cursor restarts instead', async () => {
+  for (const [error, expectedAction, expectedText] of [
+    [{ status: 503, data: null }, 'next', 'feedMoreFailed'],
+    [{ status: 400, data: { error: { code: 'INVALID_CURSOR' } } }, 'restart', 'feedCursorChanged'],
+  ]) {
+    const view = renderHome({
+      query: { isError: true, isFetchNextPageError: true, hasNextPage: true, error },
+    });
+    assert.ok(view.html.includes('Post-1'));
+    assert.ok(view.html.includes(expectedText));
+    assert.equal(view.html.includes('feedEnd'), false);
+    await view.buttons[0].onClick();
+    assert.deepEqual(view.actions, [expectedAction]);
+  }
+});
+
+test('closed viewer resumes missing page immediately; open viewer and errors do not auto-loop', () => {
+  for (const [open, error, calls] of [
+    [false, false, 1],
+    [true, false, 0],
+    [false, true, 0],
+  ]) {
+    const view = renderHome({
+      open,
+      query: { data: undefined, isViewerValidated: false, isError: error },
+    });
+    view.effects.forEach((effect) => effect());
+    assert.equal(view.actions.filter((action) => action === 'refetch').length, calls);
+  }
+});
+
+test('restart discards old cursors and SSR seed, refetches only first page and preserves other actor', async () => {
+  const h = harness();
+  const old = {
+    pages: [
+      { items: [], nextCursorPostId: 7 },
+      { items: [], nextCursorPostId: null },
+    ],
+    pageParams: [0, 7],
+  };
+  h.client.setQueryData(['home-posts', 'feed', 'A'], old);
+  h.client.setQueryData(['home-posts', 'feed', 'B'], old);
+  const options = h
+    .load('pages/home/model/useHomePosts.ts')
+    .useHomePosts([], null, { viewerId: 'A', mode: 'feed', enabled: true });
+  const observer = new InfiniteQueryObserver(h.client, {
+    ...options,
+    refetchOnMount: false,
+    staleTime: Infinity,
+  });
+  const unsubscribe = observer.subscribe(() => {});
+  try {
+    await options.restart();
+    assert.equal(h.calls.length, 1);
+    assert.ok(h.calls[0].path.startsWith('/api/v1/posts/feed/0?'));
+    assert.deepEqual(observer.getCurrentResult().data.pageParams, [0]);
+    assert.deepEqual(h.client.getQueryData(['home-posts', 'feed', 'B']), old);
+  } finally {
+    unsubscribe();
+    h.client.clear();
+  }
+});
+
+test('restart ignores an actor switch while cancellation is awaited', async () => {
+  const h = harness();
+  const old = { pages: [{ items: [], nextCursorPostId: 7 }], pageParams: [0] };
+  h.client.setQueryData(['home-posts', 'feed', 'A'], old);
+  const options = h.load('pages/home/model/useHomePosts.ts').useHomePosts([], null, {
+    viewerId: 'A',
+    mode: 'feed',
+    enabled: true,
+  });
+  const pending = options.restart();
+  h.client.setQueryData(['me'], { userId: 'B' });
+  await pending;
+  assert.deepEqual(h.client.getQueryData(['home-posts', 'feed', 'A']), old);
+  assert.equal(h.calls.length, 0);
+  h.client.clear();
+});
+
+test('focus and interval do not erase a next-page error or automatically retry it', async () => {
+  let allowNext = false;
+  const h = harness({
+    request: async (path) => {
+      if (!path.includes('/0?')) {
+        if (!allowNext) throw { status: 503, data: null };
+        return { items: [dto(2)], nextCursor: null };
+      }
+      return { items: [dto(1)], nextCursor: 1 };
+    },
+  });
+  const options = h.load('pages/home/model/useHomePosts.ts').useHomePosts([], null, {
+    viewerId: 'A',
+    mode: 'feed',
+    enabled: true,
+  });
+  const observer = new InfiniteQueryObserver(h.client, { ...options, staleTime: 0 });
+  const previousFocus = focusManager.isFocused();
+  h.client.mount();
+  const unsubscribe = observer.subscribe(() => {});
+  try {
+    await observer.refetch();
+    await observer.fetchNextPage();
+    assert.equal(observer.getCurrentResult().isError, true);
+    const calls = h.calls.length;
+    focusManager.setFocused(false);
+    focusManager.setFocused(true);
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    assert.equal(h.calls.length, calls);
+    assert.equal(observer.getCurrentResult().isError, true);
+    const failedQuery = h.client.getQueryCache().find({ queryKey: ['home-posts', 'feed', 'A'] });
+    const interval =
+      typeof options.refetchInterval === 'function'
+        ? options.refetchInterval(failedQuery)
+        : options.refetchInterval;
+    assert.equal(interval, false);
+    assert.equal(observer.shouldFetchOnReconnect(), false);
+    allowNext = true;
+    await observer.fetchNextPage();
+    assert.equal(observer.getCurrentResult().isError, false);
+    assert.notEqual(options.refetchInterval(failedQuery), false);
+    assert.equal(observer.shouldFetchOnReconnect(), true);
+  } finally {
+    unsubscribe();
+    h.client.unmount();
+    h.client.clear();
+    focusManager.setFocused(previousFocus);
+  }
 });
 
 test('SSR data is seeded only for the matching resolved viewer, including a successful empty page', () => {
