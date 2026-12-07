@@ -1,0 +1,40 @@
+.picker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  width: max-content;
+  max-width: 100%;
+  padding: 6px;
+  border: 1px solid var(--dark-100-color);
+  border-radius: 10px;
+  background: var(--dark-500-color);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 30%);
+}
+
+.emoji_button {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  font-size: 24px;
+  line-height: 1;
+
+  &:hover,
+  &[aria-pressed='true'] {
+    background: var(--dark-100-color);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--accent-500-color);
+    outline-offset: 1px;
+  }
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: default;
+  }
+}

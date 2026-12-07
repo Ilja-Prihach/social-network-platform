@@ -432,3 +432,6 @@ Reactions read integration: existing PostCommentsService projection and optional
 
 
 Reaction notifications: backend scoped ESLint/build и feature15/15 PASS; existing real HTTP SSE scenario дополнен новым kind/точным recipient/source/target link, read-by-click API, replace/retry/delete-readd/self без дополнительных сигналов/unread/date changes. Искусственная notification failure откатывает reaction и не сигналит; post deletion сохраняет reaction notice/readAt с NULL references. Shared frontend formatter/bell/toast6locales: scoped ESLint/tsc PASS. UI buttons пока не подключены, неизменённые heartbeat/schema не повторяли.
+
+
+Shared EmojiPicker: каталог6emoji, six-locales labels, native button keyboard/aria-pressed, initial focus и Escape callback, scoped SCSS. Никаких comments/auth/API зависимостей или новых packages. Scoped ESLint--max-warnings0/tsc/stylelint PASS; browser acceptance и подключение к comments renderer ещё впереди.
