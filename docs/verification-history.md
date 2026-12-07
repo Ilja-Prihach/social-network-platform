@@ -468,3 +468,11 @@ Shared EmojiPicker подключён через CommentReactions к existing Po
 Web lint и итоговая production build/TypeScript PASS. Одно новое exhaustive-deps warning исправлено; existing boundaries/middleware/Intlayer notices остаются. Backend после шага2 не менялся: posts18/18, lint/typecheck/build результаты используются повторно. SCSS не менялся, stylelint не нужен. Ручная приёмка описана в docs/features/personal-feed.md, не выполнялась агентом; browser automation, full suites и CI duplication не запускались. Карточка остаётся «В работе», push/PR/merge не выполнялись.
 
 Повторный review единственной находки background error/retry подтвердил отсутствие blockers. Итоговый build после исправления guards: compile/TypeScript PASS; исходный пользовательский web/AGENTS.md не изменён. Git hook ранее не был активирован (core.hooksPath не задан), приложение проверено отдельными командами; конфигурация hooks не менялась.
+
+
+### 2026-12-07 — PR01 переписки, шаг хранения
+
+- TDD: новый узкий integration test сначала падал из-за отсутствующего MessagingService; затем реализация прошла 7/7 (родитель и 6 subtests).
+- Проверены конкурентное создание канонической пары, SQL-ограничения пары/FK, параллельный повтор отправки, конфликт ключа, запрет записи постороннего, границы 10 000/10 001 Unicode code points и пробельный текст.
+- `npm run build` и `npm run lint` в backend PASS. Тест: `TEST_DATABASE_URL=<isolated> node --test dist/tests/messaging.integration.test.js`. Полные suites/web build/browser automation не запускались: UI/API ещё не менялись.
+- Изолированная временная PostgreSQL из локального образа, миграции до 0016 применены в одноразовой базе, база удалена тестом. Рабочая БД/секреты/зависимости не затрагивались. Приёмка всей переписки и независимый итоговый review впереди.

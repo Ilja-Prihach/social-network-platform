@@ -33,3 +33,6 @@ PR30 переходов из уведомлений и исправлений hy
 В `fix/restore-profile-interface` сохранённый ProfileDetailsPageClient снова подключён через прежний auth-gate: header, grid, viewer, клавиатура и URL-обработчики на месте. Presentation props шапки принимают доступные данные без ослабления общего PublicProfile DTO. Счётчики пока `—`, аватар без URL — иконка, ошибки публикаций/выбранного поста не ломают профиль. Backend этих данных не объявляется готовым, ничего из исходных компонентов не удаляется.
 
 Во время приёмки переходов владелец сообщил hydration mismatch и unread badge. Исправлен module-level SSR QueryClient (per-provider useState, SSR regression proof PASS); по уточнению владельца click подтверждает прочтение через existing API, passive75%/3сек сохранено. Scoped ESLint/TypeScript/stylelint PASS; эти исправления вошли в PR30, merge подтверждён владельцем.
+
+
+Личная переписка PR01 начата в `feat/direct-messaging`: реализовано только хранение диалогов/сообщений с защитой от дублей и проверкой участия автора. HTTP API и UI ещё не подключены, рабочая база не мигрирована. План: [personal-messaging](../openspec/changes/personal-messaging/tasks.md). Остальные PR мессенджера остаются отдельными задачами доски.
