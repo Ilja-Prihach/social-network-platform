@@ -75,6 +75,15 @@ Project-specific operating guide for coding agents in this repository (v2 strict
 
 ## Task Management
 
+### OpenSpec and Superpowers
+
+- OpenSpec is configured for Codex in `openspec/config.yaml`; project skills live in `.agents/skills/`. Usage and installation are documented in `docs/workflow.md`.
+- For non-trivial behavior changes, keep the agreed requirements and scenarios in OpenSpec, then derive the design and task checklist. Inspect the existing frontend and API consumers first. Record uncertainties instead of inventing behavior.
+- `openspec/specs/` holds maintained requirements; `openspec/changes/` holds proposed deltas, design and tasks. A specification is not proof of implementation or owner acceptance. Adopt existing scenarios incrementally; do not generate a speculative specification for the entire product.
+- Link the change from `tasks/todo.md` and the GitHub Projects card. Keep the detailed checklist in the change rather than maintaining duplicate plans.
+- Superpowers supplements the method of working; use the official Codex plugin when installed. Neither its workflow nor OpenSpec authorizes bypassing owner decisions, frontend preservation, teaching steps, branch rules or manual acceptance. Do not execute a whole plan, run broad checks, delete implementation to enforce TDD, or merge automatically because a skill suggests it.
+- Archive a completed change after merge and confirmation of its acceptance criteria. Leave partially restored scenarios open. Keep `docs/README.md` as the documentation entry point and update relevant current-state/API documents with behavior changes.
+
 1. **Plan First**: Write plan to `tasks/todo.md` with checkable items
 2. **Verify Plan**: Check in before starting implementation
 3. **Track Progress**: Mark items complete as you go
