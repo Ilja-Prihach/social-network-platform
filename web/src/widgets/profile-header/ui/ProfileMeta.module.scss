@@ -23,6 +23,13 @@
   margin-left: auto;
 }
 
+.profile_actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
 .stats {
   display: flex;
   flex-wrap: nowrap;

@@ -1,0 +1,274 @@
+'use client';
+import { Fragment, useLayoutEffect, useRef } from 'react';
+import Link from 'next/link';
+import { getLocalizedUrl } from 'intlayer';
+import { useDictionary, useLocale } from 'next-intlayer';
+import { useConversation } from '@/features/messaging';
+import { messagingContent } from '@/entities/message';
+import { Button } from '@/shared/ui/Button';
+import { Icon } from '@/shared/ui/Icon';
+import { isApiError } from '@/shared/api/types';
+import { PeerAvatar } from './PeerAvatar';
+import styles from './Messenger.module.scss';
+
+export function ConversationPanel({
+  actor,
+  id,
+  profileId,
+  onBack,
+}: {
+  actor: string;
+  id: string;
+  profileId: number;
+  onBack: () => void;
+}) {
+  const { conversation, detail, history, messages, validated, draft, change, submit, sendError } =
+    useConversation(actor, id);
+  const text = useDictionary(messagingContent),
+    { locale } = useLocale();
+  const viewport = useRef<HTMLDivElement>(null);
+  const olderAnchor = useRef<{ height: number; top: number } | null>(null);
+  const initialized = useRef(false),
+    lastSeen = useRef<string | null>(null);
+  const first = messages[0]?.id,
+    last = messages.at(-1)?.id;
+  useLayoutEffect(() => {
+    const node = viewport.current;
+    if (!node || !validated) return;
+    if (olderAnchor.current && history.isFetchingNextPage) return;
+    if (olderAnchor.current) {
+      node.scrollTop = olderAnchor.current.top + node.scrollHeight - olderAnchor.current.height;
+      olderAnchor.current = null;
+    } else if (
+      !initialized.current ||
+      (lastSeen.current !== last && messages.at(-1)?.authorProfileId === profileId)
+    ) {
+      node.scrollTop = node.scrollHeight;
+    }
+    initialized.current = true;
+    lastSeen.current = last ?? null;
+  }, [first, last, messages.length, validated, profileId, messages, history.isFetchingNextPage]);
+  const loadOlder = async () => {
+    if (history.isFetchingNextPage) return;
+    const node = viewport.current;
+    if (node) olderAnchor.current = { height: node.scrollHeight, top: node.scrollTop };
+    const result = await history.fetchNextPage();
+    if (result.isError) olderAnchor.current = null;
+  };
+  const reload = () => {
+    void detail.refetch();
+    void history.refetch();
+  };
+  const count = Array.from(draft.text).length;
+  const time = new Intl.DateTimeFormat(locale, { hour: '2-digit', minute: '2-digit' });
+  const day = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'long', year: 'numeric' });
+  const date = (value: string) => new Date(value.replace(/(\.\d{3})\d+Z$/, '$1Z'));
+  const sendErrorText =
+    isApiError(sendError) && sendError.status === 429
+      ? text.rate.value
+      : draft.attempt
+        ? text.sendFailed.value
+        : text.invalid.value;
+
+  return (
+    <section
+      className={styles.thread}
+      aria-label={conversation?.peer.userName ?? text.direct.value}
+    >
+      <header className={styles.thread_header}>
+        <button
+          className={`${styles.icon_button} ${styles.back}`}
+          type="button"
+          onClick={onBack}
+          aria-label={text.back.value}
+        >
+          <Icon iconId="arrow-back-outline" />
+        </button>
+        {conversation ? (
+          <>
+            <PeerAvatar name={conversation.peer.userName} src={conversation.peer.avatarUrl} />
+            <div className={styles.peer_heading}>
+              <Link href={getLocalizedUrl(`/profile/${conversation.peer.profileId}`, locale)}>
+                {conversation.peer.userName}
+              </Link>
+              <span>{text.direct.value}</span>
+            </div>
+          </>
+        ) : (
+          <span className={styles.peer_heading}>{text.direct.value}</span>
+        )}
+        <button
+          type="button"
+          className={styles.refresh}
+          onClick={reload}
+          disabled={detail.isFetching || history.isFetching}
+        >
+          {text.refresh.value}
+        </button>
+      </header>
+      {detail.isError ? (
+        <div className={styles.centered} role="alert">
+          <p>
+            {isApiError(detail.error) && detail.error.status === 404
+              ? text.unavailable.value
+              : text.failed.value}
+          </p>
+          <Button variant="outline" onClick={reload}>
+            {text.retry.value}
+          </Button>
+        </div>
+      ) : !conversation ? (
+        <div className={styles.centered} role="status">
+          {text.loading.value}
+        </div>
+      ) : (
+        <>
+          <div
+            className={styles.history}
+            ref={viewport}
+            tabIndex={0}
+            aria-label={text.direct.value}
+          >
+            {!validated && history.isFetching ? (
+              <div className={styles.centered} role="status">
+                {text.loading.value}
+              </div>
+            ) : (
+              <>
+                {history.isError && (
+                  <div className={styles.inline_error} role="alert">
+                    <span>{text.failed.value}</span>
+                    <button
+                      className={styles.error_retry}
+                      type="button"
+                      onClick={() =>
+                        history.isFetchNextPageError ? void loadOlder() : void history.refetch()
+                      }
+                    >
+                      {text.retry.value}
+                    </button>
+                  </div>
+                )}
+                {validated && history.hasNextPage && (
+                  <div className={styles.history_start}>
+                    <button
+                      type="button"
+                      disabled={history.isFetchingNextPage}
+                      onClick={() => void loadOlder()}
+                    >
+                      {history.isFetchingNextPage ? text.loading.value : text.older.value}
+                    </button>
+                  </div>
+                )}
+                {validated && !history.hasNextPage && messages.length > 0 && (
+                  <p className={styles.history_start}>{text.beginning.value}</p>
+                )}
+                {validated && !history.isError && messages.length === 0 && (
+                  <div className={styles.centered}>
+                    <span className={styles.empty_mark}>
+                      <Icon iconId="message-circle-outline" width="32" height="32" />
+                    </span>
+                    <h2>{text.empty.value}</h2>
+                    <p>{text.emptyHint.value}</p>
+                  </div>
+                )}
+                {messages.map((message, index) => {
+                  const label = day.format(date(message.createdAt));
+                  const previous = messages[index - 1];
+                  const separator = !previous || day.format(date(previous.createdAt)) !== label;
+                  const own = message.authorProfileId === profileId;
+                  return (
+                    <Fragment key={message.id}>
+                      {separator && (
+                        <div className={styles.day}>
+                          <span>{label}</span>
+                        </div>
+                      )}
+                      <div className={`${styles.message_row} ${own ? styles.own : ''}`}>
+                        <div className={styles.bubble}>
+                          <p dir="auto">{message.text}</p>
+                          <time
+                            dateTime={message.createdAt}
+                            title={date(message.createdAt).toLocaleString(locale)}
+                          >
+                            {time.format(date(message.createdAt))}
+                          </time>
+                        </div>
+                      </div>
+                    </Fragment>
+                  );
+                })}
+              </>
+            )}
+          </div>
+          <form
+            className={styles.composer}
+            onSubmit={(event) => {
+              event.preventDefault();
+              void submit();
+            }}
+          >
+            {draft.failed && (
+              <div className={styles.send_error} role="alert">
+                <p>{sendErrorText}</p>
+                {draft.attempt && (
+                  <>
+                    <blockquote dir="auto">{draft.attempt.text.slice(0, 160)}</blockquote>
+                    <button
+                      className={styles.error_retry}
+                      type="button"
+                      disabled={draft.pending}
+                      onClick={() => void submit()}
+                    >
+                      {text.retry.value}
+                    </button>
+                  </>
+                )}
+              </div>
+            )}
+            <div className={styles.composer_input}>
+              <label className={styles.sr_only} htmlFor={`message-${id}`}>
+                {text.placeholder.value}
+              </label>
+              <textarea
+                id={`message-${id}`}
+                rows={2}
+                placeholder={text.placeholder.value}
+                value={draft.text}
+                onChange={(event) => change(event.target.value)}
+                aria-invalid={count > 10_000}
+                aria-describedby={`limit-${id}`}
+                dir="auto"
+                onKeyDown={(event) => {
+                  if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
+                    event.preventDefault();
+                    if (!draft.attempt) void submit();
+                  }
+                }}
+              />
+              <button
+                type="submit"
+                className={styles.send_button}
+                disabled={draft.pending || !!draft.attempt || !draft.text.trim() || count > 10_000}
+                aria-label={text.send.value}
+                title={text.send.value}
+              >
+                <Icon iconId="paper-plane-outline" />
+              </button>
+            </div>
+            <div className={styles.composer_meta}>
+              <span aria-live="polite">{draft.pending ? text.sending.value : text.hint.value}</span>
+              <span
+                id={`limit-${id}`}
+                className={count > 10_000 ? styles.over_limit : ''}
+                title={text.limit.value}
+              >
+                {count.toLocaleString(locale)} / 10 000
+              </span>
+            </div>
+          </form>
+        </>
+      )}
+    </section>
+  );
+}

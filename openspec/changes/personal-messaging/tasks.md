@@ -28,15 +28,15 @@
 ## 4. Интерфейс и полный сценарий — commit 4
 
 - [x] 4.1 Прочитать применимые локальные Next guides и Context7 только для новых/неизвестных API. В web/src/entities/message/{api,model} добавить DTO/client/query keys по actor. В web/src/features/messaging добавить начало диалога/отправку; тесты retry UUID, конфликт/401/mismatch и late response после смены actor.
-- [ ] 4.2 В web/src/widgets/messenger создать список/историю/composer, подключить в web/src/pages/messenger/ui/MessengerPage.tsx. Локализация *.content.ts и SCSS modules. Проверить состояния loading/empty/error/retry/end, пагинацию с сохранением scroll и сохранение нового текста, набранного во время pending; focused model tests и lint/stylelint.
-- [ ] 4.3 Подключить кнопку «Написать» через web/src/widgets/profile-header/ui/ProfileMeta.tsx без нарушения FSD/потери существующих действий. URL /messenger?conversationId, адаптация широкого/узкого экрана, навигация назад. Проверка контрактов и типов; ручной сценарий оформить в docs/features/messaging.md, связать из docs/README.md. Оповещения/онлайн/доставку не имитировать до PR02.
+- [x] 4.2 В web/src/widgets/messenger создать список/историю/composer, подключить в web/src/pages/messenger/ui/MessengerPage.tsx. Локализация *.content.ts и SCSS modules. Проверить состояния loading/empty/error/retry/end, пагинацию с сохранением scroll и сохранение нового текста, набранного во время pending; focused model tests и lint/stylelint.
+- [x] 4.3 Подключить кнопку «Написать» через web/src/widgets/profile-header/ui/ProfileMeta.tsx без нарушения FSD/потери существующих действий. URL /messenger?conversationId, адаптация широкого/узкого экрана, навигация назад. Проверка контрактов и типов; ручной сценарий оформить в docs/features/messaging.md, связать из docs/README.md. Оповещения/онлайн/доставку не имитировать до PR02.
 
 - [ ] 4.4 По отдельному согласию владельца адаптировать общий AppFrame/SidebarShell и sidebar CSS под мобильную нижнюю навигацию, сохранив все действия и RTL; отдельный коммит, проверить stylelint/build; ручная приёмка отдельно в 6.1.
 
 ## 5. Интеграционная сверка — отдельный commit при наличии исправлений
 
 - [x] 5.1 Один независимый review доступа/приватности и соответствия spec; профиль gpt-6.1-sol/medium, fork_turns=none, без записи/запусков проверок и дальнейшего делегирования. Исправить findings пакетом, перепроверить только изменения; отчёт reviewer сверить с доказательствами.
-- [ ] 5.2 Выполнить требуемые итоговые workspace lint/build после исправлений и затронутые contract suites; успешное неизменённое не повторять, CI не дублировать. В docs/project-status.md отделить PR01 от последующих возможностей, в docs/verification-history.md записать фактические результаты; проверить ссылки/состав diff.
+- [x] 5.2 Выполнить требуемые итоговые workspace lint/build после исправлений и затронутые contract suites; успешное неизменённое не повторять, CI не дублировать. В docs/project-status.md отделить PR01 от последующих возможностей, в docs/verification-history.md записать фактические результаты; проверить ссылки/состав diff.
 - [ ] 5.3 Перед ручной приёмкой подтвердить новый маршрут у реально запущенного backend (защищённый 401 вместо отсутствующего 404), чтобы исключить старый dist-процесс. Применение миграции/перезапуск только с нужными разрешениями, без вывода секретов.
 
 ## 6. Приёмка и публикация

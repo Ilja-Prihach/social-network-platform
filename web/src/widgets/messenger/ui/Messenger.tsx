@@ -1,0 +1,166 @@
+'use client';
+import { useSearchParams, useRouter } from 'next/navigation';
+import Link from 'next/link';
+import { getLocalizedUrl } from 'intlayer';
+import { useDictionary, useLocale } from 'next-intlayer';
+import { useConversationList } from '@/features/messaging';
+import { useMe } from '@/features/auth/model/useMe';
+import { messagingContent } from '@/entities/message';
+import { Icon } from '@/shared/ui/Icon';
+import { Button } from '@/shared/ui/Button';
+import { PeerAvatar } from './PeerAvatar';
+import { ConversationPanel } from './ConversationPanel';
+import styles from './Messenger.module.scss';
+
+function AuthenticatedMessenger({ actor, profileId }: { actor: string; profileId: number }) {
+  const text = useDictionary(messagingContent),
+    { locale } = useLocale();
+  const params = useSearchParams(),
+    router = useRouter();
+  const id = params?.get('conversationId') ?? null;
+  const list = useConversationList(actor);
+  const stamp = new Intl.DateTimeFormat(locale, { month: 'short', day: 'numeric' });
+  return (
+    <div className={`${styles.shell} ${id ? styles.selected : ''}`}>
+      <aside className={styles.sidebar} aria-label={text.title.value}>
+        <div className={styles.list_heading}>
+          <h2>{text.direct.value}</h2>
+          <button
+            className={styles.refresh}
+            type="button"
+            onClick={() => void list.refetch()}
+            disabled={list.isFetching}
+          >
+            {text.refresh.value}
+          </button>
+        </div>
+        <nav className={styles.list} aria-label={text.direct.value}>
+          {!list.validated && list.isFetching && (
+            <div className={styles.skeletons} role="status" aria-label={text.loading.value}>
+              {[0, 1, 2, 3].map((key) => (
+                <div key={key} className={styles.skeleton} />
+              ))}
+            </div>
+          )}
+          {list.isError && (
+            <div className={styles.list_status} role="alert">
+              <p>{text.failed.value}</p>
+              <Button
+                variant="outline"
+                onClick={() =>
+                  list.isFetchNextPageError ? void list.fetchNextPage() : void list.refetch()
+                }
+              >
+                {text.retry.value}
+              </Button>
+            </div>
+          )}
+          {list.validated && !list.isError && !list.items.length && (
+            <div className={styles.list_status}>
+              <Icon iconId="message-circle-outline" width="32" height="32" />
+              <h3>{text.noChats.value}</h3>
+              <p>{text.startHint.value}</p>
+            </div>
+          )}
+          {list.items.map((item) => (
+            <Link
+              className={`${styles.chat_row} ${item.id === id ? styles.active : ''}`}
+              key={item.id}
+              href={getLocalizedUrl(
+                `/messenger?conversationId=${encodeURIComponent(item.id)}`,
+                locale,
+              )}
+              aria-current={item.id === id ? 'page' : undefined}
+            >
+              <PeerAvatar name={item.peer.userName} src={item.peer.avatarUrl} />
+              <span className={styles.chat_copy}>
+                <span className={styles.chat_title}>
+                  <strong>{item.peer.userName}</strong>
+                  {item.lastMessage && (
+                    <time dateTime={item.lastMessage.createdAt}>
+                      {stamp.format(new Date(item.lastMessage.createdAt))}
+                    </time>
+                  )}
+                </span>
+                <span className={styles.preview} dir="auto">
+                  {item.lastMessage
+                    ? `${item.lastMessage.isOwn ? `${text.you.value}: ` : ''}${item.lastMessage.text}`
+                    : text.emptyHint.value}
+                </span>
+              </span>
+            </Link>
+          ))}
+          {list.validated && list.hasNextPage && (
+            <button
+              type="button"
+              className={styles.more}
+              disabled={list.isFetchingNextPage}
+              onClick={() => void list.fetchNextPage()}
+            >
+              {list.isFetchingNextPage ? text.loading.value : text.more.value}
+            </button>
+          )}
+        </nav>
+      </aside>
+      {id ? (
+        <ConversationPanel
+          key={`${actor}:${id}`}
+          actor={actor}
+          profileId={profileId}
+          id={id}
+          onBack={() => router.push(getLocalizedUrl('/messenger', locale))}
+        />
+      ) : (
+        <div className={styles.welcome}>
+          <span className={styles.welcome_mark}>
+            <Icon iconId="message-circle-outline" width="44" height="44" />
+          </span>
+          <h2>{text.choose.value}</h2>
+          <p>{text.chooseHint.value}</p>
+          <span className={styles.welcome_line} />
+        </div>
+      )}
+    </div>
+  );
+}
+
+export function Messenger() {
+  const me = useMe(),
+    text = useDictionary(messagingContent);
+  return (
+    <section className={styles.page}>
+      <header className={styles.page_heading}>
+        <span className={styles.heading_icon}>
+          <Icon iconId="message-circle-outline" />
+        </span>
+        <div>
+          <h1>{text.title.value}</h1>
+          <p>{text.subtitle.value}</p>
+        </div>
+      </header>
+      {!me.isFetchedAfterMount || me.isPending ? (
+        <div className={styles.gate} role="status">
+          {text.loading.value}
+        </div>
+      ) : me.isError ? (
+        <div className={styles.gate} role="alert">
+          <p>{text.failed.value}</p>
+          <Button variant="outline" onClick={() => void me.refetch()}>
+            {text.retry.value}
+          </Button>
+        </div>
+      ) : !me.data ? (
+        <div className={styles.gate}>
+          <h2>{text.signIn.value}</h2>
+          <Button href="/sign-in">{text.login.value}</Button>
+        </div>
+      ) : (
+        <AuthenticatedMessenger
+          key={me.data.userId}
+          actor={me.data.userId}
+          profileId={me.data.profileId}
+        />
+      )}
+    </section>
+  );
+}

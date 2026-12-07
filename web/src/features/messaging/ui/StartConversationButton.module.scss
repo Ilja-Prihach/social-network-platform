@@ -1,0 +1,11 @@
+.button {
+  gap: 8px;
+  min-height: 36px;
+  border-radius: 8px;
+  white-space: nowrap;
+
+  &:focus-visible {
+    outline: 2px solid var(--accent-100-color);
+    outline-offset: 3px;
+  }
+}
