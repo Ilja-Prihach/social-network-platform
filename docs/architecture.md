@@ -150,3 +150,7 @@ Notification kind comment-reaction подготовлен в enum/CHECK/DTO/fall
 Shared web EmojiPicker — самостоятельный UI primitive с six-emoji catalog/локализованными именами, selected/disabled/onSelect и optional onClose для Escape. Не импортирует comments/auth/entities/API; будущий message composer сможет передать вставку символа тем же callback. Доменный host управляет открытием и запросами. Primitive подключён через CommentReactions в общем row root/reply; host отвечает за открытие/закрытие и domain mutation.
 
 Реакции используют общий actor/post mutation scope с остальными comment writes, чтобы поздний edit snapshot не затёр реакцию. Canonical summary patch обновляет загруженные roots/replies/exact context, сохраняя focusToken и cursor chain. Cancel reads ограничен comments, не перезапускает unrelated feed/post queries. UI toggle выбирает идемпотентные PUT/DELETE, не считает counters локально. Read-only review без blockers; ручная приёмка владельца впереди.
+
+## Персональная лента — backend, 2026-12-07
+
+PostsController.feed использует существующий PostImagesGuard для обязательной read-only сессии, затем PostsService.feed добавляет фильтр своих авторов/подписок к общей queryPage. Один фильтр действует для rows/count/cursor; views пакетно собирает media/reactions/avatar. Публичные page/read сохраняют контракты. Новый маршрут /api/v1/posts/feed/:cursor, private no-store; schema/миграции/proxy не менялись. Web пока не подключён к персональному источнику.

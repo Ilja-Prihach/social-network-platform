@@ -271,3 +271,7 @@ Inbox Link строит локализованный URL из public IDs, сох
 Public read endpoints используют готовый optional viewer один раз; reactions агрегируются по выбранным normal IDs и исключают недоступных reactors, guest myReaction=null. PUT задаёт выбранное состояние, DELETE снимает: toggle остаётся UI-решением, чтобы retry не менял состояние повторно. Mutation summaries приходят с сервера, локальную арифметику не добавляем.
 
 EmojiPicker в shared имеет catalog/presentation/onSelect и не импортирует auth/comments/API. CommentReactions host управляет popup и доменным hook, будущие сообщения смогут использовать тот же callback. Доменный backend service и FK остаются comments-specific; common backend allowlist переиспользуем отдельно, без polymorphic storage. Canonical reaction patches используют текущую actor/post write очередь и сохраняют context focus/cursors/scroll.
+
+## 2026-12-07 — персональная лента
+
+Владелец принял свои посты вместе с постами подписок, новые сверху по (createdAt,id). Без подписок остаются свои, без постов — явное empty. Гость сохраняет публичную выдачу; ошибка определения сессии не считается гостем. После успешного follow/unfollow персональная цепочка начинается заново; доступный публично открытый пост сохраняется. Отдельный session-required GET с прежним DTO переиспользует SQL visibility и batch views; общий public endpoint сохраняет назначение. Реализован только backend-шаг, клиент/SSR/cache/states впереди.

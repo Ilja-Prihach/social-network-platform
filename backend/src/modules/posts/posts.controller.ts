@@ -216,6 +216,19 @@ export class PostsController {
     return this.likes.set(request.user.userId, postInteger(postId), false);
   }
 
+  @Get('feed/:cursor')
+  @UseGuards(PostImagesGuard)
+  feed(
+    @Req() request: PostImagesRequest,
+    @Param('cursor') cursor: string,
+    @Query() query: Record<string, unknown>,
+  ): ReturnType<PostsService['feed']> {
+    const page = postPage(query, 12, cursor);
+    if (page.direction !== 'desc')
+      throw new PublicHttpError(400, 'VALIDATION_ERROR', 'Feed order must be descending');
+    return this.posts.feed(page, request.user.userId);
+  }
+
   @Get('all/:cursor')
   @Header('Cache-Control', 'no-store')
   @Header('X-Content-Type-Options', 'nosniff')
