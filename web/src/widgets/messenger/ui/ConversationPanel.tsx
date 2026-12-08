@@ -7,6 +7,7 @@ import {
   useConversation,
   useMessageContext,
   useForwardMessage,
+  useMessageReactions,
   useMessageActions,
   useMessagingRealtime,
   useMessageVisibility,
@@ -18,7 +19,8 @@ import { Icon } from '@/shared/ui/Icon';
 import { isApiError } from '@/shared/api/types';
 import { PeerAvatar } from './PeerAvatar';
 import { MessageMenu } from './MessageMenu';
-import {ForwardDialog,type ConversationChoices} from './ForwardDialog';
+import { MessageReactionPicker, MessageReactorsDialog } from './MessageReactionsDialog';
+import { ForwardDialog, type ConversationChoices } from './ForwardDialog';
 import { showAlert } from '@/shared/ui/Alert';
 import styles from './Messenger.module.scss';
 
@@ -33,20 +35,31 @@ export function ConversationPanel({
   id: string;
   profileId: number;
   onBack: () => void;
-  choices:ConversationChoices;
+  choices: ConversationChoices;
 }) {
-  const {conversation,detail,history:latestHistory,messages:latestMessages,validated:latestValidated,draft,change,submit,sendError,reply}=useConversation(actor,id);
-  const context=useMessageContext(actor,id,draft.replyTo?.id);
-  const history=context.anchor?context:latestHistory;
-  const messages=context.anchor?context.items:latestMessages;
-  const validated=context.anchor?!!context.data:latestValidated;
-  const [highlighted,setHighlighted]=useState<string|null>(null);
+  const {
+    conversation,
+    detail,
+    history: latestHistory,
+    messages: latestMessages,
+    validated: latestValidated,
+    draft,
+    change,
+    submit,
+    sendError,
+    reply,
+  } = useConversation(actor, id);
+  const context = useMessageContext(actor, id, draft.replyTo?.id);
+  const history = context.anchor ? context : latestHistory;
+  const messages = context.anchor ? context.items : latestMessages;
+  const validated = context.anchor ? !!context.data : latestValidated;
+  const [highlighted, setHighlighted] = useState<string | null>(null);
   const text = useDictionary(messagingContent),
     { locale } = useLocale();
   const viewport = useRef<HTMLDivElement>(null);
   const realtime = useMessagingRealtime();
   const actions = useMessageActions(actor, id);
-  const forward=useForwardMessage(actor);
+  const forward = useForwardMessage(actor);
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
     const deadlines = messages
@@ -117,23 +130,53 @@ export function ConversationPanel({
     if (olderAnchor.current) {
       node.scrollTop = olderAnchor.current.top + node.scrollHeight - olderAnchor.current.height;
       olderAnchor.current = null;
-    } else if (!context.anchor && (
-      !initialized.current ||
-      (lastSeen.current !== last && messages.at(-1)?.authorProfileId === profileId)
-    )) {
+    } else if (
+      !context.anchor &&
+      (!initialized.current ||
+        (lastSeen.current !== last && messages.at(-1)?.authorProfileId === profileId))
+    ) {
       node.scrollTop = node.scrollHeight;
     }
     initialized.current = true;
     lastSeen.current = last ?? null;
-  }, [first, last, messages.length, validated, profileId, messages, history.isFetchingNextPage, context.anchor]);
-  useEffect(()=>{
-    const target=highlighted??context.anchor;
-    if(!target||!historyNode)return;
-    const node=historyNode.querySelector<HTMLElement>(`[data-message-row="${target}"]`);
-    if(node){historyNode.scrollTo({top:historyNode.scrollTop+node.getBoundingClientRect().top-historyNode.getBoundingClientRect().top-historyNode.clientHeight/2+node.clientHeight/2,behavior:'smooth'});}
-  },[highlighted,context.anchor,messages.length,historyNode]);
-  useEffect(()=>{if(!highlighted)return;const timer=setTimeout(()=>setHighlighted(null),2500);return()=>clearTimeout(timer);},[highlighted]);
-  const jump=(messageId:string)=>{if(messages.some(message=>message.id===messageId))setHighlighted(messageId);else {setHighlighted(null);context.open(messageId);}};
+  }, [
+    first,
+    last,
+    messages.length,
+    validated,
+    profileId,
+    messages,
+    history.isFetchingNextPage,
+    context.anchor,
+  ]);
+  useEffect(() => {
+    const target = highlighted ?? context.anchor;
+    if (!target || !historyNode) return;
+    const node = historyNode.querySelector<HTMLElement>(`[data-message-row="${target}"]`);
+    if (node) {
+      historyNode.scrollTo({
+        top:
+          historyNode.scrollTop +
+          node.getBoundingClientRect().top -
+          historyNode.getBoundingClientRect().top -
+          historyNode.clientHeight / 2 +
+          node.clientHeight / 2,
+        behavior: 'smooth',
+      });
+    }
+  }, [highlighted, context.anchor, messages.length, historyNode]);
+  useEffect(() => {
+    if (!highlighted) return;
+    const timer = setTimeout(() => setHighlighted(null), 2500);
+    return () => clearTimeout(timer);
+  }, [highlighted]);
+  const jump = (messageId: string) => {
+    if (messages.some((message) => message.id === messageId)) setHighlighted(messageId);
+    else {
+      setHighlighted(null);
+      context.open(messageId);
+    }
+  };
   const loadOlder = async () => {
     if (history.isFetchingNextPage) return;
     const node = viewport.current;
@@ -161,7 +204,51 @@ export function ConversationPanel({
       className={styles.thread}
       aria-label={conversation?.peer.userName ?? text.direct.value}
     >
-      {forward.source&&<ForwardDialog source={messages.find(message=>message.id===forward.source!.id)??latestMessages.find(message=>message.id===forward.source!.id)??null} choices={choices} pending={forward.pending} error={forward.error} attemptTarget={forward.attempt?.conversationId} onClose={forward.close} onChoose={conversationId=>{void forward.send(conversationId).then(ok=>{if(ok)showAlert(text.forwarded.value,'success');});}}/>}
+      {forward.source && (
+        <ForwardDialog
+          source={
+            messages.find((message) => message.id === forward.source!.id) ??
+            latestMessages.find((message) => message.id === forward.source!.id) ??
+            null
+          }
+          choices={choices}
+          pending={forward.pending}
+          error={forward.error}
+          attemptTarget={forward.attempt?.conversationId}
+          onClose={forward.close}
+          onChoose={(conversationId) => {
+            void forward.send(conversationId).then((ok) => {
+              if (ok) showAlert(text.forwarded.value, 'success');
+            });
+          }}
+        />
+      )}
+      {reactionTarget && (
+        <MessageReactionPicker
+          message={
+            messages.find((message) => message.id === reactionTarget) ??
+            latestMessages.find((message) => message.id === reactionTarget) ??
+            null
+          }
+          pending={reaction.pendingId !== null}
+          error={reaction.error}
+          onClose={() => setReactionTarget(null)}
+          onSelect={(emoji) => {
+            void reaction.set(reactionTarget, emoji).then((ok) => {
+              if (ok) setReactionTarget(null);
+            });
+          }}
+        />
+      )}
+      {reactorsTarget && (
+        <MessageReactorsDialog
+          actor={actor}
+          conversation={id}
+          messageId={reactorsTarget.messageId}
+          emoji={reactorsTarget.emoji}
+          onClose={() => setReactorsTarget(null)}
+        />
+      )}
       <header className={styles.thread_header}>
         <button
           className={`${styles.icon_button} ${styles.back}`}
@@ -214,11 +301,24 @@ export function ConversationPanel({
         </div>
       ) : (
         <>
-          {context.anchor && <div className={styles.context_toolbar}>
-            <span>{text.originalContext.value}</span>
-            {context.hasPreviousPage&&<button className={styles.message_action} type="button" disabled={context.isFetching} onClick={()=>void context.fetchPreviousPage()}>{text.newerMessages.value}</button>}
-            <button className={styles.message_action} type="button" onClick={context.close}>{text.returnLatest.value}</button>
-          </div>}
+          {context.anchor && (
+            <div className={styles.context_toolbar}>
+              <span>{text.originalContext.value}</span>
+              {context.hasPreviousPage && (
+                <button
+                  className={styles.message_action}
+                  type="button"
+                  disabled={context.isFetching}
+                  onClick={() => void context.fetchPreviousPage()}
+                >
+                  {text.newerMessages.value}
+                </button>
+              )}
+              <button className={styles.message_action} type="button" onClick={context.close}>
+                {text.returnLatest.value}
+              </button>
+            </div>
+          )}
           <div
             className={styles.history}
             ref={mountHistory}
@@ -281,17 +381,42 @@ export function ConversationPanel({
                         </div>
                       )}
                       <div
-                        className={`${styles.message_row} ${own ? styles.own : ''} ${message.id===(highlighted??context.anchor)?styles.highlighted:''}`}
+                        className={`${styles.message_row} ${own ? styles.own : ''} ${message.id === (highlighted ?? context.anchor) ? styles.highlighted : ''}`}
                         data-message-row={message.id}
                         data-message-id={own || message.deletedAt ? undefined : message.id}
                       >
                         <div className={styles.bubble}>
-                          {message.forwardedFrom&&!message.deletedAt&&<Link className={styles.forward_author} href={getLocalizedUrl(`/profile/${message.forwardedFrom.profileId}`,locale)}>{text.forwardedFrom.value} {message.forwardedFrom.userName}</Link>}
+                          {message.forwardedFrom && !message.deletedAt && (
+                            <Link
+                              className={styles.forward_author}
+                              href={getLocalizedUrl(
+                                `/profile/${message.forwardedFrom.profileId}`,
+                                locale,
+                              )}
+                            >
+                              {text.forwardedFrom.value} {message.forwardedFrom.userName}
+                            </Link>
+                          )}
 
-                          {message.replyTo && <button className={styles.reply_quote} type="button" disabled={message.replyTo.state!=='available'} onClick={()=>jump(message.replyTo!.id)}>
-                            <strong>{message.replyTo.author?.userName??text.originalUnavailable.value}</strong>
-                            <span dir="auto">{message.replyTo.state==='available'?message.replyTo.text:message.replyTo.state==='deleted'?text.deleted.value:text.originalUnavailable.value}</span>
-                          </button>}
+                          {message.replyTo && (
+                            <button
+                              className={styles.reply_quote}
+                              type="button"
+                              disabled={message.replyTo.state !== 'available'}
+                              onClick={() => jump(message.replyTo!.id)}
+                            >
+                              <strong>
+                                {message.replyTo.author?.userName ?? text.originalUnavailable.value}
+                              </strong>
+                              <span dir="auto">
+                                {message.replyTo.state === 'available'
+                                  ? message.replyTo.text
+                                  : message.replyTo.state === 'deleted'
+                                    ? text.deleted.value
+                                    : text.originalUnavailable.value}
+                              </span>
+                            </button>
+                          )}
                           {actions.editing?.id === message.id && !message.deletedAt ? (
                             <form
                               className={styles.edit_form}
@@ -390,6 +515,51 @@ export function ConversationPanel({
                               </div>
                             </div>
                           )}
+                          {!message.deletedAt && (message.reactions ?? []).length > 0 && (
+                            <div
+                              className={styles.message_reactions}
+                              role="group"
+                              aria-label={text.reactionsLabel.value}
+                            >
+                              {(message.reactions ?? []).map((item) => (
+                                <span className={styles.reaction_badge} key={item.emoji}>
+                                  <button
+                                    type="button"
+                                    disabled={reaction.pendingId !== null}
+                                    aria-pressed={message.myReaction === item.emoji}
+                                    aria-label={`${item.emoji} ${item.count}`}
+                                    onClick={() => {
+                                      void reaction
+                                        .set(
+                                          message.id,
+                                          message.myReaction === item.emoji
+                                            ? undefined
+                                            : item.emoji,
+                                        )
+                                        .then((ok) => {
+                                          if (!ok) showAlert(text.reactionFailed.value, 'error');
+                                        });
+                                    }}
+                                  >
+                                    {item.emoji} <span>{item.count}</span>
+                                  </button>
+                                  <button
+                                    type="button"
+                                    aria-label={`${text.reactors.value} ${item.emoji}`}
+                                    title={text.reactors.value}
+                                    onClick={() =>
+                                      setReactorsTarget({
+                                        messageId: message.id,
+                                        emoji: item.emoji,
+                                      })
+                                    }
+                                  >
+                                    ⋯
+                                  </button>
+                                </span>
+                              ))}
+                            </div>
+                          )}
                           <div className={styles.bubble_meta}>
                             {message.editedAt && !message.deletedAt && (
                               <span title={date(message.editedAt).toLocaleString(locale)}>
@@ -425,8 +595,45 @@ export function ConversationPanel({
                               </span>
                             )}
                             <MessageMenu label={text.messageActions.value}>
-                              {!message.deletedAt&&<button className={styles.message_action} type="button" onClick={()=>forward.start(message)}>{text.forwardMessage.value}</button>}
-                              {!message.deletedAt&&<button className={styles.message_action} type="button" onClick={()=>reply(message)}>{text.replyMessage.value}</button>}
+                              {!message.deletedAt && (
+                                <button
+                                  className={styles.message_action}
+                                  type="button"
+                                  onClick={() => {
+                                    reaction.clearError();
+                                    setReactionTarget(message.id);
+                                  }}
+                                >
+                                  {text.chooseReaction.value}
+                                </button>
+                              )}
+                              {!message.deletedAt && (message.reactions ?? []).length > 0 && (
+                                <button
+                                  className={styles.message_action}
+                                  type="button"
+                                  onClick={() => setReactorsTarget({ messageId: message.id })}
+                                >
+                                  {text.reactors.value}
+                                </button>
+                              )}
+                              {!message.deletedAt && (
+                                <button
+                                  className={styles.message_action}
+                                  type="button"
+                                  onClick={() => forward.start(message)}
+                                >
+                                  {text.forwardMessage.value}
+                                </button>
+                              )}
+                              {!message.deletedAt && (
+                                <button
+                                  className={styles.message_action}
+                                  type="button"
+                                  onClick={() => reply(message)}
+                                >
+                                  {text.replyMessage.value}
+                                </button>
+                              )}
                               {!message.deletedAt && (
                                 <button
                                   className={styles.message_action}
@@ -498,12 +705,33 @@ export function ConversationPanel({
               void submit();
             }}
           >
-            {draft.replyTo && <div className={styles.reply_selection}>
-              <div><strong>{text.replyingTo.value} {draft.replyTo.authorProfileId===profileId?text.you.value:conversation.peer.userName}</strong>
-                <p dir="auto">{context.preview.isFetching&&!context.replySource?text.loading.value:context.replySource&&!context.replySource.deletedAt?context.replySource.text:text.originalUnavailable.value}</p>
+            {draft.replyTo && (
+              <div className={styles.reply_selection}>
+                <div>
+                  <strong>
+                    {text.replyingTo.value}{' '}
+                    {draft.replyTo.authorProfileId === profileId
+                      ? text.you.value
+                      : conversation.peer.userName}
+                  </strong>
+                  <p dir="auto">
+                    {context.preview.isFetching && !context.replySource
+                      ? text.loading.value
+                      : context.replySource && !context.replySource.deletedAt
+                        ? context.replySource.text
+                        : text.originalUnavailable.value}
+                  </p>
+                </div>
+                <button
+                  className={styles.message_action}
+                  type="button"
+                  onClick={() => reply(null)}
+                  aria-label={text.cancelReply.value}
+                >
+                  ×
+                </button>
               </div>
-              <button className={styles.message_action} type="button" onClick={()=>reply(null)} aria-label={text.cancelReply.value}>×</button>
-            </div>}
+            )}
             {draft.failed && (
               <div className={styles.send_error} role="alert">
                 <p>{sendErrorText}</p>

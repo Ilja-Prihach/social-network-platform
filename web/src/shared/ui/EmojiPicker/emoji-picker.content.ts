@@ -3,6 +3,30 @@ import { t, type Dictionary } from 'intlayer';
 export default {
   key: 'emoji-picker',
   content: {
+    customEmoji: t({
+      ru: 'Другой эмодзи',
+      en: 'Another emoji',
+      fr: 'Autre emoji',
+      es: 'Otro emoji',
+      it: 'Altra emoji',
+      he: 'אימוג׳י אחר',
+    }),
+    customHint: t({
+      ru: 'Введите или вставьте один эмодзи',
+      en: 'Type or paste one emoji',
+      fr: 'Saisir ou coller un emoji',
+      es: 'Escribe o pega un emoji',
+      it: 'Scrivi o incolla una emoji',
+      he: 'הקלידו או הדביקו אימוג׳י אחד',
+    }),
+    applyEmoji: t({
+      ru: 'Выбрать',
+      en: 'Choose',
+      fr: 'Choisir',
+      es: 'Elegir',
+      it: 'Scegli',
+      he: 'בחירה',
+    }),
     label: t({
       en: 'Choose an emoji',
       ru: 'Выбрать эмодзи',

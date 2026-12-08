@@ -311,3 +311,14 @@ Online открыт всем авторизованным для доступн�
 
 
 По сообщению владельца меню чужого сообщения обрезалось scrolling history. Absolute dropdown заменён локальным portal/fixed меню с viewport clamp, focus/Escape/outside/scroll cleanup; геометрия проверяется без browser automation. Добавлено копирование живого текста обеих сторон через Clipboard API с existing Alert. Владелец отдельно уточнил: пересылка остаётся следующему PR; её пробный тест удалён, controls/API/schema не добавлены.
+
+
+## 2026-12-08 — Контекст и реакции личной переписки PR04
+
+Владелец согласовал replies/forward/reactions и7 небольших commits, затем уточнил: сначала весь код, без промежуточных tests/lint/build/review; проверки отдельной фазой. Коммиты разрешены по мере выполнения, штатные hooks не отключаются.
+
+Reply quote динамический, actor-visible и ограничен160символами; private hidden/deleted text не сохраняется в snapshot. Бounded context window с bidirectional cursors заменяет сканирование всей истории. Composer/attempt capture сохраняет reply anchor при retry. Forward — server-owned самостоятельная copy с public original author и internal source identity; чужой private conversation/quote не передаётся, уже отправленная copy не отзывается удалением original. Edit copy снимает public attribution.
+
+Message reactions отдельны от comment storage/allowlist: один actor/message, native Node24 Unicode RGI sequence и bounded text, idempotent PUT/DELETE, batch summaries и public paginated reactors. Existing shared EmojiPicker имеет optional custom mode только для messaging, default comments неизменён. Новых пакетов/notice kinds/WS frames нет. Reaction result патчит только summary, не text/version; lifecycle cache patch распространяется на history/context/reply-preview и очищает quote при hide/delete.
+
+Drizzle snapshots сохраняются и помечены linguist-generated, исключаются из обычного чтения/search/AI-review; SQL/schema/journal остаются источниками проверки. Реализация PR04 не объявляется проверенной до отдельного validation этапа.

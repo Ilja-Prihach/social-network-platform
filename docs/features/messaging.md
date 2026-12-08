@@ -75,3 +75,17 @@ PR01 покрывает только личные текстовые диало�
 
 
 PR04 forward UI (код до проверки): «Переслать» открывает выбор существующего диалога с пагинацией и подтверждением. Unknown-result retry сохраняет source/target/clientMessageId, не превращается в новую пересылку; compose draft остаётся. Public original author показывается ссылкой на профиль, private source/quote не передаются. Старые копии самостоятельны; редактирование копии снимает attribution. Диалог использует текущий observer списка, без конкурирующих mount tokens.
+
+
+PR04 reactions UI (код до проверки): quick6 сохранены, «Другой эмодзи» позволяет ввести/вставить одиночную emoji через системную клавиатуру. У сообщения одна own reaction; badge позволяет выбрать/снять, меню — изменить, отдельная кнопка показывает paginated список публичных профилей. Comments picker по умолчанию остаётся прежним. Настоящее состояние приходит с сервера, text/version/draft не заменяются reaction response. Premium3 не включён.
+
+Ручной checklist PR04 после отдельной автоматической проверки и локального применения0019:
+
+1. A отвечает B: quote/current text, cancel, IME/draft/retry; перейти к original старше первой страницы, older/newer/return-to-latest, focus/visible read только реально показанного.
+2. Edit/delete/hide original в другой вкладке: quote не сохраняет удалённый текст, unavailable state понятен; private source другого диалога не читается.
+3. A пересылает сообщение B в диалог с C: public original author, новый sender/time, один notice; reforward сохраняет первоначального автора, private source/quote не открывается. Copy самостоятельна после удаления original; edit copy снимает attribution.
+4. Offline unknown-result forward retry идёт в тот же target без дубликата; исходный compose draft сохраняется, выбор диалогов пагинируется и подтверждается.
+5. Поставить/сменить/снять custom emoji (ZWJ/skin tone/flag/keycap), rejected text/multiple emoji, counts/myReaction/reactors и pagination в разных вкладках. Hide не снимает peer reaction, global delete убирает reactions.
+6. Keyboard/Escape/focus restore, mobile/RTL, context/dialog/menu у краёв viewport; account swap/session revoke/reconnect не раскрывают старой private data.
+
+Этот checklist не означает пройденную приёмку. До validation0019 ещё не применена к рабочему runtime.
