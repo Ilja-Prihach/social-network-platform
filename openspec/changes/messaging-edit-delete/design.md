@@ -38,6 +38,10 @@ Existing features/messaging hosts мутации/actor guard/cache, entities —
 
 Existing messaging.changed отправляется после commit: edit/global delete обоим участникам, hide только actor (все его вкладки). Protected refetch обновляет history/list/unread; notification.changed обновляет bell. Успешная мутация снимает старое содержимое из actor cache, поздний HTTP ответ не восстанавливает его; версия служит для согласованности edit, actor guards сохраняются. Никаких polling/новых socket frames/хранилища в браузере.
 
+### Меню и копирование
+
+По ручному сообщению владельца absolute меню внутри overflow-y:auto истории обрезается. Локальный MessageMenu выводит dropdown через React portal в document.body, fixed позиция рассчитывается по trigger/visual viewport и ограничивается краями экрана; outside click/Escape/scroll закрывают меню, keyboard focus сохраняется. Новых пакетов нет. Clipboard API копирует живой текст своих/чужих сообщений с existing showAlert success/error; удалённый текст недоступен. Пересылка по уточнению владельца остаётся PR04, её controls/API/schema не добавляются.
+
 ## Risks / Trade-offs
 
 - Nullable text затрагивает history/preview и старые contract suites → сначала точечный поиск consumers, вместе обновить mappings/assertions.

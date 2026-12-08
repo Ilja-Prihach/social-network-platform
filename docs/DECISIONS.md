@@ -301,3 +301,13 @@ Delivery фиксируется после получения конкретно
 Online открыт всем авторизованным для доступных профилей, считается по нескольким вкладкам; скрытие позже. Typing ограничен участниками/5s TTL. Новое сообщение и notice атомарны, bell-read независим от message-read. Gateway middleware проверяет session до dispatch; expectedViewer защищает от смены cookie между вкладками. In-memory fanout соответствует текущему одному процессу; broker/распределённая presence потребуют отдельного решения при масштабировании. E2EE остаётся будущей задачей.
 
 Для существующего Next proxy путь Socket.IO не должен завершаться слешем: иначе HTTP308 прерывает upgrade. addTrailingSlash:false задаётся на клиенте и gateway, без изменения proxy/infra; подтверждено authenticated runtime WS ready/presence ACK через web.
+
+
+## 2026-12-08 — Message lifecycle PR03
+
+Владелец согласовал edit строго первые4ч, author-only delete-for-everyone без срока и self-hide любого сообщения участником. Выбраны nullable text/deletedAt tombstone и отдельная actor hide relation: сохраняются message identity/receipts, исходный удалённый текст очищается. Initial-text SHA-256 сохраняет идемпотентность первоначальной отправки после edit/delete без истории исходного текста. Edit использует version и DB clock после row lock; скрытие перепроверяется после ожидания lock.
+
+Удаление не означает прочтение: unread/pending фильтруют hidden/deleted, receipt readAt не выдумывается. Bell notice dismiss/read и target:null без новой notice. По finding единственного review everyone DELETE возвращает canonical tombstone200, self —204: клиент сразу очищает history/list/detail, не полагаясь на следующий GET. Composer и edit drafts разделены, конфликт требует явного rebase. Existing HTTP/session/CSRF/expected-viewer и WS hints переиспользуются; новых пакетов/infra нет.
+
+
+По сообщению владельца меню чужого сообщения обрезалось scrolling history. Absolute dropdown заменён локальным portal/fixed меню с viewport clamp, focus/Escape/outside/scroll cleanup; геометрия проверяется без browser automation. Добавлено копирование живого текста обеих сторон через Clipboard API с existing Alert. Владелец отдельно уточнил: пересылка остаётся следующему PR; её пробный тест удалён, controls/API/schema не добавлены.

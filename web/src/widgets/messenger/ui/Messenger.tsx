@@ -92,7 +92,7 @@ function AuthenticatedMessenger({ actor, profileId }: { actor: string; profileId
                 </span>
                 <span className={styles.preview} dir="auto">
                   {item.lastMessage
-                    ? `${item.lastMessage.isOwn ? `${text.you.value}: ` : ''}${item.lastMessage.text}`
+                    ? `${item.lastMessage.isOwn ? `${text.you.value}: ` : ''}${item.lastMessage.deletedAt ? text.deleted.value : item.lastMessage.text}`
                     : text.emptyHint.value}
                 </span>
               </span>
