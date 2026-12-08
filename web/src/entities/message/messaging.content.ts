@@ -3,6 +3,13 @@ import { t, type Dictionary } from 'intlayer';
 const messagingContent = {
   key: 'messaging',
   content: {
+    replyMessage: t({ru:"Ответить",en:"Reply",fr:"Répondre",es:"Responder",it:"Rispondi",he:"השב"}),
+    replyingTo: t({ru:"Ответ для",en:"Replying to",fr:"Réponse à",es:"Respondiendo a",it:"Risposta a",he:"בתשובה ל־"}),
+    cancelReply: t({ru:"Отменить ответ",en:"Cancel reply",fr:"Annuler la réponse",es:"Cancelar respuesta",it:"Annulla risposta",he:"ביטול תשובה"}),
+    originalUnavailable: t({ru:"Исходное сообщение недоступно",en:"Original message unavailable",fr:"Message original indisponible",es:"Mensaje original no disponible",it:"Messaggio originale non disponibile",he:"ההודעה המקורית אינה זמינה"}),
+    originalContext: t({ru:"Исходное сообщение",en:"Original message",fr:"Message original",es:"Mensaje original",it:"Messaggio originale",he:"ההודעה המקורית"}),
+    newerMessages: t({ru:"Более новые сообщения",en:"Newer messages",fr:"Messages plus récents",es:"Mensajes más recientes",it:"Messaggi più recenti",he:"הודעות חדשות יותר"}),
+    returnLatest: t({ru:"К новым сообщениям",en:"Back to latest",fr:"Revenir aux derniers messages",es:"Volver a los últimos",it:"Torna ai più recenti",he:"חזרה לחדשות"}),
     copyMessage: t({
       ru: 'Скопировать',
       en: 'Copy',

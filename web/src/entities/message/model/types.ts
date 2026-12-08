@@ -1,4 +1,10 @@
-export interface Message {
+export interface MessageReactions { reactions:{emoji:string;count:number}[]; myReaction:string|null; }
+export interface MessageQuote {id:string;author:{profileId:number;userName:string}|null;text:string|null;state:'available'|'deleted'|'unavailable';}
+export interface MessageContextPage {anchorId:string;items:Message[];olderCursor:string|null;newerCursor:string|null;}
+export interface MessageReactorsPage {items:{profileId:number;userName:string;avatarUrl:string|null;emoji:string}[];nextCursor:string|null;}
+export interface Message extends MessageReactions {
+  replyTo:MessageQuote|null;
+  forwardedFrom:{profileId:number;userName:string}|null;
   id: string;
   conversationId: string;
   authorProfileId: number;

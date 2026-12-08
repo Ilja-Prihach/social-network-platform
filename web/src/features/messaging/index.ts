@@ -9,3 +9,5 @@ export { useMessageVisibility } from './realtime/useMessageVisibility';
 export { PresenceLabel } from './ui/PresenceLabel';
 
 export { useMessageActions } from './model/useMessageActions';
+
+export {useMessageContext} from './model/useMessageContext';

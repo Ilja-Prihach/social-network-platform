@@ -67,3 +67,8 @@ PR01 покрывает только личные текстовые диало�
 5. Проверить меню чужого сообщения у верхнего/левого/нижнего края истории, narrow/mobile/RTL, keyboard focus/Escape/outside click; «Скопировать» у своих/чужих, включая clipboard denial. У tombstone копирования нет.
 
 План: [messaging-edit-delete](../../openspec/changes/messaging-edit-delete/tasks.md). Результаты/пропуски: [verification history](../verification-history.md). Ручная приёмка и разрешение PR отдельны от автоматических результатов.
+
+
+## PR04 — ответы (код, до общей проверки ветки)
+
+«Ответить» выбирает original над composer; cancel снимает выбор. Retry удерживает исходный reply anchor и текст, даже если пользователь уже выбрал следующий ответ. Quote отражает актуальный доступный original; hidden/deleted text заменяется пометкой. Нажатие загруженной quote выделяет original; для старого original используется bounded context window с older/newer/возвратом к latest. Source preview валидируется сервером, получение контекста не подтверждает read; composer сохраняется. Эти изменения ещё не прошли итоговую проверку и локальное применение0019.

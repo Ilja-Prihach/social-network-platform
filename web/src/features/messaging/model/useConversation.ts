@@ -16,6 +16,7 @@ import {
   failSend,
   finishSend,
   mergeMessages,
+  selectReply,
   type DraftState,
 } from './messageState';
 import { isApiError } from '@/shared/api/types';
@@ -102,6 +103,7 @@ export function useConversation(actor: string, id: string) {
     validated,
     draft,
     change,
+    reply:(message:Message|null)=>update(selectReply(state.current,message&&message.text!==null&&!message.deletedAt?{id:message.id,text:message.text,authorProfileId:message.authorProfileId}:null)),
     submit,
     sendError,
   };

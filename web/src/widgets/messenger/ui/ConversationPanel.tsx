@@ -5,6 +5,7 @@ import { getLocalizedUrl } from 'intlayer';
 import { useDictionary, useLocale } from 'next-intlayer';
 import {
   useConversation,
+  useMessageContext,
   useMessageActions,
   useMessagingRealtime,
   useMessageVisibility,
@@ -30,8 +31,12 @@ export function ConversationPanel({
   profileId: number;
   onBack: () => void;
 }) {
-  const { conversation, detail, history, messages, validated, draft, change, submit, sendError } =
-    useConversation(actor, id);
+  const {conversation,detail,history:latestHistory,messages:latestMessages,validated:latestValidated,draft,change,submit,sendError,reply}=useConversation(actor,id);
+  const context=useMessageContext(actor,id,draft.replyTo?.id);
+  const history=context.anchor?context:latestHistory;
+  const messages=context.anchor?context.items:latestMessages;
+  const validated=context.anchor?!!context.data:latestValidated;
+  const [highlighted,setHighlighted]=useState<string|null>(null);
   const text = useDictionary(messagingContent),
     { locale } = useLocale();
   const viewport = useRef<HTMLDivElement>(null);
@@ -107,15 +112,23 @@ export function ConversationPanel({
     if (olderAnchor.current) {
       node.scrollTop = olderAnchor.current.top + node.scrollHeight - olderAnchor.current.height;
       olderAnchor.current = null;
-    } else if (
+    } else if (!context.anchor && (
       !initialized.current ||
       (lastSeen.current !== last && messages.at(-1)?.authorProfileId === profileId)
-    ) {
+    )) {
       node.scrollTop = node.scrollHeight;
     }
     initialized.current = true;
     lastSeen.current = last ?? null;
-  }, [first, last, messages.length, validated, profileId, messages, history.isFetchingNextPage]);
+  }, [first, last, messages.length, validated, profileId, messages, history.isFetchingNextPage, context.anchor]);
+  useEffect(()=>{
+    const target=highlighted??context.anchor;
+    if(!target||!historyNode)return;
+    const node=historyNode.querySelector<HTMLElement>(`[data-message-row="${target}"]`);
+    if(node){historyNode.scrollTo({top:historyNode.scrollTop+node.getBoundingClientRect().top-historyNode.getBoundingClientRect().top-historyNode.clientHeight/2+node.clientHeight/2,behavior:'smooth'});}
+  },[highlighted,context.anchor,messages.length,historyNode]);
+  useEffect(()=>{if(!highlighted)return;const timer=setTimeout(()=>setHighlighted(null),2500);return()=>clearTimeout(timer);},[highlighted]);
+  const jump=(messageId:string)=>{if(messages.some(message=>message.id===messageId))setHighlighted(messageId);else {setHighlighted(null);context.open(messageId);}};
   const loadOlder = async () => {
     if (history.isFetchingNextPage) return;
     const node = viewport.current;
@@ -195,6 +208,11 @@ export function ConversationPanel({
         </div>
       ) : (
         <>
+          {context.anchor && <div className={styles.context_toolbar}>
+            <span>{text.originalContext.value}</span>
+            {context.hasPreviousPage&&<button className={styles.message_action} type="button" disabled={context.isFetching} onClick={()=>void context.fetchPreviousPage()}>{text.newerMessages.value}</button>}
+            <button className={styles.message_action} type="button" onClick={context.close}>{text.returnLatest.value}</button>
+          </div>}
           <div
             className={styles.history}
             ref={mountHistory}
@@ -257,10 +275,15 @@ export function ConversationPanel({
                         </div>
                       )}
                       <div
-                        className={`${styles.message_row} ${own ? styles.own : ''}`}
+                        className={`${styles.message_row} ${own ? styles.own : ''} ${message.id===(highlighted??context.anchor)?styles.highlighted:''}`}
+                        data-message-row={message.id}
                         data-message-id={own || message.deletedAt ? undefined : message.id}
                       >
                         <div className={styles.bubble}>
+                          {message.replyTo && <button className={styles.reply_quote} type="button" disabled={message.replyTo.state!=='available'} onClick={()=>jump(message.replyTo!.id)}>
+                            <strong>{message.replyTo.author?.userName??text.originalUnavailable.value}</strong>
+                            <span dir="auto">{message.replyTo.state==='available'?message.replyTo.text:message.replyTo.state==='deleted'?text.deleted.value:text.originalUnavailable.value}</span>
+                          </button>}
                           {actions.editing?.id === message.id && !message.deletedAt ? (
                             <form
                               className={styles.edit_form}
@@ -394,6 +417,7 @@ export function ConversationPanel({
                               </span>
                             )}
                             <MessageMenu label={text.messageActions.value}>
+                              {!message.deletedAt&&<button className={styles.message_action} type="button" onClick={()=>reply(message)}>{text.replyMessage.value}</button>}
                               {!message.deletedAt && (
                                 <button
                                   className={styles.message_action}
@@ -465,6 +489,12 @@ export function ConversationPanel({
               void submit();
             }}
           >
+            {draft.replyTo && <div className={styles.reply_selection}>
+              <div><strong>{text.replyingTo.value} {draft.replyTo.authorProfileId===profileId?text.you.value:conversation.peer.userName}</strong>
+                <p dir="auto">{context.preview.isFetching&&!context.replySource?text.loading.value:context.replySource&&!context.replySource.deletedAt?context.replySource.text:text.originalUnavailable.value}</p>
+              </div>
+              <button className={styles.message_action} type="button" onClick={()=>reply(null)} aria-label={text.cancelReply.value}>×</button>
+            </div>}
             {draft.failed && (
               <div className={styles.send_error} role="alert">
                 <p>{sendErrorText}</p>

@@ -1,6 +1,8 @@
-type Attempt = { id: string; text: string; revision: number };
+export type ReplySelection={id:string;text:string;authorProfileId:number};
+type Attempt = { id: string; text: string; revision: number; replyToId?:string };
 export interface DraftState {
   text: string;
+  replyTo:ReplySelection|null;
   revision: number;
   attempt: Attempt | null;
   pending: boolean;
@@ -8,6 +10,7 @@ export interface DraftState {
 }
 export const emptyDraft = (): DraftState => ({
   text: '',
+  replyTo:null,
   revision: 0,
   attempt: null,
   pending: false,
@@ -28,7 +31,7 @@ export function beginSend(state: DraftState, id: string): DraftState {
     ...state,
     pending: true,
     failed: false,
-    attempt: state.attempt ?? { id, text: state.text, revision: state.revision },
+    attempt: state.attempt ?? { id, text: state.text, revision: state.revision,...(state.replyTo?{replyToId:state.replyTo.id}:{}) },
   };
 }
 export function finishSend(state: DraftState, id: string): DraftState {
@@ -36,6 +39,7 @@ export function finishSend(state: DraftState, id: string): DraftState {
   return {
     ...state,
     text: state.revision === state.attempt.revision ? '' : state.text,
+    replyTo:state.revision===state.attempt.revision?null:state.replyTo,
     attempt: null,
     pending: false,
     failed: false,
@@ -93,3 +97,5 @@ export async function forActor<T>(
     throw error;
   }
 }
+
+export function selectReply(state:DraftState,replyTo:ReplySelection|null):DraftState{return {...state,replyTo,revision:state.revision+1};}

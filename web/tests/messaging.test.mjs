@@ -4,6 +4,7 @@ import { setImmediate as tick } from 'node:timers/promises';
 import { InfiniteQueryObserver, QueryClient } from '@tanstack/react-query';
 import { reconcileHistory } from '../src/features/messaging/model/reconcileHistory.ts';
 import {
+  selectReply,
   beginSend,
   editDraft,
   emptyDraft,
@@ -183,4 +184,13 @@ test('late send reconciliation never resurrects a hidden message', async () => {
     unsubscribe();
     client.clear();
   }
+});
+
+
+test('reply retry retains original anchor while a later reply draft remains independent',()=>{
+ let state=selectReply(editDraft(emptyDraft(),'First reply'),{id:'original',text:'Quote',authorProfileId:1});
+ state=beginSend(state,'reply-attempt');assert.equal(state.attempt.replyToId,'original');
+ state=failSend(state,'reply-attempt');state=selectReply(state,{id:'another',text:'Other quote',authorProfileId:2});
+ const retry=beginSend(state,'not-used');assert.equal(retry.attempt.replyToId,'original');
+ const finished=finishSend(retry,'reply-attempt');assert.equal(finished.replyTo.id,'another');assert.equal(finished.text,'First reply');
 });
