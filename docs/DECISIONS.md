@@ -290,3 +290,14 @@ HTTP-отправка PR01 принимает только clientMessageId/text.
 Клиент PR01 разделён по FSD: entities/message — API/DTO/словари, features/messaging — actor guard/queries/send state и кнопка открытия, widgets/messenger — представление. Для composer нужен компактный многострочный textarea с Enter/IME и char count; существующий shared Textarea рассчитан на обычную форму с внешним label и min-height120, поэтому новый semantic textarea стилизован внутри composer, без изменения общего компонента. Private reads проверяют browser session до показа; SSR историю не сериализуем. Подтверждение отправки ждёт активный GET истории без его отмены и patch текущего cache, чтобы предыдущий mount не оставил новый экран без данных.
 
 По отдельному согласию владельца mobile layout вынесен в отдельный коммит: при width<=760px фиксированный sidebar становится нижней горизонтально прокручиваемой навигацией, AppFrame освобождает боковой отступ и оставляет место снизу с safe-area. Все primary/tools/logout действия и подписи сохранены; desktop/RTL правила остаются согласованными. Изменение общее для страниц, поэтому требует ручной проверки навигации и мобильной клавиатуры владельцем.
+
+
+## 2026-12-08 — WebSocket и точное прочтение переписки PR02
+
+Владелец выбрал WebSocket для переписки. Используем Socket.IO4 только с websocket transport и штатным Nest adapter; HTTP сохраняет отправку/историю, socket передаёт ограниченные hints/receipt ACK/presence/typing. Нужные Nest websocket пакеты и Socket.IO добавлены без обновления остальных разрешённых зависимостей. Existing notification SSE не переносим в этой задаче.
+
+Delivery фиксируется после получения конкретного сообщения хотя бы одним клиентом получателя; read — после1s реальной половинной видимости в focused foreground tab, для длинного сообщения достаточно половины viewport. Отдельные receipts позволяют не читать невидимую историю водяным знаком. Read implies delivered; timestamps не откатываются. Миграция старой истории не выдумывает прочтение и не создаёт старых notices.
+
+Online открыт всем авторизованным для доступных профилей, считается по нескольким вкладкам; скрытие позже. Typing ограничен участниками/5s TTL. Новое сообщение и notice атомарны, bell-read независим от message-read. Gateway middleware проверяет session до dispatch; expectedViewer защищает от смены cookie между вкладками. In-memory fanout соответствует текущему одному процессу; broker/распределённая presence потребуют отдельного решения при масштабировании. E2EE остаётся будущей задачей.
+
+Для существующего Next proxy путь Socket.IO не должен завершаться слешем: иначе HTTP308 прерывает upgrade. addTrailingSlash:false задаётся на клиенте и gateway, без изменения proxy/infra; подтверждено authenticated runtime WS ready/presence ACK через web.
