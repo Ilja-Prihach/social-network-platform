@@ -551,3 +551,8 @@ Local runtime: verified private pg_dump archive (pg_restore --list),0018 applied
 Рабочая БД остаётся на0018/runtime PR03;0019 и новые API не объявляются проверенными или запущенными. До owner manual QA нужна отдельная фаза8 в openspec/changes/messaging-replies-forwards-reactions/tasks.md: targeted backend/client/contracts, один independent risk review, необходимые compile/type checks, verified backup/migration/restart и один targeted API/WS smoke. Прежние successful PR01–PR03 checks не повторять, snapshot JSON исключать из ordinary context/diff/review. Новые dependencies/env/CI/infra отсутствуют.
 
 Группы >10 файлов соответствуют семи этапам: generated snapshot policy/план, schema+reply/context backend, forward backend, reaction backend, reply UI/cache, forward selector/attribution, reaction picker/badges/reactor list и associated docs. Тестовые fixtures изолированы, tests пока только подготовлены. Полный manual checklist — docs/features/messaging.md. Push/PR/merge PR04 не выполнялись.
+
+
+### PR04: исправление reactionTarget ReferenceError
+
+После сообщения владельца в ConversationPanel добавлены пропущенные вызов useMessageReactions и state для reactionTarget/reactorsTarget вместе с setters. Причина — JSX использовал отсутствующие declarations после не сработавшей текстовой вставки. Один web TypeScript проход `tsc -p web/tsconfig.json --noEmit --incremental false` PASS, лог /private/tmp/pr04-web-types-reactionfix.log. Tests/build/review не запускались; общая проверка backend/runtime/0019 остаётся впереди.

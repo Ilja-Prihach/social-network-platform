@@ -60,6 +60,12 @@ export function ConversationPanel({
   const realtime = useMessagingRealtime();
   const actions = useMessageActions(actor, id);
   const forward = useForwardMessage(actor);
+  const reaction = useMessageReactions(actor, id);
+  const [reactionTarget, setReactionTarget] = useState<string | null>(null);
+  const [reactorsTarget, setReactorsTarget] = useState<{
+    messageId: string;
+    emoji?: string;
+  } | null>(null);
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
     const deadlines = messages
