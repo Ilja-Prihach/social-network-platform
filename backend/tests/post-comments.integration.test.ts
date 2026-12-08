@@ -94,7 +94,7 @@ test('comments preserve public reading, authenticated creation and atomic SSE no
       [owner.id, b.id],
     );
     const legacy = (await data.query('SELECT * FROM notifications ORDER BY id')).rows.map(
-      (row) => ({ ...row, comment_id: null, source_comment_id: null }),
+      (row) => ({ ...row, comment_id: null, source_comment_id: null, message_id: null }),
     );
     const {
       rows: [upgradePost],

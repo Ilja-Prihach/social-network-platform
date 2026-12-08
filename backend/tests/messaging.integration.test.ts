@@ -6,6 +6,8 @@ import { drizzle } from 'drizzle-orm/node-postgres';
 import { migrate } from 'drizzle-orm/node-postgres/migrator';
 import { Pool } from 'pg';
 import { DatabaseService } from '../src/infrastructure/database/database.service';
+import { MessagingEventsService } from '../src/modules/messaging/messaging-events.service';
+import { NotificationEventsService } from '../src/modules/notifications/notification-events.service';
 import { MessagingService } from '../src/modules/messaging/messaging.service';
 
 test('direct message storage preserves unique pairs and idempotent writes', async (t) => {
@@ -21,7 +23,7 @@ test('direct message storage preserves unique pairs and idempotent writes', asyn
     created = true;
     database = new DatabaseService(url.toString());
     await migrate(drizzle({ client: database.pool }), {
-      migrationsFolder: resolve(__dirname, '../../migrations'),
+      migrationsFolder: resolve(process.cwd(), 'migrations'),
     });
     const pool = database.pool;
     const ids: string[] = [];
@@ -31,9 +33,10 @@ test('direct message storage preserves unique pairs and idempotent writes', asyn
         [`Messenger${index}@example.test`],
       );
       ids.push(rows[0].id);
+      await pool.query('INSERT INTO profiles(account_id,user_name) VALUES($1,$2)', [rows[0].id, `Messenger${index}`]);
     }
     const [a, b, outsider] = ids;
-    const service = new MessagingService(database);
+    const service = new MessagingService(database, new NotificationEventsService(), new MessagingEventsService());
     let conversationId: string;
 
     await t.test('opposite concurrent starts return one conversation', async () => {

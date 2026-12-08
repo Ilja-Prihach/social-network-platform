@@ -26,7 +26,7 @@ test('messaging HTTP: private reads, direct creation and precise cursor pages', 
     created = true;
     pool = new Pool({ connectionString: url.toString() });
     await migrate(drizzle({ client: pool }), {
-      migrationsFolder: resolve(__dirname, '../../migrations'),
+      migrationsFolder: resolve(process.cwd(), 'migrations'),
     });
     async function actor(index: number) {
       const {
@@ -89,6 +89,7 @@ test('messaging HTTP: private reads, direct creation and precise cursor pages', 
         'id',
         'lastMessage',
         'peer',
+        'unreadCount',
       ]);
       assert.deepEqual(conversation.peer, {
         profileId: b.profileId,
@@ -142,6 +143,20 @@ test('messaging HTTP: private reads, direct creation and precise cursor pages', 
         (await fetch(`${base}/conversations/not-a-uuid/messages`, { headers: a.headers })).status,
         400,
       );
+    });
+    await t.test('unread and undelivered reuse private no-store viewer protections', async () => {
+      for (const endpoint of ['unread','undelivered']) {
+        const response = await fetch(`${base}/${endpoint}`, {headers:a.headers});
+        assert.equal(response.status,200);
+        assert.equal(response.headers.get('cache-control'),'no-store');
+        assert.deepEqual(await response.json(), endpoint==='unread'?{count:0}:{items:[],nextCursor:null});
+        for (const [headers,status] of [[{},401],[{Cookie:a.headers.Cookie},400],[{...a.headers,'X-Expected-Viewer':b.id},409]] as const) {
+          const denied=await fetch(`${base}/${endpoint}`,{headers});
+          assert.equal(denied.status,status);
+          assert.equal(denied.headers.get('cache-control'),'no-store');
+        }
+        assert.equal((await fetch(`${base}/${endpoint}?extra=1`,{headers:a.headers})).status,400);
+      }
     });
     await t.test('unknown and foreign history have identical private failures', async () => {
       const denied = await fetch(historyUrl, { headers: outsider.headers });
@@ -197,7 +212,9 @@ test('messaging HTTP: private reads, direct creation and precise cursor pages', 
             'clientMessageId',
             'conversationId',
             'createdAt',
+            'deliveredAt',
             'id',
+            'readAt',
             'text',
           ]);
           assert.ok([a.profileId, b.profileId].includes(message.authorProfileId));
@@ -281,7 +298,9 @@ test('messaging HTTP: private reads, direct creation and precise cursor pages', 
           'clientMessageId',
           'conversationId',
           'createdAt',
+          'deliveredAt',
           'id',
+          'readAt',
           'text',
         ]);
         assert.equal(original.authorProfileId, a.profileId);

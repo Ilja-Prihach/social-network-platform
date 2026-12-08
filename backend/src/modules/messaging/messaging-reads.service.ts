@@ -15,6 +15,7 @@ interface ConversationRow {
   lastText: string | null;
   lastCreatedAt: string | null;
   lastOwn: boolean;
+  unreadCount: number;
 }
 
 // Text timestamps retain PostgreSQL microseconds; converting cursor fields to Date would lose them.
@@ -22,6 +23,7 @@ const conversationSelect = `SELECT c.id, p.public_id AS "profileId", p.user_name
   p.avatar_upload_id AS "avatarId",
   to_char(c.created_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS "createdAt",
   to_char(COALESCE(last.created_at,c.created_at) AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS position,
+  (SELECT count(*)::int FROM message_receipts r JOIN messages um ON um.id=r.message_id WHERE um.conversation_id=c.id AND r.recipient_id=$1 AND r.read_at IS NULL) AS "unreadCount",
   last.id AS "lastId", last.text AS "lastText", last.author_id=$1 AS "lastOwn",
   to_char(last.created_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS "lastCreatedAt"
   FROM direct_conversations c
@@ -33,6 +35,7 @@ const conversationSelect = `SELECT c.id, p.public_id AS "profileId", p.user_name
 function conversation(row: ConversationRow): Conversation {
   return {
     id: row.id,
+    unreadCount: row.unreadCount,
     peer: {
       profileId: row.profileId,
       userName: row.userName,
@@ -53,14 +56,34 @@ export class MessagingReadsService {
     const { rows } = await this.database.pool.query<Message>(
       `SELECT m.id,m.conversation_id AS "conversationId",p.public_id AS "authorProfileId",
        m.client_message_id AS "clientMessageId",m.text,
-       to_char(m.created_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS "createdAt"
+       to_char(m.created_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS "createdAt",
+       to_char(r.delivered_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS "deliveredAt",
+       to_char(r.read_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS "readAt"
        FROM messages m JOIN profiles p ON p.account_id=m.author_id
+       LEFT JOIN message_receipts r ON r.message_id=m.id
        WHERE m.author_id=$1 AND m.conversation_id=$2 AND m.id=$3`,
       [actorId, conversationId, messageId],
     );
     if (!rows[0])
       throw new PublicHttpError(404, 'CONVERSATION_NOT_FOUND', 'Conversation not found');
     return rows[0];
+  }
+
+  async unread(actorId: string): Promise<{ count: number }> {
+    const { rows } = await this.database.pool.query<{ count: number }>(
+      'SELECT count(*)::int AS count FROM message_receipts WHERE recipient_id=$1 AND read_at IS NULL', [actorId]);
+    return rows[0];
+  }
+
+  async undelivered(actorId: string): Promise<Page<Message>> {
+    const { rows } = await this.database.pool.query<Message>(
+      `SELECT m.id,m.conversation_id AS "conversationId",p.public_id AS "authorProfileId",
+       m.client_message_id AS "clientMessageId",m.text,
+       to_char(m.created_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS "createdAt",
+       NULL AS "deliveredAt", to_char(r.read_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS "readAt"
+       FROM message_receipts r JOIN messages m ON m.id=r.message_id JOIN profiles p ON p.account_id=m.author_id
+       WHERE r.recipient_id=$1 AND r.delivered_at IS NULL ORDER BY m.created_at,m.id LIMIT 30`, [actorId]);
+    return { items: rows, nextCursor: null };
   }
 
   async one(actorId: string, id: string): Promise<Conversation> {
@@ -99,8 +122,11 @@ export class MessagingReadsService {
     const { rows } = await this.database.pool.query<Message>(
       `SELECT m.id,m.conversation_id AS "conversationId",
       p.public_id AS "authorProfileId",m.client_message_id AS "clientMessageId",m.text,
-      to_char(m.created_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS "createdAt"
+      to_char(m.created_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS "createdAt",
+      to_char(r.delivered_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS "deliveredAt",
+      to_char(r.read_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS "readAt"
       FROM messages m JOIN profiles p ON p.account_id=m.author_id
+      LEFT JOIN message_receipts r ON r.message_id=m.id
       WHERE m.conversation_id=$1${boundary} ORDER BY m.created_at DESC,m.id DESC LIMIT 31`,
       cursor ? [id, cursor.position, cursor.id] : [id],
     );

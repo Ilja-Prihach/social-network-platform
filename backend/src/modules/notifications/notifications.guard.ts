@@ -9,6 +9,7 @@ import {
   SESSION_ORIGIN,
   sessionCookieName,
 } from '../identity/session-http';
+import { messagingId } from '../messaging/messaging.validation';
 import { PublicHttpError } from '../../shared/public-http-error';
 
 export interface NotificationsRequest {
@@ -35,6 +36,9 @@ export class NotificationsGuard implements CanActivate {
     const secret = readSessionSecret(request.headers.cookie, sessionCookieName(this.origin));
     request.user = await this.sessions.me(secret);
     request.sessionSecret = secret!;
+    const expected = request.headers['x-expected-viewer'];
+    if (expected !== undefined && messagingId(expected) !== request.user.userId)
+      throw new PublicHttpError(409, 'VIEWER_MISMATCH', 'Reload your account');
     if (request.method === 'PUT') assertSessionMutation(request.headers, this.origin);
     return true;
   }

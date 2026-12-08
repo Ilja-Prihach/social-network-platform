@@ -73,6 +73,20 @@ export class MessagingController {
     return this.reads.one(actor, result.id);
   }
 
+  @Get('undelivered')
+  async undelivered(@Req() request: Request, @Res({ passthrough: true }) response: Response, @Query() query: Record<string, unknown>) {
+    const actor = await this.actor(request, response);
+    if (Object.keys(query).length) throw new PublicHttpError(400, 'VALIDATION_ERROR', 'Check the messaging parameters');
+    return this.reads.undelivered(actor);
+  }
+
+  @Get('unread')
+  async unread(@Req() request: Request, @Res({ passthrough: true }) response: Response, @Query() query: Record<string, unknown>) {
+    const actor = await this.actor(request, response);
+    if (Object.keys(query).length) throw new PublicHttpError(400, 'VALIDATION_ERROR', 'Check the messaging parameters');
+    return this.reads.unread(actor);
+  }
+
   @Get('conversations')
   async list(
     @Req() request: Request,

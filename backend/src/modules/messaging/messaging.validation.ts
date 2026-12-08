@@ -71,3 +71,10 @@ export function messagingCursor(
     ...(scope === 'list' ? { createdAt: timestamp(parts[2]) } : {}),
   };
 }
+
+export function receiptIds(value: unknown): string[] {
+  if (!Array.isArray(value) || value.length < 1 || value.length > 100) throw invalid();
+  const ids = value.map(messagingId);
+  if (new Set(ids).size !== ids.length) throw invalid();
+  return ids;
+}
