@@ -1,26 +1,18 @@
-import type { InfiniteData, QueryClient, QueryKey } from '@tanstack/react-query';
+import type { QueryClient, QueryKey } from '@tanstack/react-query';
 
-export async function reconcileHistory<T extends { id: string }>(
+export async function reconcileHistory(
   client: QueryClient,
   key: QueryKey,
-  message: T,
   isCurrent: () => boolean,
 ) {
   if (!isCurrent()) return;
-  // A newer screen may own the pending initial GET. Let it finish before patching its cache.
+  const reading = client.isFetching({ queryKey: key, exact: true }) > 0;
+  // Preserve a newer mount's initial GET, then obtain a snapshot started after the send result.
   await client.invalidateQueries({ queryKey: key, exact: true }, { cancelRefetch: false });
-  if (!isCurrent()) return;
-  client.setQueryData<InfiniteData<{ items: T[] }>>(
-    key,
-    (cached) =>
-      cached && {
-        ...cached,
-        pages: cached.pages.map((page, index) =>
-          index === 0 &&
-          !cached.pages.some((candidate) => candidate.items.some((item) => item.id === message.id))
-            ? { ...page, items: [message, ...page.items.filter((item) => item.id !== message.id)] }
-            : page,
-        ),
-      },
-  );
+  if (reading && isCurrent())
+    await client.refetchQueries(
+      { queryKey: key, exact: true, type: 'active' },
+      { cancelRefetch: false },
+    );
+  // Never inject the HTTP send snapshot: a later edit/delete/hide may already supersede it.
 }

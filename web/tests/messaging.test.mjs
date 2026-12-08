@@ -106,6 +106,7 @@ test('a late send from the previous screen preserves a new initial history reque
   client.removeQueries({ queryKey: key });
   let resolvePage;
   let signal;
+  let requests = 0;
   const page = new Promise((resolve) => {
     resolvePage = resolve;
   });
@@ -113,7 +114,13 @@ test('a late send from the previous screen preserves a new initial history reque
     queryKey: key,
     queryFn: (context) => {
       signal = context.signal;
-      return page;
+      return ++requests === 1
+        ? page
+        : Promise.resolve({
+            items: [{ id: 'confirmed' }, { id: 'older' }],
+            token: 'new-screen',
+            nextCursor: 'older-cursor',
+          });
     },
     initialPageParam: null,
     getNextPageParam: () => undefined,
@@ -121,7 +128,7 @@ test('a late send from the previous screen preserves a new initial history reque
     gcTime: 0,
   });
   const unsubscribe = observer.subscribe(() => {});
-  const confirmation = reconcileHistory(client, key, { id: 'confirmed' }, () => true);
+  const confirmation = reconcileHistory(client, key, () => true);
   try {
     await tick();
     assert.equal(signal.aborted, false, 'late send must not cancel the reopened screen request');
@@ -152,12 +159,28 @@ test('late send snapshot preserves newer receipts already loaded into history', 
     readAt: '2026-01-01T10:00:02Z',
   };
   client.setQueryData(key, { pages: [{ items: [fresh] }], pageParams: [null] });
-  await reconcileHistory(
-    client,
-    key,
-    { id: 'confirmed', deliveredAt: null, readAt: null },
-    () => true,
-  );
+  await reconcileHistory(client, key, () => true);
   assert.deepEqual(client.getQueryData(key).pages[0].items, [fresh]);
   client.clear();
+});
+
+test('late send reconciliation never resurrects a hidden message', async () => {
+  const client = new QueryClient();
+  const key = ['messaging', 'actor', 'history', 'dialog'];
+  const observer = new InfiniteQueryObserver(client, {
+    queryKey: key,
+    queryFn: async () => ({ items: [], token: 'current' }),
+    initialPageParam: null,
+    getNextPageParam: () => undefined,
+    retry: false,
+    gcTime: 0,
+  });
+  const unsubscribe = observer.subscribe(() => {});
+  try {
+    await reconcileHistory(client, key, () => true);
+    assert.deepEqual(client.getQueryData(key).pages[0].items, []);
+  } finally {
+    unsubscribe();
+    client.clear();
+  }
 });
