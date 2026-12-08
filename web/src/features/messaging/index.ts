@@ -1,3 +1,9 @@
 export { StartConversationButton } from './ui/StartConversationButton';
 export { useConversationList } from './model/useConversationList';
 export { useConversation } from './model/useConversation';
+export {
+  MessagingRealtimeProvider,
+  useMessagingRealtime,
+} from './realtime/MessagingRealtimeProvider';
+export { useMessageVisibility } from './realtime/useMessageVisibility';
+export { PresenceLabel } from './ui/PresenceLabel';

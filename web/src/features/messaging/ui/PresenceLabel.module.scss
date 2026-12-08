@@ -1,0 +1,19 @@
+.presence {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--light-900-color);
+  font-size: 11px;
+
+  &::before {
+    content: '';
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: currentcolor;
+  }
+}
+
+.presence.online {
+  color: var(--success-100-color);
+}

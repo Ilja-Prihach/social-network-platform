@@ -48,7 +48,7 @@ test('identity migration and PostgreSQL integrity constraints', async (t) => {
     created = true;
     database = new Pool({ connectionString: databaseUrl.toString(), max: 4 });
     const db = drizzle({ client: database });
-    const migrationsFolder = resolve(__dirname, '../../migrations');
+    const migrationsFolder = resolve(process.cwd(), 'migrations');
     const journalSource = JSON.parse(
       await readFile(resolve(migrationsFolder, 'meta/_journal.json'), 'utf8'),
     ) as { entries: Array<{ idx: number; tag: string }> };
@@ -191,6 +191,7 @@ test('identity migration and PostgreSQL integrity constraints', async (t) => {
         'accounts',
         'direct_conversations',
         'email_verifications',
+        'message_receipts',
         'messages',
         'notifications',
         'password_credentials',

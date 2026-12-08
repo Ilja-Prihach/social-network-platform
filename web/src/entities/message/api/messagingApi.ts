@@ -37,3 +37,8 @@ export const sendMessage = (actor: string, id: string, attempt: { id: string; te
     headers: { ...headers(actor), 'X-CSRF-Protection': '1' },
     body: { clientMessageId: attempt.id, text: attempt.text },
   });
+
+export const getUndeliveredMessages = (actor: string, signal?: AbortSignal) =>
+  baseApi<MessagePage<Message>>(`${root}/undelivered`, { headers: headers(actor), signal });
+export const getMessageUnread = (actor: string, signal?: AbortSignal) =>
+  baseApi<{ count: number }>(`${root}/unread`, { headers: headers(actor), signal });

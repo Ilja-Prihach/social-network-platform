@@ -16,6 +16,7 @@ import {
 } from '@/entities/notification';
 import { showAlert } from '@/shared/ui/Alert';
 import { Icon } from '@/shared/ui/Icon/Icon';
+import { useMessagingRealtime } from '@/features/messaging';
 
 import headerNotificationsContent from '../../header-notifications.content';
 import { HeaderNotificationItem } from './HeaderNotificationItem';
@@ -31,6 +32,7 @@ type HeaderNotificationsProps = {
 export const HeaderNotifications = ({ userId }: HeaderNotificationsProps) => {
   const queryClient = useQueryClient();
   const content = useDictionary(headerNotificationsContent);
+  const { activeConversation } = useMessagingRealtime();
   const { locale } = useLocale();
   const [isOpen, setIsOpen] = useState(false);
   const pathname = usePathname();
@@ -61,6 +63,7 @@ export const HeaderNotifications = ({ userId }: HeaderNotificationsProps) => {
     comment: toText(content.postComment),
     reply: toText(content.commentReply),
     reaction: toText(content.commentReaction),
+    message: toText(content.newMessage),
     targetUnavailable: toText(content.targetUnavailable),
     readError: toText(content.readError),
   };
@@ -69,14 +72,25 @@ export const HeaderNotifications = ({ userId }: HeaderNotificationsProps) => {
   const comment = labels.comment;
   const reply = labels.reply;
   const reaction = labels.reaction;
+  const message = labels.message;
   const onNewNotification = useCallback(
     (item: NotificationItem) => {
+      if (
+        item.kind === 'message' &&
+        item.target &&
+        'conversationId' in item.target &&
+        item.target.conversationId === activeConversation &&
+        document.visibilityState === 'visible' &&
+        document.hasFocus()
+      )
+        return;
       if (
         item.kind === 'post-like' ||
         item.kind === 'follow' ||
         item.kind === 'post-comment' ||
         item.kind === 'comment-reply' ||
-        item.kind === 'comment-reaction'
+        item.kind === 'comment-reaction' ||
+        item.kind === 'message'
       ) {
         showAlert(
           formatNotificationMessage(item, {
@@ -85,19 +99,21 @@ export const HeaderNotifications = ({ userId }: HeaderNotificationsProps) => {
             'post-comment': comment,
             'comment-reply': reply,
             'comment-reaction': reaction,
+            message,
           }),
           'notification',
           item.kind === 'follow'
             ? 'person-add-outline'
             : item.kind === 'post-comment' ||
                 item.kind === 'comment-reply' ||
-                item.kind === 'comment-reaction'
+                item.kind === 'comment-reaction' ||
+                item.kind === 'message'
               ? 'message-circle-outline'
               : 'heart-outline',
         );
       }
     },
-    [postLike, follow, comment, reply, reaction],
+    [postLike, follow, comment, reply, reaction, message, activeConversation],
   );
   useNotificationRealtimeSync({ enabled: true, userId, onNewNotification });
   const readError = labels.readError;
@@ -195,10 +211,11 @@ export const HeaderNotifications = ({ userId }: HeaderNotificationsProps) => {
                   commentText={labels.comment}
                   replyText={labels.reply}
                   reactionText={labels.reaction}
+                  messageText={labels.message}
                   href={notificationTargetHref(item, locale, pathname, search?.toString() ?? '')}
                   onNavigate={() => {
                     closePanel();
-                    if (item.target?.commentId)
+                    if (item.target && 'postId' in item.target && item.target.commentId)
                       void queryClient.invalidateQueries({
                         queryKey: commentContextKey(
                           String(item.target.postId),

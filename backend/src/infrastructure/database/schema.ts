@@ -81,6 +81,22 @@ export const messages = pgTable(
   ],
 );
 
+export const messageReceipts = pgTable(
+  'message_receipts',
+  {
+    messageId: uuid('message_id').notNull().references(() => messages.id, { onDelete: 'restrict' }),
+    recipientId: uuid('recipient_id').notNull().references(() => accounts.id, { onDelete: 'restrict' }),
+    deliveredAt: timestamp('delivered_at', { withTimezone: true }),
+    readAt: timestamp('read_at', { withTimezone: true }),
+  },
+  (table) => [
+    primaryKey({ columns: [table.messageId, table.recipientId] }),
+    index('message_receipts_pending_idx').on(table.recipientId, table.messageId).where(sql`${table.deliveredAt} IS NULL`),
+    index('message_receipts_unread_idx').on(table.recipientId, table.messageId).where(sql`${table.readAt} IS NULL`),
+    check('message_receipts_read_delivered', sql`${table.readAt} IS NULL OR (${table.deliveredAt} IS NOT NULL AND ${table.readAt} >= ${table.deliveredAt})`),
+  ],
+);
+
 export const passwordCredentials = pgTable(
   'password_credentials',
   {
@@ -352,7 +368,7 @@ export const notifications = pgTable(
   {
     id: integer('id').primaryKey().generatedAlwaysAsIdentity(),
     kind: text('kind', {
-      enum: ['post-like', 'follow', 'post-comment', 'comment-reply', 'comment-reaction'],
+      enum: ['post-like', 'follow', 'post-comment', 'comment-reply', 'comment-reaction', 'message'],
     })
       .default('post-like')
       .notNull(),
@@ -367,6 +383,7 @@ export const notifications = pgTable(
     sourceCommentId: integer('source_comment_id').references(() => postComments.id, {
       onDelete: 'set null',
     }),
+    messageId: uuid('message_id').references(() => messages.id, { onDelete: 'restrict' }),
     actorName: text('actor_name').notNull(),
     createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
     readAt: timestamp('read_at', { withTimezone: true }),
@@ -374,7 +391,7 @@ export const notifications = pgTable(
   (table) => [
     check(
       'notifications_kind',
-      sql`${table.kind} IN ('post-like', 'follow', 'post-comment', 'comment-reply', 'comment-reaction')`,
+      sql`${table.kind} IN ('post-like', 'follow', 'post-comment', 'comment-reply', 'comment-reaction', 'message')`,
     ),
     check(
       'notifications_follow_without_post',
@@ -386,6 +403,8 @@ export const notifications = pgTable(
     uniqueIndex('notifications_actor_comment_reaction_unique')
       .on(table.actorId, table.commentId)
       .where(sql`${table.kind} = 'comment-reaction'`),
+    uniqueIndex('notifications_message_recipient_unique').on(table.messageId, table.recipientId).where(sql`${table.kind} = 'message'`),
+    check('notifications_message_shape', sql`(${table.kind} = 'message') = (${table.messageId} IS NOT NULL) AND (${table.kind} <> 'message' OR (${table.postId} IS NULL AND ${table.commentId} IS NULL AND ${table.sourceCommentId} IS NULL))`),
     index('notifications_recipient_created_idx').on(table.recipientId, table.createdAt, table.id),
     index('notifications_recipient_unread_idx')
       .on(table.recipientId)

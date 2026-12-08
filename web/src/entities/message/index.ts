@@ -5,5 +5,7 @@ export {
   getMessages,
   openConversation,
   sendMessage,
+  getUndeliveredMessages,
+  getMessageUnread,
 } from './api/messagingApi';
 export { default as messagingContent } from './messaging.content';

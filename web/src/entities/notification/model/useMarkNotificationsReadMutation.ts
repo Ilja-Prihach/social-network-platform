@@ -19,7 +19,7 @@ export const useMarkNotificationsReadMutation = (userId: string | null) => {
   return useMutation<void, ApiError, number[]>({
     mutationFn: (ids) => {
       if (!sameAccount()) return Promise.reject({ status: 409, data: null });
-      return markNotificationsRead(ids);
+      return markNotificationsRead(ids, userId ?? undefined);
     },
     onSuccess: async (_, ids) => {
       await queryClient.cancelQueries({ queryKey, exact: true });

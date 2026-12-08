@@ -29,6 +29,10 @@ import { MessagingController } from '../modules/messaging/messaging.controller';
 import { MessagingService } from '../modules/messaging/messaging.service';
 import { MessagingReadsService } from '../modules/messaging/messaging-reads.service';
 import { RegistrationLimiter } from '../modules/identity/registration-limiter';
+import { MessagingReceiptsService } from '../modules/messaging/messaging-receipts.service';
+import { MessagingEventsService } from '../modules/messaging/messaging-events.service';
+import { MessagingPresenceService } from '../modules/messaging/messaging-presence.service';
+import { MessagingGateway } from '../modules/messaging/messaging.gateway';
 
 @Module({})
 export class AppModule {
@@ -49,6 +53,10 @@ export class AppModule {
       providers: [
         MessagingService,
         MessagingReadsService,
+        MessagingReceiptsService,
+        MessagingEventsService,
+        MessagingPresenceService,
+        MessagingGateway,
         RegistrationLimiter,
         { provide: PostImageStorage, useFactory: () => new PostImageStorage(directory) },
         PostImagesService,

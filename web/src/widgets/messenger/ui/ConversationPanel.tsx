@@ -1,9 +1,14 @@
 'use client';
-import { Fragment, useLayoutEffect, useRef } from 'react';
+import { Fragment, useEffect, useLayoutEffect, useRef, useState, useCallback } from 'react';
 import Link from 'next/link';
 import { getLocalizedUrl } from 'intlayer';
 import { useDictionary, useLocale } from 'next-intlayer';
-import { useConversation } from '@/features/messaging';
+import {
+  useConversation,
+  useMessagingRealtime,
+  useMessageVisibility,
+  PresenceLabel,
+} from '@/features/messaging';
 import { messagingContent } from '@/entities/message';
 import { Button } from '@/shared/ui/Button';
 import { Icon } from '@/shared/ui/Icon';
@@ -27,6 +32,43 @@ export function ConversationPanel({
   const text = useDictionary(messagingContent),
     { locale } = useLocale();
   const viewport = useRef<HTMLDivElement>(null);
+  const realtime = useMessagingRealtime();
+  const [historyNode, setHistoryNode] = useState<HTMLDivElement | null>(null);
+  const mountHistory = useCallback((node: HTMLDivElement | null) => {
+    viewport.current = node;
+    setHistoryNode(node);
+  }, []);
+  useMessageVisibility(actor, id, profileId, messages, historyNode);
+  const { setActiveConversation, setTyping } = realtime;
+  const typingSentAt = useRef(0);
+  useEffect(() => {
+    setActiveConversation(id);
+    const stop = () => setTyping(id, false);
+    const visibility = () => {
+      if (document.visibilityState !== 'visible') stop();
+    };
+    window.addEventListener('blur', stop);
+    document.addEventListener('visibilitychange', visibility);
+    return () => {
+      stop();
+      setActiveConversation(null);
+      window.removeEventListener('blur', stop);
+      document.removeEventListener('visibilitychange', visibility);
+    };
+  }, [id, setActiveConversation, setTyping]);
+  useEffect(() => {
+    if (draft.pending || !draft.text.trim()) setTyping(id, false);
+  }, [draft.pending, draft.text, id, setTyping]);
+  const changeText = (value: string) => {
+    change(value);
+    if (!value.trim()) {
+      setTyping(id, false);
+      typingSentAt.current = 0;
+    } else if (Date.now() - typingSentAt.current >= 3000) {
+      typingSentAt.current = Date.now();
+      setTyping(id, true);
+    }
+  };
   const olderAnchor = useRef<{ height: number; top: number } | null>(null);
   const initialized = useRef(false),
     lastSeen = useRef<string | null>(null);
@@ -91,7 +133,11 @@ export function ConversationPanel({
               <Link href={getLocalizedUrl(`/profile/${conversation.peer.profileId}`, locale)}>
                 {conversation.peer.userName}
               </Link>
-              <span>{text.direct.value}</span>
+              {realtime.typing[id]?.typing ? (
+                <span className={styles.typing}>{text.peerTyping.value}</span>
+              ) : (
+                <PresenceLabel profileId={conversation.peer.profileId} />
+              )}
             </div>
           </>
         ) : (
@@ -125,7 +171,7 @@ export function ConversationPanel({
         <>
           <div
             className={styles.history}
-            ref={viewport}
+            ref={mountHistory}
             tabIndex={0}
             aria-label={text.direct.value}
           >
@@ -184,15 +230,42 @@ export function ConversationPanel({
                           <span>{label}</span>
                         </div>
                       )}
-                      <div className={`${styles.message_row} ${own ? styles.own : ''}`}>
+                      <div
+                        className={`${styles.message_row} ${own ? styles.own : ''}`}
+                        data-message-id={own ? undefined : message.id}
+                      >
                         <div className={styles.bubble}>
                           <p dir="auto">{message.text}</p>
-                          <time
-                            dateTime={message.createdAt}
-                            title={date(message.createdAt).toLocaleString(locale)}
-                          >
-                            {time.format(date(message.createdAt))}
-                          </time>
+                          <div className={styles.bubble_meta}>
+                            <time
+                              dateTime={message.createdAt}
+                              title={date(message.createdAt).toLocaleString(locale)}
+                            >
+                              {time.format(date(message.createdAt))}
+                            </time>
+                            {own && (
+                              <span
+                                role="img"
+                                className={`${styles.receipt} ${message.readAt ? styles.receipt_read : ''}`}
+                                aria-label={
+                                  message.readAt
+                                    ? text.read.value
+                                    : message.deliveredAt
+                                      ? text.delivered.value
+                                      : text.sent.value
+                                }
+                                title={
+                                  message.readAt
+                                    ? text.read.value
+                                    : message.deliveredAt
+                                      ? text.delivered.value
+                                      : text.sent.value
+                                }
+                              >
+                                {message.deliveredAt ? '✓✓' : '✓'}
+                              </span>
+                            )}
+                          </div>
                         </div>
                       </div>
                     </Fragment>
@@ -235,7 +308,7 @@ export function ConversationPanel({
                 rows={2}
                 placeholder={text.placeholder.value}
                 value={draft.text}
-                onChange={(event) => change(event.target.value)}
+                onChange={(event) => changeText(event.target.value)}
                 aria-invalid={count > 10_000}
                 aria-describedby={`limit-${id}`}
                 dir="auto"

@@ -2,20 +2,20 @@ import { Injectable } from '@nestjs/common';
 import { and, asc, desc, eq, inArray, isNotNull, isNull, sql } from 'drizzle-orm';
 import type { SQL } from 'drizzle-orm';
 import { DatabaseService } from '../../infrastructure/database/database.service';
-import { accounts, notifications, postComments, posts } from '../../infrastructure/database/schema';
+import { accounts, messages, notifications, postComments, posts } from '../../infrastructure/database/schema';
 import { NotificationEventsService } from './notification-events.service';
 import { PublicHttpError } from '../../shared/public-http-error';
 import type { NotificationPageInput } from './notifications.validation';
 
 export interface NotificationItem {
   id: number;
-  kind: 'post-like' | 'follow' | 'post-comment' | 'comment-reply' | 'comment-reaction';
+  kind: 'post-like' | 'follow' | 'post-comment' | 'comment-reply' | 'comment-reaction' | 'message';
   actorName: string;
   message: string;
   isRead: boolean;
   notifyAt: string;
   createdAt: string;
-  target: { postId: number; commentId: number | null } | null;
+  target: { postId: number; commentId: number | null } | { conversationId: string } | null;
 }
 
 export interface NotificationPage {
@@ -68,8 +68,10 @@ export class NotificationsService {
             number | null
           >`CASE WHEN ${accounts.blockedAt} IS NULL AND ${accounts.emailVerifiedAt} IS NOT NULL THEN ${posts.id} ELSE NULL END`,
           sourceCommentId: postComments.id,
+          conversationId: messages.conversationId,
         })
         .from(notifications)
+        .leftJoin(messages, eq(messages.id, notifications.messageId))
         .leftJoin(posts, eq(posts.id, notifications.postId))
         .leftJoin(accounts, eq(accounts.id, posts.accountId))
         .leftJoin(
@@ -97,7 +99,9 @@ export class NotificationsService {
         kind: row.kind,
         actorName: row.actorName,
         message:
-          row.kind === 'follow'
+          row.kind === 'message'
+            ? `${row.actorName} sent you a message`
+            : row.kind === 'follow'
             ? `${row.actorName} started following you`
             : row.kind === 'post-comment'
               ? `${row.actorName} commented on your post`
@@ -110,7 +114,9 @@ export class NotificationsService {
         notifyAt: row.createdAt.toISOString(),
         createdAt: row.createdAt.toISOString(),
         target:
-          row.postId !== null && row.kind !== 'follow'
+          row.kind === 'message' && row.conversationId !== null
+            ? { conversationId: row.conversationId }
+            : row.postId !== null && row.kind !== 'follow'
             ? { postId: row.postId, commentId: row.sourceCommentId }
             : null,
       })),

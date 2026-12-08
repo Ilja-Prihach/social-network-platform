@@ -579,6 +579,66 @@
   white-space: nowrap;
 }
 
+.bubble_meta {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  margin-top: 5px;
+}
+
+.bubble .bubble_meta time {
+  margin-top: 0;
+}
+
+.receipt {
+  color: var(--light-900-color);
+  font-size: 11px;
+  letter-spacing: -2px;
+  padding-inline-end: 2px;
+}
+
+.receipt_read {
+  color: var(--accent-100-color);
+}
+
+.peer_heading .typing {
+  color: var(--accent-100-color);
+}
+
+.chat_unread {
+  flex-shrink: 0;
+  min-width: 18px;
+  padding: 1px 5px;
+  border-radius: 12px;
+  color: var(--light-100-color);
+  background: var(--accent-700-color);
+  font-size: 10px;
+  text-align: center;
+}
+
+.connection_state {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+  color: var(--light-900-color);
+  font-size: 12px;
+}
+
+.connection_retry {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--accent-100-color);
+  font: inherit;
+}
+
+.connection_retry:focus-visible {
+  outline: 2px solid var(--accent-100-color);
+  outline-offset: 3px;
+}
+
 .shell button:focus-visible,
 .shell a:focus-visible,
 .history:focus-visible {

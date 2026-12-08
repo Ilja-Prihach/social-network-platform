@@ -28,7 +28,7 @@ test('notification HTTP history and read state are private, bounded and idempote
     created = true;
     data = new Pool({ connectionString: url.toString(), max: 2 });
     await migrate(drizzle({ client: data }), {
-      migrationsFolder: resolve(__dirname, '../../migrations'),
+      migrationsFolder: resolve(process.cwd(), 'migrations'),
     });
     async function actor(index: number) {
       const {
@@ -82,7 +82,7 @@ test('notification HTTP history and read state are private, bounded and idempote
     };
     const get = (path = '', cookie = owner.cookie) =>
       fetch(base + path, { headers: { Cookie: cookie } });
-    const read = (body: unknown, supplied = headers) =>
+    const read = (body: unknown, supplied: Record<string, string> = headers) =>
       fetch(base + '/mark-as-read', {
         method: 'PUT',
         headers: supplied,
@@ -94,6 +94,15 @@ test('notification HTTP history and read state are private, bounded and idempote
       return (await response.json()) as NotificationPage;
     };
 
+    await t.test('optional expected-viewer header rejects stale browser accounts while preserving old clients', async () => {
+      for (const [expected,status] of [[owner.id,200],[expired.id,409],['invalid',400],['',400]] as const) {
+        const response=await fetch(base,{headers:{Cookie:owner.cookie,'X-Expected-Viewer':expected}});
+        assert.equal(response.status,status);
+        assert.equal(response.headers.get('cache-control'),'private, no-store');
+      }
+      assert.equal((await get()).status,200);
+      assert.equal((await read({ids:[ids[0]]},{...headers,'X-Expected-Viewer':expired.id})).status,409);
+    });
     await t.test(
       'session failures are private and mutations enforce Origin/CSRF before changing data',
       async () => {

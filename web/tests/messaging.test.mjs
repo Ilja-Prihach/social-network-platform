@@ -142,3 +142,22 @@ test('a late send from the previous screen preserves a new initial history reque
     client.clear();
   }
 });
+
+test('late send snapshot preserves newer receipts already loaded into history', async () => {
+  const client = new QueryClient();
+  const key = ['messaging', 'actor', 'history', 'dialog'];
+  const fresh = {
+    id: 'confirmed',
+    deliveredAt: '2026-01-01T10:00:01Z',
+    readAt: '2026-01-01T10:00:02Z',
+  };
+  client.setQueryData(key, { pages: [{ items: [fresh] }], pageParams: [null] });
+  await reconcileHistory(
+    client,
+    key,
+    { id: 'confirmed', deliveredAt: null, readAt: null },
+    () => true,
+  );
+  assert.deepEqual(client.getQueryData(key).pages[0].items, [fresh]);
+  client.clear();
+});

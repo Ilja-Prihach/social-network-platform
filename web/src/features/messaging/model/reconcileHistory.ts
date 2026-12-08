@@ -16,7 +16,8 @@ export async function reconcileHistory<T extends { id: string }>(
       cached && {
         ...cached,
         pages: cached.pages.map((page, index) =>
-          index === 0
+          index === 0 &&
+          !cached.pages.some((candidate) => candidate.items.some((item) => item.id === message.id))
             ? { ...page, items: [message, ...page.items.filter((item) => item.id !== message.id)] }
             : page,
         ),

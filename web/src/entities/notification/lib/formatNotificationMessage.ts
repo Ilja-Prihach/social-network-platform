@@ -3,7 +3,7 @@ import type { NotificationItem } from '../model/types';
 export type NotificationMessages = Record<
   'post-like' | 'follow' | 'post-comment' | 'comment-reply' | 'comment-reaction',
   string
->;
+> & { message?: string };
 
 export function formatNotificationMessage(
   item: NotificationItem,

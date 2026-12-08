@@ -9,6 +9,17 @@ export function notificationTargetHref(
 ): string | null {
   const target = item.target;
   if (!target || item.kind === 'follow') return null;
+  if (item.kind === 'message') {
+    if (
+      !('conversationId' in target) ||
+      !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(
+        target.conversationId,
+      )
+    )
+      return null;
+    return `${getLocalizedUrl('/messenger', locale)}?conversationId=${encodeURIComponent(target.conversationId)}`;
+  }
+  if (!('postId' in target)) return null;
   const valid = (value: number) => Number.isInteger(value) && value > 0 && value <= 2147483647;
   if (!valid(target.postId) || (target.commentId !== null && !valid(target.commentId))) return null;
   const feed = getLocalizedUrl('/feed', locale);

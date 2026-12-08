@@ -5,12 +5,15 @@ export interface Message {
   clientMessageId: string;
   text: string;
   createdAt: string;
+  deliveredAt: string | null;
+  readAt: string | null;
 }
 export interface Conversation {
   id: string;
   peer: { profileId: number; userName: string; avatarUrl: string | null };
   lastMessage: { id: string; text: string; createdAt: string; isOwn: boolean } | null;
   createdAt: string;
+  unreadCount: number;
 }
 export interface MessagePage<T> {
   items: T[];
