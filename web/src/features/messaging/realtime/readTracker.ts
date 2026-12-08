@@ -1,6 +1,6 @@
 export function createReadTracker(options: {
   active: () => boolean;
-  onRead: (ids: string[]) => void;
+  onRead: (ids: string[]) => void | boolean;
   schedule?: (callback: () => void) => ReturnType<typeof setTimeout>;
   cancel?: (timer: ReturnType<typeof setTimeout>) => void;
 }) {
@@ -21,8 +21,7 @@ export function createReadTracker(options: {
     entry.timer = schedule(() => {
       entry.timer = undefined;
       if (!stopped && entry.ratio >= 0.5 && options.active()) {
-        seen.add(id);
-        options.onRead([id]);
+        if (options.onRead([id]) !== false) seen.add(id);
       }
     });
   };
@@ -44,4 +43,21 @@ export function createReadTracker(options: {
       seen.clear();
     },
   };
+}
+
+export function visibleFraction(
+  message: { top: number; bottom: number; height: number },
+  viewport: { top: number; bottom: number; height: number },
+): number {
+  const denominator = Math.min(message.height, viewport.height);
+  return denominator > 0
+    ? Math.max(
+        0,
+        Math.min(
+          1,
+          (Math.min(message.bottom, viewport.bottom) - Math.max(message.top, viewport.top)) /
+            denominator,
+        ),
+      )
+    : 0;
 }

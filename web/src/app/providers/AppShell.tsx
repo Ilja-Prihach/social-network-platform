@@ -10,6 +10,7 @@ import { Header } from '@/widgets/header/ui/Header';
 import { Sidebar } from '@/widgets/sidebar/ui/Sidebar';
 import { useMe } from '@/features/auth/model/useMe';
 import { useSessionActivity } from '@/features/auth/model/useSessionActivity';
+import { MessagingRealtimeProvider } from '@/features/messaging';
 import styles from './AppShell.module.scss';
 import type { MeResponse } from '@/entities/user/api/me';
 
@@ -32,7 +33,7 @@ const AppShellContent = ({ children, initialMe }: AppShellContentProps) => {
   const showSidebarSkeleton = !authResolved;
 
   return (
-    <>
+    <MessagingRealtimeProvider key={me?.userId ?? 'guest'} viewer={me ?? null}>
       <Alert />
       <SvgSprite />
       <ModalWindow />
@@ -58,6 +59,6 @@ const AppShellContent = ({ children, initialMe }: AppShellContentProps) => {
       >
         {children}
       </AppFrame>
-    </>
+    </MessagingRealtimeProvider>
   );
 };

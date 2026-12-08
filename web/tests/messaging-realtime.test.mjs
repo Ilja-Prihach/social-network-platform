@@ -2,7 +2,10 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { setImmediate as tick } from 'node:timers/promises';
 import { createMessagingConnection } from '../src/features/messaging/realtime/createMessagingConnection.ts';
-import { createReadTracker } from '../src/features/messaging/realtime/readTracker.ts';
+import {
+  createReadTracker,
+  visibleFraction,
+} from '../src/features/messaging/realtime/readTracker.ts';
 
 const id = '11111111-1111-4111-8111-111111111111';
 class Socket {
@@ -214,4 +217,48 @@ test('unmount and leaving the viewport cancel read timers', () => {
   tracker.intersect(id, 1);
   tracker.stop();
   assert.equal(callback, undefined);
+});
+
+test('very long messages can be read when half the viewport is actually occupied', () => {
+  assert.equal(
+    visibleFraction(
+      { top: -10000, bottom: 10000, height: 20000 },
+      { top: 0, bottom: 500, height: 500 },
+    ),
+    1,
+  );
+  assert.equal(
+    visibleFraction({ top: 400, bottom: 600, height: 200 }, { top: 0, bottom: 500, height: 500 }),
+    0.5,
+  );
+  assert.equal(
+    visibleFraction({ top: 501, bottom: 700, height: 199 }, { top: 0, bottom: 500, height: 500 }),
+    0,
+  );
+});
+
+test('a geometry change at dwell completion allows a later valid read', () => {
+  let callback,
+    accept = false,
+    reads = 0;
+  const tracker = createReadTracker({
+    active: () => true,
+    onRead: () => {
+      if (!accept) return false;
+      reads++;
+    },
+    schedule: (fn) => {
+      callback = fn;
+      return 1;
+    },
+    cancel: () => {},
+  });
+  tracker.intersect(id, 1);
+  callback();
+  assert.equal(reads, 0);
+  accept = true;
+  tracker.intersect(id, 1);
+  callback();
+  assert.equal(reads, 1);
+  tracker.stop();
 });
