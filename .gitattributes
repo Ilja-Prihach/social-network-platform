@@ -1,0 +1,2 @@
+# Drizzle schema snapshots: retain for migration generation, collapse generated diffs.
+backend/migrations/meta/*_snapshot.json linguist-generated=true
