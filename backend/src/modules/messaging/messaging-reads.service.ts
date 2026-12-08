@@ -2,7 +2,9 @@ import { Injectable } from '@nestjs/common';
 import { DatabaseService } from '../../infrastructure/database/database.service';
 import { PublicHttpError } from '../../shared/public-http-error';
 import { profileAvatarUrl } from '../identity/profile-avatar';
-import type { Conversation, Message, MessageCursor, Page } from './messaging.types';
+import {messageReactionSummaries} from './messaging-reaction-queries';
+import {contextQuery} from './messaging.validation';
+import type { Conversation, Message, MessageCursor, Page, MessageContextPage } from './messaging.types';
 
 interface ConversationRow {
   id: string;
@@ -56,6 +58,11 @@ function conversation(row: ConversationRow): Conversation {
   };
 }
 
+const messageSelect=`SELECT m.id,m.conversation_id AS "conversationId",p.public_id AS "authorProfileId",m.client_message_id AS "clientMessageId",m.text,m.version,
+ to_char(m.edited_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS "editedAt",to_char(m.deleted_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS "deletedAt",
+ to_char(m.created_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS "createdAt",to_char(r.delivered_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS "deliveredAt",to_char(r.read_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS "readAt"
+ FROM messages m JOIN profiles p ON p.account_id=m.author_id LEFT JOIN message_receipts r ON r.message_id=m.id`;
+
 @Injectable()
 export class MessagingReadsService {
   constructor(private readonly database: DatabaseService) {}
@@ -76,7 +83,7 @@ export class MessagingReadsService {
     );
     if (!rows[0])
       throw new PublicHttpError(404, 'CONVERSATION_NOT_FOUND', 'Conversation not found');
-    return rows[0];
+    return (await this.decorate(actorId,rows))[0];
   }
 
   async unread(actorId: string): Promise<{ count: number }> {
@@ -99,7 +106,7 @@ export class MessagingReadsService {
        WHERE r.recipient_id=$1 AND r.delivered_at IS NULL AND m.deleted_at IS NULL AND NOT EXISTS(SELECT 1 FROM message_hides h WHERE h.message_id=m.id AND h.account_id=$1) ORDER BY m.created_at,m.id LIMIT 30`,
       [actorId],
     );
-    return { items: rows, nextCursor: null };
+    return { items: await this.decorate(actorId,rows), nextCursor: null };
   }
 
   async one(actorId: string, id: string): Promise<Conversation> {
@@ -151,8 +158,45 @@ export class MessagingReadsService {
     const page = rows.slice(0, 30),
       last = page.at(-1);
     return {
-      items: page,
+      items: await this.decorate(actorId,page),
       nextCursor: rows.length > 30 && last ? `${id}|${last.createdAt}|${last.id}` : null,
     };
   }
+
+  private async decorate(actor:string,items:Message[]):Promise<Message[]>{
+    if(!items.length)return items;
+    const {rows}=await this.database.pool.query<{id:string;deleted:boolean;replyId:string|null;quoteText:string|null;quoteDeleted:boolean;quoteHidden:boolean;quoteProfile:number|null;quoteName:string|null;forwardProfile:number|null;forwardName:string|null}>(`SELECT m.id,m.deleted_at IS NOT NULL AS deleted,m.reply_to_id AS "replyId",left(q.text,160) AS "quoteText",q.deleted_at IS NOT NULL AS "quoteDeleted",
+     q.id IS NULL OR EXISTS(SELECT 1 FROM message_hides h WHERE h.message_id=q.id AND h.account_id=$2) AS "quoteHidden",qp.public_id AS "quoteProfile",qp.user_name AS "quoteName",m.forward_author_profile_id AS "forwardProfile",m.forward_author_name AS "forwardName"
+     FROM messages m LEFT JOIN messages q ON q.id=m.reply_to_id AND q.conversation_id=m.conversation_id LEFT JOIN profiles qp ON qp.account_id=q.author_id WHERE m.id=ANY($1::uuid[])`,[items.map(item=>item.id),actor]);
+    const metadata=new Map(rows.map(row=>[row.id,row]));
+    const summaries=await messageReactionSummaries(this.database,items.map(item=>item.id),actor);
+    return items.map(item=>{const row=metadata.get(item.id)!;const state=row.quoteHidden?'unavailable':row.quoteDeleted?'deleted':'available';return {...item,
+      replyTo:row.deleted||!row.replyId?null:{id:row.replyId,state,author:state==='available'&&row.quoteProfile!==null?{profileId:row.quoteProfile,userName:row.quoteName!}:null,text:state==='available'?row.quoteText:null},
+      forwardedFrom:!row.deleted&&row.forwardProfile!==null?{profileId:row.forwardProfile,userName:row.forwardName!}:null,
+      ...(summaries.get(item.id)??{reactions:[],myReaction:null})};});
+  }
+
+  async context(actor:string,conversation:string,anchor:string,query:Record<string,unknown>):Promise<MessageContextPage>{
+    await this.one(actor,conversation);
+    const scope=`${conversation}:${anchor}`,cursor=contextQuery(query,scope);
+    const {rows:[source]}=await this.database.pool.query<{position:string}>(`SELECT to_char(created_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS position FROM messages m WHERE id=$1 AND conversation_id=$2 AND NOT EXISTS(SELECT 1 FROM message_hides h WHERE h.message_id=m.id AND h.account_id=$3)`,[anchor,conversation,actor]);
+    if(!source)throw new PublicHttpError(404,'MESSAGE_NOT_FOUND','Message not found');
+    const finish=async(items:Message[]):Promise<MessageContextPage>=>{
+      if(!items.length)return {anchorId:anchor,items:[],olderCursor:null,newerCursor:null};
+      const first=items[0],last=items.at(-1)!;
+      const {rows:[edges]}=await this.database.pool.query<{older:boolean;newer:boolean}>(`SELECT EXISTS(SELECT 1 FROM messages m WHERE m.conversation_id=$1 AND NOT EXISTS(SELECT 1 FROM message_hides h WHERE h.message_id=m.id AND h.account_id=$2) AND (m.created_at,m.id)<($3::timestamptz,$4::uuid)) AS older,
+       EXISTS(SELECT 1 FROM messages m WHERE m.conversation_id=$1 AND NOT EXISTS(SELECT 1 FROM message_hides h WHERE h.message_id=m.id AND h.account_id=$2) AND (m.created_at,m.id)>($5::timestamptz,$6::uuid)) AS newer`,[conversation,actor,last.createdAt,last.id,first.createdAt,first.id]);
+      return {anchorId:anchor,items:await this.decorate(actor,items),olderCursor:edges.older?`${scope}|older|${last.createdAt}|${last.id}`:null,newerCursor:edges.newer?`${scope}|newer|${first.createdAt}|${first.id}`:null};
+    };
+    const page=async(direction:'older'|'newer',position:string,id:string,initial:boolean)=>{
+      const comparison=direction==='older'?(initial?'<=':'<'):'>';
+      const {rows}=await this.database.pool.query<Message>(messageSelect+` WHERE m.conversation_id=$1 AND NOT EXISTS(SELECT 1 FROM message_hides h WHERE h.message_id=m.id AND h.account_id=$2) AND (m.created_at,m.id)${comparison}($3::timestamptz,$4::uuid) ORDER BY m.created_at ${direction==='older'?'DESC':'ASC'},m.id ${direction==='older'?'DESC':'ASC'} LIMIT ${initial?16:31}`,[conversation,actor,position,id]);
+      const size=initial?15:30,selected=rows.slice(0,size);
+      return direction==='older'?selected:[...selected].reverse();
+    };
+    if(cursor)return finish(await page(cursor.direction,cursor.position,cursor.id,false));
+    const [older,newer]=await Promise.all([page('older',source.position,anchor,true),page('newer',source.position,anchor,true)]);
+    return finish([...newer,...older]);
+  }
+
 }

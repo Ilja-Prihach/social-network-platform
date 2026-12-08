@@ -72,6 +72,10 @@ export const messages = pgTable(
     clientMessageId: uuid('client_message_id').notNull(),
     text: text('text'),
     originalTextHash: text('original_text_hash').notNull(),
+    replyToId: uuid('reply_to_id').references((): AnyPgColumn => messages.id, { onDelete: 'restrict' }),
+    forwardSourceId: uuid('forward_source_id').references((): AnyPgColumn => messages.id, { onDelete: 'restrict' }),
+    forwardAuthorProfileId: integer('forward_author_profile_id').references((): AnyPgColumn => profiles.publicId, { onDelete: 'restrict' }),
+    forwardAuthorName: text('forward_author_name'),
     editedAt: timestamp('edited_at', { withTimezone: true }),
     deletedAt: timestamp('deleted_at', { withTimezone: true }),
     version: integer('version').default(0).notNull(),
@@ -85,10 +89,22 @@ export const messages = pgTable(
       'messages_lifecycle_shape',
       sql`(${table.deletedAt} IS NULL AND ${table.text} IS NOT NULL) OR (${table.deletedAt} IS NOT NULL AND ${table.text} IS NULL)`,
     ),
+    check('messages_forward_author_shape', sql`(${table.forwardAuthorProfileId} IS NULL AND ${table.forwardAuthorName} IS NULL) OR (${table.forwardAuthorProfileId} IS NOT NULL AND ${table.forwardAuthorName} IS NOT NULL AND ${table.forwardSourceId} IS NOT NULL)`),
     check('messages_version_nonnegative', sql`${table.version} >= 0`),
     check('messages_text_nonblank', sql`${table.text} ~ '[^[:space:]]'`),
   ],
 );
+
+export const messageReactions = pgTable('message_reactions', {
+  messageId: uuid('message_id').notNull().references(() => messages.id, { onDelete: 'restrict' }),
+  accountId: uuid('account_id').notNull().references(() => accounts.id, { onDelete: 'restrict' }),
+  emoji: text('emoji').notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+}, (table) => [
+  primaryKey({ columns: [table.messageId, table.accountId] }),
+  index('message_reactions_emoji_actor_idx').on(table.messageId, table.emoji, table.accountId),
+  check('message_reactions_emoji_length', sql`char_length(${table.emoji}) BETWEEN 1 AND 64`),
+]);
 
 export const messageHides = pgTable(
   'message_hides',

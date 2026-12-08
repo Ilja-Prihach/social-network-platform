@@ -192,6 +192,7 @@ test('identity migration and PostgreSQL integrity constraints', async (t) => {
         'direct_conversations',
         'email_verifications',
         'message_hides',
+        'message_reactions',
         'message_receipts',
         'messages',
         'notifications',
