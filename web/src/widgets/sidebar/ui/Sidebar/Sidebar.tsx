@@ -8,10 +8,12 @@ import { usePathname } from 'next/navigation';
 import { useDictionary } from 'next-intlayer';
 import sidebarContent from '../../sidebar.content';
 import { SignOutButton } from '@/features/auth/sign-out';
+import { useMessagingRealtime } from '@/features/messaging';
 
 export const Sidebar = () => {
   const pathname = usePathname();
   const content = useDictionary(sidebarContent);
+  const realtime = useMessagingRealtime();
 
   const navItems = [
     { href: '/feed', label: content.feed.value, icon: 'home-outline', iconActive: 'home' },
@@ -68,6 +70,11 @@ export const Sidebar = () => {
         >
           <div className={styles.svg}>
             <Icon iconId={isActive ? iconActive : icon} />
+            {href === '/messenger' && realtime.unread > 0 && (
+              <span className={styles.unread_badge}>
+                {realtime.unread > 99 ? '99+' : realtime.unread}
+              </span>
+            )}
           </div>
           <span>{label}</span>
         </Button>

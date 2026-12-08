@@ -10,7 +10,7 @@ import profileHeaderContent from '../profile-header.content';
 import styles from './ProfileMeta.module.scss';
 import Link from 'next/link';
 import { getLocalizedUrl } from 'intlayer';
-import { StartConversationButton } from '@/features/messaging';
+import { StartConversationButton, PresenceLabel } from '@/features/messaging';
 
 export type ProfileHeaderData = Pick<PublicProfile, 'id' | 'userName' | 'aboutMe'> & {
   isFollowing?: boolean;
@@ -58,6 +58,8 @@ export function ProfileMeta({ profile, isOwner, viewer }: ProfileMetaProps) {
           </div>
         )}
       </div>
+
+      <PresenceLabel profileId={profile.id} />
 
       <ul className={styles.stats}>
         <li className={styles.stat_item}>

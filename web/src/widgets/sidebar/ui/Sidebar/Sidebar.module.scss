@@ -4,8 +4,24 @@
 }
 
 .svg {
+  position: relative;
   width: 24px;
   height: 24px;
+}
+
+.sidebar_button .unread_badge,
+:dir(rtl) .sidebar_button .unread_badge {
+  position: absolute;
+  top: -5px;
+  inset-inline-end: -9px;
+  min-width: 16px;
+  padding: 1px 4px;
+  border-radius: 10px;
+  background: var(--accent-700-color);
+  color: var(--light-100-color);
+  font-size: 9px;
+  line-height: 1.4;
+  text-align: center;
 }
 
 .sidebar_button {

@@ -3,7 +3,7 @@ import { useSearchParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { getLocalizedUrl } from 'intlayer';
 import { useDictionary, useLocale } from 'next-intlayer';
-import { useConversationList } from '@/features/messaging';
+import { useConversationList, useMessagingRealtime } from '@/features/messaging';
 import { useMe } from '@/features/auth/model/useMe';
 import { messagingContent } from '@/entities/message';
 import { Icon } from '@/shared/ui/Icon';
@@ -81,6 +81,14 @@ function AuthenticatedMessenger({ actor, profileId }: { actor: string; profileId
                       {stamp.format(new Date(item.lastMessage.createdAt))}
                     </time>
                   )}
+                  {item.unreadCount > 0 && (
+                    <span
+                      className={styles.chat_unread}
+                      aria-label={`${text.unread.value}: ${item.unreadCount}`}
+                    >
+                      {item.unreadCount > 99 ? '99+' : item.unreadCount}
+                    </span>
+                  )}
                 </span>
                 <span className={styles.preview} dir="auto">
                   {item.lastMessage
@@ -127,6 +135,7 @@ function AuthenticatedMessenger({ actor, profileId }: { actor: string; profileId
 export function Messenger() {
   const me = useMe(),
     text = useDictionary(messagingContent);
+  const realtime = useMessagingRealtime();
   return (
     <section className={styles.page}>
       <header className={styles.page_heading}>
@@ -138,6 +147,20 @@ export function Messenger() {
           <p>{text.subtitle.value}</p>
         </div>
       </header>
+      {me.data && realtime.actor === me.data.userId && realtime.state !== 'connected' && (
+        <div className={styles.connection_state} role="status">
+          <span>
+            {realtime.state === 'connecting'
+              ? text.connecting.value
+              : realtime.state === 'recovering'
+                ? text.recovering.value
+                : text.realtimeOffline.value}
+          </span>
+          <button className={styles.connection_retry} type="button" onClick={realtime.retry}>
+            {text.retry.value}
+          </button>
+        </div>
+      )}
       {!me.isFetchedAfterMount || me.isPending ? (
         <div className={styles.gate} role="status">
           {text.loading.value}
