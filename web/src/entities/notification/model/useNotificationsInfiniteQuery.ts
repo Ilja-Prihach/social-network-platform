@@ -16,7 +16,7 @@ export const useNotificationsInfiniteQuery = (userId: string | null, enabled: bo
   const queryClient = useQueryClient();
   const sameAccount = () => {
     const user = queryClient.getQueryData<{ userId: string } | null>(['me']);
-    return user === undefined || user?.userId === userId;
+    return !!userId && user?.userId === userId;
   };
   return useInfiniteQuery<
     NotificationPage,
@@ -34,6 +34,7 @@ export const useNotificationsInfiniteQuery = (userId: string | null, enabled: bo
           pageSize: NOTIFICATIONS_DEFAULT_PAGE_SIZE,
         },
         signal,
+        userId ?? undefined,
       );
       if (!sameAccount()) throw { status: 409, data: null };
       return page;
@@ -45,7 +46,7 @@ export const useNotificationsInfiniteQuery = (userId: string | null, enabled: bo
       if (lastPage.items.length === 0) return undefined;
       return lastPage.nextCursor ?? undefined;
     },
-    enabled: enabled && Boolean(userId),
+    enabled: enabled && Boolean(userId) && sameAccount(),
     staleTime: 30 * 1000,
     gcTime: 10 * 60 * 1000,
     retry: false,

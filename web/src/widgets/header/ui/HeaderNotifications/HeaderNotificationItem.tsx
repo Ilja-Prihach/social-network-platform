@@ -17,6 +17,7 @@ type HeaderNotificationItemProps = {
   commentText: string;
   replyText: string;
   reactionText: string;
+  messageText: string;
   href: string | null;
   onNavigate: () => void;
   onActivate: () => void;
@@ -34,6 +35,7 @@ export const HeaderNotificationItem = ({
   commentText,
   replyText,
   reactionText,
+  messageText,
   href,
   onNavigate,
   onActivate,
@@ -52,6 +54,7 @@ export const HeaderNotificationItem = ({
           'post-comment': commentText,
           'comment-reply': replyText,
           'comment-reaction': reactionText,
+          message: messageText,
         })}
       </p>
       <time className={styles.notification_time} dateTime={item.notifyAt}>
@@ -84,7 +87,7 @@ export const HeaderNotificationItem = ({
             onActivate();
             onNavigate();
             // Repeated clicks may keep the same URL while the target is already mounted.
-            if (item.target?.commentId)
+            if (item.target && 'postId' in item.target && item.target.commentId)
               document
                 .getElementById(`post-comment-${item.target.commentId}`)
                 ?.scrollIntoView({ block: 'center', behavior: 'smooth' });

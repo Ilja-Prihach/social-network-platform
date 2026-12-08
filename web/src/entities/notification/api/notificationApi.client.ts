@@ -18,10 +18,11 @@ export async function getNotificationsPage(
     isRead,
   }: GetNotificationsParams = {},
   signal?: AbortSignal,
+  actor?: string,
 ): Promise<NotificationPage> {
   const data = await baseApi<RawNotificationsResponse>(
     buildNotificationsPath({ cursor, pageSize, sortBy, sortDirection, isRead }),
-    { signal },
+    { signal, headers: actor ? { 'X-Expected-Viewer': actor } : undefined },
   );
 
   const currentCursor =
@@ -33,10 +34,10 @@ export async function getNotificationsPage(
   });
 }
 
-export function markNotificationsRead(ids: number[]) {
+export function markNotificationsRead(ids: number[], actor?: string) {
   return baseApi<void>('/api/v1/notifications/mark-as-read', {
     method: 'PUT',
-    headers: { 'X-CSRF-Protection': '1' },
+    headers: { 'X-CSRF-Protection': '1', ...(actor ? { 'X-Expected-Viewer': actor } : {}) },
     body: { ids },
   });
 }
