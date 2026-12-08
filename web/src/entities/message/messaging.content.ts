@@ -3,6 +3,15 @@ import { t, type Dictionary } from 'intlayer';
 const messagingContent = {
   key: 'messaging',
   content: {
+    forwardMessage: t({ru:"Переслать",en:"Forward",fr:"Transférer",es:"Reenviar",it:"Inoltra",he:"העברה"}),
+    forwardedFrom: t({ru:"Переслано от",en:"Forwarded from",fr:"Transféré de",es:"Reenviado de",it:"Inoltrato da",he:"הועבר מאת"}),
+    chooseConversation: t({ru:"Выберите диалог",en:"Choose a conversation",fr:"Choisir une conversation",es:"Elige una conversación",it:"Scegli una conversazione",he:"בחירת שיחה"}),
+    noMatchingConversations: t({ru:"Диалоги не найдены",en:"No matching conversations",fr:"Aucune conversation",es:"No hay conversaciones",it:"Nessuna conversazione",he:"לא נמצאו שיחות"}),
+    moreConversations: t({ru:"Ещё диалоги",en:"More conversations",fr:"Autres conversations",es:"Más conversaciones",it:"Altre conversazioni",he:"שיחות נוספות"}),
+    confirmForward: t({ru:"Переслать в выбранный диалог",en:"Forward to selected conversation",fr:"Transférer à cette conversation",es:"Reenviar a la conversación",it:"Inoltra alla conversazione",he:"העברה לשיחה שנבחרה"}),
+    forwardFailed: t({ru:"Не удалось переслать. При неизвестном результате повторите исходную попытку.",en:"Forward failed. Retry the original attempt if its result is unknown.",fr:"Échec du transfert. Réessayez la tentative initiale.",es:"Falló el reenvío. Reintenta el intento original.",it:"Inoltro non riuscito. Riprova il tentativo originale.",he:"ההעברה נכשלה. נסו שוב את הניסיון המקורי."}),
+    forwardRetry: t({ru:"Результат неизвестен. Повтор будет в тот же диалог без дубликата.",en:"Result unknown. Retry targets the same conversation without duplication.",fr:"Résultat inconnu. Réessayez vers la même conversation.",es:"Resultado desconocido. Se reintentará en la misma conversación.",it:"Esito sconosciuto. Riprova nella stessa conversazione.",he:"התוצאה אינה ידועה. הניסיון החוזר יישלח לאותה שיחה."}),
+    forwarded: t({ru:"Сообщение переслано",en:"Message forwarded",fr:"Message transféré",es:"Mensaje reenviado",it:"Messaggio inoltrato",he:"ההודעה הועברה"}),
     replyMessage: t({ru:"Ответить",en:"Reply",fr:"Répondre",es:"Responder",it:"Rispondi",he:"השב"}),
     replyingTo: t({ru:"Ответ для",en:"Replying to",fr:"Réponse à",es:"Respondiendo a",it:"Risposta a",he:"בתשובה ל־"}),
     cancelReply: t({ru:"Отменить ответ",en:"Cancel reply",fr:"Annuler la réponse",es:"Cancelar respuesta",it:"Annulla risposta",he:"ביטול תשובה"}),

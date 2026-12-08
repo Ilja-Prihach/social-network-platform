@@ -117,7 +117,9 @@ function AuthenticatedMessenger({ actor, profileId }: { actor: string; profileId
           profileId={profileId}
           id={id}
           onBack={() => router.push(getLocalizedUrl('/messenger', locale))}
-        />
+        
+            choices={{items:list.items,hasNextPage:!!list.hasNextPage,loading:list.isFetching,error:list.isError,more:()=>{void list.fetchNextPage();},retry:()=>{void list.refetch();}}}
+          />
       ) : (
         <div className={styles.welcome}>
           <span className={styles.welcome_mark}>

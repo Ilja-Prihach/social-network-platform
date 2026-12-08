@@ -11,3 +11,5 @@ export { PresenceLabel } from './ui/PresenceLabel';
 export { useMessageActions } from './model/useMessageActions';
 
 export {useMessageContext} from './model/useMessageContext';
+
+export {useForwardMessage} from './model/useForwardMessage';

@@ -6,6 +6,7 @@ import { useDictionary, useLocale } from 'next-intlayer';
 import {
   useConversation,
   useMessageContext,
+  useForwardMessage,
   useMessageActions,
   useMessagingRealtime,
   useMessageVisibility,
@@ -17,6 +18,7 @@ import { Icon } from '@/shared/ui/Icon';
 import { isApiError } from '@/shared/api/types';
 import { PeerAvatar } from './PeerAvatar';
 import { MessageMenu } from './MessageMenu';
+import {ForwardDialog,type ConversationChoices} from './ForwardDialog';
 import { showAlert } from '@/shared/ui/Alert';
 import styles from './Messenger.module.scss';
 
@@ -25,11 +27,13 @@ export function ConversationPanel({
   id,
   profileId,
   onBack,
+  choices,
 }: {
   actor: string;
   id: string;
   profileId: number;
   onBack: () => void;
+  choices:ConversationChoices;
 }) {
   const {conversation,detail,history:latestHistory,messages:latestMessages,validated:latestValidated,draft,change,submit,sendError,reply}=useConversation(actor,id);
   const context=useMessageContext(actor,id,draft.replyTo?.id);
@@ -42,6 +46,7 @@ export function ConversationPanel({
   const viewport = useRef<HTMLDivElement>(null);
   const realtime = useMessagingRealtime();
   const actions = useMessageActions(actor, id);
+  const forward=useForwardMessage(actor);
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
     const deadlines = messages
@@ -156,6 +161,7 @@ export function ConversationPanel({
       className={styles.thread}
       aria-label={conversation?.peer.userName ?? text.direct.value}
     >
+      {forward.source&&<ForwardDialog source={messages.find(message=>message.id===forward.source!.id)??latestMessages.find(message=>message.id===forward.source!.id)??null} choices={choices} pending={forward.pending} error={forward.error} attemptTarget={forward.attempt?.conversationId} onClose={forward.close} onChoose={conversationId=>{void forward.send(conversationId).then(ok=>{if(ok)showAlert(text.forwarded.value,'success');});}}/>}
       <header className={styles.thread_header}>
         <button
           className={`${styles.icon_button} ${styles.back}`}
@@ -280,6 +286,8 @@ export function ConversationPanel({
                         data-message-id={own || message.deletedAt ? undefined : message.id}
                       >
                         <div className={styles.bubble}>
+                          {message.forwardedFrom&&!message.deletedAt&&<Link className={styles.forward_author} href={getLocalizedUrl(`/profile/${message.forwardedFrom.profileId}`,locale)}>{text.forwardedFrom.value} {message.forwardedFrom.userName}</Link>}
+
                           {message.replyTo && <button className={styles.reply_quote} type="button" disabled={message.replyTo.state!=='available'} onClick={()=>jump(message.replyTo!.id)}>
                             <strong>{message.replyTo.author?.userName??text.originalUnavailable.value}</strong>
                             <span dir="auto">{message.replyTo.state==='available'?message.replyTo.text:message.replyTo.state==='deleted'?text.deleted.value:text.originalUnavailable.value}</span>
@@ -417,6 +425,7 @@ export function ConversationPanel({
                               </span>
                             )}
                             <MessageMenu label={text.messageActions.value}>
+                              {!message.deletedAt&&<button className={styles.message_action} type="button" onClick={()=>forward.start(message)}>{text.forwardMessage.value}</button>}
                               {!message.deletedAt&&<button className={styles.message_action} type="button" onClick={()=>reply(message)}>{text.replyMessage.value}</button>}
                               {!message.deletedAt && (
                                 <button
