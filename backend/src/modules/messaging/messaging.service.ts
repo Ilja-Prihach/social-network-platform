@@ -1,7 +1,14 @@
+import { createHash } from 'node:crypto';
 import { Injectable } from '@nestjs/common';
 import { and, eq, or } from 'drizzle-orm';
 import { DatabaseService } from '../../infrastructure/database/database.service';
-import { directConversations, messages, messageReceipts, notifications, profiles } from '../../infrastructure/database/schema';
+import {
+  directConversations,
+  messages,
+  messageReceipts,
+  notifications,
+  profiles,
+} from '../../infrastructure/database/schema';
 import { PublicHttpError } from '../../shared/public-http-error';
 import { NotificationEventsService } from '../notifications/notification-events.service';
 import { MessagingEventsService } from './messaging-events.service';
@@ -62,17 +69,36 @@ export class MessagingService {
         throw new PublicHttpError(404, 'CONVERSATION_NOT_FOUND', 'Conversation not found');
       const [created] = await tx
         .insert(messages)
-        .values({ conversationId, authorId: actorId, clientMessageId, text })
+        .values({
+          conversationId,
+          authorId: actorId,
+          clientMessageId,
+          text,
+          originalTextHash: createHash('sha256').update(text).digest('hex'),
+        })
         .onConflictDoNothing({ target: [messages.authorId, messages.clientMessageId] })
         .returning();
       if (created) {
-        const recipientId = conversation.firstAccountId === actorId ? conversation.secondAccountId : conversation.firstAccountId;
+        const recipientId =
+          conversation.firstAccountId === actorId
+            ? conversation.secondAccountId
+            : conversation.firstAccountId;
         await tx.insert(messageReceipts).values({ messageId: created.id, recipientId });
-        const [profile] = await tx.select({ userName: profiles.userName }).from(profiles).where(eq(profiles.accountId, actorId));
+        const [profile] = await tx
+          .select({ userName: profiles.userName })
+          .from(profiles)
+          .where(eq(profiles.accountId, actorId));
         if (!profile) throw new Error('Message author profile is missing');
-        const [notice] = await tx.insert(notifications).values({
-          kind: 'message', actorId, recipientId, actorName: profile.userName, messageId: created.id,
-        }).returning({ id: notifications.id });
+        const [notice] = await tx
+          .insert(notifications)
+          .values({
+            kind: 'message',
+            actorId,
+            recipientId,
+            actorName: profile.userName,
+            messageId: created.id,
+          })
+          .returning({ id: notifications.id });
         return { message: created, noticeId: notice.id, recipientId };
       }
       const [previous] = await tx
@@ -80,7 +106,10 @@ export class MessagingService {
         .from(messages)
         .where(and(eq(messages.authorId, actorId), eq(messages.clientMessageId, clientMessageId)));
       if (!previous) throw new Error('Message conflict without a canonical row');
-      if (previous.conversationId !== conversationId || previous.text !== text)
+      if (
+        previous.conversationId !== conversationId ||
+        previous.originalTextHash !== createHash('sha256').update(text).digest('hex')
+      )
         throw new PublicHttpError(409, 'MESSAGE_ATTEMPT_CONFLICT', 'Retry the original message');
       return { message: previous, noticeId: null, recipientId: null };
     });
@@ -89,5 +118,121 @@ export class MessagingService {
       this.events.changed([actorId, result.recipientId], conversationId);
     }
     return result.message;
+  }
+
+  async edit(
+    actorId: string,
+    conversationId: string,
+    messageId: string,
+    text: string,
+    expectedVersion: number,
+  ): Promise<void> {
+    messageText(text);
+    await this.change(actorId, conversationId, messageId, { kind: 'edit', text, expectedVersion });
+  }
+
+  async remove(
+    actorId: string,
+    conversationId: string,
+    messageId: string,
+    scope: 'self' | 'everyone',
+  ): Promise<void> {
+    await this.change(actorId, conversationId, messageId, { kind: scope });
+  }
+
+  private async change(
+    actorId: string,
+    conversationId: string,
+    messageId: string,
+    action: { kind: 'edit'; text: string; expectedVersion: number } | { kind: 'self' | 'everyone' },
+  ): Promise<void> {
+    const client = await this.database.pool.connect();
+    let changed = false;
+    let noticeRecipient: string | null = null;
+    let recipients: string[] = [];
+    const missing = () => new PublicHttpError(404, 'MESSAGE_NOT_FOUND', 'Message not found');
+    try {
+      await client.query('BEGIN');
+      const {
+        rows: [row],
+      } = await client.query<{
+        author_id: string;
+        text: string | null;
+        deleted_at: Date | null;
+        version: number;
+        first_account_id: string;
+        second_account_id: string;
+        hidden: boolean;
+      }>(
+        `SELECT m.author_id,m.text,m.deleted_at,m.version,c.first_account_id,c.second_account_id,
+        EXISTS(SELECT 1 FROM message_hides h WHERE h.message_id=m.id AND h.account_id=$1) AS hidden
+        FROM messages m JOIN direct_conversations c ON c.id=m.conversation_id
+        WHERE m.id=$3 AND c.id=$2 AND $1 IN(c.first_account_id,c.second_account_id) FOR UPDATE OF m`,
+        [actorId, conversationId, messageId],
+      );
+      if (!row) throw missing();
+      // A hide can commit while this request waits for the message lock.
+      const {rows:[visibility]}=await client.query<{hidden:boolean}>('SELECT EXISTS(SELECT 1 FROM message_hides WHERE message_id=$1 AND account_id=$2) AS hidden',[messageId,actorId]);
+      row.hidden=visibility.hidden;
+      const peer = row.first_account_id === actorId ? row.second_account_id : row.first_account_id;
+      recipients = action.kind === 'self' ? [actorId] : [actorId, peer];
+      if (action.kind === 'edit') {
+        if (row.author_id !== actorId || row.hidden || row.deleted_at) throw missing();
+        if (row.version !== action.expectedVersion)
+          throw new PublicHttpError(
+            409,
+            'MESSAGE_VERSION_CONFLICT',
+            'Reload the message before editing',
+          );
+        // Evaluate the wall clock AFTER acquiring the message lock, not before waiting for it.
+        const {
+          rows: [window],
+        } = await client.query<{ allowed: boolean }>(
+          "SELECT clock_timestamp()<created_at+interval '4 hours' AS allowed FROM messages WHERE id=$1",
+          [messageId],
+        );
+        if (!window.allowed)
+          throw new PublicHttpError(409, 'MESSAGE_EDIT_EXPIRED', 'The editing period has expired');
+        if (row.text !== action.text) {
+          await client.query(
+            'UPDATE messages SET text=$2,edited_at=clock_timestamp(),version=version+1 WHERE id=$1',
+            [messageId, action.text],
+          );
+          changed = true;
+        }
+      } else if (action.kind === 'self') {
+        const result = await client.query(
+          'INSERT INTO message_hides(message_id,account_id) VALUES($1,$2) ON CONFLICT DO NOTHING',
+          [messageId, actorId],
+        );
+        changed = Boolean(result.rowCount);
+        noticeRecipient = actorId;
+      } else {
+        if (row.author_id !== actorId || row.hidden) throw missing();
+        if (!row.deleted_at) {
+          await client.query(
+            'UPDATE messages SET text=NULL,deleted_at=clock_timestamp(),version=version+1 WHERE id=$1',
+            [messageId],
+          );
+          changed = true;
+        }
+        noticeRecipient = peer;
+      }
+      if (noticeRecipient) {
+        const result = await client.query(
+          "UPDATE notifications SET read_at=GREATEST(created_at,clock_timestamp()) WHERE recipient_id=$1 AND message_id=$2 AND kind='message' AND read_at IS NULL",
+          [noticeRecipient, messageId],
+        );
+        if (!result.rowCount) noticeRecipient = null;
+      }
+      await client.query('COMMIT');
+    } catch (error) {
+      await client.query('ROLLBACK');
+      throw error;
+    } finally {
+      client.release();
+    }
+    if (changed) this.events.changed(recipients, conversationId);
+    if (noticeRecipient) this.notificationEvents.changed(noticeRecipient);
   }
 }
