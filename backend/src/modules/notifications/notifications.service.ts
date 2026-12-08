@@ -68,7 +68,7 @@ export class NotificationsService {
             number | null
           >`CASE WHEN ${accounts.blockedAt} IS NULL AND ${accounts.emailVerifiedAt} IS NOT NULL THEN ${posts.id} ELSE NULL END`,
           sourceCommentId: postComments.id,
-          conversationId: messages.conversationId,
+          conversationId: sql<string|null>`CASE WHEN ${messages.deletedAt} IS NULL AND NOT EXISTS(SELECT 1 FROM message_hides h WHERE h.message_id=${messages.id} AND h.account_id=${accountId}) THEN ${messages.conversationId} ELSE NULL END`,
         })
         .from(notifications)
         .leftJoin(messages, eq(messages.id, notifications.messageId))

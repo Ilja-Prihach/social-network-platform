@@ -145,17 +145,27 @@ test('messaging HTTP: private reads, direct creation and precise cursor pages', 
       );
     });
     await t.test('unread and undelivered reuse private no-store viewer protections', async () => {
-      for (const endpoint of ['unread','undelivered']) {
-        const response = await fetch(`${base}/${endpoint}`, {headers:a.headers});
-        assert.equal(response.status,200);
-        assert.equal(response.headers.get('cache-control'),'no-store');
-        assert.deepEqual(await response.json(), endpoint==='unread'?{count:0}:{items:[],nextCursor:null});
-        for (const [headers,status] of [[{},401],[{Cookie:a.headers.Cookie},400],[{...a.headers,'X-Expected-Viewer':b.id},409]] as const) {
-          const denied=await fetch(`${base}/${endpoint}`,{headers});
-          assert.equal(denied.status,status);
-          assert.equal(denied.headers.get('cache-control'),'no-store');
+      for (const endpoint of ['unread', 'undelivered']) {
+        const response = await fetch(`${base}/${endpoint}`, { headers: a.headers });
+        assert.equal(response.status, 200);
+        assert.equal(response.headers.get('cache-control'), 'no-store');
+        assert.deepEqual(
+          await response.json(),
+          endpoint === 'unread' ? { count: 0 } : { items: [], nextCursor: null },
+        );
+        for (const [headers, status] of [
+          [{}, 401],
+          [{ Cookie: a.headers.Cookie }, 400],
+          [{ ...a.headers, 'X-Expected-Viewer': b.id }, 409],
+        ] as const) {
+          const denied = await fetch(`${base}/${endpoint}`, { headers });
+          assert.equal(denied.status, status);
+          assert.equal(denied.headers.get('cache-control'), 'no-store');
         }
-        assert.equal((await fetch(`${base}/${endpoint}?extra=1`,{headers:a.headers})).status,400);
+        assert.equal(
+          (await fetch(`${base}/${endpoint}?extra=1`, { headers: a.headers })).status,
+          400,
+        );
       }
     });
     await t.test('unknown and foreign history have identical private failures', async () => {
@@ -212,10 +222,13 @@ test('messaging HTTP: private reads, direct creation and precise cursor pages', 
             'clientMessageId',
             'conversationId',
             'createdAt',
+            'deletedAt',
             'deliveredAt',
+            'editedAt',
             'id',
             'readAt',
             'text',
+            'version',
           ]);
           assert.ok([a.profileId, b.profileId].includes(message.authorProfileId));
           collected.push(message.id);
@@ -234,6 +247,7 @@ test('messaging HTTP: private reads, direct creation and precise cursor pages', 
       assert.equal(result.items[0].lastMessage.text.startsWith('Text '), true);
       assert.deepEqual(Object.keys(result.items[0].lastMessage).sort(), [
         'createdAt',
+        'deletedAt',
         'id',
         'isOwn',
         'text',
@@ -298,10 +312,13 @@ test('messaging HTTP: private reads, direct creation and precise cursor pages', 
           'clientMessageId',
           'conversationId',
           'createdAt',
+          'deletedAt',
           'deliveredAt',
+          'editedAt',
           'id',
           'readAt',
           'text',
+          'version',
         ]);
         assert.equal(original.authorProfileId, a.profileId);
         assert.equal(original.text, originalText);

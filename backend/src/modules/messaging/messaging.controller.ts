@@ -1,6 +1,8 @@
 import {
   Body,
   Controller,
+  Patch,
+  Delete,
   Get,
   HttpCode,
   Inject,
@@ -23,10 +25,17 @@ import {
 import { PublicHttpError } from '../../shared/public-http-error';
 import { MessagingService } from './messaging.service';
 import { MessagingReadsService } from './messaging-reads.service';
-import { directRecipient, messagingCursor, messagingId, newMessage } from './messaging.validation';
+import {
+  directRecipient,
+  messagingCursor,
+  messagingId,
+  newMessage,
+  editMessage,
+  deletionScope,
+} from './messaging.validation';
 
 type Request = { headers: IncomingHttpHeaders };
-type Response = { setHeader(name: string, value: string): void };
+type Response = { setHeader(name: string, value: string): void; status(code:number):void };
 
 @Controller('api/v1/messaging')
 export class MessagingController {
@@ -74,16 +83,26 @@ export class MessagingController {
   }
 
   @Get('undelivered')
-  async undelivered(@Req() request: Request, @Res({ passthrough: true }) response: Response, @Query() query: Record<string, unknown>) {
+  async undelivered(
+    @Req() request: Request,
+    @Res({ passthrough: true }) response: Response,
+    @Query() query: Record<string, unknown>,
+  ) {
     const actor = await this.actor(request, response);
-    if (Object.keys(query).length) throw new PublicHttpError(400, 'VALIDATION_ERROR', 'Check the messaging parameters');
+    if (Object.keys(query).length)
+      throw new PublicHttpError(400, 'VALIDATION_ERROR', 'Check the messaging parameters');
     return this.reads.undelivered(actor);
   }
 
   @Get('unread')
-  async unread(@Req() request: Request, @Res({ passthrough: true }) response: Response, @Query() query: Record<string, unknown>) {
+  async unread(
+    @Req() request: Request,
+    @Res({ passthrough: true }) response: Response,
+    @Query() query: Record<string, unknown>,
+  ) {
     const actor = await this.actor(request, response);
-    if (Object.keys(query).length) throw new PublicHttpError(400, 'VALIDATION_ERROR', 'Check the messaging parameters');
+    if (Object.keys(query).length)
+      throw new PublicHttpError(400, 'VALIDATION_ERROR', 'Check the messaging parameters');
     return this.reads.unread(actor);
   }
 
@@ -139,5 +158,43 @@ export class MessagingController {
       input.text,
     );
     return this.reads.sent(actor, conversationId, message.id);
+  }
+
+  @Patch('conversations/:id/messages/:messageId')
+  async edit(
+    @Req() request: Request,
+    @Res({ passthrough: true }) response: Response,
+    @Param('id') rawId: string,
+    @Param('messageId') rawMessageId: string,
+    @Body() body: unknown,
+  ) {
+    const actor = await this.actor(request, response);
+    assertSessionMutation(request.headers, this.origin());
+    const id = messagingId(rawId),
+      messageId = messagingId(rawMessageId),
+      input = editMessage(body);
+    this.limiter.check(`messaging:change:${actor}`, 30);
+    await this.messages.edit(actor, id, messageId, input.text, input.expectedVersion);
+    return this.reads.sent(actor, id, messageId);
+  }
+
+  @Delete('conversations/:id/messages/:messageId')
+  @HttpCode(200)
+  async remove(
+    @Req() request: Request,
+    @Res({ passthrough: true }) response: Response,
+    @Param('id') rawId: string,
+    @Param('messageId') rawMessageId: string,
+    @Body() body: unknown,
+  ) {
+    const actor = await this.actor(request, response);
+    assertSessionMutation(request.headers, this.origin());
+    const id = messagingId(rawId),
+      messageId = messagingId(rawMessageId),
+      scope = deletionScope(body);
+    this.limiter.check(`messaging:change:${actor}`, 30);
+    await this.messages.remove(actor, id, messageId, scope);
+    if(scope==='everyone')return this.reads.sent(actor,id,messageId);
+    response.status(204);
   }
 }

@@ -9,3 +9,5 @@ export {
   getMessageUnread,
 } from './api/messagingApi';
 export { default as messagingContent } from './messaging.content';
+
+export { editMessage, deleteMessage } from './api/messagingApi';

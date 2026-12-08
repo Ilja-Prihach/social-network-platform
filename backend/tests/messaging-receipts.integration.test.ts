@@ -162,12 +162,12 @@ test('PR01 upgrade backfills unknown recipient status without retroactive bell n
     pool = new Pool({connectionString:url.toString()});
     const { readMigrationFiles } = await import('drizzle-orm/migrator');
     const migrations = readMigrationFiles({migrationsFolder:resolve(process.cwd(),'migrations')});
-    for (const migration of migrations.slice(0,-1)) for (const statement of migration.sql) await pool.query(statement);
+    for (const migration of migrations.slice(0,17)) for (const statement of migration.sql) await pool.query(statement);
     const ids: string[] = [];
     for (let i=0;i<2;i++) ids.push((await pool.query('INSERT INTO accounts(email) VALUES($1) RETURNING id',[`Upgrade${i}@example.test`])).rows[0].id);
     const conversation = (await pool.query('INSERT INTO direct_conversations(first_account_id,second_account_id) VALUES($1,$2) RETURNING id',[...ids].sort())).rows[0].id;
     const message = (await pool.query('INSERT INTO messages(conversation_id,author_id,client_message_id,text) VALUES($1,$2,$3,$4) RETURNING id',[conversation,ids[0],randomUUID(),'Existing unread status unknown'])).rows[0].id;
-    for (const statement of migrations.at(-1)!.sql) await pool.query(statement);
+    for (const migration of migrations.slice(17)) for (const statement of migration.sql) await pool.query(statement);
     assert.deepEqual((await pool.query('SELECT message_id,recipient_id,delivered_at,read_at FROM message_receipts')).rows,[{message_id:message,recipient_id:ids[1],delivered_at:null,read_at:null}]);
     assert.equal((await pool.query('SELECT count(*)::int AS n FROM notifications')).rows[0].n,0);
     await assert.rejects(pool.query('UPDATE direct_conversations SET first_account_id=second_account_id,second_account_id=first_account_id WHERE id=$1',[conversation]),{code:'23514'});

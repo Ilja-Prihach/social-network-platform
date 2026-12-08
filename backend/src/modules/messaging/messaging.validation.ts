@@ -78,3 +78,24 @@ export function receiptIds(value: unknown): string[] {
   if (new Set(ids).size !== ids.length) throw invalid();
   return ids;
 }
+
+export function editMessage(body: unknown): { text: string; expectedVersion: number } {
+  if (!body || typeof body !== 'object' || Array.isArray(body)) throw invalid();
+  const fields = body as Record<string, unknown>;
+  if (
+    Object.keys(fields).length !== 2 ||
+    Object.keys(fields).some((key) => !['text', 'expectedVersion'].includes(key)) ||
+    !Number.isSafeInteger(fields.expectedVersion) ||
+    (fields.expectedVersion as number) < 0
+  )
+    throw invalid();
+  return { text: messageText(fields.text), expectedVersion: fields.expectedVersion as number };
+}
+
+export function deletionScope(body: unknown): 'self' | 'everyone' {
+  if (!body || typeof body !== 'object' || Array.isArray(body)) throw invalid();
+  const fields = body as Record<string, unknown>;
+  if (Object.keys(fields).length !== 1 || !['self', 'everyone'].includes(fields.scope as string))
+    throw invalid();
+  return fields.scope as 'self' | 'everyone';
+}

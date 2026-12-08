@@ -70,30 +70,66 @@ export const messages = pgTable(
       .notNull()
       .references(() => accounts.id, { onDelete: 'restrict' }),
     clientMessageId: uuid('client_message_id').notNull(),
-    text: text('text').notNull(),
+    text: text('text'),
+    originalTextHash: text('original_text_hash').notNull(),
+    editedAt: timestamp('edited_at', { withTimezone: true }),
+    deletedAt: timestamp('deleted_at', { withTimezone: true }),
+    version: integer('version').default(0).notNull(),
     createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
   },
   (table) => [
     uniqueIndex('messages_author_attempt_unique').on(table.authorId, table.clientMessageId),
     index('messages_history_idx').on(table.conversationId, table.createdAt, table.id),
     check('messages_text_length', sql`char_length(${table.text}) BETWEEN 1 AND 10000`),
+    check(
+      'messages_lifecycle_shape',
+      sql`(${table.deletedAt} IS NULL AND ${table.text} IS NOT NULL) OR (${table.deletedAt} IS NOT NULL AND ${table.text} IS NULL)`,
+    ),
+    check('messages_version_nonnegative', sql`${table.version} >= 0`),
     check('messages_text_nonblank', sql`${table.text} ~ '[^[:space:]]'`),
+  ],
+);
+
+export const messageHides = pgTable(
+  'message_hides',
+  {
+    messageId: uuid('message_id')
+      .notNull()
+      .references(() => messages.id, { onDelete: 'restrict' }),
+    accountId: uuid('account_id')
+      .notNull()
+      .references(() => accounts.id, { onDelete: 'restrict' }),
+  },
+  (table) => [
+    primaryKey({ columns: [table.messageId, table.accountId] }),
+    index('message_hides_account_idx').on(table.accountId, table.messageId),
   ],
 );
 
 export const messageReceipts = pgTable(
   'message_receipts',
   {
-    messageId: uuid('message_id').notNull().references(() => messages.id, { onDelete: 'restrict' }),
-    recipientId: uuid('recipient_id').notNull().references(() => accounts.id, { onDelete: 'restrict' }),
+    messageId: uuid('message_id')
+      .notNull()
+      .references(() => messages.id, { onDelete: 'restrict' }),
+    recipientId: uuid('recipient_id')
+      .notNull()
+      .references(() => accounts.id, { onDelete: 'restrict' }),
     deliveredAt: timestamp('delivered_at', { withTimezone: true }),
     readAt: timestamp('read_at', { withTimezone: true }),
   },
   (table) => [
     primaryKey({ columns: [table.messageId, table.recipientId] }),
-    index('message_receipts_pending_idx').on(table.recipientId, table.messageId).where(sql`${table.deliveredAt} IS NULL`),
-    index('message_receipts_unread_idx').on(table.recipientId, table.messageId).where(sql`${table.readAt} IS NULL`),
-    check('message_receipts_read_delivered', sql`${table.readAt} IS NULL OR (${table.deliveredAt} IS NOT NULL AND ${table.readAt} >= ${table.deliveredAt})`),
+    index('message_receipts_pending_idx')
+      .on(table.recipientId, table.messageId)
+      .where(sql`${table.deliveredAt} IS NULL`),
+    index('message_receipts_unread_idx')
+      .on(table.recipientId, table.messageId)
+      .where(sql`${table.readAt} IS NULL`),
+    check(
+      'message_receipts_read_delivered',
+      sql`${table.readAt} IS NULL OR (${table.deliveredAt} IS NOT NULL AND ${table.readAt} >= ${table.deliveredAt})`,
+    ),
   ],
 );
 
@@ -403,8 +439,13 @@ export const notifications = pgTable(
     uniqueIndex('notifications_actor_comment_reaction_unique')
       .on(table.actorId, table.commentId)
       .where(sql`${table.kind} = 'comment-reaction'`),
-    uniqueIndex('notifications_message_recipient_unique').on(table.messageId, table.recipientId).where(sql`${table.kind} = 'message'`),
-    check('notifications_message_shape', sql`(${table.kind} = 'message') = (${table.messageId} IS NOT NULL) AND (${table.kind} <> 'message' OR (${table.postId} IS NULL AND ${table.commentId} IS NULL AND ${table.sourceCommentId} IS NULL))`),
+    uniqueIndex('notifications_message_recipient_unique')
+      .on(table.messageId, table.recipientId)
+      .where(sql`${table.kind} = 'message'`),
+    check(
+      'notifications_message_shape',
+      sql`(${table.kind} = 'message') = (${table.messageId} IS NOT NULL) AND (${table.kind} <> 'message' OR (${table.postId} IS NULL AND ${table.commentId} IS NULL AND ${table.sourceCommentId} IS NULL))`,
+    ),
     index('notifications_recipient_created_idx').on(table.recipientId, table.createdAt, table.id),
     index('notifications_recipient_unread_idx')
       .on(table.recipientId)

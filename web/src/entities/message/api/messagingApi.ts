@@ -42,3 +42,24 @@ export const getUndeliveredMessages = (actor: string, signal?: AbortSignal) =>
   baseApi<MessagePage<Message>>(`${root}/undelivered`, { headers: headers(actor), signal });
 export const getMessageUnread = (actor: string, signal?: AbortSignal) =>
   baseApi<{ count: number }>(`${root}/unread`, { headers: headers(actor), signal });
+
+export const editMessage = (
+  actor: string,
+  id: string,
+  messageId: string,
+  input: { text: string; expectedVersion: number },
+) =>
+  baseApi<Message>(
+    `${root}/conversations/${encodeURIComponent(id)}/messages/${encodeURIComponent(messageId)}`,
+    { method: 'PATCH', headers: { ...headers(actor), 'X-CSRF-Protection': '1' }, body: input },
+  );
+export const deleteMessage = (
+  actor: string,
+  id: string,
+  messageId: string,
+  scope: 'self' | 'everyone',
+) =>
+  baseApi<Message | null>(
+    `${root}/conversations/${encodeURIComponent(id)}/messages/${encodeURIComponent(messageId)}`,
+    { method: 'DELETE', headers: { ...headers(actor), 'X-CSRF-Protection': '1' }, body: { scope } },
+  );

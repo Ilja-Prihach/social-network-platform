@@ -5,6 +5,7 @@ import { getLocalizedUrl } from 'intlayer';
 import { useDictionary, useLocale } from 'next-intlayer';
 import {
   useConversation,
+  useMessageActions,
   useMessagingRealtime,
   useMessageVisibility,
   PresenceLabel,
@@ -14,6 +15,8 @@ import { Button } from '@/shared/ui/Button';
 import { Icon } from '@/shared/ui/Icon';
 import { isApiError } from '@/shared/api/types';
 import { PeerAvatar } from './PeerAvatar';
+import { MessageMenu } from './MessageMenu';
+import { showAlert } from '@/shared/ui/Alert';
 import styles from './Messenger.module.scss';
 
 export function ConversationPanel({
@@ -33,6 +36,29 @@ export function ConversationPanel({
     { locale } = useLocale();
   const viewport = useRef<HTMLDivElement>(null);
   const realtime = useMessagingRealtime();
+  const actions = useMessageActions(actor, id);
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const deadlines = messages
+      .filter((message) => message.authorProfileId === profileId && !message.deletedAt)
+      .map((message) => new Date(message.createdAt).getTime() + 4 * 60 * 60 * 1000)
+      .filter((deadline) => deadline > now);
+    if (!deadlines.length) return;
+    const timer = setTimeout(
+      () => setNow(Date.now()),
+      Math.max(1, Math.min(...deadlines) - Date.now() + 1),
+    );
+    return () => clearTimeout(timer);
+  }, [messages, profileId, now]);
+  const actionCode = isApiError<{ error?: { code?: string } }>(actions.error)
+    ? actions.error.data?.error?.code
+    : null;
+  const actionErrorText =
+    actionCode === 'MESSAGE_VERSION_CONFLICT'
+      ? text.editConflict.value
+      : actionCode === 'MESSAGE_EDIT_EXPIRED'
+        ? text.editExpired.value
+        : text.actionFailed.value;
   const [historyNode, setHistoryNode] = useState<HTMLDivElement | null>(null);
   const mountHistory = useCallback((node: HTMLDivElement | null) => {
     viewport.current = node;
@@ -232,18 +258,120 @@ export function ConversationPanel({
                       )}
                       <div
                         className={`${styles.message_row} ${own ? styles.own : ''}`}
-                        data-message-id={own ? undefined : message.id}
+                        data-message-id={own || message.deletedAt ? undefined : message.id}
                       >
                         <div className={styles.bubble}>
-                          <p dir="auto">{message.text}</p>
+                          {actions.editing?.id === message.id && !message.deletedAt ? (
+                            <form
+                              className={styles.edit_form}
+                              onSubmit={(event) => {
+                                event.preventDefault();
+                                void actions.save();
+                              }}
+                            >
+                              <label htmlFor={`edit-${message.id}`}>{text.editLabel.value}</label>
+                              <textarea
+                                id={`edit-${message.id}`}
+                                rows={3}
+                                value={actions.editing.text}
+                                disabled={actions.pending}
+                                onChange={(event) => actions.changeEdit(event.target.value)}
+                              />
+                              {!!actions.error && <p role="alert">{actionErrorText}</p>}
+                              {actionCode === 'MESSAGE_VERSION_CONFLICT' && (
+                                <div className={styles.edit_conflict}>
+                                  <span>{text.serverVersion.value}</span>
+                                  <blockquote dir="auto">{message.text}</blockquote>
+                                  <button
+                                    className={styles.message_action}
+                                    type="button"
+                                    disabled={
+                                      actions.pending || message.version === actions.editing.version
+                                    }
+                                    onClick={() => actions.rebase(message)}
+                                  >
+                                    {text.useCurrentVersion.value}
+                                  </button>
+                                </div>
+                              )}
+                              <div className={styles.action_buttons}>
+                                <button
+                                  className={styles.message_action}
+                                  type="submit"
+                                  disabled={
+                                    actions.pending ||
+                                    !actions.editing.text.trim() ||
+                                    Array.from(actions.editing.text).length > 10000 ||
+                                    actionCode === 'MESSAGE_VERSION_CONFLICT'
+                                  }
+                                >
+                                  {text.saveEdit.value}
+                                </button>
+                                <button
+                                  className={styles.message_action}
+                                  type="button"
+                                  disabled={actions.pending}
+                                  onClick={actions.cancel}
+                                >
+                                  {text.cancelAction.value}
+                                </button>
+                              </div>
+                            </form>
+                          ) : (
+                            <p
+                              dir="auto"
+                              className={message.deletedAt ? styles.deleted : undefined}
+                            >
+                              {message.deletedAt ? text.deleted.value : message.text}
+                            </p>
+                          )}
+                          {actions.removing?.id === message.id && (
+                            <div
+                              className={styles.delete_confirmation}
+                              role="group"
+                              aria-label={text.messageActions.value}
+                            >
+                              <p>
+                                {actions.removing.scope === 'self'
+                                  ? text.confirmSelf.value
+                                  : text.confirmEveryone.value}
+                              </p>
+                              {!!actions.error && <p role="alert">{actionErrorText}</p>}
+                              <div className={styles.action_buttons}>
+                                <button
+                                  className={`${styles.message_action} ${styles.destructive}`}
+                                  type="button"
+                                  disabled={actions.pending}
+                                  onClick={() => void actions.confirmDelete()}
+                                >
+                                  {actions.removing.scope === 'self'
+                                    ? text.deleteSelf.value
+                                    : text.deleteEveryone.value}
+                                </button>
+                                <button
+                                  className={styles.message_action}
+                                  type="button"
+                                  disabled={actions.pending}
+                                  onClick={actions.cancel}
+                                >
+                                  {text.cancelAction.value}
+                                </button>
+                              </div>
+                            </div>
+                          )}
                           <div className={styles.bubble_meta}>
+                            {message.editedAt && !message.deletedAt && (
+                              <span title={date(message.editedAt).toLocaleString(locale)}>
+                                {text.edited.value}
+                              </span>
+                            )}
                             <time
                               dateTime={message.createdAt}
                               title={date(message.createdAt).toLocaleString(locale)}
                             >
                               {time.format(date(message.createdAt))}
                             </time>
-                            {own && (
+                            {own && !message.deletedAt && (
                               <span
                                 role="img"
                                 className={`${styles.receipt} ${message.readAt ? styles.receipt_read : ''}`}
@@ -265,6 +393,62 @@ export function ConversationPanel({
                                 {message.deliveredAt ? '✓✓' : '✓'}
                               </span>
                             )}
+                            <MessageMenu label={text.messageActions.value}>
+                              {!message.deletedAt && (
+                                <button
+                                  className={styles.message_action}
+                                  type="button"
+                                  onClick={() => {
+                                    void (async () => {
+                                      try {
+                                        await navigator.clipboard.writeText(message.text ?? '');
+                                        showAlert(text.copied.value, 'success');
+                                      } catch {
+                                        showAlert(text.copyFailed.value, 'error');
+                                      }
+                                    })();
+                                  }}
+                                >
+                                  {text.copyMessage.value}
+                                </button>
+                              )}
+                              {own &&
+                                !message.deletedAt &&
+                                now - date(message.createdAt).getTime() < 4 * 60 * 60 * 1000 && (
+                                  <button
+                                    className={styles.message_action}
+                                    type="button"
+                                    disabled={actions.pending}
+                                    onClick={() => {
+                                      actions.beginEdit(message);
+                                    }}
+                                  >
+                                    {text.editMessage.value}
+                                  </button>
+                                )}
+                              <button
+                                className={styles.message_action}
+                                type="button"
+                                disabled={actions.pending}
+                                onClick={() => {
+                                  actions.askDelete(message.id, 'self');
+                                }}
+                              >
+                                {text.deleteSelf.value}
+                              </button>
+                              {own && !message.deletedAt && (
+                                <button
+                                  className={`${styles.message_action} ${styles.destructive}`}
+                                  type="button"
+                                  disabled={actions.pending}
+                                  onClick={() => {
+                                    actions.askDelete(message.id, 'everyone');
+                                  }}
+                                >
+                                  {text.deleteEveryone.value}
+                                </button>
+                              )}
+                            </MessageMenu>
                           </div>
                         </div>
                       </div>

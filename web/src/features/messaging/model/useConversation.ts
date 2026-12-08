@@ -65,13 +65,12 @@ export function useConversation(actor: string, id: string) {
     setSendError(null);
     const attempt = next.attempt;
     try {
-      const message = await request(() => sendMessage(actor, id, attempt));
+      await request(() => sendMessage(actor, id, attempt));
       if (current() !== actor) return;
       update(finishSend(state.current, attempt.id));
       await reconcileHistory(
         client,
         ['messaging', actor, 'history', id],
-        message,
         () => current() === actor,
       );
       if (current() !== actor) return;
