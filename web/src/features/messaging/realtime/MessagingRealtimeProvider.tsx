@@ -77,6 +77,7 @@ export function MessagingRealtimeProvider({
     const same = () => !stopped && current() === actor;
     const socket = io({
       path: '/api/v1/messaging/socket',
+      addTrailingSlash: false,
       transports: ['websocket'],
       autoConnect: false,
       auth: { expectedViewer: actor },

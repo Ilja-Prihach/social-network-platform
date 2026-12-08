@@ -67,6 +67,7 @@ function profiles(body: unknown): number[] {
 
 @WebSocketGateway({
   path: '/api/v1/messaging/socket',
+  addTrailingSlash: false,
   transports: ['websocket'],
   maxHttpBufferSize: 16 * 1024,
   pingInterval: 15_000,

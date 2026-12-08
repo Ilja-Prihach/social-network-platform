@@ -92,7 +92,7 @@ test('messaging WebSocket authenticates before frames and scopes ephemeral event
   const host = await app.getUrl();
   function client(actor = actors[0], options: { origin?: string; cookie?: string; viewer?: string; query?: Record<string, string> } = {}) {
     const socket = io(host, {
-      path: '/api/v1/messaging/socket', transports: ['websocket'], reconnection: false,
+      path: '/api/v1/messaging/socket', addTrailingSlash: false, transports: ['websocket'], reconnection: false,
       autoConnect: false, auth: { expectedViewer: options.viewer ?? actor.userId },
       query: options.query,
       extraHeaders: { Origin: options.origin ?? origin, Cookie: options.cookie ?? `session=${actor.secret}` },
