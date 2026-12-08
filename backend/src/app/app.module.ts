@@ -25,6 +25,10 @@ import { NotificationsGuard } from '../modules/notifications/notifications.guard
 import { PostsService } from '../modules/posts/posts.service';
 import { PostCommentReactionsService } from '../modules/posts/post-comment-reactions.service';
 import { PostCommentsService } from '../modules/posts/post-comments.service';
+import { MessagingController } from '../modules/messaging/messaging.controller';
+import { MessagingService } from '../modules/messaging/messaging.service';
+import { MessagingReadsService } from '../modules/messaging/messaging-reads.service';
+import { RegistrationLimiter } from '../modules/identity/registration-limiter';
 
 @Module({})
 export class AppModule {
@@ -43,6 +47,9 @@ export class AppModule {
         }),
       ],
       providers: [
+        MessagingService,
+        MessagingReadsService,
+        RegistrationLimiter,
         { provide: PostImageStorage, useFactory: () => new PostImageStorage(directory) },
         PostImagesService,
         PostImagesGuard,
@@ -56,6 +63,7 @@ export class AppModule {
         ProfileAvatarsService,
       ],
       controllers: [
+        MessagingController,
         ReadyController,
         PostImagesController,
         PostsController,

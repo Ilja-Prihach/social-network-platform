@@ -37,6 +37,50 @@ export const accounts = pgTable(
   ],
 );
 
+export const directConversations = pgTable(
+  'direct_conversations',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    firstAccountId: uuid('first_account_id')
+      .notNull()
+      .references(() => accounts.id, { onDelete: 'restrict' }),
+    secondAccountId: uuid('second_account_id')
+      .notNull()
+      .references(() => accounts.id, { onDelete: 'restrict' }),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    check(
+      'direct_conversations_ordered_pair',
+      sql`${table.firstAccountId} < ${table.secondAccountId}`,
+    ),
+    uniqueIndex('direct_conversations_pair_unique').on(table.firstAccountId, table.secondAccountId),
+    index('direct_conversations_second_account_idx').on(table.secondAccountId),
+  ],
+);
+
+export const messages = pgTable(
+  'messages',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    conversationId: uuid('conversation_id')
+      .notNull()
+      .references(() => directConversations.id, { onDelete: 'restrict' }),
+    authorId: uuid('author_id')
+      .notNull()
+      .references(() => accounts.id, { onDelete: 'restrict' }),
+    clientMessageId: uuid('client_message_id').notNull(),
+    text: text('text').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    uniqueIndex('messages_author_attempt_unique').on(table.authorId, table.clientMessageId),
+    index('messages_history_idx').on(table.conversationId, table.createdAt, table.id),
+    check('messages_text_length', sql`char_length(${table.text}) BETWEEN 1 AND 10000`),
+    check('messages_text_nonblank', sql`${table.text} ~ '[^[:space:]]'`),
+  ],
+);
+
 export const passwordCredentials = pgTable(
   'password_credentials',
   {

@@ -189,7 +189,9 @@ test('identity migration and PostgreSQL integrity constraints', async (t) => {
       tables.rows.map((row: { table_name: string }) => row.table_name),
       [
         'accounts',
+        'direct_conversations',
         'email_verifications',
+        'messages',
         'notifications',
         'password_credentials',
         'post_comment_reactions',

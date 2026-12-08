@@ -468,3 +468,49 @@ Shared EmojiPicker подключён через CommentReactions к existing Po
 Web lint и итоговая production build/TypeScript PASS. Одно новое exhaustive-deps warning исправлено; existing boundaries/middleware/Intlayer notices остаются. Backend после шага2 не менялся: posts18/18, lint/typecheck/build результаты используются повторно. SCSS не менялся, stylelint не нужен. Ручная приёмка описана в docs/features/personal-feed.md, не выполнялась агентом; browser automation, full suites и CI duplication не запускались. Карточка остаётся «В работе», push/PR/merge не выполнялись.
 
 Повторный review единственной находки background error/retry подтвердил отсутствие blockers. Итоговый build после исправления guards: compile/TypeScript PASS; исходный пользовательский web/AGENTS.md не изменён. Git hook ранее не был активирован (core.hooksPath не задан), приложение проверено отдельными командами; конфигурация hooks не менялась.
+
+
+### 2026-12-07 — PR01 переписки, шаг хранения
+
+- TDD: новый узкий integration test сначала падал из-за отсутствующего MessagingService; затем реализация прошла 7/7 (родитель и 6 subtests).
+- Проверены конкурентное создание канонической пары, SQL-ограничения пары/FK, параллельный повтор отправки, конфликт ключа, запрет записи постороннего, границы 10 000/10 001 Unicode code points и пробельный текст.
+- `npm run build` и `npm run lint` в backend PASS. Тест: `TEST_DATABASE_URL=<isolated> node --test dist/tests/messaging.integration.test.js`. Полные suites/web build/browser automation не запускались: UI/API ещё не менялись.
+- Изолированная временная PostgreSQL из локального образа, миграции до 0016 применены в одноразовой базе, база удалена тестом. Рабочая БД/секреты/зависимости не затрагивались. Приёмка всей переписки и независимый итоговый review впереди.
+
+
+### 2026-12-07 — PR01 переписки, шаг API чтения
+
+- Новый HTTP integration test сначала подтвердил отсутствие POST direct (404 вместо 200); после реализации final messaging-http suite 8/8 PASS (родитель и 7 subtests).
+- Проверены session/no-store, обязательный/mismatched expected-viewer, Origin/CSRF, одинаковый 404 foreign/missing, недоступный профиль и self, body/query allowlists, privacy exact-shape DTO, курсоры микросекунд/равных timestamp: 65 сообщений страницами 30/30/5 и 24 диалога 20/4. Проверен лимит 10 direct-запросов/минуту по session actor и независимость другого actor.
+- Backend build и lint PASS; после дополнения тестов выполнены build, только изменившийся suite и eslint только изменённого теста. App health/unknown-route contract PASS при первом запуске; неизменённый не повторяли. Storage suite первого шага не повторяли: storage/schema неизменны. Полные suites/web/browser automation не запускались.
+- Тесты работали на одноразовой PostgreSQL; рабочая база и runtime не менялись. Итоговый независимый review и ручная приёмка всего PR впереди.
+
+
+### 2026-12-07 — PR01 переписки, шаг HTTP-отправки
+
+- TDD: новый POST messages сначала давал 404; после реализации HTTP+storage suites PASS 20/20. Проверены параллельный/последующий retry после потерянного ответа, один row в БД, canonical DTO с точным временем, конфликт ключа по содержимому/диалогу, независимость ключей разных авторов.
+- Границы 10 000/10 001 Unicode code points, пустой/пробельный текст, NUL, непарные surrogate, неверные типы/UUID, spoofed author/time отклоняются без записи. Session revoke, expected-viewer, Origin/CSRF и outsider/missing диалог проверены для POST. 30 отправок/минуту и независимость другого actor PASS.
+- Backend build и lint PASS. Storage suite повторён по причине переноса text validation в общий validator; приложение/CI/web/full suites не дублировались. Использована одноразовая PostgreSQL, рабочая БД/runtime не менялись. Итоговый review и приёмка полного PR ещё впереди.
+
+
+### 2026-12-07 — PR01 переписки, клиентская модель и прямое открытие
+
+- GET /messaging/conversations/:id: RED 404 до подключения; final HTTP suite13/13 PASS после подключения. Same DTO и 404 outsider/missing, сессия/expected-viewer/no-store переиспользованы. Backend lint/build PASS. Storage suite не повторяли: SQL/storage не менялись.
+- Клиентские модели: 7/7 PASS (retry сохраняет UUID/текст, новый текст при pending не стирается, terminal error позволяет исправление, late actor response отбрасывается, 409 конфликта не сбрасывает me, overlap страниц дедуплицируется). Без дополнительной тестовой инфраструктуры; native node:test + strip-types и настоящий QueryClient для гонки.
+- Одно независимое read-only review gpt-6.1-sol/medium: найден P2 late send → cancel нового initial GET при повторном mount. Регрессионный тест InfiniteQueryObserver сначала RED (signal.aborted=true), затем GREEN: reconcileHistory ждёт invalidateQueries(cancelRefetch:false), проверяет текущий actor и patch текущего cache. Новый текст очищается только по подтверждённой отправке/совпадению revision. Повторное review неизменённого не запускалось.
+- Web lint и TypeScript PASS, stylelint изменённых web/package SCSS PASS без изменения правил; итоговая production-сборка web PASS вне sandbox. Первый sandbox-запуск остановлен после отсутствия compile-прогресса/CPU, тот же исходный код собрался вне sandbox; перестроек после source fixes не дублировали. Browser automation/screenshots не запускались: ручная проверка владельцем.
+
+
+Общий мобильный layout: по отдельному разрешению владельца изменены только три SCSS файла AppFrame/SidebarShell/Sidebar. Stylelint этих файлов и web build PASS на финальном коде; успешные проверки не дублировались после разделения на коммиты. Browser automation не запускалась, ручная проверка нижней панели/всех действий/RTL/мобильной клавиатуры ожидается.
+
+
+### 2026-12-07 — Локальный runtime переписки
+
+- Владелец сообщил: «Написать» → «диалог недоступен». Прямой POST direct и web-proxy возвращали HTTP_404 до проверки сессии; readonly schema check показал отсутствие обеих таблиц и16 записей migration journal. Код/сборка уже содержали маршруты — работал старый процесс.
+- Создан private pg_dump custom-format и проверен pg_restore --list, затем применена готовая0016 без повторной сборки. После миграции обе таблицы существуют, journal17. Перезапущен только сохранённый backend PID после проверки cwd/команды, конфигурация/секреты не печатались.
+- /ready200, unauthenticated POST direct напрямую и через localhost:3000/127.0.0.1:3000 →401 UNAUTHENTICATED вместо404. Это подтверждает маршрут/соединение, не заменяет авторизованную ручную приёмку владельцем. App tests/build не повторяли: source не менялся.
+
+
+### 2026-12-08 — PR35: перечень таблиц в общем schema-контракте
+
+CI48031207674 упал в identity-schema.integration.test.ts: строгий список public tables не включал direct_conversations/messages из0016. Добавлены только две ожидаемые таблицы, assertion сохранён. Backend compilation, ESLint изменённого файла и только этот schema suite на одноразовой PostgreSQL/Node24 PASS12/12. Full suites и web build локально не повторяли; CI workflow не меняли, новый запуск следует из push.

@@ -1,0 +1,39 @@
+import { baseApi } from '@/shared/api/baseApi';
+import type { Conversation, Message, MessagePage } from '../model/types';
+
+const root = '/api/v1/messaging';
+const headers = (actor: string) => ({ 'X-Expected-Viewer': actor });
+const page = (cursor: string | null) => (cursor ? `?cursor=${encodeURIComponent(cursor)}` : '');
+
+export const getConversations = (actor: string, cursor: string | null, signal?: AbortSignal) =>
+  baseApi<MessagePage<Conversation>>(`${root}/conversations${page(cursor)}`, {
+    headers: headers(actor),
+    signal,
+  });
+export const getConversation = (actor: string, id: string, signal?: AbortSignal) =>
+  baseApi<Conversation>(`${root}/conversations/${encodeURIComponent(id)}`, {
+    headers: headers(actor),
+    signal,
+  });
+export const getMessages = (
+  actor: string,
+  id: string,
+  cursor: string | null,
+  signal?: AbortSignal,
+) =>
+  baseApi<MessagePage<Message>>(
+    `${root}/conversations/${encodeURIComponent(id)}/messages${page(cursor)}`,
+    { headers: headers(actor), signal },
+  );
+export const openConversation = (actor: string, profileId: number) =>
+  baseApi<Conversation>(`${root}/direct`, {
+    method: 'POST',
+    headers: { ...headers(actor), 'X-CSRF-Protection': '1' },
+    body: { profileId },
+  });
+export const sendMessage = (actor: string, id: string, attempt: { id: string; text: string }) =>
+  baseApi<Message>(`${root}/conversations/${encodeURIComponent(id)}/messages`, {
+    method: 'POST',
+    headers: { ...headers(actor), 'X-CSRF-Protection': '1' },
+    body: { clientMessageId: attempt.id, text: attempt.text },
+  });

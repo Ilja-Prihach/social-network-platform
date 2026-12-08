@@ -10,6 +10,7 @@ import profileHeaderContent from '../profile-header.content';
 import styles from './ProfileMeta.module.scss';
 import Link from 'next/link';
 import { getLocalizedUrl } from 'intlayer';
+import { StartConversationButton } from '@/features/messaging';
 
 export type ProfileHeaderData = Pick<PublicProfile, 'id' | 'userName' | 'aboutMe'> & {
   isFollowing?: boolean;
@@ -44,14 +45,17 @@ export function ProfileMeta({ profile, isOwner, viewer }: ProfileMetaProps) {
             {content.profileSettings.value}
           </Button>
         ) : (
-          <Button
-            variant={profile.isFollowing ? 'secondary' : 'primary'}
-            className={styles.settings_button}
-            disabled={follow.isPending || profile.isFollowing === undefined}
-            onClick={follow.onToggle}
-          >
-            {profile.isFollowing ? followText.unfollow.value : followText.follow.value}
-          </Button>
+          <div className={styles.profile_actions}>
+            <StartConversationButton actor={viewer.userId} profileId={profile.id} />
+            <Button
+              variant={profile.isFollowing ? 'secondary' : 'primary'}
+              className={styles.settings_button}
+              disabled={follow.isPending || profile.isFollowing === undefined}
+              onClick={follow.onToggle}
+            >
+              {profile.isFollowing ? followText.unfollow.value : followText.follow.value}
+            </Button>
+          </div>
         )}
       </div>
 

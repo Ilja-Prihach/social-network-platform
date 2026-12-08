@@ -30,3 +30,20 @@
   padding-left: 0;
   padding-right: 280px;
 }
+
+@media (width <= 760px) {
+  .sidebar_slot {
+    inset: auto 0 0;
+    height: calc(86px + env(safe-area-inset-bottom));
+    overflow: hidden;
+    border-top: 1px solid var(--dark-300-color);
+    background: var(--dark-500-color);
+  }
+
+  .content_with_sidebar,
+  :dir(rtl) .content_with_sidebar {
+    padding-right: 0;
+    padding-bottom: calc(104px + env(safe-area-inset-bottom));
+    padding-left: 0;
+  }
+}

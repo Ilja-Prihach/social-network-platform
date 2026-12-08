@@ -29,3 +29,34 @@
 :dir(rtl) .sidebar {
   padding: 72px 60px 36px 0;
 }
+
+@media (width <= 760px) {
+  .sidebar,
+  :dir(rtl) .sidebar {
+    flex-direction: row;
+    gap: 12px;
+    width: 100%;
+    height: 100%;
+    padding: 8px 12px calc(8px + env(safe-area-inset-bottom));
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: thin;
+  }
+
+  .sidebar_nav,
+  .sidebar_tools,
+  .sidebar_logout {
+    flex: 0 0 auto;
+    flex-direction: row;
+    align-items: center;
+    gap: 12px;
+    margin: 0;
+    padding: 0;
+  }
+
+  .sidebar_tools,
+  .sidebar_logout {
+    padding-inline-start: 12px;
+    border-inline-start: 1px solid var(--dark-300-color);
+  }
+}
