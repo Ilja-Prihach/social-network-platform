@@ -509,3 +509,8 @@ Web lint и итоговая production build/TypeScript PASS. Одно ново
 - Владелец сообщил: «Написать» → «диалог недоступен». Прямой POST direct и web-proxy возвращали HTTP_404 до проверки сессии; readonly schema check показал отсутствие обеих таблиц и16 записей migration journal. Код/сборка уже содержали маршруты — работал старый процесс.
 - Создан private pg_dump custom-format и проверен pg_restore --list, затем применена готовая0016 без повторной сборки. После миграции обе таблицы существуют, journal17. Перезапущен только сохранённый backend PID после проверки cwd/команды, конфигурация/секреты не печатались.
 - /ready200, unauthenticated POST direct напрямую и через localhost:3000/127.0.0.1:3000 →401 UNAUTHENTICATED вместо404. Это подтверждает маршрут/соединение, не заменяет авторизованную ручную приёмку владельцем. App tests/build не повторяли: source не менялся.
+
+
+### 2026-12-08 — PR35: перечень таблиц в общем schema-контракте
+
+CI48031207674 упал в identity-schema.integration.test.ts: строгий список public tables не включал direct_conversations/messages из0016. Добавлены только две ожидаемые таблицы, assertion сохранён. Backend compilation, ESLint изменённого файла и только этот schema suite на одноразовой PostgreSQL/Node24 PASS12/12. Full suites и web build локально не повторяли; CI workflow не меняли, новый запуск следует из push.
