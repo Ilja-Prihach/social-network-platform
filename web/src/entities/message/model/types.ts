@@ -1,10 +1,26 @@
-export interface MessageReactions { reactions:{emoji:string;count:number}[]; myReaction:string|null; }
-export interface MessageQuote {id:string;author:{profileId:number;userName:string}|null;text:string|null;state:'available'|'deleted'|'unavailable';}
-export interface MessageContextPage {anchorId:string;items:Message[];olderCursor:string|null;newerCursor:string|null;}
-export interface MessageReactorsPage {items:{profileId:number;userName:string;avatarUrl:string|null;emoji:string}[];nextCursor:string|null;}
+export interface MessageReactions {
+  reactions: { emoji: string; count: number }[];
+  myReaction: string | null;
+}
+export interface MessageQuote {
+  id: string;
+  author: { profileId: number; userName: string } | null;
+  text: string | null;
+  state: 'available' | 'deleted' | 'unavailable';
+}
+export interface MessageContextPage {
+  anchorId: string;
+  items: Message[];
+  olderCursor: string | null;
+  newerCursor: string | null;
+}
+export interface MessageReactorsPage {
+  items: { profileId: number; userName: string; avatarUrl: string | null; emoji: string }[];
+  nextCursor: string | null;
+}
 export interface Message extends MessageReactions {
-  replyTo:MessageQuote|null;
-  forwardedFrom:{profileId:number;userName:string}|null;
+  replyTo: MessageQuote | null;
+  forwardedFrom: { profileId: number; userName: string } | null;
   id: string;
   conversationId: string;
   authorProfileId: number;
@@ -17,7 +33,14 @@ export interface Message extends MessageReactions {
   deliveredAt: string | null;
   readAt: string | null;
 }
+export interface ConversationSettings {
+  hiddenAt: string | null;
+  muteUntil: string | null;
+  mutedForever: boolean;
+  pinnedAt: string | null;
+}
 export interface Conversation {
+  settings: ConversationSettings;
   id: string;
   peer: { profileId: number; userName: string; avatarUrl: string | null };
   lastMessage: {

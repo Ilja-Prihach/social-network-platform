@@ -6,7 +6,7 @@
 - [x] 1.1 Preference schema0020, strict authenticated PATCH hidden, ConversationDTO.settings, folder pagination/global unread; exact-shape assertions и BFF.md. Tests: peer isolation/hidden incoming/not read/cursor/membership.
 
 ## 2. Hidden UI — commit2
-- [ ] 2.1 Entities/types, actor mutation, hidden section/menu/restore, six locales, same profile URL does not unhide. Сохранить forward choices без competing observers.
+- [x] 2.1 Entities/types, actor mutation, hidden section/menu/restore, six locales, same profile URL does not unhide. Сохранить forward choices без competing observers.
 
 ## 3. Mute backend — commit3
 - [ ] 3.1 Strict duration/deadline/forever/clear, recipient lock, send/forward notice policy без потери WS delivery; tests deadline/duplicate/CSRF/concurrency.

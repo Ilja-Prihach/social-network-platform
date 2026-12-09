@@ -15,3 +15,5 @@ export { useMessageContext } from './model/useMessageContext';
 export { useForwardMessage } from './model/useForwardMessage';
 
 export { useMessageReactions, useMessageReactors } from './model/useMessageReactions';
+
+export { useConversationPreferences } from './model/useConversationPreferences';

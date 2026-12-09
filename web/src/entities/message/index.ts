@@ -12,5 +12,19 @@ export { default as messagingContent } from './messaging.content';
 
 export { editMessage, deleteMessage } from './api/messagingApi';
 
-export {getMessageContext,forwardMessage,setMessageReaction,getMessageReactors} from './api/messagingApi';
-export type {MessageQuote,MessageReactions,MessageContextPage,MessageReactorsPage} from './model/types';
+export {
+  getMessageContext,
+  forwardMessage,
+  setMessageReaction,
+  getMessageReactors,
+} from './api/messagingApi';
+export type {
+  MessageQuote,
+  MessageReactions,
+  MessageContextPage,
+  MessageReactorsPage,
+} from './model/types';
+
+export { updateConversationPreferences } from './api/messagingApi';
+export type { ConversationPreferenceUpdate } from './api/messagingApi';
+export type { ConversationSettings } from './model/types';

@@ -1115,3 +1115,15 @@
   flex: 1;
   min-height: 0;
 }
+
+.chat_item {
+  position: relative;
+}
+.chat_item .chat_row {
+  padding-inline-end: 48px;
+}
+.chat_actions {
+  position: absolute;
+  inset-inline-end: 10px;
+  top: 16px;
+}

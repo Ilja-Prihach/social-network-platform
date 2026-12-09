@@ -10,6 +10,7 @@ import { Icon } from '@/shared/ui/Icon';
 import { Button } from '@/shared/ui/Button';
 import { PeerAvatar } from './PeerAvatar';
 import { ConversationPanel } from './ConversationPanel';
+import { ConversationActions } from './ConversationActions';
 import styles from './Messenger.module.scss';
 
 function AuthenticatedMessenger({ actor, profileId }: { actor: string; profileId: number }) {
@@ -18,13 +19,26 @@ function AuthenticatedMessenger({ actor, profileId }: { actor: string; profileId
   const params = useSearchParams(),
     router = useRouter();
   const id = params?.get('conversationId') ?? null;
-  const list = useConversationList(actor);
+  const folder = params?.get('folder') === 'hidden' ? 'hidden' : 'main';
+  const list = useConversationList(actor, folder);
   const stamp = new Intl.DateTimeFormat(locale, { month: 'short', day: 'numeric' });
   return (
     <div className={`${styles.shell} ${id ? styles.selected : ''}`}>
       <aside className={styles.sidebar} aria-label={text.title.value}>
         <div className={styles.list_heading}>
-          <h2>{text.direct.value}</h2>
+          <h2>{folder === 'hidden' ? text.hiddenChats.value : text.direct.value}</h2>
+          <button
+            type="button"
+            className={styles.refresh}
+            onClick={() => {
+              const next = new URLSearchParams(params?.toString());
+              if (folder === 'main') next.set('folder', 'hidden');
+              else next.delete('folder');
+              router.replace(getLocalizedUrl(`/messenger?${next.toString()}`, locale));
+            }}
+          >
+            {folder === 'hidden' ? text.mainChats.value : text.hiddenChats.value}
+          </button>
           <button
             className={styles.refresh}
             type="button"
@@ -63,40 +77,44 @@ function AuthenticatedMessenger({ actor, profileId }: { actor: string; profileId
             </div>
           )}
           {list.items.map((item) => (
-            <Link
-              className={`${styles.chat_row} ${item.id === id ? styles.active : ''}`}
-              key={item.id}
-              href={getLocalizedUrl(
-                `/messenger?conversationId=${encodeURIComponent(item.id)}`,
-                locale,
-              )}
-              aria-current={item.id === id ? 'page' : undefined}
-            >
-              <PeerAvatar name={item.peer.userName} src={item.peer.avatarUrl} />
-              <span className={styles.chat_copy}>
-                <span className={styles.chat_title}>
-                  <strong>{item.peer.userName}</strong>
-                  {item.lastMessage && (
-                    <time dateTime={item.lastMessage.createdAt}>
-                      {stamp.format(new Date(item.lastMessage.createdAt))}
-                    </time>
-                  )}
-                  {item.unreadCount > 0 && (
-                    <span
-                      className={styles.chat_unread}
-                      aria-label={`${text.unread.value}: ${item.unreadCount}`}
-                    >
-                      {item.unreadCount > 99 ? '99+' : item.unreadCount}
-                    </span>
-                  )}
+            <div className={styles.chat_item} key={item.id}>
+              <Link
+                className={`${styles.chat_row} ${item.id === id ? styles.active : ''}`}
+                href={getLocalizedUrl(
+                  `/messenger?conversationId=${encodeURIComponent(item.id)}${folder === 'hidden' ? '&folder=hidden' : ''}`,
+                  locale,
+                )}
+                aria-current={item.id === id ? 'page' : undefined}
+              >
+                <PeerAvatar name={item.peer.userName} src={item.peer.avatarUrl} />
+                <span className={styles.chat_copy}>
+                  <span className={styles.chat_title}>
+                    <strong>{item.peer.userName}</strong>
+                    {item.lastMessage && (
+                      <time dateTime={item.lastMessage.createdAt}>
+                        {stamp.format(new Date(item.lastMessage.createdAt))}
+                      </time>
+                    )}
+                    {item.unreadCount > 0 && (
+                      <span
+                        className={styles.chat_unread}
+                        aria-label={`${text.unread.value}: ${item.unreadCount}`}
+                      >
+                        {item.unreadCount > 99 ? '99+' : item.unreadCount}
+                      </span>
+                    )}
+                  </span>
+                  <span className={styles.preview} dir="auto">
+                    {item.lastMessage
+                      ? `${item.lastMessage.isOwn ? `${text.you.value}: ` : ''}${item.lastMessage.deletedAt ? text.deleted.value : item.lastMessage.text}`
+                      : text.emptyHint.value}
+                  </span>
                 </span>
-                <span className={styles.preview} dir="auto">
-                  {item.lastMessage
-                    ? `${item.lastMessage.isOwn ? `${text.you.value}: ` : ''}${item.lastMessage.deletedAt ? text.deleted.value : item.lastMessage.text}`
-                    : text.emptyHint.value}
-                </span>
-              </span>
-            </Link>
+              </Link>
+              <div className={styles.chat_actions}>
+                <ConversationActions actor={actor} conversation={item} />
+              </div>
+            </div>
           ))}
           {list.validated && list.hasNextPage && (
             <button
@@ -117,9 +135,20 @@ function AuthenticatedMessenger({ actor, profileId }: { actor: string; profileId
           profileId={profileId}
           id={id}
           onBack={() => router.push(getLocalizedUrl('/messenger', locale))}
-        
-            choices={{items:list.items,hasNextPage:!!list.hasNextPage,loading:list.isFetching,error:list.isError,more:()=>{void list.fetchNextPage();},retry:()=>{void list.refetch();}}}
-          />
+
+          choices={{
+            items: list.items,
+            hasNextPage: !!list.hasNextPage,
+            loading: list.isFetching,
+            error: list.isError,
+            more: () => {
+              void list.fetchNextPage();
+            },
+            retry: () => {
+              void list.refetch();
+            },
+          }}
+        />
       ) : (
         <div className={styles.welcome}>
           <span className={styles.welcome_mark}>
