@@ -4,6 +4,7 @@ import { useDictionary } from 'next-intlayer';
 import { messagingContent, type Conversation } from '@/entities/message';
 import { useConversationPreferences, useConversationMute } from '@/features/messaging';
 import { showAlert } from '@/shared/ui/Alert';
+import { isApiError } from '@/shared/api/types';
 import { MessageMenu } from './MessageMenu';
 import { MuteConversationDialog } from './MuteConversationDialog';
 import styles from './Messenger.module.scss';
@@ -46,6 +47,26 @@ export function ConversationActions({
           }}
         >
           {muted ? text.unmuteChat.value : text.muteChat.value}
+        </button>
+        <button
+          type="button"
+          className={styles.message_action}
+          disabled={preferences.pending}
+          onClick={() => {
+            void preferences
+              .update(conversation.id, { pinned: !conversation.settings.pinnedAt })
+              .catch((cause) => {
+                showAlert(
+                  isApiError<{ error?: { code?: string } }>(cause) &&
+                    cause.data?.error?.code === 'CHAT_PIN_LIMIT'
+                    ? text.pinLimit.value
+                    : text.settingsFailed.value,
+                  'error',
+                );
+              });
+          }}
+        >
+          {conversation.settings.pinnedAt ? text.unpinChat.value : text.pinChat.value}
         </button>
       </MessageMenu>
       {muteOpen && (

@@ -43,3 +43,23 @@ test('mute suppresses new notices but preserves receipts, expiry, forwards and a
   const clear=await (await request(0,'PATCH',url,{mute:null})).json();assert.equal(clear.settings.mutedForever,false);assert.equal(clear.settings.muteUntil,null);
  }finally{unsubscribe();}
 }));
+
+test('chat pins cap at three across concurrent tabs and never duplicate cursor pages',async()=>messagingFixture(async({actors,messages,conversationId,request,pool})=>{
+ const ids=[conversationId];
+ for(let i=1;i<24;i++){
+  const {rows:[account]}=await pool.query('INSERT INTO accounts(email,email_verified_at) VALUES($1,now()) RETURNING id',[`${randomUUID()}@example.test`]);
+  await pool.query('INSERT INTO profiles(account_id,user_name) VALUES($1,$2)',[account.id,`PinPeer${i}`]);
+  ids.push((await messages.getOrCreate(actors[0].id,account.id)).id);
+ }
+ const results=await Promise.all(ids.slice(0,4).map(id=>request(0,'PATCH',`/conversations/${id}/preferences`,{pinned:true})));
+ assert.deepEqual(results.map(r=>r.status).sort(),[200,200,200,409]);
+ const first=await (await request(0,'GET','/conversations')).json();assert.equal(first.items.filter((c:{settings:{pinnedAt:string|null}})=>c.settings.pinnedAt).length,3);assert.ok(first.nextCursor);
+ const second=await (await request(0,'GET','/conversations?cursor='+encodeURIComponent(first.nextCursor))).json();
+ const all=[...first.items,...second.items];assert.equal(all.length,24);assert.equal(new Set(all.map((c:{id:string})=>c.id)).size,24);
+ const pinned=first.items[0].id;
+ assert.equal((await request(0,'PATCH',`/conversations/${pinned}/preferences`,{pinned:true})).status,200);
+ await request(0,'PATCH',`/conversations/${pinned}/preferences`,{hidden:true});
+ const hidden=await (await request(0,'GET','/conversations?folder=hidden')).json();assert.equal(hidden.items[0].id,pinned);assert.ok(hidden.items[0].settings.pinnedAt);
+ assert.equal((await request(0,'GET','/conversations?folder=hidden&cursor='+encodeURIComponent(first.nextCursor))).status,400);
+ assert.equal((await request(1,'PATCH',`/conversations/${conversationId}/preferences`,{pinned:true})).status,200);
+}));

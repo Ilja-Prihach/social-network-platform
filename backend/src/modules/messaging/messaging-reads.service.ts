@@ -130,14 +130,15 @@ export class MessagingReadsService {
     const values = cursor ? [actorId, cursor.position, cursor.createdAt, cursor.id] : [actorId];
     const { rows } = await this.database.pool.query<ConversationRow>(
       conversationSelect +
-        (hidden ? ' AND pref.hidden_at IS NOT NULL' : ' AND pref.hidden_at IS NULL') + boundary +
+        (hidden ? ' AND pref.hidden_at IS NOT NULL' : ' AND pref.hidden_at IS NULL') + ' AND pref.pinned_at IS NULL' + boundary +
         ' ORDER BY COALESCE(last.created_at,c.created_at) DESC,c.created_at DESC,c.id DESC LIMIT 21',
       values,
     );
+    const pinned=cursor?[]:(await this.database.pool.query<ConversationRow>(conversationSelect+(hidden?' AND pref.hidden_at IS NOT NULL':' AND pref.hidden_at IS NULL')+' AND pref.pinned_at IS NOT NULL ORDER BY pref.pinned_at DESC,c.id DESC LIMIT 3',[actorId])).rows;
     const page = rows.slice(0, 20);
     const last = page.at(-1);
     return {
-      items: page.map(conversation),
+      items: [...pinned,...page].map(conversation),
       nextCursor:
         rows.length > 20 && last ? `${hidden?'hidden':'list'}|${last.position}|${last.createdAt}|${last.id}` : null,
     };

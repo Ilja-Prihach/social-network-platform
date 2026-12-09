@@ -7,8 +7,9 @@ export type PreferencePatch = {
 };
 const invalid = () => new PublicHttpError(400, 'VALIDATION_ERROR', 'Check the chat settings');
 export function preferencePatch(body: unknown, now = Date.now()): PreferencePatch {
-  const fields = messageFields(body, [], ['hidden', 'mute']);
+  const fields = messageFields(body, [], ['hidden', 'mute', 'pinned']);
   if (!Object.keys(fields).length) throw invalid();
+  if ('pinned' in fields && typeof fields.pinned !== 'boolean') throw invalid();
   if ('hidden' in fields && typeof fields.hidden !== 'boolean') throw invalid();
   if ('mute' in fields && fields.mute !== null && fields.mute !== 'forever') {
     const mute = messageFields(fields.mute, [], ['seconds', 'until']);

@@ -46,6 +46,20 @@ export class MessagingPreferencesService {
           ],
         );
       }
+      if (fields.pinned !== undefined) {
+        if (fields.pinned) {
+          const count = await client.query<{ count: number }>(
+            'SELECT count(*)::int AS count FROM conversation_preferences WHERE account_id=$1 AND pinned_at IS NOT NULL AND conversation_id<>$2',
+            [actor, id],
+          );
+          if (count.rows[0].count >= 3)
+            throw new PublicHttpError(409, 'CHAT_PIN_LIMIT', 'You can pin up to three chats');
+        }
+        await client.query(
+          'UPDATE conversation_preferences SET pinned_at=CASE WHEN $3 THEN COALESCE(pinned_at,clock_timestamp()) ELSE NULL END WHERE account_id=$1 AND conversation_id=$2',
+          [actor, id, fields.pinned],
+        );
+      }
       await client.query('COMMIT');
     } catch (error) {
       await client.query('ROLLBACK');

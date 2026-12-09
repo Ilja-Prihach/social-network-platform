@@ -15,7 +15,7 @@
 - [x] 4.1 Telegram-like duration dialog, status/expiry/unmute, readable errors and draft preservation; six locales.
 
 ## 5. Personal chat pins — commit5
-- [ ] 5.1 Account-serialized limit3, idempotency, fixed top block/cursor and UI state/menu; race4/pagination/actor tests, docs.
+- [x] 5.1 Account-serialized limit3, idempotency, fixed top block/cursor and UI state/menu; race4/pagination/actor tests, docs.
 
 ## 6. Shared message pins backend — commit6
 - [ ] 6.1 SQL0021/schema/service/controller/list cursor, PUT/DELETE membership/live visibility/locks; global deletion cleanup, edits/self-hide behavior and focused tests.
