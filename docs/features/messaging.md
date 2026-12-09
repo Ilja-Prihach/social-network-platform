@@ -87,7 +87,7 @@ PR04 reactions UI: 2026-12-09: по явному согласованию вла
 
 Ручная проверка нового picker: быстрый выбор/повторное снятие; «+» → поиск/категории/оттенки кожи; смена/снятие текущей реакции; ошибка и повтор; Escape/outside/возврат фокуса; узкий экран, клавиатура и RTL. Выполняет владелец после итоговой проверки и обновления runtime.
 
-## PR05: скрытие, мьют и закрепление (код проверен, owner QA впереди)
+## PR05: скрытие, мьют и закрепление (ручная проверка принята)
 
 Telegram-подобное меню доступно в строке и заголовке чата. Скрытые находятся в отдельном разделе, новые сообщения их не раскрывают; возврат выполняется явно. Hide сохраняет history/draft/receipts и прочие персональные настройки. Global unread не включает hidden, внутри папки unread виден. Прямая ссылка профиля не восстанавливает hidden автоматически. Forward selector переключает main/hidden, используя текущий observer списка.
 
@@ -95,4 +95,4 @@ Telegram-подобное меню доступно в строке и заго�
 
 До3 персональных закреплённых чатов суммарно по папкам, последние закреплённые сверху; hide сохраняет pin и занимаемый слот. Превышение даёт явную ошибку, повтор pin идемпотентен. Пагинация не дублирует pins. Общих закреплённых сообщений может быть несколько; любой direct participant меняет их, panel/list ведёт к оригиналу существующим bounded jump. Self-hide убирает pin из выдачи читателя, global delete снимает общий pin, edit показывает актуальный текст. Дополнительных bell notices для pins нет.
 
-Owner checklist: two accounts/tabs, hidden incoming/reload/restore/global counter, mute все сроки/unmute/expiry/forward, race на четвёртый chat pin/папки/pagination, shared message pins/edit/self-hide/global delete/old jump, keyboard/Escape/focus/mobile/RTL/draft и смена actor. Runtime рабочей БД не обновлялся; QA после отдельного разрешения на runtime.
+Owner checklist: two accounts/tabs, hidden incoming/reload/restore/global counter, mute все сроки/unmute/expiry/forward, race на четвёртый chat pin/папки/pagination, shared message pins/edit/self-hide/global delete/old jump, keyboard/Escape/focus/mobile/RTL/draft и смена actor. По отдельному запросу владельца локальный runtime обновлён до0019–0021 и HTTP/WS smoke пройден; можно начинать owner QA на http://localhost:3000/ru/messenger. Владелец подтвердил ручную приёмку и разрешил открыть PR05.
