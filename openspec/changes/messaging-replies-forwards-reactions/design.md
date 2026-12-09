@@ -2,7 +2,7 @@
 
 ## Context
 
-См. proposal.md. Ветка feat/messaging-replies-forwards-reactions от origin/main85f5174, PR37 merged по сообщению владельца; merge/старый CI не перепроверяются. Messaging уже имеет actor-scoped HTTP, private WS hints, lifecycle version/lock/receipts, menu portal и copy. Comments имеют отдельный6emoji allowlist и shared EmojiPicker с callback string; его UI можно расширить optional режимом без изменения comments.
+См. proposal.md. Ветка feat/messaging-replies-forwards-reactions от origin/main85f5174, PR37 merged по сообщению владельца; merge/старый CI не перепроверяются. Messaging уже имеет actor-scoped HTTP, private WS hints, lifecycle version/lock/receipts, menu portal и copy. Comments имеют отдельный6emoji allowlist и shared EmojiPicker с callback string; messaging получает отдельный полный каталог без изменения comments.
 
 ## Goals / Non-Goals
 
@@ -29,6 +29,7 @@ Widget actions → entities/message API → features actor guard/cache → exist
 Message добавляет replyTo:null|{id,author:null|{profileId,userName},text:string|null,state:'available'|'deleted'|'unavailable'}, forwardedFrom:null|{profileId,userName}, reactions:{emoji,count}[],myReaction:string|null. Internal source IDs/account IDs не выдаются. Полная форма вводится согласованно во всех reads/send/edit DTO и exact consumers/assertions; реакция не увеличивает text edit version. Quotes читаются из актуального source по actor visibility; исходный текст не хранится в quote snapshots. Deleted/hidden источники возвращают безопасную пометку, не старое содержимое. Tombstone своего сообщения не выдаёт quote/attribution/reactions.
 
 Endpoints:
+
 - existing POST messages: {clientMessageId,text,replyToId?}, exact known keys;
 - POST conversations/:id/forward: {messageId,clientMessageId} →200 canonical Message; shared send actor limit30/min;
 - GET conversations/:id/messages/:messageId/context: bounded окно вокруг доступного original, older/newer cursors; дополнительная direction/cursor пагинация привязана к этому диалогу и anchor;
@@ -45,7 +46,7 @@ Forward открывает диалог выбора существующего 
 
 ### Произвольные emoji и reactions UI
 
-Сохраняем shared EmojiPicker с default поведением comments, добавляем optional custom mode только для messaging: quick6 плюс ввод одной emoji через системную клавиатуру/вставку. Server проверяет одну Unicode emoji sequence после NFC, включая variation selectors/модификаторы/ZWJ/flags/keycaps; строки/несколько emoji/произвольные combining clusters и чрезмерная длина отклоняются. Используем native Node24 Unicode properties, без нового каталога/dependency; валидатор покрывается конкретными positive/negative cases.
+Messaging picker: быстрые реакции над меню сообщения; «+» открывает привязанный к меню полный каталог emoji-picker-react@5.1.4 с поиском, категориями и оттенками кожи. Пакет явно одобрен владельцем 2026-12-09, загружается лениво, native Unicode без CDN; emojiVersion16.0 согласован с backend Node24. Статические suggestions и временный skin tone исключают историю в localStorage. UI labels локализованы на шесть языков; he использует английские имена поиска при переведённых категориях. Ручной ввод убран, comments сохраняют прежний picker. Escape/outside/scroll закрывают popover, фокус возвращается к меню, позиция учитывает visualViewport/RTL.
 
 PUT задаёт выбранное состояние идемпотентно, смена заменяет прежнюю row, DELETE снимает; UI toggle не превращается в server toggle. Message badges содержат counts/own selection, click меню позволяет поставить/сменить/снять, отдельное действие открывает paginated reactors. Buttons/picker/modal поддерживают keyboard/mobile/RTL и six locales. Premium3 не реализуется. Personal hide не снимает reaction для peer; global delete удаляет reactions атомарно и закрывает доступ к reactors.
 

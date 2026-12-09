@@ -26,4 +26,4 @@
 
 ## Impact
 
-Messaging schema/services/controller/reads/DTO, одна0019 migration; entity API и FSD messaging models/widgets, optional custom-emoji mode существующего shared EmojiPicker, six locales, BFF/current-state docs. Нужны bounded context/reactor endpoints и атомарные reply/forward/reaction writes. Старый comment allowlist/behavior сохраняются. Новые зависимости не предполагаются. Без групп, вложений, голосовых, premium3реакций, search/link cards, новых notice kinds, env/CI/infra изменений. Карточка PVTI_lAHOBX6bH84BtX3zzhPOJm4.
+Messaging schema/services/controller/reads/DTO, одна0019 migration; entity API и FSD messaging models/widgets, быстрые реакции над меню и lazy полный каталог emoji-picker-react, six locales, BFF/current-state docs. Нужны bounded context/reactor endpoints и атомарные reply/forward/reaction writes. Старый comment allowlist/behavior сохраняются. Владелец 2026-12-09 явно разрешил emoji-picker-react@5.1.4 для полного каталога; остальные зависимости не меняются. Без групп, вложений, голосовых, premium3реакций, search/link cards, новых notice kinds, env/CI/infra изменений. Карточка PVTI_lAHOBX6bH84BtX3zzhPOJm4.

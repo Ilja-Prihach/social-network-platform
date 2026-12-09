@@ -34,5 +34,12 @@ PR30 переходов из уведомлений и исправлений hy
 
 Во время приёмки переходов владелец сообщил hydration mismatch и unread badge. Исправлен module-level SSR QueryClient (per-provider useState, SSR regression proof PASS); по уточнению владельца click подтверждает прочтение через existing API, passive75%/3сек сохранено. Scoped ESLint/TypeScript/stylelint PASS; эти исправления вошли в PR30, merge подтверждён владельцем.
 
-
 Личная переписка PR01–PR03 вмержена владельцем (PR35–37), merge/старый CI не перепроверяются. Текущая PR04 feat/messaging-replies-forwards-reactions: replies с bounded context navigation, forwarding с public original attribution, one Unicode reaction/counts/reactors; код реализован7 небольшими commits и ожидает отдельной проверки всей ветки. По прямому указанию владельца app tests/lint/build и independent review отложены до полной реализации.0019 к рабочей БД ещё не применялась, runtime PR04/ручная приёмка не объявляются готовыми. План: [messaging-replies-forwards-reactions](../openspec/changes/messaging-replies-forwards-reactions/tasks.md).
+
+### 2026-12-09 — PR04: проверки и согласованные исправления завершены
+
+Ответы с bounded context, пересылка с публичным исходным авторством и одна Unicode-реакция реализованы. Picker: быстрый ряд над меню и «+» → lazy полный каталог emoji-picker-react@5.1.4 с поиском, категориями и оттенками кожи. Native Unicode16.0, без CDN и истории в browser storage; шесть языков интерфейса, he использует английские имена поиска. Comments сохраняют прежний picker. Пакет явно одобрен владельцем; lockfile добавляет только его и shipstyles, прежние версии не меняются.
+
+Итоговые проверки до последней правки прокрутки: backend integration32/32, web state19/19 и context regression1/1; адресные ESLint/Stylelint, backend build и web production build/TypeScript PASS. Один sandbox web build завис без прогресса и остановлен; тот же код собран вне sandbox. Полное source review завершено: подтверждённая потеря доступа больше не показывает старый context; refs/style исправлены. Владелец одобрил оставшиеся правки: однократный jump вместо повторного центрирования при pagination/снятии подсветки и актуализация документации. Три новых jump-regressions PASS; адресный ESLint затронутых файлов и web TypeScript после последней правки PASS. Предыдущие успешные backend/client/style проверки не повторялись.
+
+Рабочая БД остаётся0018, backend runtime PR03. Миграция0019, резервная копия, перезапуск и runtime smoke не выполнены и требуют отдельного разрешения. Временный PostgreSQL тестов удалён. Ручная проверка keyboard/focus/mobile/RTL и межвкладочных сценариев — владельцем. PR пока не открыт; подготовка не означает публикацию или приёмку.

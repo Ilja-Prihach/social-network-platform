@@ -556,3 +556,19 @@ Local runtime: verified private pg_dump archive (pg_restore --list),0018 applied
 ### PR04: исправление reactionTarget ReferenceError
 
 После сообщения владельца в ConversationPanel добавлены пропущенные вызов useMessageReactions и state для reactionTarget/reactorsTarget вместе с setters. Причина — JSX использовал отсутствующие declarations после не сработавшей текстовой вставки. Один web TypeScript проход `tsc -p web/tsconfig.json --noEmit --incremental false` PASS, лог /private/tmp/pr04-web-types-reactionfix.log. Tests/build/review не запускались; общая проверка backend/runtime/0019 остаётся впереди.
+
+### 2026-12-09 — PR04: итоговые проверки и полное ревью
+
+Владелец разрешил итоговые проверки. Node24: backend build PASS; пять затронутых integration suites (reply, forward, reaction, messaging-http, identity-schema)32/32 PASS на отдельном временном PostgreSQL, включая0019 и затронутые DTO assertions. Контейнер после тестов удалён. Логи: /private/tmp/pr04-final-backend-build.log, /private/tmp/pr04-final-integration.log.
+
+Web state19/19 и context-access regression1/1 PASS; scoped backend/web ESLint и Stylelint PASS после исправления найденных refs-render/SCSS ошибок. Production web build с TypeScript PASS вне sandbox (/private/tmp/pr04-final-web-build-unrestricted.log). Первый sandbox build без прогресса/CPU остановлен и не считается PASS. Отдельный дублирующий typecheck поверх этой сборки не выполнялся. Остальные логи: /private/tmp/pr04-final-web-tests.log, /private/tmp/pr04-final-context-test.log, /private/tmp/pr04-final-backend-eslint.log, /private/tmp/pr04-final-web-eslint-fixed.log, /private/tmp/pr04-final-stylelint-fixed.log.
+
+Один reviewer gpt-6.1-sol/medium проверил backend access/privacy/concurrency/contracts, затем дополнил этот же review оставшимися UI/client/spec scenarios. Файлы он не менял, проверки не запускал, generated Drizzle snapshots не читал. Первая P2 — React Query сохраняет hidden context после404 — закрыта visibleContextData и regression-test. Ранее refs-render и SCSS исправлены до коррекции владельцем порядка работы и включены в общий комит согласованных исправлений.
+
+Владелец затем установил порядок: полное ревью → все находки → согласование → исправления. Оставшиеся находки показаны и согласованы: P2 повторный scroll к anchor при context pagination/завершении highlight и P3 устаревшие статусы проверок/hash в документации. Jump теперь хранит явный запрос до появления строки и расходует его один раз; выход к latest отменяет ожидающий запрос. Три jump-regressions PASS (/private/tmp/pr04-message-jump-green.log): ожидание строки, сохранение scroll после загрузки страниц/обновления, повторные явные jumps и отмена. Первый red запуск нового тестового файла остановился на отсутствии нового модуля; он не доказывает воспроизведение прежнего UI дефекта. После этой правки адресный ESLint ConversationPanel/messageJump и web TypeScript PASS (/private/tmp/pr04-review-fixes-eslint.log, /private/tmp/pr04-review-fixes-types.log). Этот typecheck проверяет изменённый после production-сборки код; повторная production-сборка не запускалась.
+
+Каталог явно одобрен: emoji-picker-react@5.1.4, native Unicode16.0, lazy datasets, без CDN и localStorage history; he — переведённый UI с en search dataset. Lockfile меняет только web dependency и добавляет emoji-picker-react/shipstyles. Комит каталога после amend —38e3c94; лог комита без вывода hooks, поэтому PASS из факта комита не выводится.
+
+Не выполнены: owner browser QA и runtime backup/migration0019/restart/API+WS smoke. Последняя runtime-команда была прервана до запуска: лог не создан и PR04 backup отсутствует. Рабочая БД0018/запущенный backend PR03 сохранены; дальнейшее обновление runtime только по отдельному явному разрешению. PR/push не выполнены.
+
+Проверка артефактов после согласованных правок: OpenSpec strict validate PASS; git diff --check PASS.
