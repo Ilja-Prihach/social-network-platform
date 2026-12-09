@@ -1,5 +1,5 @@
 'use client';
-import { useState } from 'react';
+import { useState, type CSSProperties } from 'react';
 import EmojiPicker, {
   Categories,
   EmojiStyle,
@@ -58,6 +58,18 @@ export default function FullEmojiPickerClient({ onSelect }: { onSelect: (emoji: 
       key={locale}
       emojiStyle={EmojiStyle.NATIVE}
       theme={Theme.DARK}
+      style={
+        {
+          '--epr-bg-color': 'var(--dark-500-color)',
+          '--epr-category-label-bg-color': 'var(--dark-500-color)',
+          '--epr-search-input-bg-color': 'var(--dark-700-color)',
+          '--epr-search-input-text-color': 'var(--light-100-color)',
+          '--epr-text-color': 'var(--light-100-color)',
+          '--epr-highlight-color': 'var(--accent-100-color)',
+          '--epr-picker-border-color': 'transparent',
+          '--epr-emoji-size': '28px',
+        } as CSSProperties
+      }
       emojiVersion="16.0"
       emojiData={loadData}
       labels={labels}

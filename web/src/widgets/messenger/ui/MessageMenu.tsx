@@ -14,12 +14,12 @@ export function MessageMenu({
   header?: (close: () => void, restoreFocus: () => void) => ReactNode;
 }) {
   const [open, setOpen] = useState(false);
-  const trigger = useRef<HTMLButtonElement>(null),
-    menu = useRef<HTMLDivElement>(null);
+  const [trigger, setTrigger] = useState<HTMLButtonElement | null>(null);
+  const menu = useRef<HTMLDivElement>(null);
   const id = useId();
   useLayoutEffect(() => {
     const node = menu.current,
-      button = trigger.current;
+      button = trigger;
     if (!open || !node || !button) return;
     const visual = window.visualViewport;
     const viewport = {
@@ -40,14 +40,14 @@ export function MessageMenu({
     node.style.left = position.left + 'px';
     node.style.top = position.top + 'px';
     node.querySelector<HTMLButtonElement>('button:not(:disabled)')?.focus();
-  }, [open]);
+  }, [open, trigger]);
   useEffect(() => {
     if (!open) return;
     const outside = (event: PointerEvent) => {
       if (
         event.target instanceof Node &&
         !menu.current?.contains(event.target) &&
-        !trigger.current?.contains(event.target)
+        !trigger?.contains(event.target)
       )
         setOpen(false);
     };
@@ -55,7 +55,7 @@ export function MessageMenu({
       if (event.key === 'Escape') {
         event.preventDefault();
         setOpen(false);
-        trigger.current?.focus();
+        trigger?.focus();
       }
     };
     const scroll = (event: Event) => {
@@ -74,11 +74,11 @@ export function MessageMenu({
       window.removeEventListener('resize', scroll);
       window.visualViewport?.removeEventListener('resize', scroll);
     };
-  }, [open]);
+  }, [open, trigger]);
   return (
     <>
       <button
-        ref={trigger}
+        ref={setTrigger}
         className={styles.message_trigger}
         type="button"
         aria-label={label}
@@ -99,7 +99,7 @@ export function MessageMenu({
             onClick={(event) => {
               if ((event.target as HTMLElement).closest('button:not(:disabled)')) {
                 setOpen(false);
-                trigger.current?.focus();
+                trigger?.focus();
               }
             }}
             onBlur={(event) => {
@@ -114,7 +114,7 @@ export function MessageMenu({
               <div onClick={(event) => event.stopPropagation()}>
                 {header(
                   () => setOpen(false),
-                  () => trigger.current?.focus(),
+                  () => trigger?.focus(),
                 )}
               </div>
             )}

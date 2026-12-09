@@ -19,6 +19,7 @@ import { Icon } from '@/shared/ui/Icon';
 import { isApiError } from '@/shared/api/types';
 import { PeerAvatar } from './PeerAvatar';
 import { MessageMenu } from './MessageMenu';
+import { createMessageJump } from './messageJump';
 import { MessageReactorsDialog } from './MessageReactionsDialog';
 import { MessageReactionPicker, type ReactionTarget } from './MessageReactionPicker';
 import { QUICK_REACTIONS } from '@/shared/ui/EmojiPicker';
@@ -56,6 +57,8 @@ export function ConversationPanel({
   const messages = context.anchor ? context.items : latestMessages;
   const validated = context.anchor ? !!context.data : latestValidated;
   const [highlighted, setHighlighted] = useState<string | null>(null);
+  const messageJump = useRef(createMessageJump());
+  const [jumpRequest, setJumpRequest] = useState(0);
   const text = useDictionary(messagingContent),
     { locale } = useLocale();
   const viewport = useRef<HTMLDivElement>(null);
@@ -162,27 +165,16 @@ export function ConversationPanel({
     context.anchor,
   ]);
   useEffect(() => {
-    const target = highlighted ?? context.anchor;
-    if (!target || !historyNode) return;
-    const node = historyNode.querySelector<HTMLElement>(`[data-message-row="${target}"]`);
-    if (node) {
-      historyNode.scrollTo({
-        top:
-          historyNode.scrollTop +
-          node.getBoundingClientRect().top -
-          historyNode.getBoundingClientRect().top -
-          historyNode.clientHeight / 2 +
-          node.clientHeight / 2,
-        behavior: 'smooth',
-      });
-    }
-  }, [highlighted, context.anchor, messages.length, historyNode]);
+    if (historyNode) messageJump.current.flush(historyNode);
+  }, [jumpRequest, messages, historyNode]);
   useEffect(() => {
     if (!highlighted) return;
     const timer = setTimeout(() => setHighlighted(null), 2500);
     return () => clearTimeout(timer);
   }, [highlighted]);
   const jump = (messageId: string) => {
+    messageJump.current.request(messageId);
+    setJumpRequest((request) => request + 1);
     if (messages.some((message) => message.id === messageId)) setHighlighted(messageId);
     else {
       setHighlighted(null);
@@ -327,7 +319,14 @@ export function ConversationPanel({
                   {text.newerMessages.value}
                 </button>
               )}
-              <button className={styles.message_action} type="button" onClick={context.close}>
+              <button
+                className={styles.message_action}
+                type="button"
+                onClick={() => {
+                  messageJump.current.cancel();
+                  context.close();
+                }}
+              >
                 {text.returnLatest.value}
               </button>
             </div>
@@ -537,6 +536,7 @@ export function ConversationPanel({
                               {(message.reactions ?? []).map((item) => (
                                 <span className={styles.reaction_badge} key={item.emoji}>
                                   <button
+                                    className={styles.reaction_badge_button}
                                     type="button"
                                     disabled={reaction.pendingId !== null}
                                     aria-pressed={message.myReaction === item.emoji}
@@ -557,6 +557,7 @@ export function ConversationPanel({
                                     {item.emoji} <span>{item.count}</span>
                                   </button>
                                   <button
+                                    className={styles.reaction_badge_button}
                                     type="button"
                                     aria-label={`${text.reactors.value} ${item.emoji}`}
                                     title={text.reactors.value}
