@@ -16,7 +16,7 @@ type MessageCache<T> = { pages?: { items: T[] }[]; items?: T[] };
 export const messageCacheScope = (key: QueryKey, actor: QueryKey, conversation: unknown) =>
   key[0] === actor[0] &&
   key[1] === actor[1] &&
-  ['history', 'context', 'reply-preview'].includes(String(key[2])) &&
+  ['history', 'context', 'reply-preview', 'pins'].includes(String(key[2])) &&
   key[3] === conversation;
 export function mapMessageCache<T>(
   cached: MessageCache<T> | undefined,

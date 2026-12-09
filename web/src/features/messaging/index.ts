@@ -19,3 +19,5 @@ export { useMessageReactions, useMessageReactors } from './model/useMessageReact
 export { useConversationPreferences } from './model/useConversationPreferences';
 
 export { useConversationMute } from './model/useConversationMute';
+
+export { useMessagePins } from './model/useMessagePins';

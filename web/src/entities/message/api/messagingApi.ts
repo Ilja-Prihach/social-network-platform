@@ -148,3 +148,28 @@ export const getMessageReactors = (
     { headers: headers(actor), signal },
   );
 };
+
+export const getPinnedMessages = (
+  actor: string,
+  conversation: string,
+  cursor: string | null,
+  signal?: AbortSignal,
+) =>
+  baseApi<MessagePage<Message>>(
+    `${root}/conversations/${encodeURIComponent(conversation)}/pins${page(cursor)}`,
+    { headers: headers(actor), signal },
+  );
+export const setMessagePin = (
+  actor: string,
+  conversation: string,
+  message: string,
+  pinned: boolean,
+) =>
+  baseApi<{ messageId: string; isPinned: boolean }>(
+    `${root}/conversations/${encodeURIComponent(conversation)}/messages/${encodeURIComponent(message)}/pin`,
+    {
+      method: pinned ? 'PUT' : 'DELETE',
+      headers: { ...headers(actor), 'X-CSRF-Protection': '1' },
+      body: {},
+    },
+  );

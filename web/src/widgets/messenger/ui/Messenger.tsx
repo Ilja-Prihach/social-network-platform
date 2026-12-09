@@ -22,6 +22,12 @@ function AuthenticatedMessenger({ actor, profileId }: { actor: string; profileId
   const id = params?.get('conversationId') ?? null;
   const folder = params?.get('folder') === 'hidden' ? 'hidden' : 'main';
   const list = useConversationList(actor, folder);
+  const switchFolder = () => {
+    const next = new URLSearchParams(params?.toString());
+    if (folder === 'main') next.set('folder', 'hidden');
+    else next.delete('folder');
+    router.replace(getLocalizedUrl(`/messenger?${next.toString()}`, locale));
+  };
   const stamp = new Intl.DateTimeFormat(locale, { month: 'short', day: 'numeric' });
   return (
     <div className={`${styles.shell} ${id ? styles.selected : ''}`}>
@@ -139,6 +145,8 @@ function AuthenticatedMessenger({ actor, profileId }: { actor: string; profileId
           onBack={() => router.push(getLocalizedUrl('/messenger', locale))}
 
           choices={{
+            folder,
+            switchFolder,
             items: list.items,
             hasNextPage: !!list.hasNextPage,
             loading: list.isFetching,

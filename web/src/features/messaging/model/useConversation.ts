@@ -85,7 +85,7 @@ export function useConversation(actor: string, id: string) {
             pageParams: cached.pageParams.slice(0, 1),
           },
       );
-      void client.invalidateQueries({ queryKey: ['messaging', actor, 'list'], exact: true });
+      void client.invalidateQueries({ queryKey: ['messaging', actor, 'list'] });
       void client.invalidateQueries({ queryKey: ['messaging', actor, 'detail', id], exact: true });
     } catch (error) {
       if (current() !== actor) return;
@@ -103,7 +103,15 @@ export function useConversation(actor: string, id: string) {
     validated,
     draft,
     change,
-    reply:(message:Message|null)=>update(selectReply(state.current,message&&message.text!==null&&!message.deletedAt?{id:message.id,text:message.text,authorProfileId:message.authorProfileId}:null)),
+    reply: (message: Message | null) =>
+      update(
+        selectReply(
+          state.current,
+          message && message.text !== null && !message.deletedAt
+            ? { id: message.id, text: message.text, authorProfileId: message.authorProfileId }
+            : null,
+        ),
+      ),
     submit,
     sendError,
   };

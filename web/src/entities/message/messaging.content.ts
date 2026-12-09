@@ -3,6 +3,14 @@ import { t, type Dictionary } from 'intlayer';
 const messagingContent = {
   key: 'messaging',
   content: {
+    morePinnedMessages: t({
+      ru: 'Ещё закрепления',
+      en: 'More pinned messages',
+      fr: 'Plus de messages épinglés',
+      es: 'Más mensajes fijados',
+      it: 'Altri messaggi fissati',
+      he: 'עוד הודעות נעוצות',
+    }),
     hiddenChats: t({
       ru: 'Скрытые чаты',
       en: 'Hidden chats',

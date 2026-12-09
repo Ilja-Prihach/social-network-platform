@@ -28,3 +28,5 @@ export type {
 export { updateConversationPreferences } from './api/messagingApi';
 export type { ConversationPreferenceUpdate } from './api/messagingApi';
 export type { ConversationSettings } from './model/types';
+
+export { getPinnedMessages, setMessagePin } from './api/messagingApi';

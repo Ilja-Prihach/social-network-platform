@@ -21,7 +21,7 @@
 - [x] 6.1 SQL0021/schema/service/controller/list cursor, PUT/DELETE membership/live visibility/locks; global deletion cleanup, edits/self-hide behavior and focused tests.
 
 ## 7. Message pins UI — commit7
-- [ ] 7.1 Bounded shared pin panel/list and message menu, existing context jump/cache/WS and six locales, manual checklist.
+- [x] 7.1 Bounded shared pin panel/list and message menu, existing context jump/cache/WS and six locales, manual checklist.
 
 ## 8. Final validation
 - [ ] 8.1 Один адресный набор изменённых integration/contracts/client cases и lint/style; один необходимый полный review всего готового diff без generated JSON. Собрать весь список findings, показать владельцу; его текущим разрешением fixes не требуют нового апрува. Исправить пакетом и повторить только затронутое. Production build после review, без отдельного дублирующего typecheck.
