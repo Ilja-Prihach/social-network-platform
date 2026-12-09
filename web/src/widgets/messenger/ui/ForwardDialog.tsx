@@ -1,0 +1,26 @@
+'use client';
+import {useState} from 'react';
+import {useDictionary} from 'next-intlayer';
+import {messagingContent,type Conversation,type Message} from '@/entities/message';
+import {MessageDialog} from './MessageDialog';
+import {PeerAvatar} from './PeerAvatar';
+import styles from './Messenger.module.scss';
+export type ConversationChoices={items:Conversation[];hasNextPage:boolean;loading:boolean;error:boolean;more:()=>void;retry:()=>void};
+export function ForwardDialog({source,choices,pending,error,attemptTarget,onChoose,onClose}:{source:Message|null;choices:ConversationChoices;pending:boolean;error:unknown;attemptTarget?:string;onChoose:(id:string)=>void;onClose:()=>void}){
+ const text=useDictionary(messagingContent),[filter,setFilter]=useState(''),[selected,setSelected]=useState<string|null>(null);
+ const targets=choices.items.filter(item=>item.peer.userName.toLocaleLowerCase().includes(filter.toLocaleLowerCase()));
+ return <MessageDialog title={text.forwardMessage.value} closeLabel={text.cancelAction.value} busy={pending} onClose={onClose}>
+  <blockquote className={styles.forward_preview} dir="auto">{source&&!source.deletedAt?source.text:text.originalUnavailable.value}</blockquote>
+  {!!error&&<p role="alert">{text.forwardFailed.value}</p>}
+  {attemptTarget?<div className={styles.forward_retry}><p>{text.forwardRetry.value}</p><button className={styles.message_action} type="button" disabled={pending} onClick={()=>onChoose(attemptTarget)}>{text.retry.value}</button></div>:<>
+   <label className={styles.dialog_search}>{text.chooseConversation.value}<input type="search" value={filter} disabled={pending} onChange={event=>setFilter(event.target.value)} /></label>
+   <div className={styles.dialog_list} role="group" aria-label={text.chooseConversation.value}>
+    {targets.map(item=><button key={item.id} className={styles.dialog_choice} type="button" aria-pressed={selected===item.id} disabled={pending||!source||!!source.deletedAt} onClick={()=>setSelected(item.id)}><PeerAvatar name={item.peer.userName} src={item.peer.avatarUrl}/><span>{item.peer.userName}</span></button>)}
+    {!targets.length&&!choices.loading&&<p>{text.noMatchingConversations.value}</p>}
+    {choices.error&&<button className={styles.message_action} type="button" onClick={choices.retry}>{text.retry.value}</button>}
+    {choices.hasNextPage&&<button className={styles.message_action} type="button" disabled={choices.loading} onClick={choices.more}>{text.moreConversations.value}</button>}
+   </div>
+   <div className={styles.action_buttons}><button className={styles.message_action} type="button" disabled={pending||!selected||!source||!!source.deletedAt} onClick={()=>selected&&onChoose(selected)}>{text.confirmForward.value}</button><button className={styles.message_action} type="button" disabled={pending} onClick={onClose}>{text.cancelAction.value}</button></div>
+  </>}
+ </MessageDialog>;
+}

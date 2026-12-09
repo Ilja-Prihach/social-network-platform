@@ -11,3 +11,6 @@ export {
 export { default as messagingContent } from './messaging.content';
 
 export { editMessage, deleteMessage } from './api/messagingApi';
+
+export {getMessageContext,forwardMessage,setMessageReaction,getMessageReactors} from './api/messagingApi';
+export type {MessageQuote,MessageReactions,MessageContextPage,MessageReactorsPage} from './model/types';

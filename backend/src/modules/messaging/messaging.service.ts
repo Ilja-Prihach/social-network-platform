@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { Injectable } from '@nestjs/common';
-import { and, eq, or } from 'drizzle-orm';
+import { and, eq, or, sql } from 'drizzle-orm';
 import { DatabaseService } from '../../infrastructure/database/database.service';
 import {
   directConversations,
@@ -50,7 +50,7 @@ export class MessagingService {
     });
   }
 
-  async append(actorId: string, conversationId: string, clientMessageId: string, text: string) {
+  async append(actorId: string, conversationId: string, clientMessageId: string, text: string, replyToId?:string) {
     messageText(text);
     const result = await this.database.db.transaction(async (tx) => {
       const [conversation] = await tx
@@ -67,12 +67,24 @@ export class MessagingService {
         );
       if (!conversation)
         throw new PublicHttpError(404, 'CONVERSATION_NOT_FOUND', 'Conversation not found');
+      const [known]=await tx.select().from(messages).where(and(eq(messages.authorId,actorId),eq(messages.clientMessageId,clientMessageId)));
+      if(known){
+        this.assertAttempt(known,conversationId,text,replyToId);
+        return {message:known,noticeId:null,recipientId:null};
+      }
+      if(replyToId){
+        const source=await tx.execute(sql`SELECT m.id FROM messages m WHERE m.id=${replyToId} AND m.conversation_id=${conversationId} AND m.deleted_at IS NULL AND NOT EXISTS(SELECT 1 FROM message_hides h WHERE h.message_id=m.id AND h.account_id=${actorId}) FOR SHARE OF m`);
+        if(!source.rows.length)throw new PublicHttpError(404,'MESSAGE_NOT_FOUND','Message not found');
+        const hidden=await tx.execute(sql`SELECT 1 FROM message_hides WHERE message_id=${replyToId} AND account_id=${actorId}`);
+        if(hidden.rows.length)throw new PublicHttpError(404,'MESSAGE_NOT_FOUND','Message not found');
+      }
       const [created] = await tx
         .insert(messages)
         .values({
           conversationId,
           authorId: actorId,
           clientMessageId,
+          replyToId:replyToId??null,
           text,
           originalTextHash: createHash('sha256').update(text).digest('hex'),
         })
@@ -106,11 +118,7 @@ export class MessagingService {
         .from(messages)
         .where(and(eq(messages.authorId, actorId), eq(messages.clientMessageId, clientMessageId)));
       if (!previous) throw new Error('Message conflict without a canonical row');
-      if (
-        previous.conversationId !== conversationId ||
-        previous.originalTextHash !== createHash('sha256').update(text).digest('hex')
-      )
-        throw new PublicHttpError(409, 'MESSAGE_ATTEMPT_CONFLICT', 'Retry the original message');
+      this.assertAttempt(previous,conversationId,text,replyToId);
       return { message: previous, noticeId: null, recipientId: null };
     });
     if (result.recipientId && result.noticeId !== null) {
@@ -118,6 +126,11 @@ export class MessagingService {
       this.events.changed([actorId, result.recipientId], conversationId);
     }
     return result.message;
+  }
+
+  private assertAttempt(previous:typeof messages.$inferSelect,conversationId:string,text:string,replyToId?:string){
+    if(previous.conversationId!==conversationId||previous.originalTextHash!==createHash('sha256').update(text).digest('hex')||(previous.replyToId??null)!==(replyToId??null)||previous.forwardSourceId!==null)
+      throw new PublicHttpError(409,'MESSAGE_ATTEMPT_CONFLICT','Retry the original message');
   }
 
   async edit(
@@ -195,7 +208,7 @@ export class MessagingService {
           throw new PublicHttpError(409, 'MESSAGE_EDIT_EXPIRED', 'The editing period has expired');
         if (row.text !== action.text) {
           await client.query(
-            'UPDATE messages SET text=$2,edited_at=clock_timestamp(),version=version+1 WHERE id=$1',
+            'UPDATE messages SET text=$2,edited_at=clock_timestamp(),version=version+1,forward_author_profile_id=NULL,forward_author_name=NULL WHERE id=$1',
             [messageId, action.text],
           );
           changed = true;
@@ -214,6 +227,7 @@ export class MessagingService {
             'UPDATE messages SET text=NULL,deleted_at=clock_timestamp(),version=version+1 WHERE id=$1',
             [messageId],
           );
+          await client.query('DELETE FROM message_reactions WHERE message_id=$1',[messageId]);
           changed = true;
         }
         noticeRecipient = peer;

@@ -542,3 +542,33 @@ Local runtime: verified private pg_dump archive (pg_restore --list),0018 applied
 Логи: /private/tmp/pr03-backend-tests.log, pr03-backend-fixed.log, pr03-web-tests.log, pr03-web-lifecycle-fixed.log, pr03-menu-tests.log, pr03-menu-types.log, pr03-menu-lint.log, pr03-menu-style.log, pr03-backend-build-final.log, pr03-backend-final-lint.log, pr03-web-build.log, pr03-runtime-lifecycle-after-web.log. Ранние неуспешные попытки (cwd, module path, missing generation DATABASE_URL) не считаются успешной проверкой; полный журнал команд остаётся в session history. Scope >10 файлов оправдан группами: storage/migration snapshot, API/read/notification contracts+tests, client cache/actions, UI/menu/six locales и current-state docs; это один сквозной PR03, не дополнительные функции.
 
 Один независимый review выполнен6.1-sol/medium; повторный review не запускался. Runtime/helper files и ignored tasks не входят в PR. User web/AGENTS.md сохраняется. Ручная приёмка, push/PR и merge не выполнены. Checklist — docs/features/messaging.md, единый план — openspec/changes/messaging-edit-delete/tasks.md.
+
+
+## 2026-12-08 — PR04: код подготовлен, проверки отложены владельцем
+
+Владелец одобрил план replies/forward/reactions и7 commits, отдельно указал не выполнять промежуточные проверки и разрешил коммиты по мере работы. Код backend/schema0019/client/UI/localization и focused tests написан. Вручную tests, ESLint, Stylelint, TypeScript, build и independent review PR04 не запускались; stdout PASS отсутствует и не предполагается. При разрешённых commits сохраняются штатные hooks, которые могут выполнять lint/format staged frontend файлов; это не проверка всей ветки. Schema generation — создание0019 SQL/journal/snapshot, не validation и не применение миграции.
+
+Рабочая БД остаётся на0018/runtime PR03;0019 и новые API не объявляются проверенными или запущенными. До owner manual QA нужна отдельная фаза8 в openspec/changes/messaging-replies-forwards-reactions/tasks.md: targeted backend/client/contracts, один independent risk review, необходимые compile/type checks, verified backup/migration/restart и один targeted API/WS smoke. Прежние successful PR01–PR03 checks не повторять, snapshot JSON исключать из ordinary context/diff/review. Новые dependencies/env/CI/infra отсутствуют.
+
+Группы >10 файлов соответствуют семи этапам: generated snapshot policy/план, schema+reply/context backend, forward backend, reaction backend, reply UI/cache, forward selector/attribution, reaction picker/badges/reactor list и associated docs. Тестовые fixtures изолированы, tests пока только подготовлены. Полный manual checklist — docs/features/messaging.md. Push/PR/merge PR04 не выполнялись.
+
+
+### PR04: исправление reactionTarget ReferenceError
+
+После сообщения владельца в ConversationPanel добавлены пропущенные вызов useMessageReactions и state для reactionTarget/reactorsTarget вместе с setters. Причина — JSX использовал отсутствующие declarations после не сработавшей текстовой вставки. Один web TypeScript проход `tsc -p web/tsconfig.json --noEmit --incremental false` PASS, лог /private/tmp/pr04-web-types-reactionfix.log. Tests/build/review не запускались; общая проверка backend/runtime/0019 остаётся впереди.
+
+### 2026-12-09 — PR04: итоговые проверки и полное ревью
+
+Владелец разрешил итоговые проверки. Node24: backend build PASS; пять затронутых integration suites (reply, forward, reaction, messaging-http, identity-schema)32/32 PASS на отдельном временном PostgreSQL, включая0019 и затронутые DTO assertions. Контейнер после тестов удалён. Логи: /private/tmp/pr04-final-backend-build.log, /private/tmp/pr04-final-integration.log.
+
+Web state19/19 и context-access regression1/1 PASS; scoped backend/web ESLint и Stylelint PASS после исправления найденных refs-render/SCSS ошибок. Production web build с TypeScript PASS вне sandbox (/private/tmp/pr04-final-web-build-unrestricted.log). Первый sandbox build без прогресса/CPU остановлен и не считается PASS. Отдельный дублирующий typecheck поверх этой сборки не выполнялся. Остальные логи: /private/tmp/pr04-final-web-tests.log, /private/tmp/pr04-final-context-test.log, /private/tmp/pr04-final-backend-eslint.log, /private/tmp/pr04-final-web-eslint-fixed.log, /private/tmp/pr04-final-stylelint-fixed.log.
+
+Один reviewer gpt-6.1-sol/medium проверил backend access/privacy/concurrency/contracts, затем дополнил этот же review оставшимися UI/client/spec scenarios. Файлы он не менял, проверки не запускал, generated Drizzle snapshots не читал. Первая P2 — React Query сохраняет hidden context после404 — закрыта visibleContextData и regression-test. Ранее refs-render и SCSS исправлены до коррекции владельцем порядка работы и включены в общий комит согласованных исправлений.
+
+Владелец затем установил порядок: полное ревью → все находки → согласование → исправления. Оставшиеся находки показаны и согласованы: P2 повторный scroll к anchor при context pagination/завершении highlight и P3 устаревшие статусы проверок/hash в документации. Jump теперь хранит явный запрос до появления строки и расходует его один раз; выход к latest отменяет ожидающий запрос. Три jump-regressions PASS (/private/tmp/pr04-message-jump-green.log): ожидание строки, сохранение scroll после загрузки страниц/обновления, повторные явные jumps и отмена. Первый red запуск нового тестового файла остановился на отсутствии нового модуля; он не доказывает воспроизведение прежнего UI дефекта. После этой правки адресный ESLint ConversationPanel/messageJump и web TypeScript PASS (/private/tmp/pr04-review-fixes-eslint.log, /private/tmp/pr04-review-fixes-types.log). Этот typecheck проверяет изменённый после production-сборки код; повторная production-сборка не запускалась.
+
+Каталог явно одобрен: emoji-picker-react@5.1.4, native Unicode16.0, lazy datasets, без CDN и localStorage history; he — переведённый UI с en search dataset. Lockfile меняет только web dependency и добавляет emoji-picker-react/shipstyles. Комит каталога после amend —38e3c94; лог комита без вывода hooks, поэтому PASS из факта комита не выводится.
+
+Не выполнены: owner browser QA и runtime backup/migration0019/restart/API+WS smoke. Последняя runtime-команда была прервана до запуска: лог не создан и PR04 backup отсутствует. Рабочая БД0018/запущенный backend PR03 сохранены; дальнейшее обновление runtime только по отдельному явному разрешению. PR/push не выполнены.
+
+Проверка артефактов после согласованных правок: OpenSpec strict validate PASS; git diff --check PASS.

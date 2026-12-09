@@ -311,3 +311,20 @@ Online открыт всем авторизованным для доступн�
 
 
 По сообщению владельца меню чужого сообщения обрезалось scrolling history. Absolute dropdown заменён локальным portal/fixed меню с viewport clamp, focus/Escape/outside/scroll cleanup; геометрия проверяется без browser automation. Добавлено копирование живого текста обеих сторон через Clipboard API с existing Alert. Владелец отдельно уточнил: пересылка остаётся следующему PR; её пробный тест удалён, controls/API/schema не добавлены.
+
+
+## 2026-12-08 — Контекст и реакции личной переписки PR04
+
+Владелец согласовал replies/forward/reactions и7 небольших commits, затем уточнил: сначала весь код, без промежуточных tests/lint/build/review; проверки отдельной фазой. Коммиты разрешены по мере выполнения, штатные hooks не отключаются.
+
+Reply quote динамический, actor-visible и ограничен160символами; private hidden/deleted text не сохраняется в snapshot. Бounded context window с bidirectional cursors заменяет сканирование всей истории. Composer/attempt capture сохраняет reply anchor при retry. Forward — server-owned самостоятельная copy с public original author и internal source identity; чужой private conversation/quote не передаётся, уже отправленная copy не отзывается удалением original. Edit copy снимает public attribution.
+
+Message reactions отдельны от comment storage/allowlist: один actor/message, native Node24 Unicode RGI sequence и bounded text, idempotent PUT/DELETE, batch summaries и public paginated reactors. Messaging picker после согласования 2026-12-09 использует быстрые реакции и lazy полный каталог; default comments неизменён. Новых notice kinds/WS frames нет. Reaction result патчит только summary, не text/version; lifecycle cache patch распространяется на history/context/reply-preview и очищает quote при hide/delete.
+
+Drizzle snapshots сохраняются и помечены linguist-generated, исключаются из обычного чтения/search/AI-review; SQL/schema/journal остаются источниками проверки. Реализация PR04 не объявляется проверенной до отдельного validation этапа.
+
+### 2026-12-09 — Полный каталог реакций PR04
+
+2026-12-09: по явному согласованию владельца messaging reactions переделаны: быстрый ряд над меню, «+» → lazy полный каталог emoji-picker-react@5.1.4 с поиском, категориями и оттенками кожи. Native Unicode (emojiVersion16.0), без CDN и истории выбора в localStorage; skin tone живёт только в компоненте. Шесть языков интерфейса; для he имена поиска английские. Ручной ввод убран, comments picker сохранён. API/schema не менялись. Результаты итоговых проверок — в verification-history.md; рабочий backend остаётся PR03/0018.
+
+Выбран явно одобренный emoji-picker-react@5.1.4: готовые поиск, категории, skin tones и локальные datasets вместо собственного каталога. Пакет/данные загружаются при открытии; comments не получают расширенный allowlist. Anchor popover использует существующую геометрию меню с visualViewport/RTL; его закрытие возвращает фокус к trigger. Ограничение he: переведены интерфейс и категории, dataset названий остаётся en.

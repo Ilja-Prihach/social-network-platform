@@ -1,3 +1,4 @@
+import type {MessageContextPage,MessageReactorsPage,MessageReactions} from '../model/types';
 import { baseApi } from '@/shared/api/baseApi';
 import type { Conversation, Message, MessagePage } from '../model/types';
 
@@ -31,11 +32,11 @@ export const openConversation = (actor: string, profileId: number) =>
     headers: { ...headers(actor), 'X-CSRF-Protection': '1' },
     body: { profileId },
   });
-export const sendMessage = (actor: string, id: string, attempt: { id: string; text: string }) =>
+export const sendMessage = (actor: string, id: string, attempt: { id: string; text: string;replyToId?:string }) =>
   baseApi<Message>(`${root}/conversations/${encodeURIComponent(id)}/messages`, {
     method: 'POST',
     headers: { ...headers(actor), 'X-CSRF-Protection': '1' },
-    body: { clientMessageId: attempt.id, text: attempt.text },
+    body: { clientMessageId: attempt.id, text: attempt.text,...(attempt.replyToId?{replyToId:attempt.replyToId}:{}) },
   });
 
 export const getUndeliveredMessages = (actor: string, signal?: AbortSignal) =>
@@ -63,3 +64,14 @@ export const deleteMessage = (
     `${root}/conversations/${encodeURIComponent(id)}/messages/${encodeURIComponent(messageId)}`,
     { method: 'DELETE', headers: { ...headers(actor), 'X-CSRF-Protection': '1' }, body: { scope } },
   );
+
+export const getMessageContext=(actor:string,conversation:string,anchor:string,input?:{direction:'older'|'newer';cursor:string},signal?:AbortSignal)=>
+ baseApi<MessageContextPage>(`${root}/conversations/${encodeURIComponent(conversation)}/messages/${encodeURIComponent(anchor)}/context${input?`?direction=${input.direction}&cursor=${encodeURIComponent(input.cursor)}`:''}`,{headers:headers(actor),signal});
+export const forwardMessage=(actor:string,conversation:string,input:{messageId:string;clientMessageId:string})=>
+ baseApi<Message>(`${root}/conversations/${encodeURIComponent(conversation)}/forward`,{method:'POST',headers:{...headers(actor),'X-CSRF-Protection':'1'},body:input});
+export const setMessageReaction=(actor:string,conversation:string,message:string,emoji?:string)=>
+ baseApi<MessageReactions&{messageId:string}>(`${root}/conversations/${encodeURIComponent(conversation)}/messages/${encodeURIComponent(message)}/reaction`,{method:emoji===undefined?'DELETE':'PUT',headers:{...headers(actor),'X-CSRF-Protection':'1'},...(emoji===undefined?{}:{body:{emoji}})});
+export const getMessageReactors=(actor:string,conversation:string,message:string,emoji?:string,cursor?:string,signal?:AbortSignal)=>{
+ const query=new URLSearchParams();if(emoji!==undefined)query.set('emoji',emoji);if(cursor)query.set('cursor',cursor);
+ return baseApi<MessageReactorsPage>(`${root}/conversations/${encodeURIComponent(conversation)}/messages/${encodeURIComponent(message)}/reactions${query.size?'?'+query.toString():''}`,{headers:headers(actor),signal});
+};

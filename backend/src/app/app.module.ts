@@ -25,6 +25,10 @@ import { NotificationsGuard } from '../modules/notifications/notifications.guard
 import { PostsService } from '../modules/posts/posts.service';
 import { PostCommentReactionsService } from '../modules/posts/post-comment-reactions.service';
 import { PostCommentsService } from '../modules/posts/post-comments.service';
+import {MessagingForwardService} from '../modules/messaging/messaging-forward.service';
+import {MessagingForwardController} from '../modules/messaging/messaging-forward.controller';
+import {MessagingReactionsService} from '../modules/messaging/messaging-reactions.service';
+import {MessagingReactionsController} from '../modules/messaging/messaging-reactions.controller';
 import { MessagingController } from '../modules/messaging/messaging.controller';
 import { MessagingService } from '../modules/messaging/messaging.service';
 import { MessagingReadsService } from '../modules/messaging/messaging-reads.service';
@@ -52,6 +56,8 @@ export class AppModule {
       ],
       providers: [
         MessagingService,
+        MessagingForwardService,
+        MessagingReactionsService,
         MessagingReadsService,
         MessagingReceiptsService,
         MessagingEventsService,
@@ -72,6 +78,8 @@ export class AppModule {
       ],
       controllers: [
         MessagingController,
+        MessagingForwardController,
+        MessagingReactionsController,
         ReadyController,
         PostImagesController,
         PostsController,

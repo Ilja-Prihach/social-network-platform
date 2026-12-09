@@ -12,15 +12,13 @@ import {
   Req,
   Res,
 } from '@nestjs/common';
-import type { IncomingHttpHeaders } from 'node:http';
+import {messagingActor,type MessagingHttpRequest as Request,type MessagingHttpResponse as Response} from './messaging-http-access';
 import { SessionsService } from '../identity/sessions.service';
 import { ProfilesService } from '../identity/profiles.service';
 import { RegistrationLimiter } from '../identity/registration-limiter';
 import {
   assertSessionMutation,
-  readSessionSecret,
   SESSION_ORIGIN,
-  sessionCookieName,
 } from '../identity/session-http';
 import { PublicHttpError } from '../../shared/public-http-error';
 import { MessagingService } from './messaging.service';
@@ -33,9 +31,6 @@ import {
   editMessage,
   deletionScope,
 } from './messaging.validation';
-
-type Request = { headers: IncomingHttpHeaders };
-type Response = { setHeader(name: string, value: string): void; status(code:number):void };
 
 @Controller('api/v1/messaging')
 export class MessagingController {
@@ -54,17 +49,7 @@ export class MessagingController {
     return this.webOrigin;
   }
 
-  private async actor(request: Request, response: Response): Promise<string> {
-    response.setHeader('Cache-Control', 'no-store');
-    response.setHeader('X-Content-Type-Options', 'nosniff');
-    const user = await this.sessions.me(
-      readSessionSecret(request.headers.cookie, sessionCookieName(this.origin())),
-    );
-    const expected = messagingId(request.headers['x-expected-viewer']);
-    if (expected !== user.userId)
-      throw new PublicHttpError(409, 'VIEWER_MISMATCH', 'Reload your account');
-    return user.userId;
-  }
+  private actor(request:Request,response:Response):Promise<string>{return messagingActor(this.sessions,this.webOrigin,request,response);}
 
   @Post('direct')
   @HttpCode(200)
@@ -156,6 +141,7 @@ export class MessagingController {
       conversationId,
       input.clientMessageId,
       input.text,
+      input.replyToId,
     );
     return this.reads.sent(actor, conversationId, message.id);
   }
@@ -197,4 +183,10 @@ export class MessagingController {
     if(scope==='everyone')return this.reads.sent(actor,id,messageId);
     response.status(204);
   }
+
+  @Get('conversations/:id/messages/:messageId/context')
+  async context(@Req() request:Request,@Res({passthrough:true}) response:Response,@Param('id') id:string,@Param('messageId') messageId:string,@Query() query:Record<string,unknown>){
+    const actor=await this.actor(request,response);return this.reads.context(actor,messagingId(id),messagingId(messageId),query);
+  }
+
 }

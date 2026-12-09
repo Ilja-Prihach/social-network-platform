@@ -225,8 +225,12 @@ test('messaging HTTP: private reads, direct creation and precise cursor pages', 
             'deletedAt',
             'deliveredAt',
             'editedAt',
+            'forwardedFrom',
             'id',
+            'myReaction',
+            'reactions',
             'readAt',
+            'replyTo',
             'text',
             'version',
           ]);
@@ -308,18 +312,22 @@ test('messaging HTTP: private reads, direct creation and precise cursor pages', 
           assert.deepEqual(await response.json(), original);
         }
         assert.deepEqual(Object.keys(original).sort(), [
-          'authorProfileId',
-          'clientMessageId',
-          'conversationId',
-          'createdAt',
-          'deletedAt',
-          'deliveredAt',
-          'editedAt',
-          'id',
-          'readAt',
-          'text',
-          'version',
-        ]);
+            'authorProfileId',
+            'clientMessageId',
+            'conversationId',
+            'createdAt',
+            'deletedAt',
+            'deliveredAt',
+            'editedAt',
+            'forwardedFrom',
+            'id',
+            'myReaction',
+            'reactions',
+            'readAt',
+            'replyTo',
+            'text',
+            'version',
+          ]);
         assert.equal(original.authorProfileId, a.profileId);
         assert.equal(original.text, originalText);
         const history = await (await fetch(historyUrl, { headers: b.headers })).json();
