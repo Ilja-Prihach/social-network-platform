@@ -30,6 +30,8 @@ import {MessagingForwardController} from '../modules/messaging/messaging-forward
 import {MessagingReactionsService} from '../modules/messaging/messaging-reactions.service';
 import {MessagingReactionsController} from '../modules/messaging/messaging-reactions.controller';
 import { MessagingController } from '../modules/messaging/messaging.controller';
+import { MessagingPreferencesController } from '../modules/messaging/messaging-preferences.controller';
+import { MessagingPreferencesService } from '../modules/messaging/messaging-preferences.service';
 import { MessagingService } from '../modules/messaging/messaging.service';
 import { MessagingReadsService } from '../modules/messaging/messaging-reads.service';
 import { RegistrationLimiter } from '../modules/identity/registration-limiter';
@@ -56,6 +58,7 @@ export class AppModule {
       ],
       providers: [
         MessagingService,
+        MessagingPreferencesService,
         MessagingForwardService,
         MessagingReactionsService,
         MessagingReadsService,
@@ -78,6 +81,7 @@ export class AppModule {
       ],
       controllers: [
         MessagingController,
+        MessagingPreferencesController,
         MessagingForwardController,
         MessagingReactionsController,
         ReadyController,

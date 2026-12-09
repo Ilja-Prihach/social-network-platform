@@ -89,6 +89,7 @@ test('messaging HTTP: private reads, direct creation and precise cursor pages', 
         'id',
         'lastMessage',
         'peer',
+        'settings',
         'unreadCount',
       ]);
       assert.deepEqual(conversation.peer, {

@@ -7,6 +7,7 @@ import {contextQuery} from './messaging.validation';
 import type { Conversation, Message, MessageCursor, Page, MessageContextPage } from './messaging.types';
 
 interface ConversationRow {
+  hiddenAt:string|null; muteUntil:string|null; mutedForever:boolean; pinnedAt:string|null;
   id: string;
   profileId: number;
   userName: string;
@@ -22,7 +23,8 @@ interface ConversationRow {
 }
 
 // Text timestamps retain PostgreSQL microseconds; converting cursor fields to Date would lose them.
-const conversationSelect = `SELECT c.id, p.public_id AS "profileId", p.user_name AS "userName",
+const conversationSelect = `SELECT c.id,
+  pref.hidden_at AS "hiddenAt", pref.mute_until AS "muteUntil", COALESCE(pref.muted_forever,false) AS "mutedForever", pref.pinned_at AS "pinnedAt", p.public_id AS "profileId", p.user_name AS "userName",
   p.avatar_upload_id AS "avatarId",
   to_char(c.created_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS "createdAt",
   to_char(COALESCE(last.created_at,c.created_at) AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS position,
@@ -31,6 +33,7 @@ const conversationSelect = `SELECT c.id, p.public_id AS "profileId", p.user_name
   last.id AS "lastId", last.text AS "lastText", last.author_id=$1 AS "lastOwn",
   to_char(last.created_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS "lastCreatedAt"
   FROM direct_conversations c
+  LEFT JOIN conversation_preferences pref ON pref.conversation_id=c.id AND pref.account_id=$1
   JOIN profiles p ON p.account_id=CASE WHEN c.first_account_id=$1 THEN c.second_account_id ELSE c.first_account_id END
   LEFT JOIN LATERAL (SELECT id,text,author_id,created_at,deleted_at FROM messages lm
     WHERE conversation_id=c.id AND NOT EXISTS(SELECT 1 FROM message_hides h WHERE h.message_id=lm.id AND h.account_id=$1) ORDER BY created_at DESC,id DESC LIMIT 1) last ON true
@@ -39,6 +42,7 @@ const conversationSelect = `SELECT c.id, p.public_id AS "profileId", p.user_name
 function conversation(row: ConversationRow): Conversation {
   return {
     id: row.id,
+    settings: {hiddenAt:row.hiddenAt,muteUntil:row.muteUntil,mutedForever:row.mutedForever,pinnedAt:row.pinnedAt},
     unreadCount: row.unreadCount,
     peer: {
       profileId: row.profileId,
@@ -88,7 +92,7 @@ export class MessagingReadsService {
 
   async unread(actorId: string): Promise<{ count: number }> {
     const { rows } = await this.database.pool.query<{ count: number }>(
-      'SELECT count(*)::int AS count FROM message_receipts r JOIN messages m ON m.id=r.message_id WHERE r.recipient_id=$1 AND r.read_at IS NULL AND m.deleted_at IS NULL AND NOT EXISTS(SELECT 1 FROM message_hides h WHERE h.message_id=m.id AND h.account_id=$1)',
+      'SELECT count(*)::int AS count FROM message_receipts r JOIN messages m ON m.id=r.message_id WHERE r.recipient_id=$1 AND r.read_at IS NULL AND m.deleted_at IS NULL AND NOT EXISTS(SELECT 1 FROM conversation_preferences cp WHERE cp.account_id=$1 AND cp.conversation_id=m.conversation_id AND cp.hidden_at IS NOT NULL) AND NOT EXISTS(SELECT 1 FROM message_hides h WHERE h.message_id=m.id AND h.account_id=$1)',
       [actorId],
     );
     return rows[0];
@@ -119,14 +123,14 @@ export class MessagingReadsService {
     return conversation(rows[0]);
   }
 
-  async list(actorId: string, cursor?: MessageCursor): Promise<Page<Conversation>> {
+  async list(actorId: string, cursor?: MessageCursor, hidden=false): Promise<Page<Conversation>> {
     const boundary = cursor
       ? ' AND (COALESCE(last.created_at,c.created_at),c.created_at,c.id)<($2::timestamptz,$3::timestamptz,$4::uuid)'
       : '';
     const values = cursor ? [actorId, cursor.position, cursor.createdAt, cursor.id] : [actorId];
     const { rows } = await this.database.pool.query<ConversationRow>(
       conversationSelect +
-        boundary +
+        (hidden ? ' AND pref.hidden_at IS NOT NULL' : ' AND pref.hidden_at IS NULL') + boundary +
         ' ORDER BY COALESCE(last.created_at,c.created_at) DESC,c.created_at DESC,c.id DESC LIMIT 21',
       values,
     );
@@ -135,7 +139,7 @@ export class MessagingReadsService {
     return {
       items: page.map(conversation),
       nextCursor:
-        rows.length > 20 && last ? `list|${last.position}|${last.createdAt}|${last.id}` : null,
+        rows.length > 20 && last ? `${hidden?'hidden':'list'}|${last.position}|${last.createdAt}|${last.id}` : null,
     };
   }
 

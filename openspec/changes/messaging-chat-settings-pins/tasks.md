@@ -1,0 +1,32 @@
+# Tasks
+
+Карточка PVTI_lAHOBX6bH84BtX3zzhPOJq8; текущий шаг — tasks/todo.md. Ветка feat/messaging-chat-settings-pins от fa47859. Owner разрешил реализацию/коммиты без новых апрувов; push/PR/runtime отдельно. План согласован в чате, Telegram UI ориентир.
+
+## 1. Hidden backend — commit1
+- [x] 1.1 Preference schema0020, strict authenticated PATCH hidden, ConversationDTO.settings, folder pagination/global unread; exact-shape assertions и BFF.md. Tests: peer isolation/hidden incoming/not read/cursor/membership.
+
+## 2. Hidden UI — commit2
+- [ ] 2.1 Entities/types, actor mutation, hidden section/menu/restore, six locales, same profile URL does not unhide. Сохранить forward choices без competing observers.
+
+## 3. Mute backend — commit3
+- [ ] 3.1 Strict duration/deadline/forever/clear, recipient lock, send/forward notice policy без потери WS delivery; tests deadline/duplicate/CSRF/concurrency.
+
+## 4. Mute UI — commit4
+- [ ] 4.1 Telegram-like duration dialog, status/expiry/unmute, readable errors and draft preservation; six locales.
+
+## 5. Personal chat pins — commit5
+- [ ] 5.1 Account-serialized limit3, idempotency, fixed top block/cursor and UI state/menu; race4/pagination/actor tests, docs.
+
+## 6. Shared message pins backend — commit6
+- [ ] 6.1 SQL0021/schema/service/controller/list cursor, PUT/DELETE membership/live visibility/locks; global deletion cleanup, edits/self-hide behavior and focused tests.
+
+## 7. Message pins UI — commit7
+- [ ] 7.1 Bounded shared pin panel/list and message menu, existing context jump/cache/WS and six locales, manual checklist.
+
+## 8. Final validation
+- [ ] 8.1 Один адресный набор изменённых integration/contracts/client cases и lint/style; один необходимый полный review всего готового diff без generated JSON. Собрать весь список findings, показать владельцу; его текущим разрешением fixes не требуют нового апрува. Исправить пакетом и повторить только затронутое. Production build после review, без отдельного дублирующего typecheck.
+- [ ] 8.2 Обновить current-state/API/results docs, записать реальные PASS/ограничения. Не запускать рабочую миграцию/backup/restart автоматически.
+
+## 9. Owner and publication
+- [ ] 9.1 Owner browser QA keyboard/mobile/RTL/two accounts и отдельный runtime upgrade по явному разрешению; не считать tests приёмкой.
+- [ ] 9.2 Push/PR только по отдельному разрешению, карточка Проверка и URL; merge владельцем, полное messenger parent не закрывать.

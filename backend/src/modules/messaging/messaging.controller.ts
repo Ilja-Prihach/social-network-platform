@@ -98,7 +98,9 @@ export class MessagingController {
     @Query() query: Record<string, unknown>,
   ) {
     const actor = await this.actor(request, response);
-    return this.reads.list(actor, messagingCursor(query, 'list'));
+    const {folder,...paging}=query;
+    if(folder!==undefined&&folder!=='hidden')throw new PublicHttpError(400,'VALIDATION_ERROR','Check the messaging parameters');
+    return this.reads.list(actor,messagingCursor(paging,folder==='hidden'?'hidden':'list'),folder==='hidden');
   }
 
   @Get('conversations/:id/messages')

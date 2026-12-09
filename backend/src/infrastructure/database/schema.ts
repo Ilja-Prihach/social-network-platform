@@ -1,6 +1,7 @@
 import { sql } from 'drizzle-orm';
 import { REACTION_EMOJIS } from '../../shared/reaction-emoji';
 import {
+  boolean,
   check,
   date,
   index,
@@ -58,6 +59,16 @@ export const directConversations = pgTable(
     index('direct_conversations_second_account_idx').on(table.secondAccountId),
   ],
 );
+
+export const conversationPreferences = pgTable('conversation_preferences', {
+  accountId: uuid('account_id').notNull().references(() => accounts.id, { onDelete: 'cascade' }),
+  conversationId: uuid('conversation_id').notNull().references(() => directConversations.id, { onDelete: 'cascade' }),
+  hiddenAt: timestamp('hidden_at', { withTimezone: true }),
+  muteUntil: timestamp('mute_until', { withTimezone: true }),
+  mutedForever: boolean('muted_forever').notNull().default(false),
+  pinnedAt: timestamp('pinned_at', { withTimezone: true }),
+}, table => [primaryKey({ columns: [table.accountId, table.conversationId] }),
+  check('conversation_preferences_mute_consistent', sql`NOT ${table.mutedForever} OR ${table.muteUntil} IS NULL`)]);
 
 export const messages = pgTable(
   'messages',

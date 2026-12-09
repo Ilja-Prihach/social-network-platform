@@ -98,12 +98,12 @@ export function messagingCursor(
   if (query.cursor === undefined) return undefined;
   if (typeof query.cursor !== 'string' || query.cursor.length > 180) throw invalid();
   const parts = query.cursor.split('|');
-  if (parts[0] !== scope || parts.length !== (scope === 'list' ? 4 : 3)) throw invalid();
+  if (parts[0] !== scope || parts.length !== (['list','hidden'].includes(scope) ? 4 : 3)) throw invalid();
   return {
     scope,
     position: timestamp(parts[1]),
     id: messagingId(parts.at(-1)),
-    ...(scope === 'list' ? { createdAt: timestamp(parts[2]) } : {}),
+    ...(['list','hidden'].includes(scope) ? { createdAt: timestamp(parts[2]) } : {}),
   };
 }
 
