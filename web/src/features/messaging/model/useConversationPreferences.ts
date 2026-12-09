@@ -3,7 +3,9 @@ import { useRef, useState } from 'react';
 import {
   updateConversationPreferences,
   type ConversationPreferenceUpdate,
+  type Conversation,
 } from '@/entities/message';
+import { updateConversationDetail } from './conversationPreferencesState';
 import { useMessagingAccess } from './useMessagingAccess';
 export function useConversationPreferences(actor: string) {
   const { client, current, request } = useMessagingAccess(actor);
@@ -20,7 +22,10 @@ export function useConversationPreferences(actor: string) {
         if (current() !== actor) return false;
         await client.cancelQueries({ queryKey: ['messaging', actor, 'detail', id], exact: true });
         if (current() !== actor) return false;
-        client.setQueryData(['messaging', actor, 'detail', id], result);
+        client.setQueryData<{ value: Conversation; token: string }>(
+          ['messaging', actor, 'detail', id],
+          (cached) => updateConversationDetail(cached, result),
+        );
         await client.invalidateQueries({ queryKey: ['messaging', actor] });
         return current() === actor;
       } finally {

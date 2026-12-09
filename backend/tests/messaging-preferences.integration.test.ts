@@ -63,3 +63,23 @@ test('chat pins cap at three across concurrent tabs and never duplicate cursor p
  assert.equal((await request(0,'GET','/conversations?folder=hidden&cursor='+encodeURIComponent(first.nextCursor))).status,400);
  assert.equal((await request(1,'PATCH',`/conversations/${conversationId}/preferences`,{pinned:true})).status,200);
 }));
+
+test('a committed mute wins against a sender waiting on the recipient lock',async()=>messagingFixture(async({actors,messages,conversationId,pool})=>{
+ const editor=await pool.connect();let sent:ReturnType<typeof messages.append>|undefined;
+ try {
+  await editor.query('BEGIN');
+  await editor.query('SELECT id FROM accounts WHERE id=$1 FOR NO KEY UPDATE',[actors[0].id]);
+  await editor.query('INSERT INTO conversation_preferences(account_id,conversation_id,muted_forever) VALUES($1,$2,true)',[actors[0].id,conversationId]);
+  sent=messages.append(actors[1].id,conversationId,randomUUID(),'Concurrent muted delivery');
+  let waiting=false;
+  for(let i=0;i<100;i++){
+   const {rows:[row]}=await pool.query("SELECT EXISTS(SELECT 1 FROM pg_stat_activity WHERE datname=current_database() AND wait_event_type='Lock' AND query LIKE '%FOR NO KEY UPDATE%') AS waiting");
+   if(row.waiting){waiting=true;break;}await new Promise(resolve=>setTimeout(resolve,5));
+  }
+  assert.ok(waiting,'sender must wait for the preference transaction');
+  await editor.query('COMMIT');
+  const message=await sent;
+  assert.equal((await pool.query('SELECT count(*)::int AS n FROM notifications WHERE message_id=$1',[message.id])).rows[0].n,0);
+  assert.equal((await pool.query('SELECT count(*)::int AS n FROM message_receipts WHERE message_id=$1',[message.id])).rows[0].n,1);
+ }finally{await editor.query('ROLLBACK');editor.release();await sent?.catch(()=>{});}
+}));

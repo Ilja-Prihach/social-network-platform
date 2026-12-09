@@ -199,7 +199,7 @@ MessagingReadsService batch-enriches MessageDTO current quote/public attribution
 
 Web entities/message хранит контракты/API, features — captured reply attempts, bounded context query, stable forward attempt, reactions and actor cache mapping; widgets — quote navigation, native dialog выбора существующего чата, attribution card, picker/badges/reactor list. Messaging использует быстрый ряд и lazy полный каталог emoji-picker-react@5.1.4; comments default прежний. Native Unicode, статические suggestions и временный skin tone: без CDN и browser history. Native dialog/portal menu используют существующую стилистику/six locales. Итоговые code checks выполнены (verification-history.md); применение0019 к рабочей БД и runtime остаются отдельным явно разрешённым шагом; env/infra не менялись; единственный явно одобренный пакет — emoji-picker-react@5.1.4 (транзитивно shipstyles).
 
-### Messaging PR05: preferences и shared pins (код до финальной проверки)
+### Messaging PR05: preferences и shared pins (код проверен, runtime отдельно)
 
 0020 conversation_preferences — actor/conversation PK, hidden/mute/personal pin.0021 conversation_message_pins хранит shared pins. MessagingPreferencesService сериализует изменения и limit3 через account NO KEY UPDATE; append/forward используют такой же recipient lock для notice eligibility, message/receipt/WS hints независимы от bell. Reads разделяют main/hidden и возвращают pins в первой странице отдельным верхним блоком; global unread исключает hidden.
 

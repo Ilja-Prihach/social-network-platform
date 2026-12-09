@@ -21,3 +21,5 @@ export { useConversationPreferences } from './model/useConversationPreferences';
 export { useConversationMute } from './model/useConversationMute';
 
 export { useMessagePins } from './model/useMessagePins';
+
+export { availableForwardTarget } from './model/forwardState';

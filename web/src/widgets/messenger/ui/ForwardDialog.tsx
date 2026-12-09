@@ -2,6 +2,7 @@
 import { useState } from 'react';
 import { useDictionary } from 'next-intlayer';
 import { messagingContent, type Conversation, type Message } from '@/entities/message';
+import { availableForwardTarget } from '@/features/messaging';
 import { MessageDialog } from './MessageDialog';
 import { PeerAvatar } from './PeerAvatar';
 import styles from './Messenger.module.scss';
@@ -38,6 +39,7 @@ export function ForwardDialog({
   const targets = choices.items.filter((item) =>
     item.peer.userName.toLocaleLowerCase().includes(filter.toLocaleLowerCase()),
   );
+  const selectedTarget = availableForwardTarget(selected, targets);
   return (
     <MessageDialog
       title={text.forwardMessage.value}
@@ -68,7 +70,10 @@ export function ForwardDialog({
               className={styles.message_action}
               type="button"
               disabled={pending}
-              onClick={choices.switchFolder}
+              onClick={() => {
+                setSelected(null);
+                choices.switchFolder?.();
+              }}
             >
               {choices.folder === 'hidden' ? text.mainChats.value : text.hiddenChats.value}
             </button>
@@ -92,7 +97,7 @@ export function ForwardDialog({
                 key={item.id}
                 className={styles.dialog_choice}
                 type="button"
-                aria-pressed={selected === item.id}
+                aria-pressed={selectedTarget === item.id}
                 disabled={pending || !source || !!source.deletedAt}
                 onClick={() => setSelected(item.id)}
               >
@@ -121,8 +126,8 @@ export function ForwardDialog({
             <button
               className={styles.message_action}
               type="button"
-              disabled={pending || !selected || !source || !!source.deletedAt}
-              onClick={() => selected && onChoose(selected)}
+              disabled={pending || !selectedTarget || !source || !!source.deletedAt}
+              onClick={() => selectedTarget && onChoose(selectedTarget)}
             >
               {text.confirmForward.value}
             </button>

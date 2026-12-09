@@ -30,7 +30,9 @@ export function PinnedMessagesPanel({
               onClick={() => select(first.id)}
             >
               <strong>📌 {text.pinnedMessages.value}</strong>
-              <span dir="auto">{first.text}</span>
+              <span className={styles.pinned_preview_text} dir="auto">
+                {first.text}
+              </span>
             </button>
           )}
           {first && (
@@ -61,7 +63,7 @@ export function PinnedMessagesPanel({
           closeLabel={text.cancelAction.value}
           onClose={() => setOpen(false)}
         >
-          {(pins.isError || pins.actionError) && <p role="alert">{text.actionFailed.value}</p>}
+          {(pins.isError || !!pins.actionError) && <p role="alert">{text.actionFailed.value}</p>}
           {pins.isLoading && <p role="status">{text.loading.value}</p>}
           <div className={styles.dialog_list}>
             {!pins.items.length && !pins.isLoading && !pins.isError && (

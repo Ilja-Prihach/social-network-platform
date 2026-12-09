@@ -1119,9 +1119,11 @@
 .chat_item {
   position: relative;
 }
+
 .chat_item .chat_row {
   padding-inline-end: 48px;
 }
+
 .chat_actions {
   position: absolute;
   inset-inline-end: 10px;
@@ -1133,17 +1135,20 @@
   flex-direction: column;
   gap: 6px;
 }
+
 .mute_custom {
   display: flex;
   flex-direction: column;
   gap: 10px;
   margin-top: 16px;
 }
+
 .mute_custom label {
   display: flex;
   flex-direction: column;
   gap: 8px;
 }
+
 .mute_custom input {
   padding: 10px;
   color: var(--light-100-color);
@@ -1152,6 +1157,7 @@
   border-radius: 8px;
   color-scheme: dark;
 }
+
 .chat_indicators {
   display: inline-flex;
   gap: 4px;
@@ -1166,6 +1172,7 @@
   border-bottom: 1px solid var(--dark-300-color);
   background: var(--dark-500-color);
 }
+
 .pinned_preview {
   flex: 1;
   min-width: 0;
@@ -1180,23 +1187,27 @@
   border-inline-start: 3px solid var(--accent-100-color);
   cursor: pointer;
 }
+
 .pinned_preview strong {
   color: var(--accent-100-color);
   font-size: 12px;
 }
-.pinned_preview span {
+
+.pinned_preview_text {
   max-width: 100%;
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
   font-size: 13px;
 }
+
 .pinned_item {
   display: flex;
   align-items: flex-start;
   gap: 8px;
   border-bottom: 1px solid var(--dark-300-color);
 }
+
 .pinned_text {
   flex: 1;
   min-width: 0;

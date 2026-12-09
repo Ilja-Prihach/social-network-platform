@@ -44,6 +44,8 @@ PR30 переходов из уведомлений и исправлений hy
 
 Рабочая БД остаётся0018, backend runtime PR03. Миграция0019, резервная копия, перезапуск и runtime smoke не выполнены и требуют отдельного разрешения. Временный PostgreSQL тестов удалён. Ручная проверка keyboard/focus/mobile/RTL и межвкладочных сценариев — владельцем. PR пока не открыт; подготовка не означает публикацию или приёмку.
 
-### PR05: скрытие, мьют и закрепление — реализация
+### PR05: скрытие, мьют и закрепление — код проверен
 
-PR38 merged по сообщению владельца. Текущая ветка feat/messaging-chat-settings-pins от fa47859, карточка В работе. Семь функциональных этапов исходного кода подготовлены: персональные hidden/mute/до3 chat pins и общие message pins, UI six locales и protected HTTP/WS cache. SQL0020/0021 подготовлены; tests только написаны, финальные проверки/review впереди. Рабочая БД/процессы не менялись, PR/push не выполнялись. План и критерии: openspec/changes/messaging-chat-settings-pins/tasks.md.
+PR38 merged по сообщению владельца. Ветка feat/messaging-chat-settings-pins от fa47859, карточка В работе. Семь функциональных коммитов: персональные hidden/mute/до3 chat pins и общие message pins, UI six locales и protected HTTP/WS cache. SQL0020/0021 подготовлены и проверены на изолированной БД. Backend:37/37 исходных integration cases и15/15 адресных регрессий после review (из них одна новая mute/send гонка); client:21/21 исходных cases и обе новые регрессии cache/forward PASS. Scoped lint/style, backend build и web production build/TypeScript PASS. Все findings полного source review исправлены; результаты/ограничения — verification-history.md.
+
+Рабочая БД/процессы не менялись (миграции0019–0021 локально не применялись), runtime smoke и owner browser QA не выполнены. Push/PR не выполнялись; они требуют отдельного указания. План/критерии: openspec/changes/messaging-chat-settings-pins/tasks.md.

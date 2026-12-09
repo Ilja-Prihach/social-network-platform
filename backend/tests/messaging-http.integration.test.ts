@@ -92,6 +92,8 @@ test('messaging HTTP: private reads, direct creation and precise cursor pages', 
         'settings',
         'unreadCount',
       ]);
+      assert.deepEqual(Object.keys(conversation.settings).sort(),['hiddenAt','muteUntil','mutedForever','pinnedAt']);
+      assert.deepEqual(conversation.settings,{hiddenAt:null,muteUntil:null,mutedForever:false,pinnedAt:null});
       assert.deepEqual(conversation.peer, {
         profileId: b.profileId,
         userName: 'Message2',

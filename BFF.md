@@ -413,7 +413,7 @@ PR04 reactions: `PUT conversations/:id/messages/:messageId/reaction` with exact 
 
 `GET .../:messageId/reactions?emoji=...&cursor=...` returns up to20 `{profileId,userName,avatarUrl,emoji}` and nextCursor bound to message/filter. Only a participant of a live actor-visible message can mutate/read; foreign/hidden/deleted target404. Counts/list consistently exclude unavailable profiles. Existing limiter60 reaction requests/minute, session/expected-viewer and mutation Origin/CSRF apply. Global deletion clears reactions transactionally; personal hide preserves peer-visible reaction state. Reactions emit private messaging hints after commit, never new bell notices or text edit versions.
 
-### Messaging PR05: preferences (код, до проверки)
+### Messaging PR05: preferences (код проверен, runtime отдельно)
 
 PATCH /api/v1/messaging/conversations/:id/preferences меняет персональные настройки, GET conversations?folder=hidden даёт скрытые. ConversationDTO.settings={hiddenAt,muteUntil,mutedForever,pinnedAt}; main/hidden cursor scopes раздельны. Membership/session/expected-viewer/Origin/CSRF проверяет NestJS; same-origin proxy прежний, новых Next handlers/cookies нет. Hidden исключается из global message unread, direct URL не восстанавливает чат. WS actor hints сохраняются.
 

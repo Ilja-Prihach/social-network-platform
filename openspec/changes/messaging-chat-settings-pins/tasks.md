@@ -24,9 +24,11 @@
 - [x] 7.1 Bounded shared pin panel/list and message menu, existing context jump/cache/WS and six locales, manual checklist.
 
 ## 8. Final validation
-- [ ] 8.1 Один адресный набор изменённых integration/contracts/client cases и lint/style; один необходимый полный review всего готового diff без generated JSON. Собрать весь список findings, показать владельцу; его текущим разрешением fixes не требуют нового апрува. Исправить пакетом и повторить только затронутое. Production build после review, без отдельного дублирующего typecheck.
-- [ ] 8.2 Обновить current-state/API/results docs, записать реальные PASS/ограничения. Не запускать рабочую миграцию/backup/restart автоматически.
+- [x] 8.1 Один адресный набор изменённых integration/contracts/client cases и lint/style; один необходимый полный review всего готового diff без generated JSON. Собрать весь список findings, показать владельцу; его текущим разрешением fixes не требуют нового апрува. Исправить пакетом и повторить только затронутое. Production build после review, без отдельного дублирующего typecheck.
+- [x] 8.2 Обновить current-state/API/results docs, записать реальные PASS/ограничения. Не запускать рабочую миграцию/backup/restart автоматически.
 
 ## 9. Owner and publication
 - [ ] 9.1 Owner browser QA keyboard/mobile/RTL/two accounts и отдельный runtime upgrade по явному разрешению; не считать tests приёмкой.
 - [ ] 9.2 Push/PR только по отдельному разрешению, карточка Проверка и URL; merge владельцем, полное messenger parent не закрывать.
+
+Результаты2026-12-09: seven functional commits; full review findings shown and fixed under owner current approval. Backend37/37 + targeted15/15, client21/21 +2new regressions, lint/style/backend+web builds PASS; подробности/точные логи/пропуски в docs/verification-history.md. Owner QA/runtime/push/PR не подтверждены.

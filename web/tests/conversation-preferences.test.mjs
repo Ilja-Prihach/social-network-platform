@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { QueryClient } from '@tanstack/react-query';
-import { isConversationMuted } from '../src/features/messaging/model/conversationPreferencesState.ts';
+import { isConversationMuted, updateConversationDetail } from '../src/features/messaging/model/conversationPreferencesState.ts';
 import { applyMessageChange } from '../src/features/messaging/model/applyMessageChange.ts';
 
 test('mute uses the exact deadline and clearing does not retain stale forever state', () => {
@@ -42,4 +42,15 @@ test('personal hiding clears pin text in actor caches without touching the other
   } finally {
     client.clear();
   }
+});
+
+test('preference changes preserve detail validation wrapper and do not invent unopened cache entries', () => {
+  const old = { id: 'chat', settings: { hiddenAt: null } };
+  const changed = { ...old, settings: { hiddenAt: '2030-01-01T00:00:00Z' } };
+  const cached = { token: 'current-observer', value: old };
+  const result = updateConversationDetail(cached, changed);
+  assert.equal(result.token, cached.token);
+  assert.equal(result.value, changed);
+  assert.equal(cached.value, old);
+  assert.equal(updateConversationDetail(undefined, changed), undefined);
 });

@@ -142,7 +142,14 @@ function AuthenticatedMessenger({ actor, profileId }: { actor: string; profileId
           actor={actor}
           profileId={profileId}
           id={id}
-          onBack={() => router.push(getLocalizedUrl('/messenger', locale))}
+          onBack={() =>
+            router.push(
+              getLocalizedUrl(
+                folder === 'hidden' ? '/messenger?folder=hidden' : '/messenger',
+                locale,
+              ),
+            )
+          }
 
           choices={{
             folder,
