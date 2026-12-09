@@ -230,6 +230,7 @@ export class MessagingService {
             [messageId],
           );
           await client.query('DELETE FROM message_reactions WHERE message_id=$1',[messageId]);
+          await client.query('DELETE FROM conversation_message_pins WHERE message_id=$1',[messageId]);
           changed = true;
         }
         noticeRecipient = peer;

@@ -168,14 +168,21 @@ export class MessagingReadsService {
     };
   }
 
+  async visibleMessages(actor:string,conversation:string,ids:string[]):Promise<Message[]>{
+    if(!ids.length)return [];
+    await this.one(actor,conversation);
+    const {rows}=await this.database.pool.query<Message>(messageSelect+` WHERE m.conversation_id=$1 AND m.id=ANY($3::uuid[]) AND m.deleted_at IS NULL AND NOT EXISTS(SELECT 1 FROM message_hides h WHERE h.message_id=m.id AND h.account_id=$2)`,[conversation,actor,ids]);
+    return this.decorate(actor,rows);
+  }
+
   private async decorate(actor:string,items:Message[]):Promise<Message[]>{
     if(!items.length)return items;
-    const {rows}=await this.database.pool.query<{id:string;deleted:boolean;replyId:string|null;quoteText:string|null;quoteDeleted:boolean;quoteHidden:boolean;quoteProfile:number|null;quoteName:string|null;forwardProfile:number|null;forwardName:string|null}>(`SELECT m.id,m.deleted_at IS NOT NULL AS deleted,m.reply_to_id AS "replyId",left(q.text,160) AS "quoteText",q.deleted_at IS NOT NULL AS "quoteDeleted",
+    const {rows}=await this.database.pool.query<{id:string;pinned:boolean;deleted:boolean;replyId:string|null;quoteText:string|null;quoteDeleted:boolean;quoteHidden:boolean;quoteProfile:number|null;quoteName:string|null;forwardProfile:number|null;forwardName:string|null}>(`SELECT m.id,EXISTS(SELECT 1 FROM conversation_message_pins mp WHERE mp.message_id=m.id) AS pinned,m.deleted_at IS NOT NULL AS deleted,m.reply_to_id AS "replyId",left(q.text,160) AS "quoteText",q.deleted_at IS NOT NULL AS "quoteDeleted",
      q.id IS NULL OR EXISTS(SELECT 1 FROM message_hides h WHERE h.message_id=q.id AND h.account_id=$2) AS "quoteHidden",qp.public_id AS "quoteProfile",qp.user_name AS "quoteName",m.forward_author_profile_id AS "forwardProfile",m.forward_author_name AS "forwardName"
      FROM messages m LEFT JOIN messages q ON q.id=m.reply_to_id AND q.conversation_id=m.conversation_id LEFT JOIN profiles qp ON qp.account_id=q.author_id WHERE m.id=ANY($1::uuid[])`,[items.map(item=>item.id),actor]);
     const metadata=new Map(rows.map(row=>[row.id,row]));
     const summaries=await messageReactionSummaries(this.database,items.map(item=>item.id),actor);
-    return items.map(item=>{const row=metadata.get(item.id)!;const state=row.quoteHidden?'unavailable':row.quoteDeleted?'deleted':'available';return {...item,
+    return items.map(item=>{const row=metadata.get(item.id)!;const state=row.quoteHidden?'unavailable':row.quoteDeleted?'deleted':'available';return {...item,isPinned:!row.deleted&&row.pinned,
       replyTo:row.deleted||!row.replyId?null:{id:row.replyId,state,author:state==='available'&&row.quoteProfile!==null?{profileId:row.quoteProfile,userName:row.quoteName!}:null,text:state==='available'?row.quoteText:null},
       forwardedFrom:!row.deleted&&row.forwardProfile!==null?{profileId:row.forwardProfile,userName:row.forwardName!}:null,
       ...(summaries.get(item.id)??{reactions:[],myReaction:null})};});

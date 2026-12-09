@@ -106,6 +106,13 @@ export const messages = pgTable(
   ],
 );
 
+export const conversationMessagePins = pgTable('conversation_message_pins', {
+  messageId: uuid('message_id').primaryKey().references(() => messages.id, { onDelete: 'cascade' }),
+  conversationId: uuid('conversation_id').notNull().references(() => directConversations.id, { onDelete: 'cascade' }),
+  pinnedBy: uuid('pinned_by').notNull().references(() => accounts.id, { onDelete: 'cascade' }),
+  pinnedAt: timestamp('pinned_at', { withTimezone: true }).defaultNow().notNull(),
+}, table => [index('conversation_message_pins_page_idx').on(table.conversationId,table.pinnedAt,table.messageId)]);
+
 export const messageReactions = pgTable('message_reactions', {
   messageId: uuid('message_id').notNull().references(() => messages.id, { onDelete: 'restrict' }),
   accountId: uuid('account_id').notNull().references(() => accounts.id, { onDelete: 'restrict' }),

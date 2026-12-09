@@ -18,7 +18,7 @@
 - [x] 5.1 Account-serialized limit3, idempotency, fixed top block/cursor and UI state/menu; race4/pagination/actor tests, docs.
 
 ## 6. Shared message pins backend — commit6
-- [ ] 6.1 SQL0021/schema/service/controller/list cursor, PUT/DELETE membership/live visibility/locks; global deletion cleanup, edits/self-hide behavior and focused tests.
+- [x] 6.1 SQL0021/schema/service/controller/list cursor, PUT/DELETE membership/live visibility/locks; global deletion cleanup, edits/self-hide behavior and focused tests.
 
 ## 7. Message pins UI — commit7
 - [ ] 7.1 Bounded shared pin panel/list and message menu, existing context jump/cache/WS and six locales, manual checklist.

@@ -19,6 +19,7 @@ export interface MessageReactorsPage {
   nextCursor:string|null;
 }
 export interface Message extends MessageReactions {
+  isPinned: boolean;
   replyTo: MessageQuote|null;
   forwardedFrom: {profileId:number;userName:string}|null;
   id: string;
