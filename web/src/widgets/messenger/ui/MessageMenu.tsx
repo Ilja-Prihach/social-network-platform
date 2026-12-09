@@ -4,7 +4,15 @@ import { createPortal } from 'react-dom';
 import { messageMenuPosition } from './messageMenuPosition';
 import styles from './Messenger.module.scss';
 
-export function MessageMenu({ label, children }: { label: string; children: ReactNode }) {
+export function MessageMenu({
+  label,
+  children,
+  header,
+}: {
+  label: string;
+  children: ReactNode;
+  header?: (close: () => void, restoreFocus: () => void) => ReactNode;
+}) {
   const [open, setOpen] = useState(false);
   const trigger = useRef<HTMLButtonElement>(null),
     menu = useRef<HTMLDivElement>(null);
@@ -102,6 +110,14 @@ export function MessageMenu({ label, children }: { label: string; children: Reac
                 setOpen(false);
             }}
           >
+            {header && (
+              <div onClick={(event) => event.stopPropagation()}>
+                {header(
+                  () => setOpen(false),
+                  () => trigger.current?.focus(),
+                )}
+              </div>
+            )}
             {children}
           </div>,
           document.body,

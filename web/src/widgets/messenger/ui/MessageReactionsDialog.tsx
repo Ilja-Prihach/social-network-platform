@@ -2,63 +2,11 @@
 import Link from 'next/link';
 import { getLocalizedUrl } from 'intlayer';
 import { useDictionary, useLocale } from 'next-intlayer';
-import { messagingContent, type Message } from '@/entities/message';
+import { messagingContent } from '@/entities/message';
 import { useMessageReactors } from '@/features/messaging';
-import { EmojiPicker } from '@/shared/ui/EmojiPicker';
-import { isApiError } from '@/shared/api/types';
 import { MessageDialog } from './MessageDialog';
 import { PeerAvatar } from './PeerAvatar';
 import styles from './Messenger.module.scss';
-export function MessageReactionPicker({
-  message,
-  pending,
-  error,
-  onSelect,
-  onClose,
-}: {
-  message: Message | null;
-  pending: boolean;
-  error: unknown;
-  onSelect: (emoji?: string) => void;
-  onClose: () => void;
-}) {
-  const text = useDictionary(messagingContent);
-  const available = !!message && !message.deletedAt;
-  return (
-    <MessageDialog
-      title={text.chooseReaction.value}
-      closeLabel={text.cancelAction.value}
-      busy={pending}
-      onClose={onClose}
-    >
-      {!available && <p>{text.originalUnavailable.value}</p>}
-      {!!error && (
-        <p role="alert">
-          {isApiError(error) && error.status === 400
-            ? text.invalidEmoji.value
-            : text.reactionFailed.value}
-        </p>
-      )}
-      <EmojiPicker
-        allowCustom
-        selected={message?.myReaction}
-        disabled={pending || !available}
-        onSelect={onSelect}
-        onClose={onClose}
-      />
-      <div className={styles.action_buttons}>
-        <button
-          className={styles.message_action}
-          type="button"
-          disabled={pending || !available || !message?.myReaction}
-          onClick={() => onSelect()}
-        >
-          {text.removeReaction.value}
-        </button>
-      </div>
-    </MessageDialog>
-  );
-}
 export function MessageReactorsDialog({
   actor,
   conversation,

@@ -19,7 +19,9 @@ import { Icon } from '@/shared/ui/Icon';
 import { isApiError } from '@/shared/api/types';
 import { PeerAvatar } from './PeerAvatar';
 import { MessageMenu } from './MessageMenu';
-import { MessageReactionPicker, MessageReactorsDialog } from './MessageReactionsDialog';
+import { MessageReactorsDialog } from './MessageReactionsDialog';
+import { MessageReactionPicker, type ReactionTarget } from './MessageReactionPicker';
+import { QUICK_REACTIONS } from '@/shared/ui/EmojiPicker';
 import { ForwardDialog, type ConversationChoices } from './ForwardDialog';
 import { showAlert } from '@/shared/ui/Alert';
 import styles from './Messenger.module.scss';
@@ -61,7 +63,11 @@ export function ConversationPanel({
   const actions = useMessageActions(actor, id);
   const forward = useForwardMessage(actor);
   const reaction = useMessageReactions(actor, id);
-  const [reactionTarget, setReactionTarget] = useState<string | null>(null);
+  const [reactionTarget, setReactionTarget] = useState<ReactionTarget | null>(null);
+  const closeReactionPicker = useCallback(() => {
+    reactionTarget?.restoreFocus();
+    setReactionTarget(null);
+  }, [reactionTarget]);
   const [reactorsTarget, setReactorsTarget] = useState<{
     messageId: string;
     emoji?: string;
@@ -232,16 +238,17 @@ export function ConversationPanel({
       {reactionTarget && (
         <MessageReactionPicker
           message={
-            messages.find((message) => message.id === reactionTarget) ??
-            latestMessages.find((message) => message.id === reactionTarget) ??
+            messages.find((message) => message.id === reactionTarget.messageId) ??
+            latestMessages.find((message) => message.id === reactionTarget.messageId) ??
             null
           }
+          target={reactionTarget}
           pending={reaction.pendingId !== null}
           error={reaction.error}
-          onClose={() => setReactionTarget(null)}
+          onClose={closeReactionPicker}
           onSelect={(emoji) => {
-            void reaction.set(reactionTarget, emoji).then((ok) => {
-              if (ok) setReactionTarget(null);
+            void reaction.set(reactionTarget.messageId, emoji).then((ok) => {
+              if (ok) closeReactionPicker();
             });
           }}
         />
@@ -600,19 +607,74 @@ export function ConversationPanel({
                                 {message.deliveredAt ? '✓✓' : '✓'}
                               </span>
                             )}
-                            <MessageMenu label={text.messageActions.value}>
-                              {!message.deletedAt && (
-                                <button
-                                  className={styles.message_action}
-                                  type="button"
-                                  onClick={() => {
-                                    reaction.clearError();
-                                    setReactionTarget(message.id);
-                                  }}
-                                >
-                                  {text.chooseReaction.value}
-                                </button>
-                              )}
+                            <MessageMenu
+                              label={text.messageActions.value}
+                              header={
+                                !message.deletedAt
+                                  ? (close, restoreFocus) => (
+                                      <div
+                                        className={styles.quick_reactions}
+                                        role="group"
+                                        aria-label={text.chooseReaction.value}
+                                      >
+                                        {QUICK_REACTIONS.map((emoji) => (
+                                          <button
+                                            key={emoji}
+                                            type="button"
+                                            className={styles.quick_reaction}
+                                            aria-label={emoji}
+                                            aria-pressed={message.myReaction === emoji}
+                                            disabled={reaction.pendingId !== null}
+                                            onClick={() => {
+                                              close();
+                                              restoreFocus();
+                                              void reaction
+                                                .set(
+                                                  message.id,
+                                                  message.myReaction === emoji ? undefined : emoji,
+                                                )
+                                                .then((ok) => {
+                                                  if (!ok)
+                                                    showAlert(text.reactionFailed.value, 'error');
+                                                });
+                                            }}
+                                          >
+                                            {emoji}
+                                          </button>
+                                        ))}
+                                        <button
+                                          type="button"
+                                          className={styles.quick_reaction}
+                                          aria-label={text.chooseReaction.value}
+                                          disabled={reaction.pendingId !== null}
+                                          onClick={(event) => {
+                                            const rect =
+                                              event.currentTarget.getBoundingClientRect();
+                                            const rtl =
+                                              getComputedStyle(event.currentTarget).direction ===
+                                              'rtl';
+                                            reaction.clearError();
+                                            close();
+                                            setReactionTarget({
+                                              messageId: message.id,
+                                              anchor: {
+                                                left: rect.left,
+                                                right: rect.right,
+                                                top: rect.top,
+                                                bottom: rect.bottom,
+                                              },
+                                              rtl,
+                                              restoreFocus,
+                                            });
+                                          }}
+                                        >
+                                          +
+                                        </button>
+                                      </div>
+                                    )
+                                  : undefined
+                              }
+                            >
                               {!message.deletedAt && (message.reactions ?? []).length > 0 && (
                                 <button
                                   className={styles.message_action}

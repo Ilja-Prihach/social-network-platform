@@ -6,3 +6,5 @@ export const EMOJI_OPTIONS = [
   { value: '😢', name: 'sad' },
   { value: '🔥', name: 'fire' },
 ] as const;
+
+export const QUICK_REACTIONS = ['👍', '❤️', '🔥', '🥰', '👏', '😂'] as const;
