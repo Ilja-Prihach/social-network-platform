@@ -9,7 +9,7 @@
 - [x] 2.1 Entities/types, actor mutation, hidden section/menu/restore, six locales, same profile URL does not unhide. Сохранить forward choices без competing observers.
 
 ## 3. Mute backend — commit3
-- [ ] 3.1 Strict duration/deadline/forever/clear, recipient lock, send/forward notice policy без потери WS delivery; tests deadline/duplicate/CSRF/concurrency.
+- [x] 3.1 Strict duration/deadline/forever/clear, recipient lock, send/forward notice policy без потери WS delivery; tests deadline/duplicate/CSRF/concurrency.
 
 ## 4. Mute UI — commit4
 - [ ] 4.1 Telegram-like duration dialog, status/expiry/unmute, readable errors and draft preservation; six locales.

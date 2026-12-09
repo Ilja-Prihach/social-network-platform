@@ -416,3 +416,5 @@ PR04 reactions: `PUT conversations/:id/messages/:messageId/reaction` with exact 
 ### Messaging PR05: preferences (код, до проверки)
 
 PATCH /api/v1/messaging/conversations/:id/preferences меняет персональные настройки, GET conversations?folder=hidden даёт скрытые. ConversationDTO.settings={hiddenAt,muteUntil,mutedForever,pinnedAt}; main/hidden cursor scopes раздельны. Membership/session/expected-viewer/Origin/CSRF проверяет NestJS; same-origin proxy прежний, новых Next handlers/cookies нет. Hidden исключается из global message unread, direct URL не восстанавливает чат. WS actor hints сохраняются.
+
+PR05 PATCH preferences также принимает mute:null|"forever"|{seconds:3600|86400}|{until:future ISO Z}. Duration считается сервером, expiry проверяется при отправке. Hide/mute подавляют только новый bell notice; receipt/message/actor WS hint не зависят от noticeId, прежняя история bell не удаляется.

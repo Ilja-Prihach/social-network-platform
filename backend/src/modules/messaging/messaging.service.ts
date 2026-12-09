@@ -102,7 +102,7 @@ export class MessagingService {
           .where(eq(profiles.accountId, actorId));
         if (!profile) throw new Error('Message author profile is missing');
         await tx.execute(sql`SELECT id FROM accounts WHERE id=${recipientId} FOR NO KEY UPDATE`);
-        const suppressed=await tx.execute(sql`SELECT 1 FROM conversation_preferences WHERE account_id=${recipientId} AND conversation_id=${conversationId} AND hidden_at IS NOT NULL`);
+        const suppressed=await tx.execute(sql`SELECT 1 FROM conversation_preferences WHERE account_id=${recipientId} AND conversation_id=${conversationId} AND (hidden_at IS NOT NULL OR muted_forever OR mute_until>clock_timestamp())`);
         const [notice] = suppressed.rows.length ? [] : await tx
           .insert(notifications)
           .values({
