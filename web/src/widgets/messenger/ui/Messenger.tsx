@@ -11,6 +11,7 @@ import { Button } from '@/shared/ui/Button';
 import { PeerAvatar } from './PeerAvatar';
 import { ConversationPanel } from './ConversationPanel';
 import { ConversationActions } from './ConversationActions';
+import { ConversationIndicators } from './ConversationIndicators';
 import styles from './Messenger.module.scss';
 
 function AuthenticatedMessenger({ actor, profileId }: { actor: string; profileId: number }) {
@@ -90,6 +91,7 @@ function AuthenticatedMessenger({ actor, profileId }: { actor: string; profileId
                 <span className={styles.chat_copy}>
                   <span className={styles.chat_title}>
                     <strong>{item.peer.userName}</strong>
+                    <ConversationIndicators settings={item.settings} />
                     {item.lastMessage && (
                       <time dateTime={item.lastMessage.createdAt}>
                         {stamp.format(new Date(item.lastMessage.createdAt))}

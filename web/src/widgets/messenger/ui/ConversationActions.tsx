@@ -1,9 +1,11 @@
 'use client';
+import { useState } from 'react';
 import { useDictionary } from 'next-intlayer';
 import { messagingContent, type Conversation } from '@/entities/message';
-import { useConversationPreferences } from '@/features/messaging';
+import { useConversationPreferences, useConversationMute } from '@/features/messaging';
 import { showAlert } from '@/shared/ui/Alert';
 import { MessageMenu } from './MessageMenu';
+import { MuteConversationDialog } from './MuteConversationDialog';
 import styles from './Messenger.module.scss';
 export function ConversationActions({
   actor,
@@ -14,20 +16,45 @@ export function ConversationActions({
 }) {
   const text = useDictionary(messagingContent),
     preferences = useConversationPreferences(actor);
+  const [muteOpen, setMuteOpen] = useState(false);
+  const muted = useConversationMute(conversation.settings);
   return (
-    <MessageMenu label={text.chatSettings.value}>
-      <button
-        type="button"
-        className={styles.message_action}
-        disabled={preferences.pending}
-        onClick={() => {
-          void preferences
-            .update(conversation.id, { hidden: !conversation.settings.hiddenAt })
-            .catch(() => showAlert(text.settingsFailed.value, 'error'));
-        }}
-      >
-        {conversation.settings.hiddenAt ? text.restoreChat.value : text.hideChat.value}
-      </button>
-    </MessageMenu>
+    <>
+      <MessageMenu label={text.chatSettings.value}>
+        <button
+          type="button"
+          className={styles.message_action}
+          disabled={preferences.pending}
+          onClick={() => {
+            void preferences
+              .update(conversation.id, { hidden: !conversation.settings.hiddenAt })
+              .catch(() => showAlert(text.settingsFailed.value, 'error'));
+          }}
+        >
+          {conversation.settings.hiddenAt ? text.restoreChat.value : text.hideChat.value}
+        </button>
+        <button
+          type="button"
+          className={styles.message_action}
+          disabled={preferences.pending}
+          onClick={() => {
+            if (!muted) setMuteOpen(true);
+            else
+              void preferences
+                .update(conversation.id, { mute: null })
+                .catch(() => showAlert(text.settingsFailed.value, 'error'));
+          }}
+        >
+          {muted ? text.unmuteChat.value : text.muteChat.value}
+        </button>
+      </MessageMenu>
+      {muteOpen && (
+        <MuteConversationDialog
+          actor={actor}
+          id={conversation.id}
+          onClose={() => setMuteOpen(false)}
+        />
+      )}
+    </>
   );
 }

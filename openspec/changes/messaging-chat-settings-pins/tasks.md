@@ -12,7 +12,7 @@
 - [x] 3.1 Strict duration/deadline/forever/clear, recipient lock, send/forward notice policy без потери WS delivery; tests deadline/duplicate/CSRF/concurrency.
 
 ## 4. Mute UI — commit4
-- [ ] 4.1 Telegram-like duration dialog, status/expiry/unmute, readable errors and draft preservation; six locales.
+- [x] 4.1 Telegram-like duration dialog, status/expiry/unmute, readable errors and draft preservation; six locales.
 
 ## 5. Personal chat pins — commit5
 - [ ] 5.1 Account-serialized limit3, idempotency, fixed top block/cursor and UI state/menu; race4/pagination/actor tests, docs.

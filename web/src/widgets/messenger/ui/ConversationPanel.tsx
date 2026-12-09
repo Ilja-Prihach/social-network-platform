@@ -20,6 +20,7 @@ import { isApiError } from '@/shared/api/types';
 import { PeerAvatar } from './PeerAvatar';
 import { MessageMenu } from './MessageMenu';
 import { ConversationActions } from './ConversationActions';
+import { ConversationIndicators } from './ConversationIndicators';
 import { createMessageJump } from './messageJump';
 import { MessageReactorsDialog } from './MessageReactionsDialog';
 import { MessageReactionPicker, type ReactionTarget } from './MessageReactionPicker';
@@ -281,6 +282,7 @@ export function ConversationPanel({
         ) : (
           <span className={styles.peer_heading}>{text.direct.value}</span>
         )}
+        {conversation && <ConversationIndicators settings={conversation.settings} />}
         {conversation && <ConversationActions actor={actor} conversation={conversation} />}
         <button
           type="button"

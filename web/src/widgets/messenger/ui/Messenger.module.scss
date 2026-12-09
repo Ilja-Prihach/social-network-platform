@@ -1127,3 +1127,33 @@
   inset-inline-end: 10px;
   top: 16px;
 }
+
+.mute_options {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.mute_custom {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 16px;
+}
+.mute_custom label {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.mute_custom input {
+  padding: 10px;
+  color: var(--light-100-color);
+  background: var(--dark-700-color);
+  border: 1px solid var(--dark-300-color);
+  border-radius: 8px;
+  color-scheme: dark;
+}
+.chat_indicators {
+  display: inline-flex;
+  gap: 4px;
+  font-size: 13px;
+}
