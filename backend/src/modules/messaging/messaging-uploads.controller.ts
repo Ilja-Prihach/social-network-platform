@@ -13,7 +13,7 @@ import {
 } from '@nestjs/common';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { SessionsService } from '../identity/sessions.service';
-import { SESSION_ORIGIN } from '../identity/session-http';
+import { SESSION_ORIGIN, assertSessionOrigin } from '../identity/session-http';
 import { RegistrationLimiter } from '../identity/registration-limiter';
 import { messagingActor } from './messaging-http-access';
 import { messagingId } from './messaging.validation';
@@ -55,7 +55,8 @@ export class MessagingUploadsController {
     @Res({ passthrough: true }) res: ServerResponse & { status(code: number): void },
     @Param('id') id: string,
   ) {
-    const actor = await messagingActor(this.sessions, this.origin, req, res, true);
+    const actor = await messagingActor(this.sessions, this.origin, req, res);
+    assertSessionOrigin(req.headers, this.origin!);
     this.limiter.check(`messaging:upload-bytes:${actor}`, 30);
     return this.uploads.receive(actor, messagingId(id), req);
   }

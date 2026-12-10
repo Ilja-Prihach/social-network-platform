@@ -80,8 +80,8 @@ export class MessagingService {
         // Another identical send can commit while this transaction waits for the upload locks.
         const [canonical]=await tx.select().from(messages).where(and(eq(messages.authorId,actorId),eq(messages.clientMessageId,clientMessageId)));
         if(canonical){this.assertAttempt(canonical,conversationId,text,replyToId,attachmentIds);return {message:canonical,noticeId:null,recipientId:null};}
-        const uploads=locked.rows as {id:string;ready:boolean;claimed_at:Date|null;expires_at:Date}[];
-        if(uploads.length!==attachmentIds.length||uploads.some(upload=>!upload.ready||upload.claimed_at||upload.expires_at.getTime()<=Date.now()))throw new PublicHttpError(404,'ATTACHMENT_NOT_FOUND','A ready attachment is not available');
+        const uploads=locked.rows as {id:string;ready:boolean;claimed_at:Date|string|null;expires_at:Date|string}[];
+        if(uploads.length!==attachmentIds.length||uploads.some(upload=>{const expiry=typeof upload.expires_at==='string'?Date.parse(upload.expires_at):upload.expires_at.getTime();return !upload.ready||upload.claimed_at||!Number.isFinite(expiry)||expiry<=Date.now();}))throw new PublicHttpError(404,'ATTACHMENT_NOT_FOUND','A ready attachment is not available');
       }
       if(replyToId){
         const source=await tx.execute(sql`SELECT m.id FROM messages m WHERE m.id=${replyToId} AND m.conversation_id=${conversationId} AND m.deleted_at IS NULL AND NOT EXISTS(SELECT 1 FROM message_hides h WHERE h.message_id=m.id AND h.account_id=${actorId}) FOR SHARE OF m`);

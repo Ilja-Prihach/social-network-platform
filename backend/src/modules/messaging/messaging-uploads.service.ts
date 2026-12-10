@@ -1,3 +1,4 @@
+import type { PoolClient } from 'pg';
 import { Injectable } from '@nestjs/common';
 import type { IncomingMessage } from 'node:http';
 import { DatabaseService } from '../../infrastructure/database/database.service';
@@ -38,8 +39,8 @@ export class MessagingUploadsService {
     private readonly database: DatabaseService,
     private readonly storage: AttachmentStorage,
   ) {}
-  private async member(actor: string, id: string) {
-    const result = await this.database.pool.query(
+  private async member(actor: string, id: string, client?: PoolClient) {
+    const result = await (client ?? this.database.pool).query(
       'SELECT 1 FROM direct_conversations WHERE id=$1 AND $2 IN(first_account_id,second_account_id)',
       [id, actor],
     );
@@ -120,7 +121,7 @@ export class MessagingUploadsService {
         [id, actor],
       );
       if (!row) throw missing();
-      await this.member(actor, row.conversation_id);
+      await this.member(actor, row.conversation_id, client);
       if (row.ready) {
         request.resume();
         await client.query('COMMIT');
@@ -168,7 +169,7 @@ export class MessagingUploadsService {
         await client.query('COMMIT');
         return { ok: true };
       }
-      await this.member(actor, row.conversation_id);
+      await this.member(actor, row.conversation_id, client);
       if (row.claimed_at)
         throw new PublicHttpError(
           409,

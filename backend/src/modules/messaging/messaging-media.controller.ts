@@ -67,7 +67,7 @@ export class MessagingMediaController {
       return new StreamableFile(media.file.createReadStream(range));
     } catch (error) {
       await media.file.close();
-      if (error instanceof PublicHttpError && error.status === 416)
+      if (error instanceof PublicHttpError && error.getStatus() === 416)
         res.setHeader('Content-Range', `bytes */${media.size}`);
       throw error;
     }
