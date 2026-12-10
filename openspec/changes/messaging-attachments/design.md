@@ -1,0 +1,23 @@
+# Design
+
+## Context
+
+Ветка feat/messaging-attachments от0a1f9bf. messageText/schema сейчас запрещают пустую caption; retries хэшируют text и контекст. Existing disk-backed post-images/sharp переиспользуются только как image normalization helper, публичные post routes не меняются. Existing HTTP actor/CSRF, WS hints, actor caches, message lifecycle и bounded jump сохраняются.
+
+## Goals / Non-Goals
+
+**Goals:** nine focused commits, private media end-to-end без повторов отправки/утечки source. **Non-Goals:** groups/voice/stickers/transcoding/archive inspection/new deps/env/CI/infra/automatic runtime.
+
+## Decisions
+
+- SQL0022: message_uploads (client UUID, actor/conversation ownership, filename/expected size, ready kind/MIME/size/dimensions, expiry24h, claimed_at), message_attachments (own per-message UUID, upload FK, order0..9), immutable messages.original_attachments_hash. Live empty text допустим только с attachments fingerprint и проверяется deferred payload constraint. MessageDTO.attachments всегда array, tombstone=[]; quote содержит безопасное media описание без private source URLs.
+- Upload reserve POST conversations/:id/uploads {id,name,size}, binary PUT uploads/:id (octet-stream). По одному файлу, bounded disk IO, максимум2 active/process и20 pending/actor; собственный storage namespace внутри configured storage root. Не считать pending ready до проверки bytes/signature. Lock upload row в transaction для concurrent PUT/claim/delete/cleanup; temporary files удаляются on failure/abort. GET upload status позволяет retry без повторной загрузки ready blob. Pending upload доступен только actor до claim.
+- Allowlist: jpg/jpeg/png/webp/gif, mp4/webm/mov, pdf/txt/csv/docx/xlsx/pptx/zip/7z/rar.20MiB images/docs,100MiB video. Проверяются extension/header signature/size, archives не распаковываются и не анализируются. TXT/CSV — plain downloaded bytes, не обещаем отсутствие программного текста внутри. Office ZIP headers проверяются без inspection пакета. JPEG/PNG/WebP normalizer removes metadata, GIF native animation; video без transcoding, unsupported codec имеет download fallback.
+- Media read authenticates session and expected viewer (query UUID для native img/video, это precondition, не auth); attachment route разрешает только участника конкретного visible/live message. Forward creates new association IDs sharing immutable blobs, не выдаёт original conversation/blob owner. Pending preview только owner/unclaimed. CORP same-origin, nosniff, private no-store, безопасный filename; documents/archives download-only. Single Range parsing206/416 и HEAD с тем же auth; после проверки держится открытый file handle, cleanup не ломает действующее чтение.
+- Send captures ordered upload IDs в original attempt fingerprint, atomically validates claims/target/ready/expiry and attaches links. Retry first checks canonical attempt, including attachment hash, before touching expired/consumed upload state. Captions allow empty only with media, ≤10000 Unicode points; edit changes caption only within4h. Reply media text uses filename/kind summary; forwarding copies refs atomically. Global delete clears links and DTO media; self-hide only gates reader. Cleanup bounded batches removes only expired unclaimed or unreferenced claimed blobs under locks, respecting forwards.
+- Web entity types/API/media URL helper; feature queue snapshots File/upload IDs with immutable retry identity and actor guards; XHR progress/abort, request credentials and viewer/CSRF. Up to10mixed, order/remove before send; queue survives send error and newer compose edits. Object URLs revoked on remove/unmount/actor change. Widgets native image grid/video controls/download cards, viewer and quote/pin/list media fallbacks. Late actor responses cannot populate another session cache. No competing observer on same query key.
+- Next proxyClientMaxBodySize105MiB enables individual100MiB upload, global buffering impact documented; backend per-route limits stay20/100 and existing post-image20 unchanged. Sensitive config change explicitly part of approved media100MiB plan.
+
+## Risks / Trade-offs
+
+File magic validates container, not malware/codec; archives encrypted or containing executables are still archives and are never unpacked. Local filesystem follows existing single-backend deployment. Tests include ownership/viewer/native URLs/Range, size/abort/cursor,10ordered uploads/retry/actor swap, forward-after-delete/refcount and cleanup race. One final scoped pass + independent full security/correctness review, all findings before fixes; fixes under owner's existing implementation/commit authorization. Owner QA and runtime upgrade separate, no build/review loops.
