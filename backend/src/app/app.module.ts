@@ -34,6 +34,8 @@ import { MessagingPreferencesController } from '../modules/messaging/messaging-p
 import { MessagingPreferencesService } from '../modules/messaging/messaging-preferences.service';
 import {MessagingPinsController} from '../modules/messaging/messaging-pins.controller';
 import {MessagingPinsService} from '../modules/messaging/messaging-pins.service';
+import {MessagingMediaService} from '../modules/messaging/messaging-media.service';
+import {MessagingMediaController} from '../modules/messaging/messaging-media.controller';
 import {AttachmentStorage} from '../modules/messaging/attachment-storage';
 import {MessagingUploadsService} from '../modules/messaging/messaging-uploads.service';
 import {MessagingUploadsController} from '../modules/messaging/messaging-uploads.controller';
@@ -64,6 +66,7 @@ export class AppModule {
       providers: [
         MessagingService,
         MessagingUploadsService,
+        MessagingMediaService,
         {provide:AttachmentStorage,useFactory:()=>new AttachmentStorage(join(directory,'private-messages'))},
         MessagingPinsService,
         MessagingPreferencesService,
@@ -90,6 +93,7 @@ export class AppModule {
       controllers: [
         MessagingController,
         MessagingUploadsController,
+        MessagingMediaController,
         MessagingPinsController,
         MessagingPreferencesController,
         MessagingForwardController,

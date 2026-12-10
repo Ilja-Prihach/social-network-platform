@@ -1,0 +1,83 @@
+import { Injectable } from '@nestjs/common';
+import type { FileHandle } from 'node:fs/promises';
+import { DatabaseService } from '../../infrastructure/database/database.service';
+import { PublicHttpError } from '../../shared/public-http-error';
+import { AttachmentStorage } from './attachment-storage';
+interface MediaRow {
+  id: string;
+  filename: string;
+  kind: 'image' | 'video' | 'file';
+  mime_type: string;
+  file_size: number;
+}
+export interface PrivateMedia {
+  file: FileHandle;
+  filename: string;
+  kind: MediaRow['kind'];
+  mimeType: string;
+  size: number;
+}
+const missing = () => new PublicHttpError(404, 'ATTACHMENT_NOT_FOUND', 'Attachment not found');
+@Injectable()
+export class MessagingMediaService {
+  constructor(
+    private readonly database: DatabaseService,
+    private readonly storage: AttachmentStorage,
+  ) {}
+  async read(
+    actor: string,
+    input: { upload: string } | { conversation: string; message: string; attachment: string },
+  ): Promise<PrivateMedia> {
+    const client = await this.database.pool.connect();
+    let file: FileHandle | undefined;
+    try {
+      await client.query('BEGIN');
+      let row: MediaRow | undefined;
+      if ('upload' in input) {
+        const result = await client.query<MediaRow>(
+          `SELECT u.* FROM message_uploads u JOIN direct_conversations c ON c.id=u.conversation_id WHERE u.id=$1 AND u.owner_id=$2 AND u.ready AND u.claimed_at IS NULL AND u.expires_at>clock_timestamp() AND $2 IN(c.first_account_id,c.second_account_id) FOR SHARE OF u`,
+          [input.upload, actor],
+        );
+        row = result.rows[0];
+      } else {
+        const result = await client.query<MediaRow>(
+          `SELECT u.* FROM message_attachments a JOIN message_uploads u ON u.id=a.upload_id JOIN messages m ON m.id=a.message_id JOIN direct_conversations c ON c.id=m.conversation_id
+     WHERE a.id=$1 AND m.id=$2 AND m.conversation_id=$3 AND $4 IN(c.first_account_id,c.second_account_id) AND u.ready AND m.deleted_at IS NULL
+     AND NOT EXISTS(SELECT 1 FROM message_hides h WHERE h.message_id=m.id AND h.account_id=$4) FOR SHARE OF m,u`,
+          [input.attachment, input.message, input.conversation, actor],
+        );
+        row = result.rows[0];
+        if (
+          row &&
+          (
+            await client.query(
+              'SELECT 1 FROM message_hides WHERE message_id=$1 AND account_id=$2',
+              [input.message, actor],
+            )
+          ).rows.length
+        )
+          throw missing();
+      }
+      if (!row) throw missing();
+      try {
+        file = await this.storage.open(row.id);
+      } catch {
+        throw missing();
+      }
+      await client.query('COMMIT');
+      return {
+        file,
+        filename: row.filename,
+        kind: row.kind,
+        mimeType: row.mime_type,
+        size: row.file_size,
+      };
+    } catch (error) {
+      await client.query('ROLLBACK');
+      await file?.close();
+      throw error;
+    } finally {
+      client.release();
+    }
+  }
+}

@@ -122,3 +122,18 @@ test('uploads are actor-owned, retryable and opaque; cancellation never exposes 
     assert.equal(result.status, 200);
     assert.equal((await result.json()).mimeType, 'application/zip');
   }));
+
+test('native private media authenticates every GET/HEAD/range and archives remain download-only',async()=>messagingFixture(async({actors,conversationId,request,app})=>{
+ const id=randomUUID(),bytes=Buffer.from('private attachment bytes');
+ await request(0,'POST',`/conversations/${conversationId}/uploads`,{id,name:'note.txt',size:bytes.length});
+ const host=await app.getUrl();
+ assert.equal((await fetch(`${host}/api/v1/messaging/uploads/${id}`,{method:'PUT',headers:{Cookie:actors[0].cookie,Origin:'http://localhost:3000','X-CSRF-Protection':'1','X-Expected-Viewer':actors[0].id,'Content-Type':'application/octet-stream'},body:new Uint8Array(bytes)})).status,200);
+ const url=`${host}/api/v1/messaging/uploads/${id}/file?viewer=${actors[0].id}`;
+ const get=(cookie:string,method='GET',range?:string)=>fetch(url,{method,headers:{Cookie:cookie,...(range?{Range:range}:{})}});
+ assert.equal((await get(actors[1].cookie)).status,409);
+ assert.equal((await fetch(url)).status,401);
+ const part=await get(actors[0].cookie,'GET','bytes=0-6');assert.equal(part.status,206);assert.equal(await part.text(),'private');assert.match(part.headers.get('content-disposition')! ,/^attachment;/);assert.match(part.headers.get('cache-control')!,/no-store/);
+ const head=await get(actors[0].cookie,'HEAD');assert.equal(head.status,200);assert.equal(head.headers.get('content-length'),String(bytes.length));assert.equal(await head.text(),'');
+ assert.equal((await get(actors[0].cookie,'GET','bytes=10000-')).status,416);
+ assert.equal((await fetch(url.replace(actors[0].id,actors[1].id),{headers:{Cookie:actors[1].cookie}})).status,404);
+}));

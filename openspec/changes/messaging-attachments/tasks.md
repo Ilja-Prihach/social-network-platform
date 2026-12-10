@@ -9,7 +9,7 @@
 - [x] 2.1 Reserve/status/binary PUT/delete, actor/target/viewer/CSRF before bytes, validation filename/signature20/100MiB, locks/abort/pending quota. No archive inspection.
 
 ## 3. Media access — commit3
-- [ ] 3.1 Protected pending and message-specific media GET/HEAD, single Range206/416, safe Content-Disposition/no-store/CORP, proxy limit105MiB. Access/size/abort tests.
+- [x] 3.1 Protected pending and message-specific media GET/HEAD, single Range206/416, safe Content-Disposition/no-store/CORP, proxy limit105MiB. Access/size/abort tests.
 
 ## 4. Send attachments — commit4
 - [ ] 4.1 Optional caption with1..10ordered media, atomic ownership/claim/identity, DTO batch attachments, every consumer/exact assertion updated with nested fields, ordinary receipt/notification/WS and list summaries. Retry no duplicate or expired upload revalidation.
