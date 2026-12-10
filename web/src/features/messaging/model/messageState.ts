@@ -1,8 +1,15 @@
-export type ReplySelection={id:string;text:string;authorProfileId:number};
-type Attempt = { id: string; text: string; revision: number; replyToId?:string };
+export type ReplySelection = { id: string; text: string; authorProfileId: number };
+type Attempt = {
+  id: string;
+  text: string;
+  revision: number;
+  replyToId?: string;
+  attachmentIds?: string[];
+};
 export interface DraftState {
   text: string;
-  replyTo:ReplySelection|null;
+  attachmentIds: string[];
+  replyTo: ReplySelection | null;
   revision: number;
   attempt: Attempt | null;
   pending: boolean;
@@ -10,7 +17,8 @@ export interface DraftState {
 }
 export const emptyDraft = (): DraftState => ({
   text: '',
-  replyTo:null,
+  attachmentIds: [],
+  replyTo: null,
   revision: 0,
   attempt: null,
   pending: false,
@@ -24,14 +32,22 @@ export const editDraft = (state: DraftState, text: string): DraftState => ({
 export function beginSend(state: DraftState, id: string): DraftState {
   if (
     state.pending ||
-    (!state.attempt && (!state.text.trim() || Array.from(state.text).length > 10_000))
+    (!state.attempt &&
+      ((!state.text.trim() && !state.attachmentIds.length) ||
+        Array.from(state.text).length > 10_000))
   )
     return state;
   return {
     ...state,
     pending: true,
     failed: false,
-    attempt: state.attempt ?? { id, text: state.text, revision: state.revision,...(state.replyTo?{replyToId:state.replyTo.id}:{}) },
+    attempt: state.attempt ?? {
+      id,
+      text: state.text,
+      revision: state.revision,
+      ...(state.attachmentIds.length ? { attachmentIds: [...state.attachmentIds] } : {}),
+      ...(state.replyTo ? { replyToId: state.replyTo.id } : {}),
+    },
   };
 }
 export function finishSend(state: DraftState, id: string): DraftState {
@@ -39,7 +55,8 @@ export function finishSend(state: DraftState, id: string): DraftState {
   return {
     ...state,
     text: state.revision === state.attempt.revision ? '' : state.text,
-    replyTo:state.revision===state.attempt.revision?null:state.replyTo,
+    replyTo: state.revision === state.attempt.revision ? null : state.replyTo,
+    attachmentIds: state.attachmentIds.filter((id) => !state.attempt?.attachmentIds?.includes(id)),
     attempt: null,
     pending: false,
     failed: false,
@@ -98,4 +115,10 @@ export async function forActor<T>(
   }
 }
 
-export function selectReply(state:DraftState,replyTo:ReplySelection|null):DraftState{return {...state,replyTo,revision:state.revision+1};}
+export function selectReply(state: DraftState, replyTo: ReplySelection | null): DraftState {
+  return { ...state, replyTo, revision: state.revision + 1 };
+}
+
+export function draftAttachments(state: DraftState, ids: string[]): DraftState {
+  return { ...state, attachmentIds: [...ids] };
+}

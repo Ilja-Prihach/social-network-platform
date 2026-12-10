@@ -5,7 +5,7 @@ const nextConfig: NextConfig = {
   experimental: {
     externalDir: true,
     // One 20 MiB image per request, plus multipart headers.
-    proxyClientMaxBodySize: 21 * 1024 * 1024,
+    proxyClientMaxBodySize: 105 * 1024 * 1024,
   },
   async rewrites() {
     const apiUrl = process.env.API_URL?.replace(/\/$/, '');

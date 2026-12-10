@@ -83,6 +83,7 @@ export const messages = pgTable(
     clientMessageId: uuid('client_message_id').notNull(),
     text: text('text'),
     originalTextHash: text('original_text_hash').notNull(),
+    originalAttachmentsHash: text('original_attachments_hash').notNull().default('e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855'),
     replyToId: uuid('reply_to_id').references((): AnyPgColumn => messages.id, { onDelete: 'restrict' }),
     forwardSourceId: uuid('forward_source_id').references((): AnyPgColumn => messages.id, { onDelete: 'restrict' }),
     forwardAuthorProfileId: integer('forward_author_profile_id').references((): AnyPgColumn => profiles.publicId, { onDelete: 'restrict' }),
@@ -95,16 +96,48 @@ export const messages = pgTable(
   (table) => [
     uniqueIndex('messages_author_attempt_unique').on(table.authorId, table.clientMessageId),
     index('messages_history_idx').on(table.conversationId, table.createdAt, table.id),
-    check('messages_text_length', sql`char_length(${table.text}) BETWEEN 1 AND 10000`),
+    check('messages_text_length', sql`char_length(${table.text}) BETWEEN 0 AND 10000`),
     check(
       'messages_lifecycle_shape',
       sql`(${table.deletedAt} IS NULL AND ${table.text} IS NOT NULL) OR (${table.deletedAt} IS NOT NULL AND ${table.text} IS NULL)`,
     ),
     check('messages_forward_author_shape', sql`(${table.forwardAuthorProfileId} IS NULL AND ${table.forwardAuthorName} IS NULL) OR (${table.forwardAuthorProfileId} IS NOT NULL AND ${table.forwardAuthorName} IS NOT NULL AND ${table.forwardSourceId} IS NOT NULL)`),
     check('messages_version_nonnegative', sql`${table.version} >= 0`),
-    check('messages_text_nonblank', sql`${table.text} ~ '[^[:space:]]'`),
+    check('messages_text_nonblank', sql`${table.text} ~ '[^[:space:]]' OR ${table.originalAttachmentsHash} <> 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855'`),
   ],
 );
+
+export const messageUploads = pgTable('message_uploads', {
+  id: uuid('id').primaryKey(),
+  ownerId: uuid('owner_id').notNull().references(() => accounts.id, { onDelete: 'restrict' }),
+  conversationId: uuid('conversation_id').notNull().references(() => directConversations.id, { onDelete: 'restrict' }),
+  filename: text('filename').notNull(),
+  expectedSize: integer('expected_size').notNull(),
+  ready: boolean('ready').notNull().default(false),
+  kind: text('kind'),
+  mimeType: text('mime_type'),
+  fileSize: integer('file_size'),
+  width: integer('width'),
+  height: integer('height'),
+  claimedAt: timestamp('claimed_at', { withTimezone: true }),
+  expiresAt: timestamp('expires_at', { withTimezone: true }).notNull().default(sql`now()+interval '24 hours'`),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+}, table => [index('message_uploads_owner_expiry_idx').on(table.ownerId,table.expiresAt),
+  check('message_uploads_expected_size', sql`${table.expectedSize} BETWEEN 1 AND 104857600`),
+  check('message_uploads_filename', sql`char_length(${table.filename}) BETWEEN 1 AND 200`),
+  check('message_uploads_ready_shape', sql`NOT ${table.ready} OR (${table.kind} IN ('image','video','file') AND ${table.mimeType} IS NOT NULL AND ${table.fileSize} BETWEEN 1 AND CASE WHEN ${table.kind}='video' THEN 104857600 ELSE 20971520 END)`),
+]);
+
+export const messageAttachments = pgTable('message_attachments', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  messageId: uuid('message_id').notNull().references(() => messages.id, { onDelete: 'restrict' }),
+  uploadId: uuid('upload_id').notNull().references(() => messageUploads.id, { onDelete: 'restrict' }),
+  position: integer('position').notNull(),
+}, table => [uniqueIndex('message_attachments_order_unique').on(table.messageId,table.position),
+  uniqueIndex('message_attachments_upload_unique').on(table.messageId,table.uploadId),
+  index('message_attachments_upload_idx').on(table.uploadId),
+  check('message_attachments_position', sql`${table.position} BETWEEN 0 AND 9`),
+]);
 
 export const conversationMessagePins = pgTable('conversation_message_pins', {
   messageId: uuid('message_id').primaryKey().references(() => messages.id, { onDelete: 'cascade' }),

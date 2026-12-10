@@ -221,6 +221,7 @@ test('messaging HTTP: private reads, direct creation and precise cursor pages', 
         assert.equal(result.items.length, page === 2 ? 5 : 30);
         for (const message of result.items) {
           assert.deepEqual(Object.keys(message).sort(), [
+            'attachments',
             'authorProfileId',
             'clientMessageId',
             'conversationId',
@@ -316,6 +317,7 @@ test('messaging HTTP: private reads, direct creation and precise cursor pages', 
           assert.deepEqual(await response.json(), original);
         }
         assert.deepEqual(Object.keys(original).sort(), [
+            'attachments',
             'authorProfileId',
             'clientMessageId',
             'conversationId',

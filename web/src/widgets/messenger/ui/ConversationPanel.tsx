@@ -14,12 +14,14 @@ import {
   useMessageVisibility,
   PresenceLabel,
 } from '@/features/messaging';
-import { messagingContent } from '@/entities/message';
+import { messagingContent, messagePreviewText } from '@/entities/message';
 import { Button } from '@/shared/ui/Button';
 import { Icon } from '@/shared/ui/Icon';
 import { isApiError } from '@/shared/api/types';
 import { PeerAvatar } from './PeerAvatar';
 import { MessageMenu } from './MessageMenu';
+import { MessageAttachments } from './MessageAttachments';
+import { AttachmentComposer } from './AttachmentComposer';
 import { PinnedMessagesPanel } from './PinnedMessagesPanel';
 import { ConversationActions } from './ConversationActions';
 import { ConversationIndicators } from './ConversationIndicators';
@@ -54,6 +56,7 @@ export function ConversationPanel({
     change,
     submit,
     sendError,
+    uploads,
     reply,
   } = useConversation(actor, id);
   const context = useMessageContext(actor, id, draft.replyTo?.id);
@@ -437,6 +440,7 @@ export function ConversationPanel({
                               </span>
                             </button>
                           )}
+                          <MessageAttachments actor={actor} message={message} />
                           {actions.editing?.id === message.id && !message.deletedAt ? (
                             <form
                               className={styles.edit_form}
@@ -457,7 +461,7 @@ export function ConversationPanel({
                               {actionCode === 'MESSAGE_VERSION_CONFLICT' && (
                                 <div className={styles.edit_conflict}>
                                   <span>{text.serverVersion.value}</span>
-                                  <blockquote dir="auto">{message.text}</blockquote>
+                                  <blockquote dir="auto">{messagePreviewText(message)}</blockquote>
                                   <button
                                     className={styles.message_action}
                                     type="button"
@@ -476,7 +480,8 @@ export function ConversationPanel({
                                   type="submit"
                                   disabled={
                                     actions.pending ||
-                                    !actions.editing.text.trim() ||
+                                    (!actions.editing.text.trim() &&
+                                      !message.attachments?.length) ||
                                     Array.from(actions.editing.text).length > 10000 ||
                                     actionCode === 'MESSAGE_VERSION_CONFLICT'
                                   }
@@ -734,7 +739,9 @@ export function ConversationPanel({
                                   onClick={() => {
                                     void (async () => {
                                       try {
-                                        await navigator.clipboard.writeText(message.text ?? '');
+                                        await navigator.clipboard.writeText(
+                                          messagePreviewText(message),
+                                        );
                                         showAlert(text.copied.value, 'success');
                                       } catch {
                                         showAlert(text.copyFailed.value, 'error');
@@ -793,11 +800,31 @@ export function ConversationPanel({
           </div>
           <form
             className={styles.composer}
+            onDragOver={(event) => {
+              if (event.dataTransfer.types.includes('Files')) event.preventDefault();
+            }}
+            onDrop={(event) => {
+              if (event.dataTransfer.files.length) {
+                event.preventDefault();
+                uploads.add(Array.from(event.dataTransfer.files));
+              }
+            }}
+            onPaste={(event) => {
+              if (event.clipboardData.files.length) {
+                event.preventDefault();
+                uploads.add(Array.from(event.clipboardData.files));
+              }
+            }}
             onSubmit={(event) => {
               event.preventDefault();
               void submit();
             }}
           >
+            <AttachmentComposer
+              queue={uploads}
+              lockedIds={draft.attempt?.attachmentIds}
+              attempt={!!draft.attempt}
+            />
             {draft.replyTo && (
               <div className={styles.reply_selection}>
                 <div>
@@ -811,7 +838,7 @@ export function ConversationPanel({
                     {context.preview.isFetching && !context.replySource
                       ? text.loading.value
                       : context.replySource && !context.replySource.deletedAt
-                        ? context.replySource.text
+                        ? messagePreviewText(context.replySource)
                         : text.originalUnavailable.value}
                   </p>
                 </div>
@@ -866,7 +893,13 @@ export function ConversationPanel({
               <button
                 type="submit"
                 className={styles.send_button}
-                disabled={draft.pending || !!draft.attempt || !draft.text.trim() || count > 10_000}
+                disabled={
+                  draft.pending ||
+                  !!draft.attempt ||
+                  !uploads.ready ||
+                  (!draft.text.trim() && !uploads.items.length) ||
+                  count > 10_000
+                }
                 aria-label={text.send.value}
                 title={text.send.value}
               >

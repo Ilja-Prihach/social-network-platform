@@ -3,6 +3,27 @@ import { t, type Dictionary } from 'intlayer';
 const messagingContent = {
   key: 'messaging',
   content: {
+    attachmentUnavailable: t({ru:'Файл недоступен',en:'File unavailable',fr:'Fichier indisponible',es:'Archivo no disponible',it:'File non disponibile',he:'הקובץ אינו זמין'}),
+    attachFiles: t({ru: "Прикрепить файлы", en: "Attach files", fr: "Joindre des fichiers", es: "Adjuntar archivos", it: "Allega file", he: "צירוף קבצים"}),
+    attachmentLimit: t({ru: "В сообщении может быть до 10 файлов", en: "A message can contain up to 10 files", fr: "Un message peut contenir 10 fichiers", es: "Un mensaje puede tener hasta 10 archivos", it: "Un messaggio può contenere fino a 10 file", he: "עד 10 קבצים בהודעה"}),
+    attachmentInvalid: t({ru: "Формат файла не поддерживается", en: "Unsupported file format", fr: "Format de fichier non pris en charge", es: "Formato de archivo no compatible", it: "Formato file non supportato", he: "סוג הקובץ אינו נתמך"}),
+    attachmentSize: t({ru: "Изображения и документы — до 20 МиБ, видео — до 100 МиБ", en: "Images and documents: up to 20 MiB; videos: up to 100 MiB", fr: "Images et documents : 20 Mio, vidéos : 100 Mio", es: "Imágenes y documentos: 20 MiB; vídeos: 100 MiB", it: "Immagini e documenti: 20 MiB; video: 100 MiB", he: "תמונות ומסמכים עד 20 MiB, וידאו עד 100 MiB"}),
+    attachmentFailed: t({ru: "Не удалось загрузить файл", en: "Could not upload file", fr: "Impossible de téléverser le fichier", es: "No se pudo subir el archivo", it: "Impossibile caricare il file", he: "העלאת הקובץ נכשלה"}),
+    removeAttachment: t({ru: "Убрать файл", en: "Remove file", fr: "Retirer le fichier", es: "Quitar archivo", it: "Rimuovi file", he: "הסרת קובץ"}),
+    attachmentReady: t({ru: "Готово", en: "Ready", fr: "Prêt", es: "Listo", it: "Pronto", he: "מוכן"}),
+    attachmentUploading: t({ru: "Загрузка", en: "Uploading", fr: "Téléversement", es: "Subiendo", it: "Caricamento", he: "העלאה"}),
+    attachmentWaiting: t({ru: "В очереди", en: "Queued", fr: "En attente", es: "En cola", it: "In coda", he: "בתור"}),
+    attachmentEarlier: t({ru: "Переместить раньше", en: "Move earlier", fr: "Déplacer avant", es: "Mover antes", it: "Sposta prima", he: "העברה אחורה"}),
+    attachmentLater: t({ru: "Переместить позже", en: "Move later", fr: "Déplacer après", es: "Mover después", it: "Sposta dopo", he: "העברה קדימה"}),
+    downloadAttachment: t({ru: "Скачать файл", en: "Download file", fr: "Télécharger le fichier", es: "Descargar archivo", it: "Scarica file", he: "הורדת קובץ"}),
+    openImage: t({ru: "Открыть изображение", en: "Open image", fr: "Ouvrir l’image", es: "Abrir imagen", it: "Apri immagine", he: "פתיחת תמונה"}),
+    previousAttachment: t({ru: "Предыдущее", en: "Previous", fr: "Précédent", es: "Anterior", it: "Precedente", he: "הקודם"}),
+    nextAttachment: t({ru: "Следующее", en: "Next", fr: "Suivant", es: "Siguiente", it: "Successivo", he: "הבא"}),
+    videoUnavailable: t({ru: "Видео не воспроизводится? Скачать файл", en: "Video not playing? Download the file", fr: "La vidéo ne se lit pas ? Téléchargez le fichier", es: "¿No se reproduce? Descarga el archivo", it: "Il video non parte? Scarica il file", he: "הווידאו אינו פועל? הורידו את הקובץ"}),
+    fileUnit: t({ru: "МиБ", en: "MiB", fr: "Mio", es: "MiB", it: "MiB", he: "MiB"}),
+    attachmentImage: t({ru: "Изображение", en: "Image", fr: "Image", es: "Imagen", it: "Immagine", he: "תמונה"}),
+    attachmentVideo: t({ru: "Видео", en: "Video", fr: "Vidéo", es: "Vídeo", it: "Video", he: "וידאו"}),
+
     morePinnedMessages: t({
       ru: 'Ещё закрепления',
       en: 'More pinned messages',

@@ -20,7 +20,7 @@ export class MessagingForwardService {
    };
    result=await existing();
    if(!result){
-    const {rows:[source]}=await client.query<{text:string;profileId:number;userName:string}>(`SELECT m.text,COALESCE(m.forward_author_profile_id,p.public_id) AS "profileId",COALESCE(m.forward_author_name,p.user_name) AS "userName"
+    const {rows:[source]}=await client.query<{text:string;profileId:number;userName:string;attachmentHash:string}>(`SELECT m.text,m.original_attachments_hash AS "attachmentHash",COALESCE(m.forward_author_profile_id,p.public_id) AS "profileId",COALESCE(m.forward_author_name,p.user_name) AS "userName"
      FROM messages m JOIN direct_conversations c ON c.id=m.conversation_id JOIN profiles p ON p.account_id=m.author_id
      WHERE m.id=$1 AND $2 IN(c.first_account_id,c.second_account_id) AND m.deleted_at IS NULL
      AND NOT EXISTS(SELECT 1 FROM message_hides h WHERE h.message_id=m.id AND h.account_id=$2) FOR SHARE OF m`,[messageId,actorId]);
@@ -28,10 +28,11 @@ export class MessagingForwardService {
     // Recheck personal visibility after waiting for the source row lock.
     const hidden=await client.query('SELECT 1 FROM message_hides WHERE message_id=$1 AND account_id=$2',[messageId,actorId]);
     if(hidden.rows.length)throw new PublicHttpError(404,'MESSAGE_NOT_FOUND','Message not found');
-    const {rows:[created]}=await client.query<{id:string}>(`INSERT INTO messages(conversation_id,author_id,client_message_id,text,forward_source_id,forward_author_profile_id,forward_author_name)
-      VALUES($1,$2,$3,$4,$5,$6,$7) ON CONFLICT(author_id,client_message_id) DO NOTHING RETURNING id`,[conversationId,actorId,clientMessageId,source.text,messageId,source.profileId,source.userName]);
+    const {rows:[created]}=await client.query<{id:string}>(`INSERT INTO messages(conversation_id,author_id,client_message_id,text,forward_source_id,forward_author_profile_id,forward_author_name,original_attachments_hash)
+      VALUES($1,$2,$3,$4,$5,$6,$7,$8) ON CONFLICT(author_id,client_message_id) DO NOTHING RETURNING id`,[conversationId,actorId,clientMessageId,source.text,messageId,source.profileId,source.userName,source.attachmentHash]);
     if(created){
      result=created;recipient=target.first_account_id===actorId?target.second_account_id:target.first_account_id;
+     await client.query('INSERT INTO message_attachments(message_id,upload_id,position) SELECT $1,upload_id,position FROM message_attachments WHERE message_id=$2',[created.id,messageId]);
      await client.query('INSERT INTO message_receipts(message_id,recipient_id) VALUES($1,$2)',[created.id,recipient]);
      await client.query('SELECT id FROM accounts WHERE id=$1 FOR NO KEY UPDATE',[recipient]);
      const suppressed=await client.query('SELECT 1 FROM conversation_preferences WHERE account_id=$1 AND conversation_id=$2 AND (hidden_at IS NOT NULL OR muted_forever OR mute_until>clock_timestamp())',[recipient,conversationId]);
