@@ -12,7 +12,7 @@
 - [x] 3.1 Protected pending and message-specific media GET/HEAD, single Range206/416, safe Content-Disposition/no-store/CORP, proxy limit105MiB. Access/size/abort tests.
 
 ## 4. Send attachments — commit4
-- [ ] 4.1 Optional caption with1..10ordered media, atomic ownership/claim/identity, DTO batch attachments, every consumer/exact assertion updated with nested fields, ordinary receipt/notification/WS and list summaries. Retry no duplicate or expired upload revalidation.
+- [x] 4.1 Optional caption with1..10ordered media, atomic ownership/claim/identity, DTO batch attachments, every consumer/exact assertion updated with nested fields, ordinary receipt/notification/WS and list summaries. Retry no duplicate or expired upload revalidation.
 
 ## 5. Reply and caption edit — commit5
 - [ ] 5.1 Caption≤10000points, edit4h only text, media quote summaries/visibility and version behavior; tests.

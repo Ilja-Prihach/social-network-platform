@@ -18,7 +18,11 @@ export interface MessageReactorsPage {
   items:{profileId:number;userName:string;avatarUrl:string|null;emoji:string}[];
   nextCursor:string|null;
 }
+export interface MessageAttachment {
+ id:string;filename:string;kind:'image'|'video'|'file';mimeType:string;size:number;width:number|null;height:number|null;
+}
 export interface Message extends MessageReactions {
+  attachments:MessageAttachment[];
   isPinned: boolean;
   replyTo: MessageQuote|null;
   forwardedFrom: {profileId:number;userName:string}|null;

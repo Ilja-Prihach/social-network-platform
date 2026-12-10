@@ -137,3 +137,26 @@ test('native private media authenticates every GET/HEAD/range and archives remai
  assert.equal((await get(actors[0].cookie,'GET','bytes=10000-')).status,416);
  assert.equal((await fetch(url.replace(actors[0].id,actors[1].id),{headers:{Cookie:actors[1].cookie}})).status,404);
 }));
+
+test('attachment-only sends claim ordered owner uploads atomically and retain canonical retry identity',async()=>messagingFixture(async({actors,conversationId,request,app,pool})=>{
+ const host=await app.getUrl(),ids:string[]=[];
+ for(const name of ['one.txt','two.txt']){
+  const id=randomUUID(),bytes=new TextEncoder().encode(name);ids.push(id);
+  await request(0,'POST',`/conversations/${conversationId}/uploads`,{id,name,size:bytes.length});
+  assert.equal((await fetch(`${host}/api/v1/messaging/uploads/${id}`,{method:'PUT',headers:{Cookie:actors[0].cookie,Origin:'http://localhost:3000','X-CSRF-Protection':'1','X-Expected-Viewer':actors[0].id,'Content-Type':'application/octet-stream'},body:bytes})).status,200);
+ }
+ const base=`/conversations/${conversationId}/messages`,body={clientMessageId:randomUUID(),text:'',attachmentIds:ids};
+ const [a,b]=await Promise.all([request(0,'POST',base,body),request(0,'POST',base,body)]);assert.equal(a.status,200);assert.equal(b.status,200);
+ const message=await a.json();assert.equal((await b.json()).id,message.id);assert.equal(message.attachments.length,2);assert.equal(message.attachments[0].filename,'one.txt');
+ assert.deepEqual(Object.keys(message.attachments[0]).sort(),['filename','height','id','kind','mimeType','size','width']);
+ assert.equal((await pool.query('SELECT count(*)::int AS n FROM notifications WHERE message_id=$1',[message.id])).rows[0].n,1);
+ assert.equal((await request(0,'POST',base,{...body,attachmentIds:[...ids].reverse()})).status,409);
+ assert.equal((await request(1,'POST',base,{...body,clientMessageId:randomUUID()})).status,404);
+ assert.equal((await request(0,'POST',base,{...body,clientMessageId:randomUUID()})).status,404);
+ assert.equal((await request(0,'DELETE',`/uploads/${ids[0]}`)).status,409);
+ const uri=`${host}/api/v1/messaging/conversations/${conversationId}/messages/${message.id}/attachments/${message.attachments[0].id}?viewer=${actors[1].id}`;
+ assert.equal((await fetch(uri,{headers:{Cookie:actors[1].cookie}})).status,200);
+ assert.equal((await fetch(uri.replace(actors[1].id,actors[2].id),{headers:{Cookie:actors[2].cookie}})).status,404);
+ await pool.query("UPDATE message_uploads SET expires_at=now()-interval '1 day' WHERE id=ANY($1::uuid[])",[ids]);
+ assert.equal((await request(0,'POST',base,body)).status,200,'canonical retry does not revalidate consumed/expired uploads');
+}));

@@ -1,10 +1,12 @@
 import { createHash } from 'node:crypto';
 import { Injectable } from '@nestjs/common';
-import { and, eq, or, sql } from 'drizzle-orm';
+import { and, eq, or, sql, inArray } from 'drizzle-orm';
 import { DatabaseService } from '../../infrastructure/database/database.service';
 import {
   directConversations,
   messages,
+  messageUploads,
+  messageAttachments,
   messageReceipts,
   notifications,
   profiles,
@@ -12,7 +14,7 @@ import {
 import { PublicHttpError } from '../../shared/public-http-error';
 import { NotificationEventsService } from '../notifications/notification-events.service';
 import { MessagingEventsService } from './messaging-events.service';
-import { messageText } from './messaging.validation';
+import { messageText,messageAttachmentIds } from './messaging.validation';
 
 @Injectable()
 export class MessagingService {
@@ -50,8 +52,9 @@ export class MessagingService {
     });
   }
 
-  async append(actorId: string, conversationId: string, clientMessageId: string, text: string, replyToId?:string) {
-    messageText(text);
+  async append(actorId: string, conversationId: string, clientMessageId: string, text: string, replyToId?:string, attachmentInputs:string[]=[]) {
+    const attachmentIds=messageAttachmentIds(attachmentInputs);
+    messageText(text,attachmentIds.length>0);
     const result = await this.database.db.transaction(async (tx) => {
       const [conversation] = await tx
         .select()
@@ -69,8 +72,16 @@ export class MessagingService {
         throw new PublicHttpError(404, 'CONVERSATION_NOT_FOUND', 'Conversation not found');
       const [known]=await tx.select().from(messages).where(and(eq(messages.authorId,actorId),eq(messages.clientMessageId,clientMessageId)));
       if(known){
-        this.assertAttempt(known,conversationId,text,replyToId);
+        this.assertAttempt(known,conversationId,text,replyToId,attachmentIds);
         return {message:known,noticeId:null,recipientId:null};
+      }
+      if(attachmentIds.length){
+        const locked=await tx.execute(sql`SELECT id,owner_id,conversation_id,ready,claimed_at,expires_at FROM message_uploads WHERE ${inArray(messageUploads.id,attachmentIds)} AND owner_id=${actorId} AND conversation_id=${conversationId} ORDER BY id FOR UPDATE`);
+        // Another identical send can commit while this transaction waits for the upload locks.
+        const [canonical]=await tx.select().from(messages).where(and(eq(messages.authorId,actorId),eq(messages.clientMessageId,clientMessageId)));
+        if(canonical){this.assertAttempt(canonical,conversationId,text,replyToId,attachmentIds);return {message:canonical,noticeId:null,recipientId:null};}
+        const uploads=locked.rows as {id:string;ready:boolean;claimed_at:Date|null;expires_at:Date}[];
+        if(uploads.length!==attachmentIds.length||uploads.some(upload=>!upload.ready||upload.claimed_at||upload.expires_at.getTime()<=Date.now()))throw new PublicHttpError(404,'ATTACHMENT_NOT_FOUND','A ready attachment is not available');
       }
       if(replyToId){
         const source=await tx.execute(sql`SELECT m.id FROM messages m WHERE m.id=${replyToId} AND m.conversation_id=${conversationId} AND m.deleted_at IS NULL AND NOT EXISTS(SELECT 1 FROM message_hides h WHERE h.message_id=m.id AND h.account_id=${actorId}) FOR SHARE OF m`);
@@ -87,10 +98,15 @@ export class MessagingService {
           replyToId:replyToId??null,
           text,
           originalTextHash: createHash('sha256').update(text).digest('hex'),
+          originalAttachmentsHash:createHash('sha256').update(attachmentIds.join(',')).digest('hex'),
         })
         .onConflictDoNothing({ target: [messages.authorId, messages.clientMessageId] })
         .returning();
       if (created) {
+        if(attachmentIds.length){
+          await tx.insert(messageAttachments).values(attachmentIds.map((uploadId,position)=>({messageId:created.id,uploadId,position})));
+          await tx.update(messageUploads).set({claimedAt:new Date()}).where(inArray(messageUploads.id,attachmentIds));
+        }
         const recipientId =
           conversation.firstAccountId === actorId
             ? conversation.secondAccountId
@@ -120,7 +136,7 @@ export class MessagingService {
         .from(messages)
         .where(and(eq(messages.authorId, actorId), eq(messages.clientMessageId, clientMessageId)));
       if (!previous) throw new Error('Message conflict without a canonical row');
-      this.assertAttempt(previous,conversationId,text,replyToId);
+      this.assertAttempt(previous,conversationId,text,replyToId,attachmentIds);
       return { message: previous, noticeId: null, recipientId: null };
     });
     if (result.recipientId && result.noticeId !== null) {
@@ -130,8 +146,8 @@ export class MessagingService {
     return result.message;
   }
 
-  private assertAttempt(previous:typeof messages.$inferSelect,conversationId:string,text:string,replyToId?:string){
-    if(previous.conversationId!==conversationId||previous.originalTextHash!==createHash('sha256').update(text).digest('hex')||(previous.replyToId??null)!==(replyToId??null)||previous.forwardSourceId!==null)
+  private assertAttempt(previous:typeof messages.$inferSelect,conversationId:string,text:string,replyToId?:string,attachmentIds:string[]=[]){
+    if(previous.originalAttachmentsHash!==createHash('sha256').update(attachmentIds.join(',')).digest('hex')||previous.conversationId!==conversationId||previous.originalTextHash!==createHash('sha256').update(text).digest('hex')||(previous.replyToId??null)!==(replyToId??null)||previous.forwardSourceId!==null)
       throw new PublicHttpError(409,'MESSAGE_ATTEMPT_CONFLICT','Retry the original message');
   }
 

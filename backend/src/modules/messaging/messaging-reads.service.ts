@@ -4,7 +4,7 @@ import { PublicHttpError } from '../../shared/public-http-error';
 import { profileAvatarUrl } from '../identity/profile-avatar';
 import {messageReactionSummaries} from './messaging-reaction-queries';
 import {contextQuery} from './messaging.validation';
-import type { Conversation, Message, MessageCursor, Page, MessageContextPage } from './messaging.types';
+import type { MessageAttachment, Conversation, Message, MessageCursor, Page, MessageContextPage } from './messaging.types';
 
 interface ConversationRow {
   hiddenAt:string|null; muteUntil:string|null; mutedForever:boolean; pinnedAt:string|null;
@@ -181,8 +181,10 @@ export class MessagingReadsService {
      q.id IS NULL OR EXISTS(SELECT 1 FROM message_hides h WHERE h.message_id=q.id AND h.account_id=$2) AS "quoteHidden",qp.public_id AS "quoteProfile",qp.user_name AS "quoteName",m.forward_author_profile_id AS "forwardProfile",m.forward_author_name AS "forwardName"
      FROM messages m LEFT JOIN messages q ON q.id=m.reply_to_id AND q.conversation_id=m.conversation_id LEFT JOIN profiles qp ON qp.account_id=q.author_id WHERE m.id=ANY($1::uuid[])`,[items.map(item=>item.id),actor]);
     const metadata=new Map(rows.map(row=>[row.id,row]));
+    const {rows:media}=await this.database.pool.query<MessageAttachment&{messageId:string}>(`SELECT a.id,a.message_id AS "messageId",u.filename,u.kind,u.mime_type AS "mimeType",u.file_size AS size,u.width,u.height FROM message_attachments a JOIN message_uploads u ON u.id=a.upload_id WHERE a.message_id=ANY($1::uuid[]) AND u.ready ORDER BY a.message_id,a.position`,[items.map(item=>item.id)]);
+    const attachments=new Map<string,MessageAttachment[]>();for(const {messageId,...file} of media){const list=attachments.get(messageId)??[];list.push(file);attachments.set(messageId,list);}
     const summaries=await messageReactionSummaries(this.database,items.map(item=>item.id),actor);
-    return items.map(item=>{const row=metadata.get(item.id)!;const state=row.quoteHidden?'unavailable':row.quoteDeleted?'deleted':'available';return {...item,isPinned:!row.deleted&&row.pinned,
+    return items.map(item=>{const row=metadata.get(item.id)!;const state=row.quoteHidden?'unavailable':row.quoteDeleted?'deleted':'available';return {...item,attachments:row.deleted?[]:attachments.get(item.id)??[],isPinned:!row.deleted&&row.pinned,
       replyTo:row.deleted||!row.replyId?null:{id:row.replyId,state,author:state==='available'&&row.quoteProfile!==null?{profileId:row.quoteProfile,userName:row.quoteName!}:null,text:state==='available'?row.quoteText:null},
       forwardedFrom:!row.deleted&&row.forwardProfile!==null?{profileId:row.forwardProfile,userName:row.forwardName!}:null,
       ...(summaries.get(item.id)??{reactions:[],myReaction:null})};});

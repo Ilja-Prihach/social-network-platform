@@ -30,3 +30,5 @@ export type { ConversationPreferenceUpdate } from './api/messagingApi';
 export type { ConversationSettings } from './model/types';
 
 export { getPinnedMessages, setMessagePin } from './api/messagingApi';
+
+export type { MessageAttachment } from './model/types';

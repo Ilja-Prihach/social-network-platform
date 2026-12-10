@@ -23,10 +23,10 @@ export function directRecipient(body: unknown): number {
   return fields.profileId as number;
 }
 
-export function messageText(value: unknown): string {
+export function messageText(value: unknown,allowEmpty=false): string {
   if (
     typeof value !== 'string' ||
-    !value.trim() ||
+    (!allowEmpty&&!value.trim()) ||
     Array.from(value).length > 10_000 ||
     value.includes('\0') ||
     /[\uD800-\uDFFF]/u.test(value)
@@ -35,9 +35,14 @@ export function messageText(value: unknown): string {
   return value;
 }
 
-export function newMessage(body:unknown):{clientMessageId:string;text:string;replyToId?:string} {
-  const fields=messageFields(body,['clientMessageId','text'],['replyToId']);
-  return {clientMessageId:messagingId(fields.clientMessageId),text:messageText(fields.text),...(fields.replyToId===undefined?{}:{replyToId:messagingId(fields.replyToId)})};
+export function messageAttachmentIds(value:unknown):string[]{
+ if(!Array.isArray(value)||value.length>10)throw invalid();
+ const ids=value.map(messagingId);if(new Set(ids).size!==ids.length)throw invalid();return ids;
+}
+export function newMessage(body:unknown):{clientMessageId:string;text:string;replyToId?:string;attachmentIds:string[]} {
+ const fields=messageFields(body,['clientMessageId','text'],['replyToId','attachmentIds']);
+ const attachmentIds=messageAttachmentIds(fields.attachmentIds===undefined?[]:fields.attachmentIds);
+ return {clientMessageId:messagingId(fields.clientMessageId),text:messageText(fields.text,attachmentIds.length>0),attachmentIds,...(fields.replyToId===undefined?{}:{replyToId:messagingId(fields.replyToId)})};
 }
 
 export function messageFields(body:unknown,required:string[],optional:string[]=[]):Record<string,unknown>{

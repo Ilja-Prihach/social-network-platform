@@ -144,6 +144,7 @@ export class MessagingController {
       input.clientMessageId,
       input.text,
       input.replyToId,
+      input.attachmentIds,
     );
     return this.reads.sent(actor, conversationId, message.id);
   }
