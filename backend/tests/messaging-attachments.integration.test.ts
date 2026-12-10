@@ -1,3 +1,4 @@
+import {AttachmentCleanup} from '../src/modules/messaging/attachment-cleanup';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { test } from 'node:test';
@@ -173,4 +174,24 @@ test('captions may be cleared only on media messages and replies never retain hi
  assert.equal((await request(0,'PATCH',base+'/'+plain.id,{text:'',expectedVersion:0})).status,400);
  await messages.remove(actors[1].id,conversationId,source.id,'self');
  const history=await (await request(1,'GET',base)).json();const quoted=history.items.find((m:{id:string})=>m.id===reply.id).replyTo;assert.equal(quoted.state,'unavailable');assert.equal(quoted.text,null);
+}));
+
+test('forwarded media has its own access path and survives source deletion until the last reference is removed',async()=>messagingFixture(async({actors,conversationId,request,app,messages,pool})=>{
+ const host=await app.getUrl(),id=randomUUID(),bytes=new TextEncoder().encode('Forwarded private data');
+ await request(0,'POST',`/conversations/${conversationId}/uploads`,{id,name:'forward.txt',size:bytes.length});
+ await fetch(`${host}/api/v1/messaging/uploads/${id}`,{method:'PUT',headers:{Cookie:actors[0].cookie,Origin:'http://localhost:3000','X-CSRF-Protection':'1','X-Expected-Viewer':actors[0].id,'Content-Type':'application/octet-stream'},body:bytes});
+ const source=await (await request(0,'POST',`/conversations/${conversationId}/messages`,{clientMessageId:randomUUID(),text:'',attachmentIds:[id]})).json();
+ const target=await messages.getOrCreate(actors[0].id,actors[2].id),attempt=randomUUID();
+ const forward=()=>request(0,'POST',`/conversations/${target.id}/forward`,{clientMessageId:attempt,messageId:source.id});
+ const response=await forward();assert.equal(response.status,200);const copy=await response.json();assert.equal(copy.attachments.length,1);assert.notEqual(copy.attachments[0].id,source.attachments[0].id);
+ const copyUrl=`${host}/api/v1/messaging/conversations/${target.id}/messages/${copy.id}/attachments/${copy.attachments[0].id}?viewer=${actors[2].id}`;
+ await messages.remove(actors[0].id,conversationId,source.id,'everyone');
+ await app.get(AttachmentCleanup).processBatch();
+ const downloaded=await fetch(copyUrl,{headers:{Cookie:actors[2].cookie}});assert.equal(downloaded.status,200);assert.equal(await downloaded.text(),'Forwarded private data');
+ assert.equal((await forward()).status,200);
+ await messages.remove(actors[2].id,target.id,copy.id,'self');assert.equal((await fetch(copyUrl,{headers:{Cookie:actors[2].cookie}})).status,404);
+ await messages.remove(actors[0].id,target.id,copy.id,'everyone');
+ await app.get(AttachmentCleanup).processBatch();await app.get(AttachmentCleanup).processBatch();
+ assert.equal((await pool.query('SELECT count(*)::int AS n FROM message_uploads WHERE id=$1',[id])).rows[0].n,0);
+ const tombstone=await (await request(0,'GET',`/conversations/${target.id}/messages`)).json();assert.deepEqual(tombstone.items[0].attachments,[]);
 }));

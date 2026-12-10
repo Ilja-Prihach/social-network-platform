@@ -18,7 +18,7 @@
 - [x] 5.1 Caption≤10000points, edit4h only text, media quote summaries/visibility and version behavior; tests.
 
 ## 6. Forward delete cleanup — commit6
-- [ ] 6.1 Forward atomic copied associations/new ACL with shared immutable blob, source deletion independence, self-hide gate, global delete link removal, bounded expiry/ref cleanup locks and tests.
+- [x] 6.1 Forward atomic copied associations/new ACL with shared immutable blob, source deletion independence, self-hide gate, global delete link removal, bounded expiry/ref cleanup locks and tests.
 
 ## 7. Composer — commit7
 - [ ] 7.1 Entity API/types, actor queue/captured upload IDs/order/progress/abort/retry/remove, optional caption, objectURL lifecycle and six locales; client state tests.
