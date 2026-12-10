@@ -14,7 +14,7 @@ import {
   useMessageVisibility,
   PresenceLabel,
 } from '@/features/messaging';
-import { messagingContent } from '@/entities/message';
+import { messagingContent, messagePreviewText } from '@/entities/message';
 import { Button } from '@/shared/ui/Button';
 import { Icon } from '@/shared/ui/Icon';
 import { isApiError } from '@/shared/api/types';
@@ -461,7 +461,7 @@ export function ConversationPanel({
                               {actionCode === 'MESSAGE_VERSION_CONFLICT' && (
                                 <div className={styles.edit_conflict}>
                                   <span>{text.serverVersion.value}</span>
-                                  <blockquote dir="auto">{message.text}</blockquote>
+                                  <blockquote dir="auto">{messagePreviewText(message)}</blockquote>
                                   <button
                                     className={styles.message_action}
                                     type="button"
@@ -480,7 +480,8 @@ export function ConversationPanel({
                                   type="submit"
                                   disabled={
                                     actions.pending ||
-                                    !actions.editing.text.trim() ||
+                                    (!actions.editing.text.trim() &&
+                                      !message.attachments?.length) ||
                                     Array.from(actions.editing.text).length > 10000 ||
                                     actionCode === 'MESSAGE_VERSION_CONFLICT'
                                   }
@@ -738,7 +739,9 @@ export function ConversationPanel({
                                   onClick={() => {
                                     void (async () => {
                                       try {
-                                        await navigator.clipboard.writeText(message.text ?? '');
+                                        await navigator.clipboard.writeText(
+                                          messagePreviewText(message),
+                                        );
                                         showAlert(text.copied.value, 'success');
                                       } catch {
                                         showAlert(text.copyFailed.value, 'error');
@@ -835,7 +838,7 @@ export function ConversationPanel({
                     {context.preview.isFetching && !context.replySource
                       ? text.loading.value
                       : context.replySource && !context.replySource.deletedAt
-                        ? context.replySource.text
+                        ? messagePreviewText(context.replySource)
                         : text.originalUnavailable.value}
                   </p>
                 </div>

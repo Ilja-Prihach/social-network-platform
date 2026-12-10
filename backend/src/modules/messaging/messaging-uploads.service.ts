@@ -111,7 +111,6 @@ export class MessagingUploadsService {
         'Binary attachment data is required',
       );
     const client = await this.database.pool.connect();
-    let saved = false;
     try {
       await client.query('BEGIN');
       const {
@@ -138,7 +137,6 @@ export class MessagingUploadsService {
       const metadata = await this.storage.receive(id, request, row.expected_size, (input, output) =>
         validateAttachment(row.filename, input, output),
       );
-      saved = true;
       const {
         rows: [ready],
       } = await client.query<UploadRow>(
@@ -149,7 +147,8 @@ export class MessagingUploadsService {
       return dto(ready);
     } catch (error) {
       await client.query('ROLLBACK');
-      if (saved) await this.storage.remove(id);
+      // A COMMIT failure can mean its acknowledgement was lost. Keep the immutable file:
+      // a successful ready row still needs it; otherwise expiry cleanup or a retry reclaims it.
       throw error;
     } finally {
       client.release();

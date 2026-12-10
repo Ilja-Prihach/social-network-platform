@@ -1,7 +1,12 @@
 'use client';
 import { useState } from 'react';
 import { useDictionary } from 'next-intlayer';
-import { messagingContent, type Conversation, type Message } from '@/entities/message';
+import {
+  messagingContent,
+  messagePreviewText,
+  type Conversation,
+  type Message,
+} from '@/entities/message';
 import { availableForwardTarget } from '@/features/messaging';
 import { MessageDialog } from './MessageDialog';
 import { PeerAvatar } from './PeerAvatar';
@@ -48,7 +53,7 @@ export function ForwardDialog({
       onClose={onClose}
     >
       <blockquote className={styles.forward_preview} dir="auto">
-        {source && !source.deletedAt ? source.text : text.originalUnavailable.value}
+        {source && !source.deletedAt ? messagePreviewText(source) : text.originalUnavailable.value}
       </blockquote>
       {!!error && <p role="alert">{text.forwardFailed.value}</p>}
       {attemptTarget ? (

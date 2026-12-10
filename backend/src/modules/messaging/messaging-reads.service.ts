@@ -30,7 +30,7 @@ const conversationSelect = `SELECT c.id,
   to_char(COALESCE(last.created_at,c.created_at) AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS position,
   (SELECT count(*)::int FROM message_receipts r JOIN messages um ON um.id=r.message_id WHERE um.conversation_id=c.id AND r.recipient_id=$1 AND r.read_at IS NULL AND um.deleted_at IS NULL AND NOT EXISTS(SELECT 1 FROM message_hides h WHERE h.message_id=um.id AND h.account_id=$1)) AS "unreadCount",
   to_char(last.deleted_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS "lastDeletedAt",
-  last.id AS "lastId", last.text AS "lastText", last.author_id=$1 AS "lastOwn",
+  last.id AS "lastId", CASE WHEN last.text ~ '[^[:space:]]' THEN last.text ELSE (SELECT u.filename FROM message_attachments la JOIN message_uploads u ON u.id=la.upload_id WHERE la.message_id=last.id ORDER BY la.position LIMIT 1) END AS "lastText", last.author_id=$1 AS "lastOwn",
   to_char(last.created_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS "lastCreatedAt"
   FROM direct_conversations c
   LEFT JOIN conversation_preferences pref ON pref.conversation_id=c.id AND pref.account_id=$1

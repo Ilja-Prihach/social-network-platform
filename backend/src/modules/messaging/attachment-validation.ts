@@ -45,7 +45,7 @@ export function attachmentName(value: unknown): string {
     !name ||
     name !== name.trim() ||
     Array.from(name).length > 200 ||
-    /[\/\\\p{Cc}\p{Cf}]/u.test(name)
+    /[\/\\\p{Cc}\u202a-\u202e\u2066-\u2069]/u.test(name)
   )
     throw invalid();
   attachmentPolicy(name);

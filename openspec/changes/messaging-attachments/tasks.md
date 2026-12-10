@@ -27,7 +27,7 @@
 - [x] 8.1 Image grid/viewer, native video/playback/download fallback and file cards, mobile/keyboard/RTL; native media viewer URL checks; no new dependencies.
 
 ## 9. Integration — commit9
-- [ ] 9.1 List/quote/forward/pin/notification media fallbacks and cache privacy consistency; docs/BFF/current-state and manual checklist.
+- [x] 9.1 List/quote/forward/pin/notification media fallbacks and cache privacy consistency; docs/BFF/current-state and manual checklist.
 
 ## 10. Final pass
 - [ ] 10.1 Один адресный backend/client/contracts/lint/style pass и необходимый полный security/correctness review, все findings одним списком перед fixes; текущим permission owner разрешены необходимые fixes/commits без нового routine апрува. Исправить пакетом, повторить только affected checks. Production build после review, без дублей typecheck.

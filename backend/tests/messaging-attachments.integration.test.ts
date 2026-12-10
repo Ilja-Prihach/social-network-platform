@@ -79,7 +79,7 @@ test('uploads are actor-owned, retryable and opaque; cancellation never exposes 
           'X-Expected-Viewer': actors[actor].id,
           'Content-Type': 'application/octet-stream',
         },
-        body: bytes,
+        body: new Uint8Array(bytes),
       });
     const awaitableHost = await app.getUrl();
     assert.equal((await upload(1, body)).status, 404);
@@ -118,7 +118,7 @@ test('uploads are actor-owned, retryable and opaque; cancellation never exposes 
         'X-Expected-Viewer': actors[0].id,
         'Content-Type': 'application/octet-stream',
       },
-      body: archive,
+      body: new Uint8Array(archive),
     });
     assert.equal(result.status, 200);
     assert.equal((await result.json()).mimeType, 'application/zip');

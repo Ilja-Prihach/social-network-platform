@@ -3,6 +3,7 @@ import { useRef, useState } from 'react';
 import { useInfiniteQuery, useQuery, type InfiniteData } from '@tanstack/react-query';
 import {
   getConversation,
+  messagePreviewText,
   getMessages,
   sendMessage,
   type Message,
@@ -125,7 +126,11 @@ export function useConversation(actor: string, id: string) {
         selectReply(
           state.current,
           message && message.text !== null && !message.deletedAt
-            ? { id: message.id, text: message.text, authorProfileId: message.authorProfileId }
+            ? {
+                id: message.id,
+                text: messagePreviewText(message),
+                authorProfileId: message.authorProfileId,
+              }
             : null,
         ),
       ),

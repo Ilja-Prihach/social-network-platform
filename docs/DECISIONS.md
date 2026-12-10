@@ -332,3 +332,7 @@ Drizzle snapshots сохраняются и помечены linguist-generated,
 ## 2026-12-09 — PR05: Telegram-подобные персональные настройки
 
 Владелец одобрил семь коммитов и реализацию без повторных task апрувов. Hide/mute/chat pin хранятся персонально, message pins общие для direct. В схеме ordered pair сохраняется: participant абстракция для будущих групп не вводится заранее. Hide сохраняет pin (лимит3 общий по папкам), mute не сбрасывает unread и не отключает WS, сроки проверяются сервером. Message pins не создают новую bell-семантику; source lifecycle и bounded jump PR04 переиспользуются. Архитектурные детали/границы — OpenSpec messaging-chat-settings-pins/design.md. Groups/media/voice/push и runtime upgrade вне этого PR.
+
+## 2026-12-10 — PR06: приватные opaque вложения
+
+Owner подтвердил: «архивы не смотрим что внутри». Не распаковываем, не анализируем и не передаём archive contents внешним scanners. Filename/signature/size самого файла — boundary проверки, не гарантия отсутствия программ внутри. Приоритет privacy и простой download. UploadID принадлежит uploader/conversation, после send файл выдаётся через новую message-specific association; forward shares immutable blob с отдельным доступом. Text/caption optional только с media, original ordered IDs fingerprint неизменяем. Native img/video actor precondition в query не заменяет session auth. Approved100MiB video требует proxy105MiB; transcoding/new deps/env/infra вне scope. Полный design и plan — openspec/changes/messaging-attachments.
