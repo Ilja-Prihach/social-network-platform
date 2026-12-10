@@ -19,3 +19,13 @@ export function formatAttachmentSize(bytes: number, locale: string) {
 export function messagePreviewText(message: Pick<Message, 'text' | 'attachments'>) {
   return message.text?.trim() ? message.text : (message.attachments?.[0]?.filename ?? '');
 }
+
+export function attachmentRuns<T extends { kind: 'image' | 'video' | 'file' }>(files: T[]): T[][] {
+  const runs: T[][] = [];
+  for (const file of files) {
+    const last = runs.at(-1);
+    if (file.kind === 'image' && last?.[0].kind === 'image') last.push(file);
+    else runs.push([file]);
+  }
+  return runs;
+}

@@ -1224,6 +1224,7 @@
 .attachment_composer {
   margin-bottom: 8px;
 }
+
 .attachment_input {
   position: absolute;
   width: 1px;
@@ -1231,6 +1232,7 @@
   opacity: 0;
   pointer-events: none;
 }
+
 .attach_button {
   display: inline-flex;
   align-items: center;
@@ -1243,6 +1245,7 @@
   background: transparent;
   cursor: pointer;
 }
+
 .attachment_queue {
   display: flex;
   flex-direction: column;
@@ -1253,6 +1256,7 @@
   overflow-y: auto;
   list-style: none;
 }
+
 .attachment_queued {
   display: flex;
   align-items: center;
@@ -1262,11 +1266,13 @@
   border-radius: 12px;
   background: var(--dark-500-color);
 }
+
 .attachment_thumbnail {
   flex-shrink: 0;
   border-radius: 8px;
   object-fit: cover;
 }
+
 .attachment_file_icon {
   display: grid;
   flex-shrink: 0;
@@ -1278,6 +1284,7 @@
   font-size: 28px;
   background: var(--dark-300-color);
 }
+
 .attachment_queue_copy {
   display: flex;
   flex: 1;
@@ -1286,17 +1293,20 @@
   min-width: 0;
   font-size: 11px;
 }
+
 .attachment_queue_copy strong {
   overflow: hidden;
   font-size: 13px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
 .attachment_queue_copy progress {
   width: 100%;
   height: 5px;
   accent-color: var(--accent-100-color);
 }
+
 .attachment_queue_actions {
   display: flex;
   flex-wrap: wrap;
@@ -1310,6 +1320,7 @@
   max-width: 520px;
   margin-bottom: 6px;
 }
+
 .media_grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
@@ -1317,6 +1328,7 @@
   overflow: hidden;
   border-radius: 12px;
 }
+
 .media_image_button {
   min-width: 0;
   padding: 0;
@@ -1327,6 +1339,7 @@
   background: var(--dark-500-color);
   cursor: zoom-in;
 }
+
 .media_thumbnail {
   display: block;
   width: 100%;
@@ -1335,11 +1348,13 @@
   aspect-ratio: 1;
   object-fit: cover;
 }
+
 .media_video_card {
   display: flex;
   flex-direction: column;
   gap: 5px;
 }
+
 .media_video {
   display: block;
   width: 100%;
@@ -1347,6 +1362,7 @@
   border-radius: 10px;
   background: #000;
 }
+
 .media_download {
   display: inline-flex;
   flex-direction: column;
@@ -1356,6 +1372,7 @@
   text-decoration: none;
   overflow-wrap: anywhere;
 }
+
 .media_file {
   display: flex;
   align-items: center;
@@ -1367,6 +1384,7 @@
   background: rgb(0 0 0 / 12%);
   text-decoration: none;
 }
+
 .media_file_copy {
   display: flex;
   flex: 1;
@@ -1375,21 +1393,25 @@
   min-width: 0;
   overflow-wrap: anywhere;
 }
+
 .media_file_copy small {
   color: var(--light-900-color);
   font-size: 11px;
 }
+
 .media_viewer {
   display: flex;
   flex-direction: column;
   gap: 12px;
 }
+
 .media_full_image {
   width: 100%;
   height: auto;
   max-height: 65dvh;
   object-fit: contain;
 }
+
 .media_viewer_actions {
   display: flex;
   flex-wrap: wrap;
@@ -1397,6 +1419,7 @@
   justify-content: center;
   gap: 8px;
 }
+
 .media_image_button:focus-visible,
 .media_file:focus-visible,
 .media_download:focus-visible,
@@ -1404,16 +1427,20 @@
   outline: 2px solid var(--accent-100-color);
   outline-offset: 2px;
 }
+
 @media (width <= 520px) {
   .attachment_queued {
     flex-wrap: wrap;
   }
+
   .attachment_queue_actions {
     margin-inline-start: auto;
   }
+
   .message_attachments {
     max-width: 100%;
   }
+
   .media_grid {
     grid-template-columns: repeat(auto-fit, minmax(90px, 1fr));
   }

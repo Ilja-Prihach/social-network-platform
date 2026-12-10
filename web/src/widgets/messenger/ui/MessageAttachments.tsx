@@ -4,6 +4,7 @@ import Image from 'next/image';
 import { useDictionary, useLocale } from 'next-intlayer';
 import {
   messagingContent,
+  attachmentRuns,
   messageMediaUrl,
   formatAttachmentSize,
   type Message,
@@ -24,45 +25,46 @@ export function MessageAttachments({ actor, message }: { actor: string; message:
   if (message.deletedAt || !files.length) return null;
   return (
     <div className={styles.message_attachments}>
-      {!!images.length && (
-        <div className={styles.media_grid}>
-          {images.map((file) => (
-            <button
-              type="button"
-              className={styles.media_image_button}
-              key={file.id}
-              onClick={() => setSelected(file.id)}
-              aria-label={`${text.openImage.value}: ${file.filename}`}
-            >
-              {failed.includes(file.id) ? (
-                <span>
-                  {text.attachmentUnavailable.value}
-                  <br />
-                  {file.filename}
-                </span>
-              ) : (
-                <Image
-                  src={source(file.id)}
-                  unoptimized
-                  width={file.width ?? 640}
-                  height={file.height ?? 480}
-                  alt={file.filename}
-                  className={styles.media_thumbnail}
-                  onError={() =>
-                    setFailed((previous) =>
-                      previous.includes(file.id) ? previous : [...previous, file.id],
-                    )
-                  }
-                />
-              )}
-            </button>
-          ))}
-        </div>
-      )}
-      {files
-        .filter((file) => file.kind !== 'image')
-        .map((file) =>
-          file.kind === 'video' ? (
+      {attachmentRuns(files).map((run) => {
+        const file = run[0];
+        if (file.kind === 'image')
+          return (
+            <div className={styles.media_grid} key={file.id}>
+              {run.map((image) => (
+                <button
+                  type="button"
+                  className={styles.media_image_button}
+                  key={image.id}
+                  onClick={() => setSelected(image.id)}
+                  aria-label={`${text.openImage.value}: ${image.filename}`}
+                >
+                  {failed.includes(image.id) ? (
+                    <span>
+                      {text.attachmentUnavailable.value}
+                      <br />
+                      {image.filename}
+                    </span>
+                  ) : (
+                    <Image
+                      src={source(image.id)}
+                      unoptimized
+                      width={image.width ?? 640}
+                      height={image.height ?? 480}
+                      alt={image.filename}
+                      className={styles.media_thumbnail}
+                      onError={() =>
+                        setFailed((previous) =>
+                          previous.includes(image.id) ? previous : [...previous, image.id],
+                        )
+                      }
+                    />
+                  )}
+                </button>
+              ))}
+            </div>
+          );
+        if (file.kind === 'video')
+          return (
             <div className={styles.media_video_card} key={file.id}>
               <video
                 controls
@@ -77,27 +79,28 @@ export function MessageAttachments({ actor, message }: { actor: string; message:
                 <small>{text.videoUnavailable.value}</small>
               </a>
             </div>
-          ) : (
-            <a
-              className={styles.media_file}
-              key={file.id}
-              href={source(file.id, true)}
-              download
-              aria-label={`${text.downloadAttachment.value}: ${file.filename}`}
-            >
-              <span className={styles.attachment_file_icon} aria-hidden="true">
-                ▤
-              </span>
-              <span className={styles.media_file_copy}>
-                <strong dir="auto">{file.filename}</strong>
-                <small>
-                  {formatAttachmentSize(file.size, locale)} · {text.downloadAttachment.value}
-                </small>
-              </span>
-              <span aria-hidden="true">↓</span>
-            </a>
-          ),
-        )}
+          );
+        return (
+          <a
+            className={styles.media_file}
+            key={file.id}
+            href={source(file.id, true)}
+            download
+            aria-label={`${text.downloadAttachment.value}: ${file.filename}`}
+          >
+            <span className={styles.attachment_file_icon} aria-hidden="true">
+              ▤
+            </span>
+            <span className={styles.media_file_copy}>
+              <strong dir="auto">{file.filename}</strong>
+              <small>
+                {formatAttachmentSize(file.size, locale)} · {text.downloadAttachment.value}
+              </small>
+            </span>
+            <span aria-hidden="true">↓</span>
+          </a>
+        );
+      })}
       {current && (
         <MessageDialog
           title={current.filename}
