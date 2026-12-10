@@ -59,13 +59,14 @@ export const openConversation = (actor: string, profileId: number) =>
 export const sendMessage = (
   actor: string,
   id: string,
-  attempt: { id: string; text: string; replyToId?: string },
+  attempt: { id: string; text: string; replyToId?: string; attachmentIds?: string[] },
 ) =>
   baseApi<Message>(`${root}/conversations/${encodeURIComponent(id)}/messages`, {
     method: 'POST',
     headers: { ...headers(actor), 'X-CSRF-Protection': '1' },
     body: {
       clientMessageId: attempt.id,
+      attachmentIds: attempt.attachmentIds ?? [],
       text: attempt.text,
       ...(attempt.replyToId ? { replyToId: attempt.replyToId } : {}),
     },

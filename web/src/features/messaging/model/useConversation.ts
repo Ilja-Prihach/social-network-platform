@@ -11,6 +11,7 @@ import {
 import { useMessagingAccess } from './useMessagingAccess';
 import {
   beginSend,
+  draftAttachments,
   editDraft,
   emptyDraft,
   failSend,
@@ -20,6 +21,7 @@ import {
   type DraftState,
 } from './messageState';
 import { isApiError } from '@/shared/api/types';
+import { useAttachmentQueue } from './useAttachmentQueue';
 import { reconcileHistory } from './reconcileHistory';
 
 type ValidatedPage = MessagePage<Message> & { token: string };
@@ -53,6 +55,7 @@ export function useConversation(actor: string, id: string) {
   });
   const [draft, setDraft] = useState(emptyDraft);
   const state = useRef(draft);
+  const uploads = useAttachmentQueue(actor, id);
   const [sendError, setSendError] = useState<unknown>(null);
   const update = (next: DraftState) => {
     state.current = next;
@@ -60,15 +63,21 @@ export function useConversation(actor: string, id: string) {
   };
   const change = (text: string) => update(editDraft(state.current, text));
   const submit = async () => {
-    const next = beginSend(state.current, crypto.randomUUID());
+    if (!state.current.attempt && !uploads.ready) return;
+    const before = state.current.attempt
+      ? state.current
+      : draftAttachments(state.current, uploads.readyIds());
+    const next = beginSend(before, crypto.randomUUID());
     if (next === state.current || !next.attempt) return;
     update(next);
     setSendError(null);
     const attempt = next.attempt;
+    uploads.lock(attempt.attachmentIds ?? []);
     try {
       await request(() => sendMessage(actor, id, attempt));
       if (current() !== actor) return;
       update(finishSend(state.current, attempt.id));
+      uploads.consume(attempt.attachmentIds ?? []);
       await reconcileHistory(
         client,
         ['messaging', actor, 'history', id],
@@ -91,6 +100,14 @@ export function useConversation(actor: string, id: string) {
       if (current() !== actor) return;
       const terminal = isApiError(error) && [400, 404, 409].includes(error.status);
       update(failSend(state.current, attempt.id, terminal));
+      if (terminal) {
+        uploads.unlock();
+        if (
+          isApiError<{ error?: { code?: string } }>(error) &&
+          error.data?.error?.code === 'ATTACHMENT_NOT_FOUND'
+        )
+          uploads.renew(attempt.attachmentIds ?? []);
+      }
       setSendError(error);
     }
   };
@@ -114,5 +131,6 @@ export function useConversation(actor: string, id: string) {
       ),
     submit,
     sendError,
+    uploads,
   };
 }

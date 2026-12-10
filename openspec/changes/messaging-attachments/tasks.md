@@ -21,7 +21,7 @@
 - [x] 6.1 Forward atomic copied associations/new ACL with shared immutable blob, source deletion independence, self-hide gate, global delete link removal, bounded expiry/ref cleanup locks and tests.
 
 ## 7. Composer — commit7
-- [ ] 7.1 Entity API/types, actor queue/captured upload IDs/order/progress/abort/retry/remove, optional caption, objectURL lifecycle and six locales; client state tests.
+- [x] 7.1 Entity API/types, actor queue/captured upload IDs/order/progress/abort/retry/remove, optional caption, objectURL lifecycle and six locales; client state tests.
 
 ## 8. Rendering — commit8
 - [ ] 8.1 Image grid/viewer, native video/playback/download fallback and file cards, mobile/keyboard/RTL; native media viewer URL checks; no new dependencies.

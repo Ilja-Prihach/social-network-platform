@@ -23,3 +23,7 @@ export { useConversationMute } from './model/useConversationMute';
 export { useMessagePins } from './model/useMessagePins';
 
 export { availableForwardTarget } from './model/forwardState';
+
+export {useAttachmentQueue} from './model/useAttachmentQueue';
+export type {AttachmentQueueItem} from './model/useAttachmentQueue';
+export {ATTACHMENT_ACCEPT} from './model/attachmentQueueState';
