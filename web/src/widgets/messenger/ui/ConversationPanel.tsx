@@ -20,6 +20,7 @@ import { Icon } from '@/shared/ui/Icon';
 import { isApiError } from '@/shared/api/types';
 import { PeerAvatar } from './PeerAvatar';
 import { MessageMenu } from './MessageMenu';
+import { MessageAttachments } from './MessageAttachments';
 import { AttachmentComposer } from './AttachmentComposer';
 import { PinnedMessagesPanel } from './PinnedMessagesPanel';
 import { ConversationActions } from './ConversationActions';
@@ -439,6 +440,7 @@ export function ConversationPanel({
                               </span>
                             </button>
                           )}
+                          <MessageAttachments actor={actor} message={message} />
                           {actions.editing?.id === message.id && !message.deletedAt ? (
                             <form
                               className={styles.edit_form}

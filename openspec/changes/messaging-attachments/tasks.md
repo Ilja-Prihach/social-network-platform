@@ -24,7 +24,7 @@
 - [x] 7.1 Entity API/types, actor queue/captured upload IDs/order/progress/abort/retry/remove, optional caption, objectURL lifecycle and six locales; client state tests.
 
 ## 8. Rendering — commit8
-- [ ] 8.1 Image grid/viewer, native video/playback/download fallback and file cards, mobile/keyboard/RTL; native media viewer URL checks; no new dependencies.
+- [x] 8.1 Image grid/viewer, native video/playback/download fallback and file cards, mobile/keyboard/RTL; native media viewer URL checks; no new dependencies.
 
 ## 9. Integration — commit9
 - [ ] 9.1 List/quote/forward/pin/notification media fallbacks and cache privacy consistency; docs/BFF/current-state and manual checklist.

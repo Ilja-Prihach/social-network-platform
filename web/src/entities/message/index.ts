@@ -35,3 +35,5 @@ export type { MessageAttachment } from './model/types';
 
 export {uploadMessageFile,removeMessageUpload,messageMediaUrl,pendingMediaUrl} from './api/attachmentsApi';
 export type {MessageUpload} from './api/attachmentsApi';
+
+export {formatAttachmentSize,messagePreviewText} from './model/media';

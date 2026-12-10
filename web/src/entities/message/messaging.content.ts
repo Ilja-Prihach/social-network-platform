@@ -3,6 +3,7 @@ import { t, type Dictionary } from 'intlayer';
 const messagingContent = {
   key: 'messaging',
   content: {
+    attachmentUnavailable: t({ru:'Файл недоступен',en:'File unavailable',fr:'Fichier indisponible',es:'Archivo no disponible',it:'File non disponibile',he:'הקובץ אינו זמין'}),
     attachFiles: t({ru: "Прикрепить файлы", en: "Attach files", fr: "Joindre des fichiers", es: "Adjuntar archivos", it: "Allega file", he: "צירוף קבצים"}),
     attachmentLimit: t({ru: "В сообщении может быть до 10 файлов", en: "A message can contain up to 10 files", fr: "Un message peut contenir 10 fichiers", es: "Un mensaje puede tener hasta 10 archivos", it: "Un messaggio può contenere fino a 10 file", he: "עד 10 קבצים בהודעה"}),
     attachmentInvalid: t({ru: "Формат файла не поддерживается", en: "Unsupported file format", fr: "Format de fichier non pris en charge", es: "Formato de archivo no compatible", it: "Formato file non supportato", he: "סוג הקובץ אינו נתמך"}),

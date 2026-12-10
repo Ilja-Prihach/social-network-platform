@@ -17,18 +17,7 @@ export const removeMessageUpload = (actor: string, id: string) =>
     method: 'DELETE',
     headers: headers(actor),
   });
-export function messageMediaUrl(
-  actor: string,
-  conversation: string,
-  message: string,
-  attachment: string,
-  download = false,
-) {
-  return `${root}/conversations/${encodeURIComponent(conversation)}/messages/${encodeURIComponent(message)}/attachments/${encodeURIComponent(attachment)}?viewer=${encodeURIComponent(actor)}${download ? '&download=1' : ''}`;
-}
-export function pendingMediaUrl(actor: string, upload: string) {
-  return `${root}/uploads/${encodeURIComponent(upload)}/file?viewer=${encodeURIComponent(actor)}`;
-}
+export { messageMediaUrl, pendingMediaUrl } from '../model/media';
 export async function uploadMessageFile(
   actor: string,
   conversation: string,

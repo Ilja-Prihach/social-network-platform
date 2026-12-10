@@ -2,7 +2,7 @@
 import { useRef } from 'react';
 import Image from 'next/image';
 import { useDictionary, useLocale } from 'next-intlayer';
-import { messagingContent } from '@/entities/message';
+import { messagingContent, formatAttachmentSize } from '@/entities/message';
 import { ATTACHMENT_ACCEPT, type useAttachmentQueue } from '@/features/messaging';
 import styles from './Messenger.module.scss';
 export function AttachmentComposer({
@@ -17,7 +17,6 @@ export function AttachmentComposer({
   const input = useRef<HTMLInputElement>(null),
     text = useDictionary(messagingContent),
     { locale } = useLocale();
-  const size = new Intl.NumberFormat(locale, { maximumFractionDigits: 1 });
   return (
     <div className={styles.attachment_composer}>
       <input
@@ -69,10 +68,7 @@ export function AttachmentComposer({
                 )}
                 <div className={styles.attachment_queue_copy}>
                   <strong dir="auto">{item.file.name}</strong>
-                  <span>
-                    {size.format((item.upload?.size ?? item.file.size) / 1024 / 1024)}{' '}
-                    {text.fileUnit.value}
-                  </span>
+                  <span>{formatAttachmentSize(item.upload?.size ?? item.file.size, locale)}</span>
                   {item.status === 'uploading' ? (
                     <>
                       <progress
