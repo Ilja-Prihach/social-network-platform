@@ -423,7 +423,7 @@ PR05 PATCH preferences принимает pinned:boolean, лимит3 сумма
 
 PR05 message pins: GET conversations/:id/pins?cursor scoped pins:id, PUT/DELETE conversations/:id/messages/:messageId/pin (empty body). Direct participants share pins; session/viewer/CSRF/membership/live visibility обязательны. MessageDTO.isPinned:boolean, tombstone=false; bounded20 list. Global delete атомарно снимает pin, self-hide фильтрует reader only. Existing actor WS hints, без bell.
 
-### Messaging PR06 uploads (код, до финальной проверки)
+### Messaging PR06 uploads (код проверен, runtime подготовлен)
 
 POST conversations/:id/uploads {id:clientUUID,name,size} резервирует owner/conversation-scoped файл, PUT uploads/:id принимает application/octet-stream, GET uploads/:id возвращает private status, DELETE отменяет только unclaimed upload. Prefix /api/v1/messaging, session/X-Expected-Viewer/Origin/CSRF сохраняются; same-origin proxy прежний, новых Next handlers нет. Сначала auth/target/size, затем bounded disk upload≤20MiB image/document или100MiB video. Reserve/ready идемпотентны,20pending/actor,2active/process, expiry24h. Filename/ext/header signatures проверяются; archives opaque/download-only, без распаковки/анализа/внешнего сервиса.
 
@@ -436,3 +436,5 @@ PR06 caption PATCH остаётся {text,expectedVersion}; пустой text р
 PR06 forward создаёт новые attachment associations с собственными media URLs и общими immutable blobs. Source delete не отзывает доступ copy; retry сохраняет source attempt. Global message delete атомарно убирает associations (hash остаётся), self-hide только закрывает reader access. Bounded background cleanup удаляет20 unreferenced claimed/expired pending blobs под row locks и старые incoming directories без чтения содержимого файлов.
 
 PR06 list/quotes/pins/forward previews use caption or first attachment filename, без приватных source URLs. Notification kind/message receipt/WS protocol прежние; hidden/mute подавляют только новый bell, не delivery. При неизвестном результате COMMIT upload immutable file не удаляется вслепую: ready row может быть committed; иначе pending expiry/повтор очищают файл.
+
+PR06 binary PUT использует session/X-Expected-Viewer и assertSessionOrigin (Origin + X-CSRF-Protection), без JSON-only assertSessionMutation; остальные JSON mutations сохраняют прежний guard. Локальная0022 применена после отдельно разрешённой проверенной backup-копии, backend актуален. Web-proxy PNG reserve/PUT/send/native GET/Range/foreign404 и forward после source deletion PASS; messenger page200. Ручная UI-приёмка и публикация PR впереди.

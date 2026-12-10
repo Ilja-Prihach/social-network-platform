@@ -97,7 +97,7 @@ Telegram-подобное меню доступно в строке и заго�
 
 Owner checklist: two accounts/tabs, hidden incoming/reload/restore/global counter, mute все сроки/unmute/expiry/forward, race на четвёртый chat pin/папки/pagination, shared message pins/edit/self-hide/global delete/old jump, keyboard/Escape/focus/mobile/RTL/draft и смена actor. По отдельному запросу владельца локальный runtime обновлён до0019–0021 и HTTP/WS smoke пройден; можно начинать owner QA на http://localhost:3000/ru/messenger. Владелец подтвердил ручную приёмку и разрешил открыть PR05.
 
-## PR06: изображения, видео и файлы (код до финальной проверки)
+## PR06: изображения, видео и файлы (код проверен, ручная приёмка впереди)
 
 До10 mixed вложений; images/documents20MiB каждый, videos100MiB. Поддержаны JPEG/PNG/WebP/GIF, MP4/WebM/MOV, PDF/TXT/CSV/DOCX/XLSX/PPTX, ZIP/7Z/RAR. Архивы по решению владельца не распаковываются/не анализируются/не сканируются и не отправляются внешним сервисам; только download. Запрет executable/scripts относится к отдельным загружаемым форматам, не содержимому разрешённого архива. Video playback зависит от browser codec, download всегда остаётся доступен, transcoding не добавлялся.
 
@@ -105,4 +105,4 @@ Composer: file picker, drop/paste, preview/order/remove, progress/cancel/retry, 
 
 Forward имеет собственные attachment IDs/ACL, source deletion не ломает copy. Self-hide закрывает media только у reader, global delete убирает links и tombstone attachments=[], blob удаляется лишь после исчезновения всех ссылок. Pending private uploads живут24h, очистка bounded. Новые deps/env/CI/infra отсутствуют; один параметр Next proxy увеличен21→105MiB, backend20/100MiB и posts20MiB сохранены.
 
-Owner checklist после отдельного runtime шага: two accounts,10mixed/11th/size boundary/unsupported executable, cancel/retry/unknown result/new compose edits/actor swap, private native media/HEAD/Range, copy/edit-caption/reply/forward/source delete/self-hide/pins and scroll, browser video fallback/download/Unicode filenames/mobile/RTL/keyboard/Escape. Рабочая БД/процессы пока не обновлялись.
+Owner checklist (runtime подготовлен): two accounts,10mixed/11th/size boundary/unsupported executable, cancel/retry/unknown result/new compose edits/actor swap, private native media/HEAD/Range, copy/edit-caption/reply/forward/source delete/self-hide/pins and scroll, browser video fallback/download/Unicode filenames/mobile/RTL/keyboard/Escape. Локальная0022 применена по отдельному разрешению, актуальный backend и PNG smoke через web proxy проверены. Ручная приёмка остаётся владельцу; подробности — verification-history.md.

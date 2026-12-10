@@ -50,6 +50,8 @@ PR38 merged по сообщению владельца. Ветка feat/messagin
 
 По отдельному запросу владельца локальный runtime подготовлен: одна приватная backup-копия проверена через pg_restore --list, миграции0019–0021 применены (journal22), актуальный backend перезапущен, /ready healthy. HTTP/WS smoke через web proxy PASS, временные accounts/sessions/messages/notices удалены; /ru/messenger HTTP200. Владелец подтвердил ручную проверку сообщением «все ок» и разрешил открыть PR05. Push/PR не выполнялись; они требуют отдельного указания. План/критерии: openspec/changes/messaging-chat-settings-pins/tasks.md.
 
-### PR06: private attachments — код до финальной проверки
+### PR06: private attachments — код проверен, runtime подготовлен
 
-Ветка feat/messaging-attachments от0a1f9bf, карточка В работе. Девять функциональных этапов исходников подготовлены: bounded private uploads/media access, atomic sends/caption/reply/forward/delete/cleanup, actor composer, rendering and summaries six locales. Архивы opaque/download-only по owner решению. SQL0022/snapshot подготовлены; tests только написаны, итоговый verification и full review впереди. Рабочий runtime/DB не менялись, push/PR не выполнены.
+Ветка feat/messaging-attachments от0a1f9bf, карточка В работе. Девять функциональных этапов готовы: private uploads/media, atomic sends/caption/reply/forward/delete/cleanup, actor composer, rendering/summaries six locales. Архивы opaque/download-only. Полное read-only review выполнено, исправлены compiler blocker, повторное занятие pool connection и mixed rendering order. Адресные backend/client tests, lint/style, backend и web production builds прошли; подробности и первоначальные ошибки — verification-history.md.
+
+По отдельному разрешению владельца создана одна проверенная backup-копия, применена0022 (journal23), backend перезапущен, /ready healthy. PNG upload/send/native read/range/foreign denial и forward после source delete через localhost:3000 PASS; временные данные удалены, messenger page HTTP200. Ручная приёмка владельца, push/PR ещё не выполнены. План/критерии: openspec/changes/messaging-attachments/tasks.md.

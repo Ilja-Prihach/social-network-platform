@@ -1,6 +1,6 @@
 # Tasks
 
-Карточка PVTI_lAHOBX6bH84BtX3zzhPOJs4; текущий шаг tasks/todo.md. Ветка feat/messaging-attachments от0a1f9bf. План9 commits согласован владельцем, архивы opaque/no inspection подтверждены явно. Реализация/коммиты разрешены; runtime/push/PR отдельно.
+Карточка PVTI_lAHOBX6bH84BtX3zzhPOJs4; текущий шаг tasks/todo.md. Ветка feat/messaging-attachments от0a1f9bf. План9 commits согласован владельцем, архивы opaque/no inspection подтверждены явно. Реализация/коммиты разрешены; Runtime отдельно разрешён и выполнен:0022/journal23, PNG smoke через web proxy PASS; push/PR отдельно.
 
 ## 1. Private storage and schema — commit1
 - [x] 1.1 SQL0022 uploads/attachments/immutable fingerprint/payload constraints, private bounded streaming storage, unit cases и generated snapshot (не читать). Scope checks только в финале.
@@ -30,9 +30,9 @@
 - [x] 9.1 List/quote/forward/pin/notification media fallbacks and cache privacy consistency; docs/BFF/current-state and manual checklist.
 
 ## 10. Final pass
-- [ ] 10.1 Один адресный backend/client/contracts/lint/style pass и необходимый полный security/correctness review, все findings одним списком перед fixes; текущим permission owner разрешены необходимые fixes/commits без нового routine апрува. Исправить пакетом, повторить только affected checks. Production build после review, без дублей typecheck.
-- [ ] 10.2 Actual results/limitations recorded, snapshots excluded; runtime отдельно, без browser automation/full suites/rebuild loops.
+- [x] 10.1 Один адресный backend/client/contracts/lint/style pass и необходимый полный security/correctness review, все findings одним списком перед fixes; Findings показаны до исправлений; дальнейшие новые findings требуют согласования владельца. Исправить пакетом, повторить только affected checks. Production build после review, без дублей typecheck.
+- [x] 10.2 Actual results/limitations recorded, snapshots excluded; runtime отдельно, без browser automation/full suites/rebuild loops.
 
 ## 11. Owner/publication
-- [ ] 11.1 Только по отдельному runtime разрешению backup→migration→restart→smoke, затем owner manual QA10mixed/limits/expiry/cross-account/retry/download/forward/delete/mobile/RTL.
+- [ ] 11.1 Runtime backup→migration0022→restart→PNG smoke выполнен по отдельному «да»; ожидается owner manual QA10mixed/limits/expiry/cross-account/retry/download/forward/delete/mobile/RTL.
 - [ ] 11.2 Push/PR только отдельно; owner merge и full messenger parent остаётся незавершённым до всех этапов.
