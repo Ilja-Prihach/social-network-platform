@@ -158,7 +158,7 @@ export class MessagingService {
     text: string,
     expectedVersion: number,
   ): Promise<void> {
-    messageText(text);
+    messageText(text,true);
     await this.change(actorId, conversationId, messageId, { kind: 'edit', text, expectedVersion });
   }
 
@@ -209,6 +209,10 @@ export class MessagingService {
       recipients = action.kind === 'self' ? [actorId] : [actorId, peer];
       if (action.kind === 'edit') {
         if (row.author_id !== actorId || row.hidden || row.deleted_at) throw missing();
+        if(!action.text.trim()){
+          const media=await client.query('SELECT 1 FROM message_attachments a JOIN message_uploads u ON u.id=a.upload_id WHERE a.message_id=$1 AND u.ready LIMIT 1',[messageId]);
+          messageText(action.text,media.rows.length>0);
+        }
         if (row.version !== action.expectedVersion)
           throw new PublicHttpError(
             409,

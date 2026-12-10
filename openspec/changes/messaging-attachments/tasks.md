@@ -15,7 +15,7 @@
 - [x] 4.1 Optional caption with1..10ordered media, atomic ownership/claim/identity, DTO batch attachments, every consumer/exact assertion updated with nested fields, ordinary receipt/notification/WS and list summaries. Retry no duplicate or expired upload revalidation.
 
 ## 5. Reply and caption edit — commit5
-- [ ] 5.1 Caption≤10000points, edit4h only text, media quote summaries/visibility and version behavior; tests.
+- [x] 5.1 Caption≤10000points, edit4h only text, media quote summaries/visibility and version behavior; tests.
 
 ## 6. Forward delete cleanup — commit6
 - [ ] 6.1 Forward atomic copied associations/new ACL with shared immutable blob, source deletion independence, self-hide gate, global delete link removal, bounded expiry/ref cleanup locks and tests.

@@ -129,7 +129,7 @@ export function editMessage(body: unknown): { text: string; expectedVersion: num
     (fields.expectedVersion as number) < 0
   )
     throw invalid();
-  return { text: messageText(fields.text), expectedVersion: fields.expectedVersion as number };
+  return { text: messageText(fields.text,true), expectedVersion: fields.expectedVersion as number };
 }
 
 export function deletionScope(body: unknown): 'self' | 'everyone' {

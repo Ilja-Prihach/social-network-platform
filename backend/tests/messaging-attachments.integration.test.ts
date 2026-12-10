@@ -160,3 +160,17 @@ test('attachment-only sends claim ordered owner uploads atomically and retain ca
  await pool.query("UPDATE message_uploads SET expires_at=now()-interval '1 day' WHERE id=ANY($1::uuid[])",[ids]);
  assert.equal((await request(0,'POST',base,body)).status,200,'canonical retry does not revalidate consumed/expired uploads');
 }));
+
+test('captions may be cleared only on media messages and replies never retain hidden filenames',async()=>messagingFixture(async({actors,conversationId,request,app,messages})=>{
+ const id=randomUUID(),bytes=new TextEncoder().encode('media caption test'),base=`/conversations/${conversationId}/messages`;
+ await request(0,'POST',`/conversations/${conversationId}/uploads`,{id,name:'private-note.txt',size:bytes.length});
+ await fetch(`${await app.getUrl()}/api/v1/messaging/uploads/${id}`,{method:'PUT',headers:{Cookie:actors[0].cookie,Origin:'http://localhost:3000','X-CSRF-Protection':'1','X-Expected-Viewer':actors[0].id,'Content-Type':'application/octet-stream'},body:bytes});
+ const source=await (await request(0,'POST',base,{clientMessageId:randomUUID(),text:'',attachmentIds:[id]})).json();
+ const reply=await (await request(1,'POST',base,{clientMessageId:randomUUID(),text:'Reply',replyToId:source.id})).json();assert.equal(reply.replyTo.text,'private-note.txt');
+ assert.equal((await request(0,'PATCH',base+'/'+source.id,{text:'Caption',expectedVersion:0})).status,200);
+ assert.equal((await request(0,'PATCH',base+'/'+source.id,{text:'',expectedVersion:1})).status,200);
+ const plain=await messages.append(actors[0].id,conversationId,randomUUID(),'Plain');
+ assert.equal((await request(0,'PATCH',base+'/'+plain.id,{text:'',expectedVersion:0})).status,400);
+ await messages.remove(actors[1].id,conversationId,source.id,'self');
+ const history=await (await request(1,'GET',base)).json();const quoted=history.items.find((m:{id:string})=>m.id===reply.id).replyTo;assert.equal(quoted.state,'unavailable');assert.equal(quoted.text,null);
+}));
