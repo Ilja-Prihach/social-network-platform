@@ -6,7 +6,7 @@
 - [x] 1.1 SQL0022 uploads/attachments/immutable fingerprint/payload constraints, private bounded streaming storage, unit cases и generated snapshot (не читать). Scope checks только в финале.
 
 ## 2. Upload boundary — commit2
-- [ ] 2.1 Reserve/status/binary PUT/delete, actor/target/viewer/CSRF before bytes, validation filename/signature20/100MiB, locks/abort/pending quota. No archive inspection.
+- [x] 2.1 Reserve/status/binary PUT/delete, actor/target/viewer/CSRF before bytes, validation filename/signature20/100MiB, locks/abort/pending quota. No archive inspection.
 
 ## 3. Media access — commit3
 - [ ] 3.1 Protected pending and message-specific media GET/HEAD, single Range206/416, safe Content-Disposition/no-store/CORP, proxy limit105MiB. Access/size/abort tests.

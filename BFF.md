@@ -422,3 +422,7 @@ PR05 PATCH preferences также принимает mute:null|"forever"|{second
 PR05 PATCH preferences принимает pinned:boolean, лимит3 суммарно по папкам, 409 CHAT_PIN_LIMIT. Row lock account сериализует limit/notice eligibility. Первая страница выдаёт до3 pins и20 обычных чатов; cursor только по обычным, pins следующих страниц не дублируются.
 
 PR05 message pins: GET conversations/:id/pins?cursor scoped pins:id, PUT/DELETE conversations/:id/messages/:messageId/pin (empty body). Direct participants share pins; session/viewer/CSRF/membership/live visibility обязательны. MessageDTO.isPinned:boolean, tombstone=false; bounded20 list. Global delete атомарно снимает pin, self-hide фильтрует reader only. Existing actor WS hints, без bell.
+
+### Messaging PR06 uploads (код, до финальной проверки)
+
+POST conversations/:id/uploads {id:clientUUID,name,size} резервирует owner/conversation-scoped файл, PUT uploads/:id принимает application/octet-stream, GET uploads/:id возвращает private status, DELETE отменяет только unclaimed upload. Prefix /api/v1/messaging, session/X-Expected-Viewer/Origin/CSRF сохраняются; same-origin proxy прежний, новых Next handlers нет. Сначала auth/target/size, затем bounded disk upload≤20MiB image/document или100MiB video. Reserve/ready идемпотентны,20pending/actor,2active/process, expiry24h. Filename/ext/header signatures проверяются; archives opaque/download-only, без распаковки/анализа/внешнего сервиса.
