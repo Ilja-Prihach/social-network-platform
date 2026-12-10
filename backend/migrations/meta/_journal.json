@@ -141,6 +141,20 @@
       "when": 1796747440140,
       "tag": "0019_message_context_reactions",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1796833194474,
+      "tag": "0020_chat_preferences",
+      "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1796834835379,
+      "tag": "0021_message_pins",
+      "breakpoints": true
     }
   ]
 }

@@ -4,13 +4,14 @@ import { useInfiniteQuery } from '@tanstack/react-query';
 import { getConversations } from '@/entities/message';
 import { useMessagingAccess } from './useMessagingAccess';
 
-export function useConversationList(actor: string) {
+export function useConversationList(actor: string, folder: 'main' | 'hidden' = 'main') {
   const access = useMessagingAccess(actor);
   const [token] = useState(() => crypto.randomUUID());
   const query = useInfiniteQuery({
-    queryKey: ['messaging', actor, 'list'],
+    queryKey:
+      folder === 'main' ? ['messaging', actor, 'list'] : ['messaging', actor, 'list', 'hidden'],
     queryFn: async ({ pageParam, signal }) => ({
-      ...(await access.request(() => getConversations(actor, pageParam, signal))),
+      ...(await access.request(() => getConversations(actor, pageParam, signal, folder))),
       token,
     }),
     initialPageParam: null as string | null,

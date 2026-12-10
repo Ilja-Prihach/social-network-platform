@@ -7,6 +7,7 @@ import {contextQuery} from './messaging.validation';
 import type { Conversation, Message, MessageCursor, Page, MessageContextPage } from './messaging.types';
 
 interface ConversationRow {
+  hiddenAt:string|null; muteUntil:string|null; mutedForever:boolean; pinnedAt:string|null;
   id: string;
   profileId: number;
   userName: string;
@@ -22,7 +23,8 @@ interface ConversationRow {
 }
 
 // Text timestamps retain PostgreSQL microseconds; converting cursor fields to Date would lose them.
-const conversationSelect = `SELECT c.id, p.public_id AS "profileId", p.user_name AS "userName",
+const conversationSelect = `SELECT c.id,
+  pref.hidden_at AS "hiddenAt", pref.mute_until AS "muteUntil", COALESCE(pref.muted_forever,false) AS "mutedForever", pref.pinned_at AS "pinnedAt", p.public_id AS "profileId", p.user_name AS "userName",
   p.avatar_upload_id AS "avatarId",
   to_char(c.created_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS "createdAt",
   to_char(COALESCE(last.created_at,c.created_at) AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS position,
@@ -31,6 +33,7 @@ const conversationSelect = `SELECT c.id, p.public_id AS "profileId", p.user_name
   last.id AS "lastId", last.text AS "lastText", last.author_id=$1 AS "lastOwn",
   to_char(last.created_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS "lastCreatedAt"
   FROM direct_conversations c
+  LEFT JOIN conversation_preferences pref ON pref.conversation_id=c.id AND pref.account_id=$1
   JOIN profiles p ON p.account_id=CASE WHEN c.first_account_id=$1 THEN c.second_account_id ELSE c.first_account_id END
   LEFT JOIN LATERAL (SELECT id,text,author_id,created_at,deleted_at FROM messages lm
     WHERE conversation_id=c.id AND NOT EXISTS(SELECT 1 FROM message_hides h WHERE h.message_id=lm.id AND h.account_id=$1) ORDER BY created_at DESC,id DESC LIMIT 1) last ON true
@@ -39,6 +42,7 @@ const conversationSelect = `SELECT c.id, p.public_id AS "profileId", p.user_name
 function conversation(row: ConversationRow): Conversation {
   return {
     id: row.id,
+    settings: {hiddenAt:row.hiddenAt,muteUntil:row.muteUntil,mutedForever:row.mutedForever,pinnedAt:row.pinnedAt},
     unreadCount: row.unreadCount,
     peer: {
       profileId: row.profileId,
@@ -88,7 +92,7 @@ export class MessagingReadsService {
 
   async unread(actorId: string): Promise<{ count: number }> {
     const { rows } = await this.database.pool.query<{ count: number }>(
-      'SELECT count(*)::int AS count FROM message_receipts r JOIN messages m ON m.id=r.message_id WHERE r.recipient_id=$1 AND r.read_at IS NULL AND m.deleted_at IS NULL AND NOT EXISTS(SELECT 1 FROM message_hides h WHERE h.message_id=m.id AND h.account_id=$1)',
+      'SELECT count(*)::int AS count FROM message_receipts r JOIN messages m ON m.id=r.message_id WHERE r.recipient_id=$1 AND r.read_at IS NULL AND m.deleted_at IS NULL AND NOT EXISTS(SELECT 1 FROM conversation_preferences cp WHERE cp.account_id=$1 AND cp.conversation_id=m.conversation_id AND cp.hidden_at IS NOT NULL) AND NOT EXISTS(SELECT 1 FROM message_hides h WHERE h.message_id=m.id AND h.account_id=$1)',
       [actorId],
     );
     return rows[0];
@@ -119,23 +123,24 @@ export class MessagingReadsService {
     return conversation(rows[0]);
   }
 
-  async list(actorId: string, cursor?: MessageCursor): Promise<Page<Conversation>> {
+  async list(actorId: string, cursor?: MessageCursor, hidden=false): Promise<Page<Conversation>> {
     const boundary = cursor
       ? ' AND (COALESCE(last.created_at,c.created_at),c.created_at,c.id)<($2::timestamptz,$3::timestamptz,$4::uuid)'
       : '';
     const values = cursor ? [actorId, cursor.position, cursor.createdAt, cursor.id] : [actorId];
     const { rows } = await this.database.pool.query<ConversationRow>(
       conversationSelect +
-        boundary +
+        (hidden ? ' AND pref.hidden_at IS NOT NULL' : ' AND pref.hidden_at IS NULL') + ' AND pref.pinned_at IS NULL' + boundary +
         ' ORDER BY COALESCE(last.created_at,c.created_at) DESC,c.created_at DESC,c.id DESC LIMIT 21',
       values,
     );
+    const pinned=cursor?[]:(await this.database.pool.query<ConversationRow>(conversationSelect+(hidden?' AND pref.hidden_at IS NOT NULL':' AND pref.hidden_at IS NULL')+' AND pref.pinned_at IS NOT NULL ORDER BY pref.pinned_at DESC,c.id DESC LIMIT 3',[actorId])).rows;
     const page = rows.slice(0, 20);
     const last = page.at(-1);
     return {
-      items: page.map(conversation),
+      items: [...pinned,...page].map(conversation),
       nextCursor:
-        rows.length > 20 && last ? `list|${last.position}|${last.createdAt}|${last.id}` : null,
+        rows.length > 20 && last ? `${hidden?'hidden':'list'}|${last.position}|${last.createdAt}|${last.id}` : null,
     };
   }
 
@@ -163,14 +168,21 @@ export class MessagingReadsService {
     };
   }
 
+  async visibleMessages(actor:string,conversation:string,ids:string[]):Promise<Message[]>{
+    if(!ids.length)return [];
+    await this.one(actor,conversation);
+    const {rows}=await this.database.pool.query<Message>(messageSelect+` WHERE m.conversation_id=$1 AND m.id=ANY($3::uuid[]) AND m.deleted_at IS NULL AND NOT EXISTS(SELECT 1 FROM message_hides h WHERE h.message_id=m.id AND h.account_id=$2)`,[conversation,actor,ids]);
+    return this.decorate(actor,rows);
+  }
+
   private async decorate(actor:string,items:Message[]):Promise<Message[]>{
     if(!items.length)return items;
-    const {rows}=await this.database.pool.query<{id:string;deleted:boolean;replyId:string|null;quoteText:string|null;quoteDeleted:boolean;quoteHidden:boolean;quoteProfile:number|null;quoteName:string|null;forwardProfile:number|null;forwardName:string|null}>(`SELECT m.id,m.deleted_at IS NOT NULL AS deleted,m.reply_to_id AS "replyId",left(q.text,160) AS "quoteText",q.deleted_at IS NOT NULL AS "quoteDeleted",
+    const {rows}=await this.database.pool.query<{id:string;pinned:boolean;deleted:boolean;replyId:string|null;quoteText:string|null;quoteDeleted:boolean;quoteHidden:boolean;quoteProfile:number|null;quoteName:string|null;forwardProfile:number|null;forwardName:string|null}>(`SELECT m.id,EXISTS(SELECT 1 FROM conversation_message_pins mp WHERE mp.message_id=m.id) AS pinned,m.deleted_at IS NOT NULL AS deleted,m.reply_to_id AS "replyId",left(q.text,160) AS "quoteText",q.deleted_at IS NOT NULL AS "quoteDeleted",
      q.id IS NULL OR EXISTS(SELECT 1 FROM message_hides h WHERE h.message_id=q.id AND h.account_id=$2) AS "quoteHidden",qp.public_id AS "quoteProfile",qp.user_name AS "quoteName",m.forward_author_profile_id AS "forwardProfile",m.forward_author_name AS "forwardName"
      FROM messages m LEFT JOIN messages q ON q.id=m.reply_to_id AND q.conversation_id=m.conversation_id LEFT JOIN profiles qp ON qp.account_id=q.author_id WHERE m.id=ANY($1::uuid[])`,[items.map(item=>item.id),actor]);
     const metadata=new Map(rows.map(row=>[row.id,row]));
     const summaries=await messageReactionSummaries(this.database,items.map(item=>item.id),actor);
-    return items.map(item=>{const row=metadata.get(item.id)!;const state=row.quoteHidden?'unavailable':row.quoteDeleted?'deleted':'available';return {...item,
+    return items.map(item=>{const row=metadata.get(item.id)!;const state=row.quoteHidden?'unavailable':row.quoteDeleted?'deleted':'available';return {...item,isPinned:!row.deleted&&row.pinned,
       replyTo:row.deleted||!row.replyId?null:{id:row.replyId,state,author:state==='available'&&row.quoteProfile!==null?{profileId:row.quoteProfile,userName:row.quoteName!}:null,text:state==='available'?row.quoteText:null},
       forwardedFrom:!row.deleted&&row.forwardProfile!==null?{profileId:row.forwardProfile,userName:row.forwardName!}:null,
       ...(summaries.get(item.id)??{reactions:[],myReaction:null})};});

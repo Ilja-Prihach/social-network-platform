@@ -101,7 +101,9 @@ export class MessagingService {
           .from(profiles)
           .where(eq(profiles.accountId, actorId));
         if (!profile) throw new Error('Message author profile is missing');
-        const [notice] = await tx
+        await tx.execute(sql`SELECT id FROM accounts WHERE id=${recipientId} FOR NO KEY UPDATE`);
+        const suppressed=await tx.execute(sql`SELECT 1 FROM conversation_preferences WHERE account_id=${recipientId} AND conversation_id=${conversationId} AND (hidden_at IS NOT NULL OR muted_forever OR mute_until>clock_timestamp())`);
+        const [notice] = suppressed.rows.length ? [] : await tx
           .insert(notifications)
           .values({
             kind: 'message',
@@ -111,7 +113,7 @@ export class MessagingService {
             messageId: created.id,
           })
           .returning({ id: notifications.id });
-        return { message: created, noticeId: notice.id, recipientId };
+        return { message: created, noticeId: notice?.id ?? null, recipientId };
       }
       const [previous] = await tx
         .select()
@@ -123,8 +125,8 @@ export class MessagingService {
     });
     if (result.recipientId && result.noticeId !== null) {
       this.notificationEvents.changed(result.recipientId, result.noticeId);
-      this.events.changed([actorId, result.recipientId], conversationId);
     }
+    if(result.recipientId)this.events.changed([actorId,result.recipientId],conversationId);
     return result.message;
   }
 
@@ -228,6 +230,7 @@ export class MessagingService {
             [messageId],
           );
           await client.query('DELETE FROM message_reactions WHERE message_id=$1',[messageId]);
+          await client.query('DELETE FROM conversation_message_pins WHERE message_id=$1',[messageId]);
           changed = true;
         }
         noticeRecipient = peer;

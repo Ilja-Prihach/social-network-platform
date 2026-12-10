@@ -15,3 +15,11 @@ export { useMessageContext } from './model/useMessageContext';
 export { useForwardMessage } from './model/useForwardMessage';
 
 export { useMessageReactions, useMessageReactors } from './model/useMessageReactions';
+
+export { useConversationPreferences } from './model/useConversationPreferences';
+
+export { useConversationMute } from './model/useConversationMute';
+
+export { useMessagePins } from './model/useMessagePins';
+
+export { availableForwardTarget } from './model/forwardState';

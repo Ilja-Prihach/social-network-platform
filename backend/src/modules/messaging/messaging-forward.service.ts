@@ -33,14 +33,18 @@ export class MessagingForwardService {
     if(created){
      result=created;recipient=target.first_account_id===actorId?target.second_account_id:target.first_account_id;
      await client.query('INSERT INTO message_receipts(message_id,recipient_id) VALUES($1,$2)',[created.id,recipient]);
+     await client.query('SELECT id FROM accounts WHERE id=$1 FOR NO KEY UPDATE',[recipient]);
+     const suppressed=await client.query('SELECT 1 FROM conversation_preferences WHERE account_id=$1 AND conversation_id=$2 AND (hidden_at IS NOT NULL OR muted_forever OR mute_until>clock_timestamp())',[recipient,conversationId]);
+     if(!suppressed.rows.length){
      const {rows:[notice]}=await client.query<{id:number}>("INSERT INTO notifications(kind,actor_id,recipient_id,actor_name,message_id) SELECT 'message',$1,$2,user_name,$3 FROM profiles WHERE account_id=$1 RETURNING id",[actorId,recipient,created.id]);
      if(!notice)throw new Error('Message author profile is missing');noticeId=notice.id;
+     }
     }else result=await existing();
    }
    if(!result)throw new Error('Forward conflict without canonical row');
    await client.query('COMMIT');
   }catch(error){await client.query('ROLLBACK');throw error;}finally{client.release();}
-  if(recipient&&noticeId!==undefined){this.notices.changed(recipient,noticeId);this.events.changed([actorId,recipient],conversationId);}
+  if(recipient){if(noticeId!==undefined)this.notices.changed(recipient,noticeId);this.events.changed([actorId,recipient],conversationId);}
   return result;
  }
 }

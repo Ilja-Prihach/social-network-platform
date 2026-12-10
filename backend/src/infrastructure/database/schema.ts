@@ -1,6 +1,7 @@
 import { sql } from 'drizzle-orm';
 import { REACTION_EMOJIS } from '../../shared/reaction-emoji';
 import {
+  boolean,
   check,
   date,
   index,
@@ -59,6 +60,16 @@ export const directConversations = pgTable(
   ],
 );
 
+export const conversationPreferences = pgTable('conversation_preferences', {
+  accountId: uuid('account_id').notNull().references(() => accounts.id, { onDelete: 'cascade' }),
+  conversationId: uuid('conversation_id').notNull().references(() => directConversations.id, { onDelete: 'cascade' }),
+  hiddenAt: timestamp('hidden_at', { withTimezone: true }),
+  muteUntil: timestamp('mute_until', { withTimezone: true }),
+  mutedForever: boolean('muted_forever').notNull().default(false),
+  pinnedAt: timestamp('pinned_at', { withTimezone: true }),
+}, table => [primaryKey({ columns: [table.accountId, table.conversationId] }),
+  check('conversation_preferences_mute_consistent', sql`NOT ${table.mutedForever} OR ${table.muteUntil} IS NULL`)]);
+
 export const messages = pgTable(
   'messages',
   {
@@ -94,6 +105,13 @@ export const messages = pgTable(
     check('messages_text_nonblank', sql`${table.text} ~ '[^[:space:]]'`),
   ],
 );
+
+export const conversationMessagePins = pgTable('conversation_message_pins', {
+  messageId: uuid('message_id').primaryKey().references(() => messages.id, { onDelete: 'cascade' }),
+  conversationId: uuid('conversation_id').notNull().references(() => directConversations.id, { onDelete: 'cascade' }),
+  pinnedBy: uuid('pinned_by').notNull().references(() => accounts.id, { onDelete: 'cascade' }),
+  pinnedAt: timestamp('pinned_at', { withTimezone: true }).defaultNow().notNull(),
+}, table => [index('conversation_message_pins_page_idx').on(table.conversationId,table.pinnedAt,table.messageId)]);
 
 export const messageReactions = pgTable('message_reactions', {
   messageId: uuid('message_id').notNull().references(() => messages.id, { onDelete: 'restrict' }),

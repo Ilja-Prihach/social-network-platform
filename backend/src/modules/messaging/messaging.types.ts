@@ -19,6 +19,7 @@ export interface MessageReactorsPage {
   nextCursor:string|null;
 }
 export interface Message extends MessageReactions {
+  isPinned: boolean;
   replyTo: MessageQuote|null;
   forwardedFrom: {profileId:number;userName:string}|null;
   id: string;
@@ -34,7 +35,14 @@ export interface Message extends MessageReactions {
   readAt: string | null;
 }
 
+export interface ConversationSettings {
+  hiddenAt: string | null;
+  muteUntil: string | null;
+  mutedForever: boolean;
+  pinnedAt: string | null;
+}
 export interface Conversation {
+  settings: ConversationSettings;
   unreadCount: number;
   id: string;
   peer: { profileId: number; userName: string; avatarUrl: string | null };

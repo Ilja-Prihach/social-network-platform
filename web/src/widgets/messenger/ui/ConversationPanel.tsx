@@ -8,6 +8,7 @@ import {
   useMessageContext,
   useForwardMessage,
   useMessageReactions,
+  useMessagePins,
   useMessageActions,
   useMessagingRealtime,
   useMessageVisibility,
@@ -19,6 +20,9 @@ import { Icon } from '@/shared/ui/Icon';
 import { isApiError } from '@/shared/api/types';
 import { PeerAvatar } from './PeerAvatar';
 import { MessageMenu } from './MessageMenu';
+import { PinnedMessagesPanel } from './PinnedMessagesPanel';
+import { ConversationActions } from './ConversationActions';
+import { ConversationIndicators } from './ConversationIndicators';
 import { createMessageJump } from './messageJump';
 import { MessageReactorsDialog } from './MessageReactionsDialog';
 import { MessageReactionPicker, type ReactionTarget } from './MessageReactionPicker';
@@ -66,6 +70,7 @@ export function ConversationPanel({
   const actions = useMessageActions(actor, id);
   const forward = useForwardMessage(actor);
   const reaction = useMessageReactions(actor, id);
+  const pins = useMessagePins(actor, id);
   const [reactionTarget, setReactionTarget] = useState<ReactionTarget | null>(null);
   const closeReactionPicker = useCallback(() => {
     reactionTarget?.restoreFocus();
@@ -280,6 +285,8 @@ export function ConversationPanel({
         ) : (
           <span className={styles.peer_heading}>{text.direct.value}</span>
         )}
+        {conversation && <ConversationIndicators settings={conversation.settings} />}
+        {conversation && <ConversationActions actor={actor} conversation={conversation} />}
         <button
           type="button"
           className={styles.refresh}
@@ -289,6 +296,7 @@ export function ConversationPanel({
           {text.refresh.value}
         </button>
       </header>
+      {validated && <PinnedMessagesPanel pins={pins} onJump={jump} />}
       {detail.isError ? (
         <div className={styles.centered} role="alert">
           <p>
@@ -676,6 +684,22 @@ export function ConversationPanel({
                                   : undefined
                               }
                             >
+                              {!message.deletedAt && (
+                                <button
+                                  className={styles.message_action}
+                                  type="button"
+                                  disabled={pins.pendingId !== null}
+                                  onClick={() => {
+                                    void pins.set(message.id, !message.isPinned).then((ok) => {
+                                      if (!ok) showAlert(text.actionFailed.value, 'error');
+                                    });
+                                  }}
+                                >
+                                  {message.isPinned
+                                    ? text.unpinMessage.value
+                                    : text.pinMessage.value}
+                                </button>
+                              )}
                               {!message.deletedAt && (message.reactions ?? []).length > 0 && (
                                 <button
                                   className={styles.message_action}
