@@ -29,3 +29,9 @@ export function attachmentRuns<T extends { kind: 'image' | 'video' | 'file' | 'v
   }
   return runs;
 }
+
+export function pauseOtherVoice(active: HTMLMediaElement) {
+  active.ownerDocument.querySelectorAll<HTMLMediaElement>('audio[data-messaging-voice]').forEach((node) => {
+    if (node !== active) node.pause();
+  });
+}

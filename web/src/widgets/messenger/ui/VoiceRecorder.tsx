@@ -1,6 +1,6 @@
 'use client';
 import { useDictionary } from 'next-intlayer';
-import { voiceContent } from '@/entities/message';
+import { voiceContent, pauseOtherVoice } from '@/entities/message';
 import { useVoiceRecording } from '@/features/messaging';
 import styles from './Messenger.module.scss';
 
@@ -23,7 +23,7 @@ export function VoiceRecorder({ actor, conversation, disabled, onAdd }: {
     </>}
     {busy && <button type="button" className={styles.message_action} onClick={voice.cancel}>{text.cancel.value}</button>}
     {voice.phase === 'preview' && voice.url && <div className={styles.voice_preview}>
-      <audio controls preload="metadata" src={voice.url} aria-label={text.preview.value} />
+      <audio data-messaging-voice onPlay={(event) => pauseOtherVoice(event.currentTarget)} controls preload="metadata" src={voice.url} aria-label={text.preview.value} />
       <button type="button" className={styles.message_action} disabled={disabled || !voice.file} onClick={() => {
         if (!disabled && voice.file) { onAdd(voice.file); voice.cancel(); }
       }}>{text.add.value}</button>

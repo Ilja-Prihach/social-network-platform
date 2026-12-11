@@ -89,3 +89,16 @@ test('voice summaries are localized while captions take precedence', async () =>
   assert.equal(messagePreviewText({ text: '', attachments: [{kind:'voice',filename:'voice.weba'}] }, 'Голосовое'), 'Голосовое');
   assert.equal(messagePreviewText({ text: 'Caption', attachments: [{kind:'voice'}] }, 'Голосовое'), 'Caption');
 });
+
+test('starting any voice audio pauses all other previews and received recordings', async () => {
+  const { pauseOtherVoice } = await import('../src/entities/message/model/media.ts');
+  const paused = [];
+  const active = { pause: () => assert.fail('active voice must keep playing') };
+  const preview = { pause: () => paused.push('preview') };
+  const message = { pause: () => paused.push('message') };
+  active.ownerDocument = {querySelectorAll: (selector) => {
+    assert.equal(selector, 'audio[data-messaging-voice]'); return [active,preview,message];
+  }};
+  pauseOtherVoice(active);
+  assert.deepEqual(paused,['preview','message']);
+});

@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
 import { useDictionary } from 'next-intlayer';
-import { voiceContent } from '@/entities/message';
+import { voiceContent, pauseOtherVoice } from '@/entities/message';
 import styles from './Messenger.module.scss';
 
 const clock = (seconds: number) => {
@@ -20,15 +20,11 @@ export function VoicePlayer({ src, durationMs, download }: {
   const duration = Math.max(0, (durationMs ?? 0) / 1000);
   useEffect(() => {
     const node = audio.current;
-    const anotherStarted = (event: Event) => {
-      if (event.target instanceof HTMLMediaElement && event.target !== node) node?.pause();
-    };
-    document.addEventListener('play', anotherStarted, true);
-    return () => { document.removeEventListener('play', anotherStarted, true); node?.pause(); };
+    return () => { node?.pause(); };
   }, [src]);
   return <div className={styles.voice_player}>
-    <audio ref={audio} src={src} preload="none" aria-label={text.message.value}
-      onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)}
+    <audio data-messaging-voice ref={audio} src={src} preload="none" aria-label={text.message.value}
+      onPlay={(event) => { pauseOtherVoice(event.currentTarget); setPlaying(true); }} onPause={() => setPlaying(false)}
       onEnded={() => { setPlaying(false); setPosition(0); }}
       onTimeUpdate={() => setPosition(audio.current?.currentTime ?? 0)}
       onError={() => { setPlaying(false); setFailed(true); }} />

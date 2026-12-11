@@ -2,7 +2,7 @@
 import { useRef } from 'react';
 import Image from 'next/image';
 import { useDictionary, useLocale } from 'next-intlayer';
-import { messagingContent, voiceContent, formatAttachmentSize } from '@/entities/message';
+import { messagingContent, voiceContent, pauseOtherVoice, formatAttachmentSize } from '@/entities/message';
 import { ATTACHMENT_ACCEPT, type useAttachmentQueue } from '@/features/messaging';
 import styles from './Messenger.module.scss';
 export function AttachmentComposer({
@@ -54,7 +54,7 @@ export function AttachmentComposer({
             return (
               <li key={item.id} className={styles.attachment_queued}>
                 {item.preview && /\.(weba|m4a)$/i.test(item.file.name) ? (
-                  <audio controls preload="none" src={item.preview} aria-label={voice.preview.value} className={styles.voice_queue_preview} />
+                  <audio data-messaging-voice onPlay={(event) => pauseOtherVoice(event.currentTarget)} controls preload="none" src={item.preview} aria-label={voice.preview.value} className={styles.voice_queue_preview} />
                 ) : item.preview ? (
                   <Image
                     src={item.preview}
