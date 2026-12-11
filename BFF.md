@@ -438,3 +438,9 @@ PR06 forward создаёт новые attachment associations с собстве
 PR06 list/quotes/pins/forward previews use caption or first attachment filename, без приватных source URLs. Notification kind/message receipt/WS protocol прежние; hidden/mute подавляют только новый bell, не delivery. При неизвестном результате COMMIT upload immutable file не удаляется вслепую: ready row может быть committed; иначе pending expiry/повтор очищают файл.
 
 PR06 binary PUT использует session/X-Expected-Viewer и assertSessionOrigin (Origin + X-CSRF-Protection), без JSON-only assertSessionMutation; остальные JSON mutations сохраняют прежний guard. Локальная0022 применена после отдельно разрешённой проверенной backup-копии, backend актуален. Web-proxy PNG reserve/PUT/send/native GET/Range/foreign404 и forward после source deletion PASS; messenger page200. Ручная UI-приёмка и публикация PR впереди.
+
+### Messaging PR07: voice (исходники, до итогового прохода)
+
+Reuse private PR06 reserve/binary PUT/status/cancel and native GET/HEAD/Range, same session/viewer/Origin/CSRF. Допущены voice.weba (WebM/Opus) и voice.m4a (MP4/AAC) до20МиБ; сервер читает audio-only metadata/duration, unknown/over300000ms отвергаются. Metadata parser не декодирует звук: actual timing/truncation/browser compatibility требуют доказательств до приёмки. New dependency music-metadata13.3.0 отдельно разрешена; proxy/env/infra прежние.
+
+MessageAttachment и upload DTO получают durationMs:number|null, kind расширен voice. Старые media durationMs=null. LastMessage/replyTo получают attachmentKind nullable для captionless previews; unavailable/deleted quote kind/text/author скрываются. Forward/claim/retry/delete/cleanup общие с PR06, receipts остаются read без отдельного played. SQL0023 только подготовлена, рабочий runtime не обновлён.

@@ -55,3 +55,7 @@ PR38 merged по сообщению владельца. Ветка feat/messagin
 Ветка feat/messaging-attachments от0a1f9bf, карточка В работе. Девять функциональных этапов готовы: private uploads/media, atomic sends/caption/reply/forward/delete/cleanup, actor composer, rendering/summaries six locales. Архивы opaque/download-only. Полное read-only review выполнено, исправлены compiler blocker, повторное занятие pool connection и mixed rendering order. Адресные backend/client tests, lint/style, backend и web production builds прошли; подробности и первоначальные ошибки — verification-history.md.
 
 По отдельному разрешению владельца создана одна проверенная backup-копия, применена0022 (journal23), backend перезапущен, /ready healthy. PNG upload/send/native read/range/foreign denial и forward после source delete через localhost:3000 PASS; временные данные удалены, messenger page HTTP200. Ручная приёмка владельца, push/PR ещё не выполнены. План/критерии: openspec/changes/messaging-attachments/tasks.md.
+
+### PR07: voice — исходники завершены, проверка впереди
+
+PR40 merged по сообщению владельца. feat/messaging-voice-messages от928a9ab, карточка В работе. Реализованы11 предметных этапов с небольшими commits: voice schema/metadata validator/private upload/DTO, recorder/preview/queue, player, localized summaries и styles/docs. music-metadata13.3.0 отдельно разрешена. Generated snapshot не читался; SQL0023 не применена, runtime/backup/restart отсутствуют. Следующий этап — один адресный проход и полное read-only review; все findings владельцу перед fixes. Приёмка/push/PR впереди.
