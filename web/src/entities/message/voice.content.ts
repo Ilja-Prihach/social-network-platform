@@ -2,6 +2,16 @@ import { t, type Dictionary } from 'intlayer';
 const voiceContent = {
   key: 'message-voice',
   content: {
+    hold: t({"ru": "Удерживайте для записи", "en": "Hold to record", "fr": "Maintenir pour enregistrer", "es": "Mantén para grabar", "it": "Tieni premuto per registrare", "he": "לחצו לחיצה ארוכה להקלטה"}),
+    slideCancel: t({"ru": "Сдвиньте для отмены", "en": "Slide to cancel", "fr": "Glisser pour annuler", "es": "Desliza para cancelar", "it": "Scorri per annullare", "he": "החליקו לביטול"}),
+    slideLock: t({"ru": "Вверх — зафиксировать", "en": "Slide up to lock", "fr": "Glisser vers le haut pour verrouiller", "es": "Desliza arriba para fijar", "it": "Scorri in alto per bloccare", "he": "החליקו למעלה לנעילה"}),
+    locked: t({"ru": "Запись зафиксирована", "en": "Recording locked", "fr": "Enregistrement verrouillé", "es": "Grabación fijada", "it": "Registrazione bloccata", "he": "ההקלטה נעולה"}),
+    pauseRecording: t({"ru": "Приостановить запись", "en": "Pause recording", "fr": "Suspendre l’enregistrement", "es": "Pausar grabación", "it": "Metti in pausa", "he": "השהיית הקלטה"}),
+    resumeRecording: t({"ru": "Продолжить запись", "en": "Resume recording", "fr": "Reprendre l’enregistrement", "es": "Continuar grabación", "it": "Riprendi registrazione", "he": "המשך הקלטה"}),
+    send: t({"ru": "Отправить голосовое", "en": "Send voice message", "fr": "Envoyer le message vocal", "es": "Enviar mensaje de voz", "it": "Invia messaggio vocale", "he": "שליחת הודעה קולית"}),
+    sending: t({"ru": "Отправляем голосовое", "en": "Sending voice message", "fr": "Envoi du message vocal", "es": "Enviando mensaje de voz", "it": "Invio messaggio vocale", "he": "שולחים הודעה קולית"}),
+    sendFailed: t({"ru": "Не удалось отправить. Нажмите отправку, чтобы повторить.", "en": "Could not send. Press send to retry.", "fr": "Envoi impossible. Réessayez avec envoyer.", "es": "No se pudo enviar. Pulsa enviar para reintentar.", "it": "Invio non riuscito. Premi invia per riprovare.", "he": "השליחה נכשלה. לחצו שליחה כדי לנסות שוב."}),
+    previewUnavailable: t({"ru": "Предпрослушивание недоступно в этом браузере.", "en": "Preview is unavailable in this browser.", "fr": "Préécoute indisponible dans ce navigateur.", "es": "La vista previa no está disponible en este navegador.", "it": "Anteprima non disponibile in questo browser.", "he": "האזנה מקדימה אינה זמינה בדפדפן הזה."}),
     message: t({ ru:'Голосовое сообщение', en:'Voice message', fr:'Message vocal', es:'Mensaje de voz', it:'Messaggio vocale', he:'הודעה קולית' }),
     record: t({ ru:'Записать голосовое', en:'Record voice message', fr:'Enregistrer un message', es:'Grabar mensaje de voz', it:'Registra messaggio vocale', he:'הקלטת הודעה קולית' }),
     requesting: t({ ru:'Ожидаем разрешение микрофона…', en:'Waiting for microphone permission…', fr:'Autorisation du microphone…', es:'Esperando permiso del micrófono…', it:'In attesa del microfono…', he:'ממתינים להרשאת מיקרופון…' }),

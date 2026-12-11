@@ -58,6 +58,6 @@ export function VoicePlayer({ src, durationMs, download, waveform, preview = fal
         {download && <a href={download} download aria-label={text.download.value}>↓</a>}
       </span>
     </div>
-    {failed && <p className={styles.voice_player_error} role="alert">{text.unavailable.value} {download && <a href={download} download>{text.download.value}</a>}</p>}
+    {failed && <p className={styles.voice_player_error} role="alert">{preview?text.previewUnavailable.value:text.unavailable.value} {download && <a href={download} download>{text.download.value}</a>}</p>}
   </div>;
 }

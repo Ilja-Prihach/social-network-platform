@@ -60,6 +60,7 @@ export function ConversationPanel({
     uploads,
     reply,
   } = useConversation(actor, id);
+  const [voiceActive,setVoiceActive]=useState(false);
   const context = useMessageContext(actor, id, draft.replyTo?.id);
   const history = context.anchor ? context : latestHistory;
   const messages = context.anchor ? context.items : latestMessages;
@@ -801,7 +802,7 @@ export function ConversationPanel({
             )}
           </div>
           <form
-            className={styles.composer}
+            className={`${styles.composer} ${voiceActive?styles.voice_mode:''}`}
             onDragOver={(event) => {
               if (event.dataTransfer.types.includes('Files')) event.preventDefault();
             }}
@@ -819,7 +820,7 @@ export function ConversationPanel({
             }}
             onSubmit={(event) => {
               event.preventDefault();
-              void submit();
+              if(!voiceActive)void submit();
             }}
           >
             <AttachmentComposer
@@ -827,9 +828,6 @@ export function ConversationPanel({
               lockedIds={draft.attempt?.attachmentIds}
               attempt={!!draft.attempt}
             />
-            <VoiceRecorder actor={actor} conversation={id}
-              disabled={draft.pending || !!draft.attempt || uploads.items.length >= 10}
-              onAdd={(file) => uploads.add([file])} />
             {draft.replyTo && (
               <div className={styles.reply_selection}>
                 <div>
@@ -881,6 +879,8 @@ export function ConversationPanel({
               </label>
               <textarea
                 id={`message-${id}`}
+                hidden={voiceActive}
+                disabled={voiceActive}
                 rows={2}
                 placeholder={text.placeholder.value}
                 value={draft.text}
@@ -895,9 +895,12 @@ export function ConversationPanel({
                   }
                 }}
               />
+              <VoiceRecorder actor={actor} conversation={id} disabled={draft.pending||!!draft.attempt}
+                replyToId={draft.replyTo?.id} onActiveChange={setVoiceActive}
+                onSent={(replyToId)=>{if(draft.replyTo?.id===replyToId)reply(null);}} />
               <button
                 type="submit"
-                className={styles.send_button}
+                className={`${styles.send_button} ${voiceActive?styles.voice_hidden:''}`}
                 disabled={
                   draft.pending ||
                   !!draft.attempt ||
