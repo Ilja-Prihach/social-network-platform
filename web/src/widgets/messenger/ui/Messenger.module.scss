@@ -1472,6 +1472,12 @@
   background: var(--accent-500-color);
   cursor: pointer;
 
+  &.voice_play_button {
+    width: 44px;
+    height: 44px;
+    padding: 0;
+  }
+
   &:disabled {
     opacity: 0.5;
     cursor: default;
@@ -1513,12 +1519,6 @@
   width: 320px;
   max-width: 100%;
   padding: 8px 4px;
-}
-
-.voice_play_button {
-  width: 44px;
-  height: 44px;
-  padding: 0;
 }
 
 .voice_player_body {
