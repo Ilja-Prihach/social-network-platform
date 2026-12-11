@@ -56,6 +56,8 @@ PR38 merged по сообщению владельца. Ветка feat/messagin
 
 По отдельному разрешению владельца создана одна проверенная backup-копия, применена0022 (journal23), backend перезапущен, /ready healthy. PNG upload/send/native read/range/foreign denial и forward после source delete через localhost:3000 PASS; временные данные удалены, messenger page HTTP200. Ручная приёмка владельца, push/PR ещё не выполнены. План/критерии: openspec/changes/messaging-attachments/tasks.md.
 
-### PR07: voice — исходники завершены, проверка впереди
+### PR07: voice — готов к ручной приёмке
 
-PR40 merged по сообщению владельца. feat/messaging-voice-messages от928a9ab, карточка В работе. Реализованы11 предметных этапов с небольшими commits: voice schema/metadata validator/private upload/DTO, recorder/preview/queue, player, localized summaries и styles/docs. music-metadata13.3.0 отдельно разрешена. Generated snapshot не читался; SQL0023 не применена, runtime/backup/restart отсутствуют. Следующий этап — один адресный проход и полное read-only review; все findings владельцу перед fixes. Приёмка/push/PR впереди.
+PR40 merged по сообщению владельца. feat/messaging-voice-messages от928a9ab, карточка В работе.11 предметных commits и5 небольших fix commits завершены; music-metadata13.3.0 отдельно разрешена.4 findings полного review показаны владельцу и исправлены после его согласования; дополнительная сверка только нового timing parser закрыта scale regression, без повторного full review.
+
+Backend исходный scope42/42, web19/19 PASS; после fixes только affected voice/MP4 units4/4, voice HTTP1/1 и client15/15 PASS. Scoped lint/style, backend compile и production web build/TypeScript PASS. Подробности/ограничения verification-history.md. По отдельному запросу владельца одна проверенная backup-копия, SQL0023/journal24 и актуальный backend /ready healthy. Voice upload/send/duration/private GET/Range/foreign404/forward-after-delete через web proxy PASS, messenger page200; fixtures удалены. Owner microphone/browser/mobile/RTL QA и PR впереди. Generated snapshot не читался.

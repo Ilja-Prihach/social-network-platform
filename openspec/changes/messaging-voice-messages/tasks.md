@@ -25,11 +25,28 @@
 - [x] 4.4 Commit11 docs: API/current-state/решения и owner checklist; фактические результаты дополняются в том же завершающем пакете, без коммитов ради статуса.
 
 ## 5. Final verification and acceptance
-- [ ] 5.1 Один scoped pass: voice parser/recorder state и затронутые media/DTO/lifecycle contracts; scoped lint/style. Не запускать full suites/browser automation/повторные успешные проверки.
-- [ ] 5.2 Одно полное read-only review готового diff; собрать review/check findings одним списком с приоритетами, источниками и fixes, показать владельцу и ждать согласования перед кодом по findings.
-- [ ] 5.3 Согласованный пакет fixes разделить по причинам, повторить только affected checks. Production builds после review без duplicate typecheck. Результаты/ограничения записать.
-- [ ] 5.4 Отдельное разрешение на runtime при необходимости: одна проверенная копия перед реальной миграцией, migrate/restart/targeted smoke; без повторного restart актуального процесса.
+- [x] 5.1 Один scoped pass: voice parser/recorder state и затронутые media/DTO/lifecycle contracts; scoped lint/style. Не запускать full suites/browser automation/повторные успешные проверки.
+- [x] 5.2 Одно полное read-only review готового diff; собрать review/check findings одним списком с приоритетами, источниками и fixes, показать владельцу и ждать согласования перед кодом по findings.
+- [x] 5.3 Согласованный пакет fixes разделить по причинам, повторить только affected checks. Production builds после review без duplicate typecheck. Результаты/ограничения записать.
+- [x] 5.4 Отдельное разрешение на runtime при необходимости: одна проверенная копия перед реальной миграцией, migrate/restart/targeted smoke; без повторного restart актуального процесса.
 - [ ] 5.5 Owner manual QA: два аккаунта, permission/cancel/5min/retry, реальные codecs/mobile/RTL/keyboard, source deletion/forward/private read.
 - [ ] 5.6 Push/PR только после явного запроса; merge владельцем, общий messenger parent остаётся открытым.
 
 Исходники завершены в11 предметных commits; проверки пока впереди, чекбоксы кода не означают PASS/приёмку. Voice preview добавляется в обычную очередь явной кнопкой, затем отправляется основным send; текст/другие файлы сохраняются. Новые длительности/attachmentKind в DTO требуют адресных contract cases. Для совпадения media lifecycle нет второго storage/API. Metadata timing/реальная browser совместимость остаются focus итогового review.
+
+## Final findings — closed after owner approval
+
+HEAD a86637d,11 commits. Backend compile PASS; scoped backend tests42/42 PASS (/private/tmp/pr07-backend-tests.log); web scoped19/19 PASS; backend/web ESLint PASS. Stylelint одна ошибка. Один native reviewer gpt-6.1-sol/medium /root/review_pr07_final завершён read-only, без checks/edits/delegation. Успешные наборы не повторять.
+
+1. P1 voice-validation.ts:32: music-metadata пропускает cluster timing scan при Info.Duration, forged короткая duration позволяет длинную/неполную запись. Предложение: независимая bounded проверка временной шкалы/аудиопакетов WebM и sample tables MP4 плюс forged/truncated fixtures; metadata parser вспомогательный. Изменение validator design согласовать в этом пакете, без новых dependencies/infra автоматически.
+2. P1 applyMessageChange.ts:79–93: generic Item не имеет attachments, TS2339. Добавить правильно типизированное поле в constraint и согласовать fixture types/nullability.
+3. P2 VoicePlayer.tsx:23–26: native previews не останавливаются, если затем играет другой preview/message. Единый pause-others handler для всех messenger audio.
+4. P2 Messenger.module.scss:1518: selector order no-descending-specificity. Перенести base .voice_play_button перед его states, правила не отключать.
+
+Исходники по findings не менялись. Web production build не запускался из-за доказанного TypeScript blocker; после согласованного пакета один build/TypeScript, без дублирующего typecheck. Ручная приёмка/real browser MP4 остаётся впереди; runtime/DB/backup/restart не менялись. Владелец согласовал пакет, все4 findings исправлены; результаты ниже. Runtime и ручная приёмка остаются отдельно.
+
+Пакет5 fix commits завершён: AAC245строк с tests, WebM219строк с tests, отдельные type/playback/CSS. Аудио metadata больше не является источником enforcement duration, independent framing/sample validators с bounds готовы. P1 follow-up исключительно по новому parser дал scale case, он закрыт regression; не запускать повторное full review. Backend compile/unit4/4/voice HTTP1/1 и web affected15/15, scoped lint/style, production web build/TypeScript PASS. После scale case повторены только3affected unit cases/compile/lint. Предыдущие42/19 результаты сохранены; не повторять.
+
+По отдельному запросу «обновляй все под ручную приемку» runtime подготовлен: одна проверенная backup-копия,0023/journal24, один backend restart и /ready healthy; voice web-proxy smoke PASS, page200, fixtures удалены. Frontend restart/build/full checks не повторялись. Следующий шаг5.5 owner microphone/browser QA; PR только по запросу.
+
+Уточнение владельца при ручной подготовке: старт записи только значком микрофона без видимой текстовой надписи. Использован существующий mic-outline,44px control, aria-label/title сохранены; scoped ESLint/Stylelint PASS, app build/runtime не повторять ради этой правки.

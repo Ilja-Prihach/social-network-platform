@@ -610,3 +610,29 @@ Client исходный адресный набор23/23 PASS (/private/tmp/pr06
 Ограничения: owner UI/keyboard/mobile/RTL/browser codecs/large video ручная приёмка не выполнена, HTTP smoke её не заменяет. Политика размера100MiB проверена адресно, реальная загрузка большого видео через браузер впереди. Push/PR/merge не выполнялись. Успешные результаты переиспользованы; дальнейшие повторы только при конкретном изменении или ошибке.
 
 Артефакты после итогового обновления: openspec validate messaging-attachments --strict PASS; git diff --check PASS. Пакет разделён на отдельные backend и UI fix commits, документация — отдельно.
+
+## 2026-12-11 — PR07: первый финальный проход
+
+HEAD a86637d,11 предметных commits. Backend build PASS; один scoped прогон voice-validation/schema/HTTP+ACL+Range+retry+forward, изменённые attachment/HTTP/reply contracts и schema upgrade42/42 PASS (/private/tmp/pr07-backend-tests.log). Клиентские recorder/attachment/lifecycle/forward state cases19/19 PASS. Scoped backend/web ESLint PASS; Stylelint одна no-descending-specificity ошибка (/private/tmp/pr07-style-lint.log).
+
+Единственный native reviewer gpt-6.1-sol/medium, fork none, read-only: P1 forged WebM Info.Duration обходит реальную длительность/целостность; P1 Item generic не содержит используемые attachments (TS2339); P2 native audio previews не включены в правило одного playing instance. Вместе с CSS finding показаны владельцу одним списком; fixes ещё не согласованы и не внесены. Web production build отложен до исправления доказанного TS blocker, без заведомо неуспешного build/typecheck. Не выдавать42/42+19/19 за закрытие найденных рисков: текущие fixtures их не покрывают.
+
+Никаких рабочих миграций/backup/restart/browser automation, повторных full suites/review loops не было. Synthetic WebM не доказывает browser playback/MP4 compatibility; host fixture encoders не ремонтировались. Ручная приёмка, публикация и PR впереди.
+
+### PR07: согласованный пакет исправлений
+
+Владелец явно разрешил исправления («да исправляй»). Исправлены все4 findings;5 focused fix commits:91ee36d AAC sample tables,8258c00 WebM framing/duration,2d0235d generic type,2ac3747 exclusive playback,42f24cb selector order. Самый большой ручной fix245строк вместе с tests; generated snapshots не читались.
+
+P1 duration: music-metadata оставлен для распознавания, authoritative duration теперь из bounded Opus packets/timestamps либо AAC-LC sample tables/fragments + byte coverage mdat. Проверяются packet framing, sample presence/границы/overlap, AudioSpecificConfig rate/channels, bound по сумме frames и presentation span; заголовки не уменьшают длительность. Один адресный follow-up того же reviewer только по новому parser обнаружил TrackTimestampScale bypass; закрыт запретом non1 scale/offset и неоднозначных критических полей, добавлен regression. Delay metadata также не уменьшает bound. Третьего review/full review повторно не было.
+
+Backend compile первый раз упал на синтаксисе нового MP4 fixture builder, builder исправлен. Повторный compile PASS. Voice/MP4 unit cases4/4 PASS; voice HTTP integration1/1 PASS (/private/tmp/pr07-voice-fixed.log). После scale fix повторены только affected3voice unit cases и compile, PASS; прочие42 успешных cases не повторялись. Клиентские affected attachment/lifecycle cases15/15 PASS, scoped backend/web ESLint PASS; Stylelint PASS. Первый production web build после TypeScript fix PASS, включая TypeScript; отдельный typecheck и повторная web сборка не запускались.
+
+Ограничения: framing/sample validation не является entropy decoder и не гарантирует качество/декодируемость звука. Реальные browser WebM/MP4 fixtures и owner microphone/mobile/RTL/codecs ручная приёмка впереди; synthetic fixtures доказывают структурные границы. Локальная0023 не применена, рабочий backend остаётся PR06; backup/restart отсутствуют. Runtime обновляется отдельно по разрешению, PR пока не открыт.
+
+### PR07: локальный runtime для ручной приёмки
+
+После явного запроса владельца «обновляй все под ручную приемку» подтверждён локальный journal23 без duration_ms. Создана ровно одна приватная pg_dump копия, проверены непустой файл и pg_restore --list. Применена0023: duration_ms присутствует, journal24. Запущен актуальный ранее собранный backend, /ready healthy; frontend не перезапускался, новая сборка и общий прогон тестов не выполнялись.
+
+Через localhost:3000 выполнен один authenticated HTTP smoke с synthetic WebM: reserve/binary PUT/send/duration1000ms/private read/Range/foreign404 и forward после source deletion PASS; /ru/messenger HTTP200. Временные accounts/sessions/conversations/messages/uploads/notices/blobs удалены. Реальную запись микрофона и браузерные codecs проверяет владелец, HTTP smoke не заменяет ручную приёмку. PR не открыт.
+
+После runtime подготовки владелец уточнил UI: старт записи значком микрофона вместо текстовой кнопки. Применён существующий mic-outline,44px круглая кнопка, aria-label/title; scoped ESLint и Stylelint PASS. Повторных tests/build/restart для этой локальной visual правки не было.

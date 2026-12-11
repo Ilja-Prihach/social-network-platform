@@ -107,8 +107,10 @@ Forward имеет собственные attachment IDs/ACL, source deletion н
 
 Owner checklist (runtime подготовлен): two accounts,10mixed/11th/size boundary/unsupported executable, cancel/retry/unknown result/new compose edits/actor swap, private native media/HEAD/Range, copy/edit-caption/reply/forward/source delete/self-hide/pins and scroll, browser video fallback/download/Unicode filenames/mobile/RTL/keyboard/Escape. Локальная0022 применена по отдельному разрешению, актуальный backend и PNG smoke через web proxy проверены. Ручная приёмка остаётся владельцу; подробности — verification-history.md.
 
-## PR07: голосовые (исходники, приёмка впереди)
+## PR07: голосовые (готовы к ручной приёмке)
 
 Микрофон → stop или лимит5минут → предпрослушивание/удаление → «Добавить к сообщению» → обычная отправка. Ошибки permission/unsupported/recording/size различаются, голосовое хранится в очереди до подтверждения отправки; cancel/retry/progress прежние. Плеер даёт play/pause/seek/speed1/1.5/2 и скачивание. Voice reply/forward/pin/list/copy показывают локализованный summary без технического filename, caption имеет приоритет; отдельного статуса прослушивания нет.
 
-Owner checklist после итоговых проверок и отдельно разрешённого runtime upgrade: permission denial/late approval/cancel/empty record/5min/background/actor swap; реальные Chromium/Firefox/Safari codecs и mobile; preview→queue→send/retry; controls/keyboard/RTL; private HEAD/Range и forward после source delete. SQL0023 пока не применена; код/написанные tests не означают PASS или ручную приёмку.
+Owner checklist после итоговых проверок и отдельно разрешённого runtime upgrade: permission denial/late approval/cancel/empty record/5min/background/actor swap; реальные Chromium/Firefox/Safari codecs и mobile; preview→queue→send/retry; controls/keyboard/RTL; private HEAD/Range и forward после source delete. Локальная0023 применена по отдельному разрешению; runtime и voice HTTP smoke через сайт PASS. Ручная приёмка владельца ещё не выполнена.
+
+PR07: scoped tests/lint/style, backend compile и production web build/TypeScript прошли после согласованных fixes. Все voice previews/message players используют единое правило pause остальных; runtime0023 подготовлен; microphone/browser codecs ручная приёмка остаётся владельцу.
