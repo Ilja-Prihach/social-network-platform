@@ -83,3 +83,9 @@ test('voice files share the stable upload queue with a 20 MiB boundary', () => {
   assert.equal(attachmentFilePolicy({ name: 'voice.m4a', size: 20 * 1024 * 1024 }).issue, null);
   assert.equal(attachmentFilePolicy({ name: 'voice.m4a', size: 20 * 1024 * 1024 + 1 }).issue, 'size');
 });
+
+test('voice summaries are localized while captions take precedence', async () => {
+  const { messagePreviewText } = await import('../src/entities/message/model/media.ts');
+  assert.equal(messagePreviewText({ text: '', attachments: [{kind:'voice',filename:'voice.weba'}] }, 'Голосовое'), 'Голосовое');
+  assert.equal(messagePreviewText({ text: 'Caption', attachments: [{kind:'voice'}] }, 'Голосовое'), 'Caption');
+});

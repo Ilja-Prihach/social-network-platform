@@ -16,8 +16,8 @@ export function formatAttachmentSize(bytes: number, locale: string) {
   const divisor = bytes >= 1024 * 1024 ? 1024 * 1024 : bytes >= 1024 ? 1024 : 1;
   return `${new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }).format(bytes / divisor)} ${divisor === 1 ? 'B' : divisor === 1024 ? 'KiB' : 'MiB'}`;
 }
-export function messagePreviewText(message: Pick<Message, 'text' | 'attachments'>) {
-  return message.text?.trim() ? message.text : (message.attachments?.[0]?.filename ?? '');
+export function messagePreviewText(message: Pick<Message, 'text' | 'attachments'>, voiceLabel = 'Voice message') {
+  return message.text?.trim() ? message.text : message.attachments?.[0]?.kind === 'voice' ? voiceLabel : (message.attachments?.[0]?.filename ?? '');
 }
 
 export function attachmentRuns<T extends { kind: 'image' | 'video' | 'file' | 'voice' }>(files: T[]): T[][] {

@@ -1,7 +1,7 @@
 'use client';
 import { useState } from 'react';
 import { useDictionary } from 'next-intlayer';
-import { messagingContent, messagePreviewText } from '@/entities/message';
+import { messagingContent, voiceContent, messagePreviewText } from '@/entities/message';
 import { type useMessagePins } from '@/features/messaging';
 import { MessageDialog } from './MessageDialog';
 import styles from './Messenger.module.scss';
@@ -12,6 +12,7 @@ export function PinnedMessagesPanel({
   pins: ReturnType<typeof useMessagePins>;
   onJump: (id: string) => void;
 }) {
+  const voiceText = useDictionary(voiceContent);
   const text = useDictionary(messagingContent),
     [open, setOpen] = useState(false);
   const first = pins.items[0];
@@ -31,7 +32,7 @@ export function PinnedMessagesPanel({
             >
               <strong>📌 {text.pinnedMessages.value}</strong>
               <span className={styles.pinned_preview_text} dir="auto">
-                {messagePreviewText(first)}
+                {messagePreviewText(first, voiceText.message.value)}
               </span>
             </button>
           )}
@@ -77,7 +78,7 @@ export function PinnedMessagesPanel({
                   onClick={() => select(message.id)}
                   dir="auto"
                 >
-                  {messagePreviewText(message)}
+                  {messagePreviewText(message, voiceText.message.value)}
                 </button>
                 <button
                   className={styles.message_action}

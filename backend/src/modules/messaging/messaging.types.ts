@@ -3,6 +3,7 @@ export interface MessageReactions {
   myReaction: string | null;
 }
 export interface MessageQuote {
+  attachmentKind: MessageAttachment['kind'] | null;
   id: string;
   author: {profileId:number;userName:string}|null;
   text: string|null;
@@ -51,6 +52,7 @@ export interface Conversation {
   id: string;
   peer: { profileId: number; userName: string; avatarUrl: string | null };
   lastMessage: {
+    attachmentKind: MessageAttachment['kind'] | null;
     id: string;
     text: string | null;
     deletedAt: string | null;

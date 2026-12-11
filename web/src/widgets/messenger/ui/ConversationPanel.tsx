@@ -14,7 +14,7 @@ import {
   useMessageVisibility,
   PresenceLabel,
 } from '@/features/messaging';
-import { messagingContent, messagePreviewText } from '@/entities/message';
+import { messagingContent, voiceContent, messagePreviewText } from '@/entities/message';
 import { Button } from '@/shared/ui/Button';
 import { Icon } from '@/shared/ui/Icon';
 import { isApiError } from '@/shared/api/types';
@@ -67,6 +67,7 @@ export function ConversationPanel({
   const [highlighted, setHighlighted] = useState<string | null>(null);
   const messageJump = useRef(createMessageJump());
   const [jumpRequest, setJumpRequest] = useState(0);
+  const voiceText = useDictionary(voiceContent);
   const text = useDictionary(messagingContent),
     { locale } = useLocale();
   const viewport = useRef<HTMLDivElement>(null);
@@ -434,7 +435,7 @@ export function ConversationPanel({
                               </strong>
                               <span dir="auto">
                                 {message.replyTo.state === 'available'
-                                  ? message.replyTo.text
+                                  ? message.replyTo.attachmentKind === 'voice' ? voiceText.message.value : message.replyTo.text
                                   : message.replyTo.state === 'deleted'
                                     ? text.deleted.value
                                     : text.originalUnavailable.value}
@@ -462,7 +463,7 @@ export function ConversationPanel({
                               {actionCode === 'MESSAGE_VERSION_CONFLICT' && (
                                 <div className={styles.edit_conflict}>
                                   <span>{text.serverVersion.value}</span>
-                                  <blockquote dir="auto">{messagePreviewText(message)}</blockquote>
+                                  <blockquote dir="auto">{messagePreviewText(message, voiceText.message.value)}</blockquote>
                                   <button
                                     className={styles.message_action}
                                     type="button"
@@ -741,7 +742,7 @@ export function ConversationPanel({
                                     void (async () => {
                                       try {
                                         await navigator.clipboard.writeText(
-                                          messagePreviewText(message),
+                                          messagePreviewText(message, voiceText.message.value),
                                         );
                                         showAlert(text.copied.value, 'success');
                                       } catch {
@@ -842,7 +843,7 @@ export function ConversationPanel({
                     {context.preview.isFetching && !context.replySource
                       ? text.loading.value
                       : context.replySource && !context.replySource.deletedAt
-                        ? messagePreviewText(context.replySource)
+                        ? messagePreviewText(context.replySource, voiceText.message.value)
                         : text.originalUnavailable.value}
                   </p>
                 </div>
