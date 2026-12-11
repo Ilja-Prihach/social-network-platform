@@ -2,6 +2,7 @@
 import { useDictionary } from 'next-intlayer';
 import { voiceContent, pauseOtherVoice } from '@/entities/message';
 import { useVoiceRecording } from '@/features/messaging';
+import { Icon } from '@/shared/ui/Icon';
 import styles from './Messenger.module.scss';
 
 export function VoiceRecorder({ actor, conversation, disabled, onAdd }: {
@@ -13,8 +14,9 @@ export function VoiceRecorder({ actor, conversation, disabled, onAdd }: {
   const seconds = Math.floor(voice.elapsed / 1000);
   const time = `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
   return <section className={styles.voice_recorder} aria-label={text.record.value}>
-    {voice.phase === 'idle' && <button type="button" className={styles.voice_record_button} disabled={disabled} onClick={() => void voice.start()}>
-      <span aria-hidden="true">●</span> {text.record.value}
+    {voice.phase === 'idle' && <button type="button" className={styles.voice_record_button} disabled={disabled}
+      aria-label={text.record.value} title={text.record.value} onClick={() => void voice.start()}>
+      <span aria-hidden="true"><Icon iconId="mic-outline" /></span>
     </button>}
     {voice.phase === 'requesting' && <span role="status">{text.requesting.value}</span>}
     {(voice.phase === 'recording' || voice.phase === 'stopping') && <>
