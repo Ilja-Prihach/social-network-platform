@@ -64,7 +64,7 @@ export function MessageAttachments({ actor, message }: { actor: string; message:
               ))}
             </div>
           );
-        if (file.kind === 'voice') return <VoicePlayer key={file.id} src={source(file.id)} durationMs={file.durationMs} download={source(file.id, true)} />;
+        if (file.kind === 'voice') return <VoicePlayer key={file.id} src={source(file.id)} durationMs={file.durationMs} waveform={file.waveform} download={source(file.id, true)} />;
         if (file.kind === 'video')
           return (
             <div className={styles.media_video_card} key={file.id}>
