@@ -56,8 +56,8 @@ PR38 merged по сообщению владельца. Ветка feat/messagin
 
 По отдельному разрешению владельца создана одна проверенная backup-копия, применена0022 (journal23), backend перезапущен, /ready healthy. PNG upload/send/native read/range/foreign denial и forward после source delete через localhost:3000 PASS; временные данные удалены, messenger page HTTP200. Ручная приёмка владельца, push/PR ещё не выполнены. План/критерии: openspec/changes/messaging-attachments/tasks.md.
 
-### PR07: voice — готов к ручной приёмке
+### PR07: voice — переработка UX, финальный проход впереди
 
-PR40 merged по сообщению владельца. feat/messaging-voice-messages от928a9ab, карточка В работе.11 предметных commits и5 небольших fix commits завершены; music-metadata13.3.0 отдельно разрешена.4 findings полного review показаны владельцу и исправлены после его согласования; дополнительная сверка только нового timing parser закрыта scale regression, без повторного full review.
+Владелец отклонил предыдущий voice flow и подтвердил Telegram-подобную переработку: mic возле send, hold/release, lock/cancel, pause/resume/preview и measured waveform, direct voice send без общей file queue с сохранением draft. Trim/view-once отдельными карточками. feat/messaging-voice-messages, PR не открыт.
 
-Backend исходный scope42/42, web19/19 PASS; после fixes только affected voice/MP4 units4/4, voice HTTP1/1 и client15/15 PASS. Scoped lint/style, backend compile и production web build/TypeScript PASS. Подробности/ограничения verification-history.md. По отдельному запросу владельца одна проверенная backup-копия, SQL0023/journal24 и актуальный backend /ready healthy. Voice upload/send/duration/private GET/Range/foreign404/forward-after-delete через web proxy PASS, messenger page200; fixtures удалены. Owner microphone/browser/mobile/RTL QA и PR впереди. Generated snapshot не читался.
+Переработка исходников сохранена небольшими commits после1fb34b0; новый scoped pass и review ещё не выполнены, предыдущие PASS не означают проверку нового flow. Существующий runtime0023/journal24 и прежние API smoke успешны; новая0024 waveform пока не применена. Дальше targeted tests/review, findings владельцу до fixes, затем runtime и owner manual QA в пределах разрешений.

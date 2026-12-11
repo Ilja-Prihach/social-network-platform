@@ -340,3 +340,7 @@ Owner подтвердил: «архивы не смотрим что внутр
 ## 2026-12-11 — PR07: reuse private media для голосовых
 
 Следующий этап после подтверждённого merge PR40: recording→preview→ordinary upload/send; отдельное хранилище/доставка не вводятся. Владелец отдельно разрешил music-metadata13.3.0 вместо общего самописного metadata parser/FFmpeg runtime. Изменения package/lock только для неё. Voice20МиБ/300sec, native format selection WebM/Opus или MP4/AAC, прежняя caption/lifecycle семантика. Recording File переходит в очередь после явного подтверждения, тексты/файлы черновика не стираются. Metadata parser не является decoder; до приёмки нужна проверка forged timing/truncation/real browser compatibility.
+
+## 2026-12-11 — PR07: Telegram-подобная переделка обычного voice UX
+
+Владелец отклонил весь прежний preview→file queue flow, затем разрешил переработку. Новый voice отправляется напрямую, микрофон рядом с send, gestures/lock/pause/resume и waveform player; текст/другие вложения сохраняются. Waveform — display metadata, не duration/auth evidence. Обрезка и одноразовые явно вынесены в отдельные карточки «Идеи» (PVTI_lAHOBX6bH84BtX3zzhQsSpU, PVTI_lAHOBX6bH84BtX3zzhQsSpc). Это решение заменяет прежнюю UX часть PR07, backend ACL и packet duration enforcement сохраняются.

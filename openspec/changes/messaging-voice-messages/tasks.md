@@ -52,9 +52,11 @@ HEAD a86637d,11 commits. Backend compile PASS; scoped backend tests42/42 PASS (/
 Уточнение владельца при ручной подготовке: старт записи только значком микрофона без видимой текстовой надписи. Использован существующий mic-outline,44px control, aria-label/title сохранены; scoped ESLint/Stylelint PASS, app build/runtime не повторять ради этой правки.
 
 ## 6. Approved UX rework — small commits
-- [ ] 6.1 Waveform nullable schema0024, bounded immutable reserve metadata + DTO/consumers/contracts, migration snapshot не читать.
-- [ ] 6.2 Recorder pause/resume/active elapsed/preview и measured waveform, все ресурсы/late permission/epoch cleanup; state cases.
-- [ ] 6.3 Actor-scoped direct voice send/ACK/retry/cancel и immutable attempt, не использовать общую file queue; targeted cases.
-- [ ] 6.4 Mic рядом с send, pointer hold/cancel/lock и keyboard/quick click, recording panel вместо textarea без потери черновика.
-- [ ] 6.5 Custom preview/message waveform player, seek/speed/exclusive playback, six locales/mobile/RTL/a11y.
+- [x] 6.1 Waveform nullable schema0024, bounded immutable reserve metadata + DTO/consumers/contracts, migration snapshot не читать.
+- [x] 6.2 Recorder pause/resume/active elapsed/preview и measured waveform, все ресурсы/late permission/epoch cleanup; state cases.
+- [x] 6.3 Actor-scoped direct voice send/ACK/retry/cancel и immutable attempt, не использовать общую file queue; targeted cases.
+- [x] 6.4 Mic рядом с send, pointer hold/cancel/lock и keyboard/quick click, recording panel вместо textarea без потери черновика.
+- [x] 6.5 Custom preview/message waveform player, seek/speed/exclusive playback, six locales/mobile/RTL/a11y.
 - [ ] 6.6 Один scoped pass и review нового diff, findings одним списком владельцу до fixes; actual results/docs/board. Runtime/owner QA отдельно; PR без запроса не открывать.
+
+UX source commits после1fb34b0: waveform/schema+contract, pause/resume+meter, direct delivery/retry, waveform player, gestures/mic возле send/locales и responsive styles. Tests написаны, запускаются только итоговым scoped pass. Свежий review ограничить этим новым diff, не повторять старый audio parser/full42cases. Новая0024 не применена. Future trim/view-once карточки PVTI_lAHOBX6bH84BtX3zzhQsSpU/PVTI_lAHOBX6bH84BtX3zzhQsSpc.
