@@ -19,7 +19,7 @@ export interface MessageReactorsPage {
   nextCursor:string|null;
 }
 export interface MessageAttachment {
- id:string;filename:string;kind:'image'|'video'|'file';mimeType:string;size:number;width:number|null;height:number|null;
+ id:string;filename:string;kind:'image'|'video'|'file'|'voice';mimeType:string;size:number;width:number|null;height:number|null;durationMs:number|null;
 }
 export interface Message extends MessageReactions {
   attachments:MessageAttachment[];

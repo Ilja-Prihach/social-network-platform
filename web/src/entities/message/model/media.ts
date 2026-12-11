@@ -20,7 +20,7 @@ export function messagePreviewText(message: Pick<Message, 'text' | 'attachments'
   return message.text?.trim() ? message.text : (message.attachments?.[0]?.filename ?? '');
 }
 
-export function attachmentRuns<T extends { kind: 'image' | 'video' | 'file' }>(files: T[]): T[][] {
+export function attachmentRuns<T extends { kind: 'image' | 'video' | 'file' | 'voice' }>(files: T[]): T[][] {
   const runs: T[][] = [];
   for (const file of files) {
     const last = runs.at(-1);

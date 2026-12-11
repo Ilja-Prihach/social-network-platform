@@ -9,6 +9,7 @@ export interface MessageUpload {
   mimeType: string | null;
   width: number | null;
   height: number | null;
+  durationMs: number | null;
 }
 const root = '/api/v1/messaging';
 const headers = (actor: string) => ({ 'X-Expected-Viewer': actor, 'X-CSRF-Protection': '1' });
