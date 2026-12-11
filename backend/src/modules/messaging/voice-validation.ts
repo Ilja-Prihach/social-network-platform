@@ -1,6 +1,8 @@
-import { stat } from 'node:fs/promises';
+import { readFile, stat } from 'node:fs/promises';
 import { parseFile, TrackType } from 'music-metadata';
 import { PublicHttpError } from '../../shared/public-http-error';
+import { webmVoiceDuration } from './voice-webm';
+import { mp4VoiceDuration } from './voice-mp4';
 
 const invalidVoice = () =>
   new PublicHttpError(400, 'INVALID_ATTACHMENT', 'The voice recording cannot be read');
@@ -28,12 +30,10 @@ export async function validateVoice(input: string, mimeType: 'audio/webm' | 'aud
       (!webm && (format.container?.startsWith('EBML') || track.codecId !== 'mp4a' ||
         !format.codec?.includes('AAC')))
     ) throw invalidVoice();
-    // Include every available presentation/track duration; never accept unknown timing.
-    const timings = [track.duration, format.duration, format.containerDuration]
-      .filter((value): value is number => value !== undefined);
-    if (!timings.length || timings.some((value) => !Number.isFinite(value) || value <= 0))
-      throw invalidVoice();
-    const durationMs = Math.ceil(Math.max(...timings) * 1000);
+    // Independent packet/sample timing: Info.Duration/mdhd may be forged.
+    const bytes = await readFile(input);
+    const durationMs = webm ? webmVoiceDuration(bytes) : mp4VoiceDuration(bytes);
+    if (!Number.isFinite(durationMs) || durationMs <= 0) throw invalidVoice();
     if (durationMs > 300000)
       throw new PublicHttpError(400, 'VOICE_TOO_LONG', 'Record up to five minutes');
     return { kind: 'voice' as const, mimeType, fileSize, width: null, height: null, durationMs };

@@ -39,3 +39,21 @@ test('voice parser rejects over-limit, unknown-codec, video and corrupt containe
     await rm(dir, { recursive: true, force: true });
   }
 });
+
+test('forged short duration cannot hide long, missing or broken WebM packets', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'voice-forged-'));
+  try {
+    const path = join(dir, 'voice');
+    const long = voiceWebm(300001, 'A_OPUS', 2, { declaredDuration: 1 });
+    await writeFile(path, long);
+    await assert.rejects(validateVoice(path, 'audio/webm'), { status: 400 });
+    for (const options of [{declaredDuration:1,noBlocks:true}, {declaredDuration:1,packet:Buffer.alloc(0)}, {declaredDuration:1,packet:Buffer.from([255])}, {declaredDuration:1,trackScale:1000}, {trackScale:NaN}]) {
+      await writeFile(path, voiceWebm(40, 'A_OPUS', 2, options));
+      await assert.rejects(validateVoice(path, 'audio/webm'));
+    }
+    await writeFile(path, voiceWebm(40).subarray(0, -1));
+    await assert.rejects(validateVoice(path, 'audio/webm'));
+    await writeFile(path, voiceWebm(40, 'A_OPUS', 2, {declaredDuration:1,unknownSizes:true}));
+    assert.equal((await validateVoice(path, 'audio/webm')).durationMs, 40);
+  } finally { await rm(dir, {recursive:true,force:true}); }
+});
