@@ -1,8 +1,9 @@
 import type { InfiniteData, QueryClient, QueryKey } from '@tanstack/react-query';
-import type { MessageQuote } from '@/entities/message';
+import type { MessageAttachment, MessageQuote } from '@/entities/message';
 type Item = {
   id: string;
   version: number;
+  attachments?: MessageAttachment[];
   text: string | null;
   deletedAt: string | null;
   readAt: string | null;
