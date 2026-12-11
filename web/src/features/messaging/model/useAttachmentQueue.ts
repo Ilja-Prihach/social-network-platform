@@ -9,7 +9,7 @@ export interface AttachmentQueueItem {
   preview?: string;
   status: 'queued' | 'uploading' | 'ready' | 'error';
   progress: number;
-  issue: 'format' | 'size' | 'upload' | null;
+  issue: 'format' | 'size' | 'upload' | 'duration' | null;
   upload?: MessageUpload;
   renew?: boolean;
 }
@@ -70,13 +70,14 @@ export function useAttachmentQueue(actor: string, conversation: string) {
           );
           if (mounted.current && current() === actor)
             patch(item.id, { status: 'ready', upload: uploaded, progress: 100 });
-        } catch {
+        } catch (error) {
+          const failure = error as { status?: number; data?: { error?: { code?: string } } };
           if (
             mounted.current &&
             current() === actor &&
             state.current.some((entry) => entry.id === item.id)
           )
-            patch(item.id, { status: 'error', issue: 'upload' });
+            patch(item.id, { status: 'error', issue: failure.data?.error?.code === 'VOICE_TOO_LONG' ? 'duration' : 'upload', renew: failure.status === 404 });
         } finally {
           controllers.current.delete(item.id);
         }
@@ -119,7 +120,7 @@ export function useAttachmentQueue(actor: string, conversation: string) {
         const id = crypto.randomUUID(),
           policy = attachmentFilePolicy(file);
         const preview =
-          !policy.issue && policy.kind === 'image' ? URL.createObjectURL(file) : undefined;
+          !policy.issue && (policy.kind === 'image' || policy.kind === 'voice') ? URL.createObjectURL(file) : undefined;
         if (preview) urls.current.set(id, preview);
         return {
           id,

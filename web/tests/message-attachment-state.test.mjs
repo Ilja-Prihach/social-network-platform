@@ -77,3 +77,9 @@ test('mixed attachment runs preserve document/image/video order and group only a
   assert.deepEqual(runs.flat(), files);
   assert.equal(runs[0][0], files[0]);
 });
+
+test('voice files share the stable upload queue with a 20 MiB boundary', () => {
+  assert.equal(attachmentFilePolicy({ name: 'voice.weba', size: 1024 }).kind, 'voice');
+  assert.equal(attachmentFilePolicy({ name: 'voice.m4a', size: 20 * 1024 * 1024 }).issue, null);
+  assert.equal(attachmentFilePolicy({ name: 'voice.m4a', size: 20 * 1024 * 1024 + 1 }).issue, 'size');
+});

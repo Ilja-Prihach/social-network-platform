@@ -2,7 +2,7 @@
 import { useRef } from 'react';
 import Image from 'next/image';
 import { useDictionary, useLocale } from 'next-intlayer';
-import { messagingContent, formatAttachmentSize } from '@/entities/message';
+import { messagingContent, voiceContent, formatAttachmentSize } from '@/entities/message';
 import { ATTACHMENT_ACCEPT, type useAttachmentQueue } from '@/features/messaging';
 import styles from './Messenger.module.scss';
 export function AttachmentComposer({
@@ -16,6 +16,7 @@ export function AttachmentComposer({
 }) {
   const input = useRef<HTMLInputElement>(null),
     text = useDictionary(messagingContent),
+    voice = useDictionary(voiceContent),
     { locale } = useLocale();
   return (
     <div className={styles.attachment_composer}>
@@ -45,14 +46,16 @@ export function AttachmentComposer({
           {queue.items.map((item, index) => {
             const locked = lockedIds.includes(item.id);
             const issue =
-              item.issue === 'format'
+              item.issue === 'duration' ? voice.limit.value : item.issue === 'format'
                 ? text.attachmentInvalid.value
                 : item.issue === 'size'
                   ? text.attachmentSize.value
                   : text.attachmentFailed.value;
             return (
               <li key={item.id} className={styles.attachment_queued}>
-                {item.preview ? (
+                {item.preview && /\.(weba|m4a)$/i.test(item.file.name) ? (
+                  <audio controls preload="none" src={item.preview} aria-label={voice.preview.value} className={styles.voice_queue_preview} />
+                ) : item.preview ? (
                   <Image
                     src={item.preview}
                     unoptimized
@@ -67,7 +70,7 @@ export function AttachmentComposer({
                   </span>
                 )}
                 <div className={styles.attachment_queue_copy}>
-                  <strong dir="auto">{item.file.name}</strong>
+                  <strong dir="auto">{/\.(weba|m4a)$/i.test(item.file.name) ? voice.message.value : item.file.name}</strong>
                   <span>{formatAttachmentSize(item.upload?.size ?? item.file.size, locale)}</span>
                   {item.status === 'uploading' ? (
                     <>

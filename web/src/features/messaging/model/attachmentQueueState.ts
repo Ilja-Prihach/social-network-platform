@@ -1,11 +1,11 @@
 export const ATTACHMENT_ACCEPT =
-  '.jpg,.jpeg,.png,.webp,.gif,.mp4,.webm,.mov,.pdf,.txt,.csv,.docx,.xlsx,.pptx,.zip,.7z,.rar';
+  '.weba,.m4a,.jpg,.jpeg,.png,.webp,.gif,.mp4,.webm,.mov,.pdf,.txt,.csv,.docx,.xlsx,.pptx,.zip,.7z,.rar';
 const images = new Set(['jpg', 'jpeg', 'png', 'webp', 'gif']),
   videos = new Set(['mp4', 'webm', 'mov']);
 const allowed = new Set(ATTACHMENT_ACCEPT.split(',').map((value) => value.slice(1)));
 export function attachmentFilePolicy(file: { name: string; size: number }) {
   const extension = file.name.split('.').at(-1)?.toLowerCase() ?? '';
-  const kind = images.has(extension) ? 'image' : videos.has(extension) ? 'video' : 'file';
+  const kind = ['weba', 'm4a'].includes(extension) ? 'voice' : images.has(extension) ? 'image' : videos.has(extension) ? 'video' : 'file';
   const issue = !allowed.has(extension)
     ? 'format'
     : file.size < 1 || file.size > (kind === 'video' ? 100 : 20) * 1024 * 1024
