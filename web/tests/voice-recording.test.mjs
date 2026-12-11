@@ -1,18 +1,19 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { VoiceRecording } from '../src/features/messaging/model/voiceRecording.ts';
+import { VoiceRecording, compressWaveform } from '../src/features/messaging/model/voiceRecording.ts';
 
 function fixture(getStream) {
-  let stops = 0;
+  let stops = 0, now = 0;
+  const track = {enabled:true,stop:()=>stops++};
   const recorder = { state: 'inactive', mimeType: 'audio/webm;codecs=opus',
-    start() { this.state = 'recording'; }, stop() { this.state = 'inactive'; } };
-  const stream = { getTracks: () => [{ stop: () => stops++ }] };
+    start() { this.state = 'recording'; }, pause() { this.state = 'paused'; }, resume() { this.state = 'recording'; }, requestData() {}, stop() { this.state = 'inactive'; } };
+  const stream = { getTracks: () => [track], getAudioTracks: () => [track] };
   const updates = [];
   const session = new VoiceRecording((state) => updates.push(state), {
     supports: (type) => type.includes('webm'), getStream: getStream ?? (() => Promise.resolve(stream)),
-    create: () => recorder, now: () => 0,
+    create: () => recorder, now: () => now,
   });
-  return { session, recorder, stream, updates, stops: () => stops };
+  return { session, recorder, stream, updates, track, setNow: (value) => {now=value;}, stops: () => stops };
 }
 test('permission arriving after cancellation closes tracks and cannot restart capture', async () => {
   let resolve;
@@ -49,4 +50,20 @@ test('permission denial and unavailable formats do not leave an active session',
   const unsupported = new VoiceRecording(() => {}, { supports: () => false });
   await unsupported.start();
   assert.equal(unsupported.state.error, 'unsupported');
+});
+
+test('paused time does not consume the recording limit and preview can resume', async () => {
+  const f = fixture(); await f.session.start(); f.setNow(1000); f.session.pause();
+  assert.equal(f.session.state.elapsed,1000); assert.equal(f.track.enabled,false);
+  f.recorder.ondataavailable({data:new Blob(['first'])});
+  assert.equal(f.session.state.phase,'paused'); assert.equal(f.session.state.file.size,5);
+  f.setNow(60000); f.session.resume(); assert.equal(f.track.enabled,true);
+  assert.equal(f.session.state.file,null); f.setNow(61000); f.session.pause();
+  assert.equal(f.session.state.elapsed,2000); f.session.cancel();
+});
+test('waveform uses measured values and keeps silence flat', () => {
+  const peaks = compressWaveform([0,1,0.25,0]);
+  assert.equal(peaks.length,64); assert.equal(Math.max(...peaks),1000);
+  assert.equal(peaks[0],0); assert.ok(peaks.some((value)=>value===500));
+  assert.deepEqual(compressWaveform([]),Array(64).fill(0));
 });
