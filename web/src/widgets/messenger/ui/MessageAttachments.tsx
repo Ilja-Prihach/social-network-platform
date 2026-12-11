@@ -9,6 +9,7 @@ import {
   formatAttachmentSize,
   type Message,
 } from '@/entities/message';
+import { VoicePlayer } from './VoicePlayer';
 import { MessageDialog } from './MessageDialog';
 import styles from './Messenger.module.scss';
 export function MessageAttachments({ actor, message }: { actor: string; message: Message }) {
@@ -63,6 +64,7 @@ export function MessageAttachments({ actor, message }: { actor: string; message:
               ))}
             </div>
           );
+        if (file.kind === 'voice') return <VoicePlayer key={file.id} src={source(file.id)} durationMs={file.durationMs} download={source(file.id, true)} />;
         if (file.kind === 'video')
           return (
             <div className={styles.media_video_card} key={file.id}>
