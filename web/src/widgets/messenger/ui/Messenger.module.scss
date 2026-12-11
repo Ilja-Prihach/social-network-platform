@@ -1445,3 +1445,112 @@
     grid-template-columns: repeat(auto-fit, minmax(90px, 1fr));
   }
 }
+
+.voice_recorder {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 0;
+
+  small {
+    font-size: 11px;
+    color: var(--light-900-color);
+  }
+}
+
+.voice_record_button,
+.voice_play_button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: 0;
+  border-radius: 999px;
+  padding: 10px 14px;
+  color: var(--light-100-color);
+  background: var(--accent-500-color);
+  cursor: pointer;
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: default;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--accent-100-color);
+    outline-offset: 3px;
+  }
+}
+
+.voice_timer {
+  font-variant-numeric: tabular-nums;
+  color: var(--danger-300-color);
+}
+
+.voice_preview {
+  display: flex;
+  flex: 1 1 100%;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+
+  audio {
+    max-width: 100%;
+  }
+}
+
+.voice_queue_preview {
+  width: 180px;
+  max-width: 100%;
+}
+
+.voice_player {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  width: 320px;
+  max-width: 100%;
+  padding: 8px 4px;
+}
+
+.voice_play_button {
+  width: 44px;
+  height: 44px;
+  padding: 0;
+}
+
+.voice_player_body {
+  min-width: 0;
+
+  strong {
+    font-size: 12px;
+  }
+
+  input {
+    width: 100%;
+    min-width: 0;
+    accent-color: var(--accent-100-color);
+
+    &:focus-visible {
+      outline: 2px solid var(--accent-100-color);
+      outline-offset: 3px;
+    }
+  }
+}
+
+.voice_player_meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  color: var(--light-900-color);
+}
+
+.voice_player_error {
+  grid-column: 1 / -1;
+  font-size: 12px;
+}
