@@ -27,3 +27,5 @@ export { availableForwardTarget } from './model/forwardState';
 export {useAttachmentQueue} from './model/useAttachmentQueue';
 export type {AttachmentQueueItem} from './model/useAttachmentQueue';
 export {ATTACHMENT_ACCEPT} from './model/attachmentQueueState';
+
+export { useVoiceRecording } from './model/useVoiceRecording';

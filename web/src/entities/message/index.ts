@@ -39,3 +39,5 @@ export type {MessageUpload} from './api/attachmentsApi';
 export {formatAttachmentSize,messagePreviewText} from './model/media';
 
 export {attachmentRuns} from './model/media';
+
+export { default as voiceContent } from './voice.content';

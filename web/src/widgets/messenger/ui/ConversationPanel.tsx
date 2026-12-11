@@ -21,6 +21,7 @@ import { isApiError } from '@/shared/api/types';
 import { PeerAvatar } from './PeerAvatar';
 import { MessageMenu } from './MessageMenu';
 import { MessageAttachments } from './MessageAttachments';
+import { VoiceRecorder } from './VoiceRecorder';
 import { AttachmentComposer } from './AttachmentComposer';
 import { PinnedMessagesPanel } from './PinnedMessagesPanel';
 import { ConversationActions } from './ConversationActions';
@@ -825,6 +826,9 @@ export function ConversationPanel({
               lockedIds={draft.attempt?.attachmentIds}
               attempt={!!draft.attempt}
             />
+            <VoiceRecorder actor={actor} conversation={id}
+              disabled={draft.pending || !!draft.attempt || uploads.items.length >= 10}
+              onAdd={(file) => uploads.add([file])} />
             {draft.replyTo && (
               <div className={styles.reply_selection}>
                 <div>
