@@ -7,7 +7,7 @@
 ## ADDED Requirements
 
 ### Requirement: Recording and preview
-Система SHALL предоставлять запись до300секунд, остановку, предпрослушивание и удаление до явной отправки.
+Система SHALL предоставлять запись до300секунд, остановку, предпрослушивание/удаление, hold-release прямую отправку и фиксацию записи для явной отправки.
 
 #### Scenario: Maximum duration
 - **WHEN** запись достигает300секунд
@@ -42,3 +42,22 @@
 #### Scenario: Browser codec limitation
 - **WHEN** браузер не воспроизводит codec записи
 - **THEN** пользователь видит понятную ошибку и может скачать доступный ему файл.
+
+### Requirement: Integrated voice composer
+Система SHALL размещать микрофон возле send, отправлять voice непосредственно и сохранять текстовый черновик/общую очередь вложений.
+
+#### Scenario: Hold release and locked recording
+- **WHEN** пользователь удерживает микрофон и отпускает его после начала записи
+- **THEN** отправляется отдельное голосовое без «Добавить к сообщению»; жест отмены удаляет запись, жест lock или quick click оставляет запись под явным управлением pause/resume/send.
+
+#### Scenario: Paused preview and active-time limit
+- **WHEN** locked запись приостановлена
+- **THEN** доступны предпрослушивание/продолжение/удаление/send, пауза не расходует лимит активной записи.
+
+#### Scenario: Recording waveform
+- **WHEN** voice содержит валидную waveform metadata
+- **THEN** preview и полученное сообщение показывают измеренную волну и seek; metadata не влияет на server duration или права доступа.
+
+#### Scenario: Unknown direct send result
+- **WHEN** результат voice send неизвестен и пользователь повторяет попытку
+- **THEN** повтор сохраняет upload/message identity и reply snapshot, а текст и другие файлы черновика не очищаются.

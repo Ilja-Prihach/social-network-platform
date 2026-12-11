@@ -50,3 +50,11 @@ HEAD a86637d,11 commits. Backend compile PASS; scoped backend tests42/42 PASS (/
 По отдельному запросу «обновляй все под ручную приемку» runtime подготовлен: одна проверенная backup-копия,0023/journal24, один backend restart и /ready healthy; voice web-proxy smoke PASS, page200, fixtures удалены. Frontend restart/build/full checks не повторялись. Следующий шаг5.5 owner microphone/browser QA; PR только по запросу.
 
 Уточнение владельца при ручной подготовке: старт записи только значком микрофона без видимой текстовой надписи. Использован существующий mic-outline,44px control, aria-label/title сохранены; scoped ESLint/Stylelint PASS, app build/runtime не повторять ради этой правки.
+
+## 6. Approved UX rework — small commits
+- [ ] 6.1 Waveform nullable schema0024, bounded immutable reserve metadata + DTO/consumers/contracts, migration snapshot не читать.
+- [ ] 6.2 Recorder pause/resume/active elapsed/preview и measured waveform, все ресурсы/late permission/epoch cleanup; state cases.
+- [ ] 6.3 Actor-scoped direct voice send/ACK/retry/cancel и immutable attempt, не использовать общую file queue; targeted cases.
+- [ ] 6.4 Mic рядом с send, pointer hold/cancel/lock и keyboard/quick click, recording panel вместо textarea без потери черновика.
+- [ ] 6.5 Custom preview/message waveform player, seek/speed/exclusive playback, six locales/mobile/RTL/a11y.
+- [ ] 6.6 Один scoped pass и review нового diff, findings одним списком владельцу до fixes; actual results/docs/board. Runtime/owner QA отдельно; PR без запроса не открывать.

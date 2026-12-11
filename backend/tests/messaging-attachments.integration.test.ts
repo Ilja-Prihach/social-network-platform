@@ -231,6 +231,7 @@ test('attachment-only sends claim ordered owner uploads atomically and retain ca
       'kind',
       'mimeType',
       'size',
+      'waveform',
       'width',
     ]);
     assert.equal(

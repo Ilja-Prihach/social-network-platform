@@ -10,6 +10,7 @@ export interface MessageUpload {
   width: number | null;
   height: number | null;
   durationMs: number | null;
+  waveform: number[] | null;
 }
 const root = '/api/v1/messaging';
 const headers = (actor: string) => ({ 'X-Expected-Viewer': actor, 'X-CSRF-Protection': '1' });
@@ -26,13 +27,14 @@ export async function uploadMessageFile(
   file: File,
   signal: AbortSignal,
   onProgress: (percent: number) => void,
+  waveform?: number[] | null,
 ): Promise<MessageUpload> {
   if (signal.aborted) throw new DOMException('Upload cancelled', 'AbortError');
   try {
     // Keep the tiny reservation request alive on cancel; its acknowledgement lets us clean up the exact reserved ID.
     const reserved = await baseApi<MessageUpload>(
       `${root}/conversations/${encodeURIComponent(conversation)}/uploads`,
-      { method: 'POST', headers: headers(actor), body: { id, name: file.name, size: file.size } },
+      { method: 'POST', headers: headers(actor), body: { id, name: file.name, size: file.size, ...(waveform ? {waveform} : {}) } },
     );
     if (signal.aborted) throw new DOMException('Upload cancelled', 'AbortError');
     if (reserved.ready) {

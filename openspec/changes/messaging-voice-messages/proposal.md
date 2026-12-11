@@ -24,3 +24,7 @@
 ## Impact
 
 Backend messaging storage/validation/schema/reads и DTO consumers, web entities/message, features/messaging, widgets/messenger, six locales, focused tests и API/current-state docs. Предполагается additive SQL0023. Доступ/CSRF/retry/cleanup переиспользуются. Зависимости, env, инфраструктура и рабочий runtime без отдельного разрешения не меняются.
+
+## Approved UX revision
+
+Текущий flow владельцем отклонён. Подтверждена переделка обычного voice UX: микрофон рядом с send, hold/release, quick-click/keyboard locked recording, slide cancel/lock, pause/resume, preview, direct voice send без общей очереди файлов, реальная waveform. Обрезка и view-once — отдельные задачи. Существующий backend private upload/claim/ACL сохраняется; добавляется bounded waveform display metadata.

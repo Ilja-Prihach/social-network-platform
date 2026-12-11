@@ -61,13 +61,16 @@ export function attachmentPolicy(name: string) {
   return policy;
 }
 export function reserveAttachment(body: unknown) {
-  const fields = messageFields(body, ['id', 'name', 'size']),
+  const fields = messageFields(body, ['id', 'name', 'size', 'waveform']),
     name = attachmentName(fields.name),
     policy = attachmentPolicy(name);
   if (!Number.isSafeInteger(fields.size) || (fields.size as number) < 1) throw invalid();
   if ((fields.size as number) > policy.limit * MiB)
     throw new PublicHttpError(413, 'ATTACHMENT_TOO_LARGE', 'The attachment exceeds its size limit');
-  return { id: messagingId(fields.id), name, size: fields.size as number };
+  const waveform = fields.waveform ?? null;
+  if (waveform !== null && (policy.kind !== 'voice' || !Array.isArray(waveform) ||
+    waveform.length !== 64 || waveform.some((value) => !Number.isInteger(value) || value < 0 || value > 1000))) throw invalid();
+  return { id: messagingId(fields.id), name, size: fields.size as number, waveform: waveform as number[] | null };
 }
 export async function validateAttachment(
   name: string,
