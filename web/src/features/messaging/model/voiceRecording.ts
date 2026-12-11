@@ -70,17 +70,21 @@ export class VoiceRecording {
   pause() {
     if (this.state.phase !== 'recording') return;
     this.activeMs = this.elapsed();
-    this.recorder?.pause();
-    this.stream?.getAudioTracks().forEach((track) => { track.enabled = false; });
-    this.update({phase:'paused',elapsed:this.activeMs});
-    this.recorder?.requestData();
+    try {
+      this.recorder?.pause();
+      this.stream?.getAudioTracks().forEach((track) => { track.enabled = false; });
+      this.update({phase:'paused',elapsed:this.activeMs});
+      this.recorder?.requestData();
+    } catch { this.cancel(); this.update({error:'recording'}); }
   }
   resume() {
     if (this.state.phase !== 'paused' || this.activeMs >= MAX_VOICE_MS) return;
-    this.dropPreview();
-    this.stream?.getAudioTracks().forEach((track) => { track.enabled = true; });
-    this.recorder?.resume(); this.started = this.ports.now();
-    this.update({phase:'recording',file:null,url:null});
+    try {
+      this.dropPreview();
+      this.stream?.getAudioTracks().forEach((track) => { track.enabled = true; });
+      this.recorder?.resume(); this.started = this.ports.now();
+      this.update({phase:'recording',file:null,url:null});
+    } catch { this.cancel(); this.update({error:'recording'}); }
   }
   stop(): Promise<VoiceDraft | null> {
     if (this.pendingStop) return this.pendingStop;

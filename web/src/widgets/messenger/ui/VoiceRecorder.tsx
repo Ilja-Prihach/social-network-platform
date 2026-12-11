@@ -22,6 +22,7 @@ export function VoiceRecorder({actor,conversation,disabled,replyToId,onSent,onAc
   const active=voice.phase!=='idle' || delivery.phase!=='idle';
   const pending=['uploading','sending'].includes(delivery.phase);
   useEffect(()=>{onActiveChange(active);},[active,onActiveChange]);
+  const pausePlayback=()=>root.current?.ownerDocument.querySelectorAll<HTMLMediaElement>('audio[data-messaging-voice]').forEach((node)=>node.pause());
   const discard=()=>{
     if(!delivery.cancel())return;
     operation.current++;gesture.current=null;voice.cancel();setLocked(false);setFinishing(false);setDrag({x:0,y:0});
@@ -56,7 +57,7 @@ export function VoiceRecorder({actor,conversation,disabled,replyToId,onSent,onAc
       {!delivery.hasAttempt && locked && voice.phase==='recording' && <button type="button" className={styles.voice_aux_button}
         onClick={voice.pause} title={text.pauseRecording.value} aria-label={text.pauseRecording.value}><span aria-hidden="true"><Icon iconId="pause-circle-outline" /></span></button>}
       {!delivery.hasAttempt && voice.phase==='paused' && <button type="button" className={styles.voice_aux_button}
-        onClick={()=>{root.current?.querySelector('audio')?.pause();voice.resume();}} title={text.resumeRecording.value} aria-label={text.resumeRecording.value}>
+        onClick={()=>{pausePlayback();voice.resume();}} title={text.resumeRecording.value} aria-label={text.resumeRecording.value}>
         <span aria-hidden="true"><Icon iconId="mic-outline" /></span></button>}
     </div>}
     <button type="button" className={`${styles.voice_record_button} ${active?styles.voice_main_active:''} ${active&&!locked?styles.voice_holding:''}`}
@@ -67,7 +68,7 @@ export function VoiceRecorder({actor,conversation,disabled,replyToId,onSent,onAc
         if(event.button!==0||active||disabled||gesture.current)return;
         event.preventDefault();suppressClick.current=false;
         gesture.current={id:event.pointerId,x:event.clientX,y:event.clientY,started:performance.now(),locked:false,rtl:getComputedStyle(event.currentTarget).direction==='rtl'};
-        event.currentTarget.setPointerCapture(event.pointerId);setLocked(false);void voice.start();
+        event.currentTarget.setPointerCapture(event.pointerId);setLocked(false);pausePlayback();void voice.start();
       }}
       onPointerMove={(event)=>{
         const current=gesture.current;if(!current||current.id!==event.pointerId)return;
@@ -87,7 +88,7 @@ export function VoiceRecorder({actor,conversation,disabled,replyToId,onSent,onAc
       onLostPointerCapture={()=>{if(gesture.current&&!gesture.current.locked)discard();gesture.current=null;}}
       onClick={(event)=>{
         if(suppressClick.current){suppressClick.current=false;return;}
-        if(!active){setLocked(true);void voice.start();}
+        if(!active){setLocked(true);pausePlayback();void voice.start();}
         else if(delivery.phase==='error'){
           setFinishing(true);void delivery.retry().then((ok)=>{if(ok){voice.cancel();setLocked(false);}setFinishing(false);});
         }else if(voice.phase==='requesting')discard();else if(event.detail===0||locked||preview)void finish();
