@@ -1555,3 +1555,204 @@
   grid-column: 1 / -1;
   font-size: 12px;
 }
+
+.voice_hidden {
+  display: none;
+}
+
+.voice_mode {
+  .attachment_composer,
+  .composer_meta {
+    display: none;
+  }
+}
+
+.voice_control {
+  position: relative;
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 1px;
+
+  .voice_record_button {
+    flex-shrink: 0;
+    width: 38px;
+    min-width: 38px;
+    height: 38px;
+    padding: 0;
+    background: transparent;
+    color: var(--light-900-color);
+    touch-action: none;
+    user-select: none;
+    transition: background 150ms ease, color 150ms ease;
+  }
+
+  .voice_main_active {
+    color: var(--light-100-color);
+    background: var(--accent-500-color);
+  }
+
+  .voice_holding {
+    box-shadow: 0 0 0 8px var(--dark-300-color);
+    cursor: grabbing;
+  }
+
+  > .voice_inline_error {
+    position: absolute;
+    z-index: 2;
+    inset-inline-end: 0;
+    bottom: calc(100% + 10px);
+    width: 260px;
+    max-width: 70vw;
+    padding: 10px;
+    border: 1px solid var(--dark-300-color);
+    border-radius: 8px;
+    background: var(--dark-700-color);
+  }
+}
+
+.voice_control_active {
+  flex: 1;
+  min-width: 0;
+}
+
+.voice_recording_panel {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  min-height: 46px;
+}
+
+.voice_recording_body {
+  flex: 1;
+  min-width: 0;
+
+  .voice_player {
+    width: 100%;
+    padding: 0;
+  }
+}
+
+.voice_live {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.voice_aux_button {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 34px;
+  height: 38px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  color: var(--light-900-color);
+  background: transparent;
+  cursor: pointer;
+
+  &:disabled {
+    opacity: 0.4;
+    cursor: default;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--accent-100-color);
+    outline-offset: 2px;
+  }
+}
+
+.voice_gesture_hint {
+  display: block;
+  margin-top: 3px;
+  overflow: hidden;
+  font-size: 10px;
+  color: var(--light-900-color);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.voice_lock_hint {
+  position: absolute;
+  inset-inline-end: 5px;
+  bottom: calc(100% + 16px);
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 44px;
+  border: 1px solid var(--dark-300-color);
+  border-radius: 20px;
+  color: var(--accent-100-color);
+  background: var(--dark-700-color);
+}
+
+.voice_delivery_status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 10px;
+
+  progress {
+    width: 60px;
+    height: 4px;
+    accent-color: var(--accent-100-color);
+  }
+}
+
+.voice_inline_error {
+  font-size: 11px;
+  color: var(--danger-300-color);
+}
+
+.voice_seek_track {
+  position: relative;
+  height: 32px;
+  margin-block: 4px;
+
+  input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    cursor: pointer;
+    opacity: 0;
+  }
+
+  &:focus-within {
+    outline: 2px solid var(--accent-100-color);
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+}
+
+.voice_waveform {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  height: 32px;
+}
+
+.voice_wave_pending {
+  fill: var(--light-900-color);
+}
+
+.voice_wave_played {
+  fill: var(--accent-100-color);
+}
+
+.voice_wave_empty {
+  stroke: var(--light-900-color);
+  stroke-width: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .voice_control .voice_record_button {
+    transition: none;
+  }
+}
