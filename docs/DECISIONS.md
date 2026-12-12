@@ -344,3 +344,9 @@ Owner подтвердил: «архивы не смотрим что внутр
 ## 2026-12-11 — PR07: Telegram-подобная переделка обычного voice UX
 
 Владелец отклонил весь прежний preview→file queue flow, затем разрешил переработку. Новый voice отправляется напрямую, микрофон рядом с send, gestures/lock/pause/resume и waveform player; текст/другие вложения сохраняются. Waveform — display metadata, не duration/auth evidence. Обрезка и одноразовые явно вынесены в отдельные карточки «Идеи» (PVTI_lAHOBX6bH84BtX3zzhQsSpU, PVTI_lAHOBX6bH84BtX3zzhQsSpc). Это решение заменяет прежнюю UX часть PR07, backend ACL и packet duration enforcement сохраняются.
+## 2026-12-12 — PR08 search and link previews
+
+Согласованы substring search через PostgreSQL без нового движка/pg_trgm и preview первой HTTP(S)-ссылки сообщения. Существующий context/jump открывает результаты; global hidden chats исключены, local hidden доступен. Для масштабирования предусмотрены query/page/rate/time bounds; дополнительные индексы требуют измерений и отдельного согласования.
+
+Внешняя сеть изолирована: URL/IP policy → DNS all-record validation → pinned numeric connection с исходным TLS hostname → ручные проверенные redirects → bounded inert HTML/image. Прямой remote image src не используется, чтобы не раскрывать IP читателя и не обходить SSRF policy. Серверный cache bounded и приватный, права доступа проверяются вне cache перед каждой выдачей. Поддерживаются metadata без JS и single-frame JPEG/PNG/WebP, остальные сайты/форматы используют fallback. Новые зависимости/инфраструктура не потребовались; это проектное решение, не результат security review или ручной приёмки.
+
