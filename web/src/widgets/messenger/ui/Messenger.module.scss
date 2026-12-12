@@ -1522,6 +1522,29 @@
   padding: 8px 4px;
 }
 
+.voice_seek_track {
+  position: relative;
+  height: 32px;
+  margin-block: 4px;
+
+  input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    cursor: pointer;
+    opacity: 0;
+  }
+
+  &:focus-within {
+    outline: 2px solid var(--accent-100-color);
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+}
+
+
 .voice_player_body {
   min-width: 0;
 
@@ -1565,6 +1588,11 @@
   .composer_meta {
     display: none;
   }
+}
+
+.voice_inline_error {
+  font-size: 11px;
+  color: var(--danger-300-color);
 }
 
 .voice_control {
@@ -1704,32 +1732,6 @@
   }
 }
 
-.voice_inline_error {
-  font-size: 11px;
-  color: var(--danger-300-color);
-}
-
-.voice_seek_track {
-  position: relative;
-  height: 32px;
-  margin-block: 4px;
-
-  input {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    margin: 0;
-    cursor: pointer;
-    opacity: 0;
-  }
-
-  &:focus-within {
-    outline: 2px solid var(--accent-100-color);
-    outline-offset: 2px;
-    border-radius: 4px;
-  }
-}
 
 .voice_waveform {
   display: block;
