@@ -699,3 +699,8 @@ Messenger page сначала500: dev PostCSS subprocess exited0/IPC reset, пр
 - Первая production web build после review/fixes PASS, включая TypeScript/172pages. Отдельный typecheck и повторная сборка не запускались. Web search/link2cases, backend policy2/transport2/search-service2 и metadata/HTTP/auth-image ранее успешны и переиспользуются. Review один, повторного reviewer нет.
 - Проверка runtime: PID50803, started2026-12-12 18:51:54 local, node dist/src/main.js; GET backend /api/v1/messaging/search?q=xx возвращает404. Это старая запущенная версия, source/build readiness не означает ручную приёмку. Отдельно запрошено разрешение на один backend restart; DB migration/backup не нужны. Не перезапускали и не трогали runtime/рабочую БД.
 - Ограничения: actual external DNS/TLS/browser/mobile/RTL и производительность на большой истории не подтверждены fixtures; ручная приёмка владельцем впереди. Ни archive contents, ни secrets/env, ни infra/dependencies не затронуты.
+
+### PR08 — runtime готов к ручной приёмке
+
+Владелец дал постоянное разрешение самостоятельно обновлять локальный runtime под ручную приёмку и всегда сообщать сценарии проверки. Правило зафиксировано в AGENTS.md и tasks/lessons.md; production/infra/dependencies разрешение не расширяет.
+Точный старый backend PID/cwd/command проверен; один restart существующим launcher/settings на уже собранный код a51bda9, новая revision сохранена в private state.json. `/ready`200, новый search endpoint требует сессию401 напрямую и через web proxy (до обновления404), `/ru/messenger`200. Frontend не перезапускался. DB migrations/backup/copies и повторные tests/build/review не выполнялись. Browser acceptance владельцем впереди.

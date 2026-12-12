@@ -104,11 +104,11 @@ Files: web/src/entities/message/{model/messageLinks.ts,model/types.ts,api/messag
 - [x] 11.1 Один полный итоговый review task diff с фокусом SSRF/privacy/stale state; reviewer read-only без checks/delegation. Все findings одним списком с приоритетом/источником/исправлением владельцу, код по findings не менять до согласования.
 - [x] 11.2 Один scoped проход: backend build, новые search/preview suites и затронутые exact contract assertions; новые web search/link tests; scoped ESLint/Stylelint. После review один production web build (включает types). Успешные RED→GREEN без изменения источника не дублировать; results в docs/verification-history.md.
 - [x] 11.3 После согласованных fixes повторить только затронутые/упавшие проверки. Без full suites/browser automation/отдельного web typecheck/review циклов. Указать ограничения fixtures/сети.
-- [ ] 11.4 Перед ручной приёмкой проверить версию backend без browser automation; необходимое обновление runtime — отдельный разрешённый шаг. Ручная приёмка владельцем по feature checklist.
+- [ ] 11.4 Перед ручной приёмкой проверить версию backend без browser automation; устаревший локальный runtime обновлять по постоянному разрешению владельца. Ручная приёмка владельцем по feature checklist.
 - [ ] 11.5 PR только после явного разрешения, карточка в Проверка; merge владельцем. Завершить карточку после merge и подтверждения критериев.
 
 ## Workflow follow-up
 
 - Archive только после явной приёмки/merge и отдельного запроса; предыдущие change не архивировать в этой задаче.
 
-Пакет6 findings исправлен после согласования владельца. Проверки PASS и ограничения — docs/verification-history.md; старый runtime search404, обновление запрошено отдельно. Ручная приёмка/PR/merge не выполнены.
+Пакет6 findings исправлен после согласования владельца. Проверки PASS и ограничения — docs/verification-history.md; локальный runtime обновлён одним backend restart; ready200/search401 через backend+proxy, messenger200. Ручная приёмка/PR/merge не выполнены.

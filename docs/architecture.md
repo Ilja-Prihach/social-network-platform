@@ -224,5 +224,5 @@ PR07 UX revision: VoiceRecording pause/resume считает active time и из
 
 Поиск использует отдельный MessagingSearchService/Controller: параметризованный ILIKE по текущему тексту/caption, visibility до LIMIT, actor/query/scope cursor, read-only statement timeout. Новых таблиц/индексов/движка нет. Preview выделен в URL/IP policy, bounded pinned-IP transport, inert metadata extractor, authorized MessagingLinkPreviewsService/Controller и ограниченный process cache. Private image path повторно проверяет message/version/access и преобразует допустимый raster в WebP. Message/send/WS contracts прежние; Next route handlers/config не меняются.
 
-Web entities/message хранит search/preview API и plain-text link parts; features/messaging — приватные query/lifetime/abort; widgets/messenger — общий/локальный search, context jump, lazy link card. Итоговые scoped проверки/сборки пройдены; обновление runtime и приёмка впереди; детали API BFF.md, план openspec/changes/messaging-search-link-previews/.
+Web entities/message хранит search/preview API и plain-text link parts; features/messaging — приватные query/lifetime/abort; widgets/messenger — общий/локальный search, context jump, lazy link card. Итоговые scoped проверки/сборки пройдены; локальный runtime обновлён, ручная приёмка впереди; детали API BFF.md, план openspec/changes/messaging-search-link-previews/.
 
