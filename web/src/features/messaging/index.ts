@@ -35,3 +35,7 @@ export {moveVoiceGesture,endVoiceGesture} from './model/voiceGesture';
 export type {VoiceGesture} from './model/voiceGesture';
 
 export {completeVoiceOperation} from './model/voiceCompletion';
+export { useMessageSearch } from './model/useMessageSearch';
+export { searchAnchor } from './model/searchState';
+export { useMessageLinkPreview } from './model/useMessageLinkPreview';
+export { useMessagePreviewImage } from './model/useMessagePreviewImage';
