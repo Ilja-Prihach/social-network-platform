@@ -13,3 +13,10 @@ test('inline cancellation mirrors in RTL and upward lock survives release',()=>{
   const gesture=start();assert.equal(moveVoiceGesture(gesture,200,130),'lock');
   assert.equal(moveVoiceGesture(gesture,100,200),null);assert.equal(endVoiceGesture(gesture,1000,false),'locked');
 });
+test('pointer cancellation invalidates locked recording and pending microphone intent',()=>{
+  const gesture=start();moveVoiceGesture(gesture,200,130);
+  assert.equal(gesture.locked,true);
+  assert.equal(endVoiceGesture(gesture,500,false,'cancel'),'cancel');
+  assert.equal(endVoiceGesture(gesture,500,true,'cancel'),'cancel');
+  assert.equal(endVoiceGesture(gesture,500,false),'locked');
+});

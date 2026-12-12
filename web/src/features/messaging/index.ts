@@ -33,3 +33,5 @@ export { useVoiceRecording } from './model/useVoiceRecording';
 export { useVoiceMessage } from './model/useVoiceMessage';
 export {moveVoiceGesture,endVoiceGesture} from './model/voiceGesture';
 export type {VoiceGesture} from './model/voiceGesture';
+
+export {completeVoiceOperation} from './model/voiceCompletion';

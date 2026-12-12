@@ -9,7 +9,7 @@ export function useVoiceMessage(actor: string, conversation: string, onSent: (re
   const {client,current,request}=useMessagingAccess(actor);
   const [state,setState]=useState<VoiceDeliveryState>({phase:'idle',progress:0,error:null});
   const delivery=useRef<VoiceDelivery|null>(null), callback=useRef(onSent);
-  callback.current=onSent;
+  useEffect(()=>{callback.current=onSent;},[onSent]);
   useEffect(()=>{
     const session=new VoiceDelivery({
       current:()=>current()===actor, identity:()=>crypto.randomUUID(),
@@ -23,14 +23,14 @@ export function useVoiceMessage(actor: string, conversation: string, onSent: (re
   const sent=async (session:VoiceDelivery, result:Promise<boolean>, replyToId?:string)=>{
     if(!await result || current()!==actor || delivery.current!==session)return false;
     callback.current(replyToId);
-    await reconcileHistory(client,['messaging',actor,'history',conversation],()=>current()===actor).catch(()=>{});
-    if(current()!==actor)return true;
-    void client.invalidateQueries({queryKey:['messaging',actor,'list']});
-    void client.invalidateQueries({queryKey:['messaging',actor,'detail',conversation],exact:true});
+    // ACK completes the local attempt; a slow history refresh must not retain this preview.
+    void reconcileHistory(client,['messaging',actor,'history',conversation],()=>current()===actor).catch(()=>{});
+    void client.invalidateQueries({queryKey:['messaging',actor,'list']}).catch(()=>{});
+    void client.invalidateQueries({queryKey:['messaging',actor,'detail',conversation],exact:true}).catch(()=>{});
     return true;
   };
   return {...state,
-    hasAttempt:!!delivery.current?.attempt,
+    hasAttempt:state.phase!=='idle',
     send:(draft:VoiceDraft,replyToId?:string)=>{
       const session=delivery.current;
       return session?sent(session,session.start(draft,replyToId),replyToId):Promise.resolve(false);

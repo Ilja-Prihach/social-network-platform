@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useDictionary } from 'next-intlayer';
 import { voiceContent } from '@/entities/message';
-import { useVoiceRecording, useVoiceMessage, moveVoiceGesture, endVoiceGesture, type VoiceGesture } from '@/features/messaging';
+import { useVoiceRecording, useVoiceMessage, moveVoiceGesture, endVoiceGesture, completeVoiceOperation, type VoiceGesture } from '@/features/messaging';
 import { Icon } from '@/shared/ui/Icon';
 import { VoicePlayer } from './VoicePlayer';
 import { VoiceWaveform } from './VoiceWaveform';
@@ -18,7 +18,6 @@ export function VoiceRecorder({actor,conversation,disabled,replyToId,onSent,onAc
   const [drag,setDrag]=useState({x:0,y:0});
   const gesture=useRef<VoiceGesture|null>(null), suppressClick=useRef(false), operation=useRef(0);
   const root=useRef<HTMLDivElement>(null);
-  const latest=useRef(voice);latest.current=voice;
   const active=voice.phase!=='idle' || delivery.phase!=='idle';
   const pending=['uploading','sending'].includes(delivery.phase);
   useEffect(()=>{onActiveChange(active);},[active,onActiveChange]);
@@ -27,13 +26,20 @@ export function VoiceRecorder({actor,conversation,disabled,replyToId,onSent,onAc
     if(!delivery.cancel())return;
     operation.current++;gesture.current=null;voice.cancel();setLocked(false);setFinishing(false);setDrag({x:0,y:0});
   };
-  const finish=async()=>{
+  useEffect(()=>()=>{operation.current++;},[]);
+  const finish=async(retry=false)=>{
     if(finishing || pending)return;
-    const token=++operation.current;setFinishing(true);setLocked(true);setDrag({x:0,y:0});
-    const snapshot=await voice.stop();
-    if(token!==operation.current)return;
-    if(snapshot && await delivery.send(snapshot,replyToId)){voice.cancel();setLocked(false);}
-    if(token===operation.current)setFinishing(false);
+    setFinishing(true);setLocked(true);setDrag({x:0,y:0});
+    await completeVoiceOperation(operation,async(isCurrent)=>{
+      if(retry)return delivery.retry();
+      const snapshot=await voice.stop();
+      return snapshot&&isCurrent()?delivery.send(snapshot,replyToId):false;
+    },()=>{voice.cancel();setLocked(false);},()=>setFinishing(false));
+  };
+  const cancelPointer=(pointerId:number)=>{
+    const current=gesture.current;
+    if(current?.id!==pointerId)return;
+    if(endVoiceGesture(current,performance.now(),voice.phase==='requesting','cancel')==='cancel')discard();
   };
   const seconds=Math.floor(voice.elapsed/1000),time=`${Math.floor(seconds/60)}:${String(seconds%60).padStart(2,'0')}`;
   const preview=voice.phase==='paused' || voice.phase==='preview';
@@ -79,18 +85,18 @@ export function VoiceRecorder({actor,conversation,disabled,replyToId,onSent,onAc
       }}
       onPointerUp={(event)=>{
         const current=gesture.current;if(!current||current.id!==event.pointerId)return;
-        const action=endVoiceGesture(current,performance.now(),latest.current.phase==='requesting');
+        const action=endVoiceGesture(current,performance.now(),voice.phase==='requesting');
         gesture.current=null;suppressClick.current=true;setDrag({x:0,y:0});
         if(event.currentTarget.hasPointerCapture(event.pointerId))event.currentTarget.releasePointerCapture(event.pointerId);
         if(action==='cancel')discard();else if(action==='locked')setLocked(true);else void finish();
       }}
-      onPointerCancel={()=>{if(gesture.current&&!gesture.current.locked)discard();gesture.current=null;}}
-      onLostPointerCapture={()=>{if(gesture.current&&!gesture.current.locked)discard();gesture.current=null;}}
+      onPointerCancel={(event)=>cancelPointer(event.pointerId)}
+      onLostPointerCapture={(event)=>cancelPointer(event.pointerId)}
       onClick={(event)=>{
         if(suppressClick.current){suppressClick.current=false;return;}
         if(!active){setLocked(true);pausePlayback();void voice.start();}
         else if(delivery.phase==='error'){
-          setFinishing(true);void delivery.retry().then((ok)=>{if(ok){voice.cancel();setLocked(false);}setFinishing(false);});
+          void finish(true);
         }else if(voice.phase==='requesting')discard();else if(event.detail===0||locked||preview)void finish();
       }}>
       <span aria-hidden="true"><Icon iconId={active&&(locked||preview)?'paper-plane-outline':'mic-outline'}/></span>
