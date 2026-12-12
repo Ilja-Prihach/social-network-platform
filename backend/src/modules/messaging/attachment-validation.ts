@@ -61,7 +61,7 @@ export function attachmentPolicy(name: string) {
   return policy;
 }
 export function reserveAttachment(body: unknown) {
-  const fields = messageFields(body, ['id', 'name', 'size', 'waveform']),
+  const fields = messageFields(body, ['id', 'name', 'size'], ['waveform']),
     name = attachmentName(fields.name),
     policy = attachmentPolicy(name);
   if (!Number.isSafeInteger(fields.size) || (fields.size as number) < 1) throw invalid();
