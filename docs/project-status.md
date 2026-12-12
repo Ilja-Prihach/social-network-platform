@@ -56,8 +56,8 @@ PR38 merged по сообщению владельца. Ветка feat/messagin
 
 По отдельному разрешению владельца создана одна проверенная backup-копия, применена0022 (journal23), backend перезапущен, /ready healthy. PNG upload/send/native read/range/foreign denial и forward после source delete через localhost:3000 PASS; временные данные удалены, messenger page HTTP200. Ручная приёмка владельца, push/PR ещё не выполнены. План/критерии: openspec/changes/messaging-attachments/tasks.md.
 
-### PR07: voice — переработка UX, финальный проход впереди
+### PR07: voice — новый flow готов к ручной приёмке
 
-Владелец отклонил предыдущий voice flow и подтвердил Telegram-подобную переработку: mic возле send, hold/release, lock/cancel, pause/resume/preview и measured waveform, direct voice send без общей file queue с сохранением draft. Trim/view-once отдельными карточками. feat/messaging-voice-messages, PR не открыт.
+feat/messaging-voice-messages. Владелец подтвердил ordinary Telegram-style flow: mic рядом с send, hold/release, quick-click/keyboard hands-free, cancel/lock gestures, pause/resume/preview и measured waveform, direct voice send без общей file queue; текст/вложения сохраняются. Trim/view-once созданы отдельно в Идеи.8 rework source commits и3 согласованных focused fix commits готовы, все5 findings закрыты.
 
-Переработка исходников сохранена небольшими commits после1fb34b0; новый scoped pass и review ещё не выполнены, предыдущие PASS не означают проверку нового flow. Существующий runtime0023/journal24 и прежние API smoke успешны; новая0024 waveform пока не применена. Дальше targeted tests/review, findings владельцу до fixes, затем runtime и owner manual QA в пределах разрешений.
+Проверки: initial client16/16, backend13/24; после fixes только failed11/11 и новые/affected client7/7 PASS. Scoped lint/style, backend compile, web production build/TypeScript PASS; подробности verification-history.md. Runtime0024/journal25 обновлён по ранее данному разрешению, одна verified backup, backend /ready и voice/waveform proxy smoke PASS. Dev PostCSS persistent-cache500 устранён точечным сбросом dev cache, messenger page200. Owner real microphone/codecs/mobile/RTL/gestures QA впереди; PR не открыт.

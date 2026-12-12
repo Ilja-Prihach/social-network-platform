@@ -636,3 +636,23 @@ Backend compile первый раз упал на синтаксисе ново�
 Через localhost:3000 выполнен один authenticated HTTP smoke с synthetic WebM: reserve/binary PUT/send/duration1000ms/private read/Range/foreign404 и forward после source deletion PASS; /ru/messenger HTTP200. Временные accounts/sessions/conversations/messages/uploads/notices/blobs удалены. Реальную запись микрофона и браузерные codecs проверяет владелец, HTTP smoke не заменяет ручную приёмку. PR не открыт.
 
 После runtime подготовки владелец уточнил UI: старт записи значком микрофона вместо текстовой кнопки. Применён существующий mic-outline,44px круглая кнопка, aria-label/title; scoped ESLint и Stylelint PASS. Повторных tests/build/restart для этой локальной visual правки не было.
+
+## 2026-12-12 — PR07: Telegram-style UX final pass
+
+HEAD2e1ebde,8 небольших source commits после1fb34b0. Новый bounded waveform contract0024, recorder pause/live meter, direct delivery/retry, pointer gestures/mic возле send и custom waveform player. Trim/view-once созданы отдельно в Идеи. Generated snapshot не читался; новая миграция не применялась к runtime.
+
+Backend compile и scoped ESLint PASS. Client recorder/delivery/gesture/attachment16/16 PASS. Backend waveform/voice/attachments/identity migration scope24:13PASS/11FAIL (/private/tmp/pr07-ux-backend-tests.log). Root cause всех11 — optional waveform ошибочно в required keys messageFields; сломаны legacy uploads без этого поля. Voice integration с waveform и schema upgrade PASS. Web ESLint4 react-hooks/refs errors, Stylelint2 selector order errors. Web build отложен до согласованного пакета corrections, без дополнительного typecheck/build loop.
+
+Daemon restart прервал исходный review без полученного отчёта, live agent отсутствовал. Выполнен один заменяющий native read-only reviewer gpt-6.1-sol/medium fork none, только новый diff; установленные parsers/старое review не повторялись. Proven P1 old ACK/reconcile completion может отменить новый capture; P2 pointercancel после lock сохраняет capture/late permission. Эти2 плюс backend regression и lint/style сгруппированы в5 findings владельцу до fixes. Код по findings не менялся, решения/пакет в OpenSpec tasks.md section7.
+
+### PR07 UX: согласованный пакет5 findings — 2026-12-12
+
+Владелец разрешил corrections («да исправляй»). Исправлено3 небольшими commits:04e38ea optional waveform, f29487f guarded voice completion/pointer cancellation/refs,10478c6 selector order. ACK теперь завершает локальную отправку независимо от reconcile; общий operation guard проверяется после ожиданий для send/retry и инвалидируется при discard/unmount. Pointercancel и unexpected capture loss отменяют matching gesture включая lock, нормальный release lock сохраняется. Callback sync в effect, hasAttempt из state, render-ref writes/read удалены.
+
+Повторены только11failed legacy attachment/waveform cases:11/11 PASS (/private/tmp/pr07-ux-backend-fixed.log); прежние13PASS и16client cases не повторялись. Новые/affected completion/gesture/delivery7/7 PASS, scoped backend/web ESLint и Stylelint PASS. Backend compile PASS; первый production web build нового flow/TypeScript PASS. Повторных full suites/review/typecheck не было.
+
+В рамках ранее явного разрешения «обновляй все под ручную приемку» создана одна проверенная backup-копия непосредственно перед0024, pg_restore --list PASS; migration waveform/journal25 и один актуальный backend restart, /ready healthy. Voice reserve/PUT/send/duration/waveform/private GET/Range/foreign404 и forward-after-delete через web proxy PASS; временные fixtures полностью удалены.
+
+Messenger page сначала500: dev PostCSS subprocess exited0/IPC reset, при успешном production build. Один frontend restart повторил ошибку; установленная Next16.4.6 документация подтвердила reuse persistent .next/dev/cache/turbopack. После удаления только этого generated dev cache и второго обоснованного restart page HTTP200. Source/config/deps/.env/build cache не менялись, повторялись только failed page requests; API smoke/test suites/builds не повторялись. Backend дополнительных restart/backup не было.
+
+Среда готова к owner manual QA нового flow; HTTP/state tests не доказывают physical microphone/real codecs/gestures/mobile/RTL. Обрезка и одноразовые — отдельные карточки, PR ещё не открыт.

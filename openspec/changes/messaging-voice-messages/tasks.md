@@ -57,6 +57,22 @@ HEAD a86637d,11 commits. Backend compile PASS; scoped backend tests42/42 PASS (/
 - [x] 6.3 Actor-scoped direct voice send/ACK/retry/cancel и immutable attempt, не использовать общую file queue; targeted cases.
 - [x] 6.4 Mic рядом с send, pointer hold/cancel/lock и keyboard/quick click, recording panel вместо textarea без потери черновика.
 - [x] 6.5 Custom preview/message waveform player, seek/speed/exclusive playback, six locales/mobile/RTL/a11y.
-- [ ] 6.6 Один scoped pass и review нового diff, findings одним списком владельцу до fixes; actual results/docs/board. Runtime/owner QA отдельно; PR без запроса не открывать.
+- [x] 6.6 Один scoped pass и review нового diff, findings одним списком владельцу до fixes; actual results/docs/board. Runtime/owner QA отдельно; PR без запроса не открывать.
 
 UX source commits после1fb34b0: waveform/schema+contract, pause/resume+meter, direct delivery/retry, waveform player, gestures/mic возле send/locales и responsive styles. Tests написаны, запускаются только итоговым scoped pass. Свежий review ограничить этим новым diff, не повторять старый audio parser/full42cases. Новая0024 не применена. Future trim/view-once карточки PVTI_lAHOBX6bH84BtX3zzhQsSpU/PVTI_lAHOBX6bH84BtX3zzhQsSpc.
+
+## 7. UX final findings — 2026-12-12, fixed after owner approval
+
+HEAD2e1ebde, baseline1fb34b0. Source переработки8 небольших commits. После daemon recovery первоначальный reviewer отсутствовал среди live agents, отчёт не получен; выполнен один заменяющий native reviewer6.1-sol/medium fork none только нового diff /private/tmp/pr07-ux-review.diff, без прежних parsers/snapshots/commands. Старые checks не повторялись.
+
+- P1 attachment-validation.ts:64: messageFields третий optional argument не использован; waveform попала в required и ломает legacy reserve. Исправление: required id/name/size, optional waveform, сохранить strict extra-field rejection. Один root cause дал11fail.
+- P1 VoiceRecorder.tsx:35/93 и useVoiceMessage.ts:26: ACK уже получен, но Promise ждёт reconcile; в это окно можно начать новый capture, завершение старого handler вызывает cancel новой записи. Исправление: отделить ACK от refresh, operation token после каждого await, общий guarded finish/retry.
+- P2 VoiceRecorder.tsx:87: pointercancel после lock оставляет recording/permission epoch живыми. Всегда отменять текущий gesture на pointercancel; обычный release после lock не отменяет.
+- P2 useVoiceMessage.ts:12/33 и VoiceRecorder.tsx:21:4 react-hooks/refs errors — render updates/read refs. Перенести синхронизацию callback/latest в effect либо убрать ref; hasAttempt вывести из state/session snapshot, правила не отключать.
+- P2 Messenger.module.scss:1707/1717:2 no-descending-specificity. Переставить base error selector/seek input before states, без ослабления Stylelint.
+
+Backend compile/scoped ESLint PASS. Client scoped recorder/delivery/gesture/attachment16/16 PASS. Backend scoped waveform/voice DTO/attachments/schema24:13PASS/11FAIL (/private/tmp/pr07-ux-backend-tests.log); waveform voice integration с переданным полем и schema upgrade успешны, old attachments без поля отвергнуты. Web ESLint4errors, Stylelint2errors. Web production build отложен до agreed fixes известных blockers, без заведомо лишнего прогона.0024 не применена; ручная готовность нового UX не заявляется.
+
+После согласования — единый пакет targeted corrections, повторить только affected failed/backend cases и новые race/cancel regressions, затем web build. Исходные parser/full42cases не гонять.
+
+Все5 UX findings согласованы и исправлены3 focused commits. Failed backend11/11, client affected/new7/7, scoped lint/style, backend compile и первый web production build/TypeScript нового flow PASS. Прежние successful13backend/16client не повторять.0024/journal25 применена по уже данному runtime разрешению: одна verified backup, один backend restart; voice/waveform proxy smoke PASS. Dev PostCSS persistent-cache500 устранён targeted cache invalidation после подтверждённого неуспеха первого frontend restart; второй дал page200. Никаких новых source changes/rebuild ради этого. Owner physical microphone/gestures/browser QA впереди; PR только по запросу.
