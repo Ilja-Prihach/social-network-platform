@@ -1,0 +1,70 @@
+import assert from 'node:assert/strict';
+import { randomUUID } from 'node:crypto';
+import { test } from 'node:test';
+import sharp from 'sharp';
+import { LinkPreviewFetcher } from '../src/modules/messaging/messaging-link-previews.service';
+import { messagingFixture } from './messaging-context.fixture';
+
+test('preview API rechecks authorization/version even for cached metadata and images', async () =>
+  messagingFixture(async ({ app, actors, messages, conversationId, request }) => {
+    const fetcher = app.get(LinkPreviewFetcher);
+    const image = await sharp({ create:{width:10,height:10,channels:3,background:'red'} }).png().toBuffer();
+    let fetched = 0;
+    fetcher.fetch = async (url, kind) => { fetched++; return { finalUrl:url,contentType:kind==='html'?'text/html':'image/png',body:kind==='html'?Buffer.from('<title>Public title</title><meta property="og:image" content="/cover.png">'):image }; };
+    const message = await messages.append(actors[0].id,conversationId,randomUUID(),'https://example.com/article');
+    const path = `/conversations/${conversationId}/messages/${message.id}/link-preview`;
+    assert.equal((await request(2,'GET',path)).status,404);
+    assert.equal(fetched,0);
+    assert.equal((await request(0,'GET',path+'?url=https://other.example.com')).status,400);
+    assert.equal((await request(0,'GET',path,undefined,{'X-Expected-Viewer':actors[1].id})).status,409);
+    assert.equal((await request(0,'GET',path,undefined,{Cookie:''})).status,401);
+    const response = await request(0,'GET',path);
+    const preview = await response.json();
+    assert.equal(response.status,200);
+    assert.deepEqual(Object.keys(preview).sort(),['imagePath','title','url','version']);
+    assert.equal(preview.title,'Public title');
+    assert.ok(preview.imagePath.startsWith('/api/v1/messaging/'));
+    assert.equal(fetched,1);
+    await request(0,'GET',path);
+    assert.equal(fetched,1,'metadata reused only after authorization');
+    const binary = await request(0,'GET',path+'/image?version=0');
+    assert.equal(binary.status,200);
+    assert.equal(binary.headers.get('content-type'),'image/webp');
+    assert.equal(binary.headers.get('cache-control'),'no-store');
+    assert.equal(binary.headers.get('x-content-type-options'),'nosniff');
+    assert.equal((await sharp(Buffer.from(await binary.arrayBuffer())).metadata()).format,'webp');
+    const before = fetched;
+    await messages.edit(actors[0].id,conversationId,message.id,'https://example.com/changed',0);
+    assert.equal((await request(0,'GET',path+'/image?version=0')).status,404);
+    assert.equal(fetched,before,'stale image cannot trigger network');
+    await messages.remove(actors[0].id,conversationId,message.id,'self');
+    assert.equal((await request(0,'GET',path)).status,404);
+    assert.equal((await request(0,'GET',path+'/image?version=1')).status,404);
+    assert.equal(fetched,before,'personal hide blocks cached data');
+  }));
+
+test('preview rejects in-flight deletion and image faults fall back without exposing remote URLs', async () =>
+  messagingFixture(async ({ app, actors, messages, conversationId, request }) => {
+    const fetcher = app.get(LinkPreviewFetcher);
+    let release!: () => void;
+    let started!: () => void;
+    const waiting = new Promise<void>(resolve => { release=resolve; });
+    const ready = new Promise<void>(resolve => { started=resolve; });
+    fetcher.fetch = async url => { started(); await waiting; return {finalUrl:url,contentType:'text/html',body:Buffer.from('<title>Old title</title>')}; };
+    const message = await messages.append(actors[0].id,conversationId,randomUUID(),'https://example.com/article');
+    const path = `/conversations/${conversationId}/messages/${message.id}/link-preview`;
+    const pending = request(0,'GET',path);
+    await ready;
+    await messages.remove(actors[0].id,conversationId,message.id,'everyone');
+    release();
+    assert.equal((await pending).status,404);
+    const next = await messages.append(actors[0].id,conversationId,randomUUID(),'https://example.com/next');
+    const nextPath = `/conversations/${conversationId}/messages/${next.id}/link-preview`;
+    fetcher.fetch = async (url,kind) => ({finalUrl:url,contentType:kind==='html'?'text/html':'image/svg+xml',body:Buffer.from(kind==='html'?'<title>Title</title><meta property="og:image" content="/image.svg">':'<svg onload="alert(1)"></svg>')});
+    const preview = await (await request(0,'GET',nextPath)).json();
+    assert.equal(preview.url,'https://example.com/next');
+    assert.equal((await request(0,'GET',nextPath+'/image?version=0')).status,404);
+    fetcher.fetch = async () => { throw new Error('network denied'); };
+    const fallback = await messages.append(actors[0].id,conversationId,randomUUID(),'https://example.com/unavailable');
+    assert.equal(await (await request(0,'GET',`/conversations/${conversationId}/messages/${fallback.id}/link-preview`)).json(),null);
+  }));
