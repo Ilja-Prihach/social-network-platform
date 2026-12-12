@@ -6,7 +6,7 @@ import { AttachmentStorage } from './attachment-storage';
 interface MediaRow {
   id: string;
   filename: string;
-  kind: 'image' | 'video' | 'file';
+  kind: 'image' | 'video' | 'file' | 'voice';
   mime_type: string;
   file_size: number;
 }

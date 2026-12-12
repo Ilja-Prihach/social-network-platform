@@ -7,11 +7,12 @@ import { PublicHttpError } from '../../shared/public-http-error';
 import { messagingId } from './messaging.validation';
 
 export interface AttachmentMetadata {
-  kind: 'image' | 'video' | 'file';
+  kind: 'image' | 'video' | 'file' | 'voice';
   mimeType: string;
   fileSize: number;
   width: number | null;
   height: number | null;
+  durationMs?: number | null;
 }
 export class AttachmentStorage {
   private active = 0;

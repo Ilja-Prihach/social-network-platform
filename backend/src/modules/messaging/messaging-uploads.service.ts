@@ -12,7 +12,9 @@ interface UploadRow {
   filename: string;
   expected_size: number;
   ready: boolean;
-  kind: 'image' | 'video' | 'file' | null;
+  kind: 'image' | 'video' | 'file' | 'voice' | null;
+  duration_ms: number | null;
+  waveform: number[] | null;
   mime_type: string | null;
   file_size: number | null;
   width: number | null;
@@ -31,6 +33,8 @@ function dto(row: UploadRow) {
     mimeType: row.mime_type,
     width: row.width,
     height: row.height,
+    durationMs: row.duration_ms,
+    waveform: row.waveform,
   };
 }
 @Injectable()
@@ -70,8 +74,8 @@ export class MessagingUploadsService {
             'Remove unused uploads before uploading more',
           );
         await client.query(
-          'INSERT INTO message_uploads(id,owner_id,conversation_id,filename,expected_size) VALUES($1,$2,$3,$4,$5) ON CONFLICT(id) DO NOTHING',
-          [input.id, actor, conversation, input.name, input.size],
+          'INSERT INTO message_uploads(id,owner_id,conversation_id,filename,expected_size,waveform) VALUES($1,$2,$3,$4,$5,$6) ON CONFLICT(id) DO NOTHING',
+          [input.id, actor, conversation, input.name, input.size, input.waveform],
         );
       }
       const {
@@ -81,7 +85,8 @@ export class MessagingUploadsService {
       if (
         row.conversation_id !== conversation ||
         row.filename !== input.name ||
-        row.expected_size !== input.size
+        row.expected_size !== input.size ||
+        JSON.stringify(row.waveform) !== JSON.stringify(input.waveform)
       )
         throw new PublicHttpError(409, 'ATTACHMENT_UPLOAD_CONFLICT', 'Retry the original upload');
       await client.query('COMMIT');
@@ -141,8 +146,8 @@ export class MessagingUploadsService {
       const {
         rows: [ready],
       } = await client.query<UploadRow>(
-        'UPDATE message_uploads SET ready=true,kind=$2,mime_type=$3,file_size=$4,width=$5,height=$6 WHERE id=$1 RETURNING *',
-        [id, metadata.kind, metadata.mimeType, metadata.fileSize, metadata.width, metadata.height],
+        'UPDATE message_uploads SET ready=true,kind=$2,mime_type=$3,file_size=$4,width=$5,height=$6,duration_ms=$7 WHERE id=$1 RETURNING *',
+        [id, metadata.kind, metadata.mimeType, metadata.fileSize, metadata.width, metadata.height, metadata.durationMs ?? null],
       );
       await client.query('COMMIT');
       return dto(ready);

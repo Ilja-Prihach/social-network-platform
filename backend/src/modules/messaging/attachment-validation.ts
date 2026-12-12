@@ -4,8 +4,11 @@ import { PublicHttpError } from '../../shared/public-http-error';
 import { normalizePostImage } from '../posts/post-image-validation';
 import { messageFields, messagingId } from './messaging.validation';
 import type { AttachmentMetadata } from './attachment-storage';
+import { validateVoice } from './voice-validation';
 export const MiB = 1024 * 1024;
 const types: Record<string, { kind: AttachmentMetadata['kind']; mime: string; limit: number }> = {
+  weba: { kind: 'voice', mime: 'audio/webm', limit: 20 },
+  m4a: { kind: 'voice', mime: 'audio/mp4', limit: 20 },
   jpg: { kind: 'image', mime: 'image/jpeg', limit: 20 },
   jpeg: { kind: 'image', mime: 'image/jpeg', limit: 20 },
   png: { kind: 'image', mime: 'image/png', limit: 20 },
@@ -58,13 +61,16 @@ export function attachmentPolicy(name: string) {
   return policy;
 }
 export function reserveAttachment(body: unknown) {
-  const fields = messageFields(body, ['id', 'name', 'size']),
+  const fields = messageFields(body, ['id', 'name', 'size'], ['waveform']),
     name = attachmentName(fields.name),
     policy = attachmentPolicy(name);
   if (!Number.isSafeInteger(fields.size) || (fields.size as number) < 1) throw invalid();
   if ((fields.size as number) > policy.limit * MiB)
     throw new PublicHttpError(413, 'ATTACHMENT_TOO_LARGE', 'The attachment exceeds its size limit');
-  return { id: messagingId(fields.id), name, size: fields.size as number };
+  const waveform = fields.waveform ?? null;
+  if (waveform !== null && (policy.kind !== 'voice' || !Array.isArray(waveform) ||
+    waveform.length !== 64 || waveform.some((value) => !Number.isInteger(value) || value < 0 || value > 1000))) throw invalid();
+  return { id: messagingId(fields.id), name, size: fields.size as number, waveform: waveform as number[] | null };
 }
 export async function validateAttachment(
   name: string,
@@ -75,6 +81,11 @@ export async function validateAttachment(
     size = (await stat(input)).size;
   if (size < 1 || size > policy.limit * MiB)
     throw new PublicHttpError(413, 'ATTACHMENT_TOO_LARGE', 'The attachment exceeds its size limit');
+  if (policy.kind === 'voice') {
+    const metadata = await validateVoice(input, policy.mime as 'audio/webm' | 'audio/mp4');
+    await rename(input, output);
+    return metadata;
+  }
   const file = await open(input, 'r');
   const header = Buffer.alloc(64);
   let count: number;

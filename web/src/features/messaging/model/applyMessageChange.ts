@@ -1,8 +1,9 @@
 import type { InfiniteData, QueryClient, QueryKey } from '@tanstack/react-query';
-import type { MessageQuote } from '@/entities/message';
+import type { MessageAttachment, MessageQuote } from '@/entities/message';
 type Item = {
   id: string;
   version: number;
+  attachments?: MessageAttachment[];
   text: string | null;
   deletedAt: string | null;
   readAt: string | null;
@@ -76,7 +77,8 @@ export async function applyMessageChange<T extends Item>(
             replyTo: {
               ...item.replyTo,
               state,
-              text: state === 'available' ? (replacement!.text?.slice(0, 160) ?? null) : null,
+              text: state === 'available' ? ((replacement!.text?.trim() ? replacement!.text : replacement!.attachments?.[0]?.filename)?.slice(0, 160) ?? null) : null,
+              attachmentKind: state === 'available' && !replacement!.text?.trim() ? replacement!.attachments?.[0]?.kind ?? null : null,
               author: state === 'available' ? item.replyTo.author : null,
             },
           },
@@ -89,7 +91,7 @@ export async function applyMessageChange<T extends Item>(
       ? {
           ...value,
           lastMessage: replacement
-            ? { ...value.lastMessage, text: replacement.text, deletedAt: replacement.deletedAt }
+            ? { ...value.lastMessage, text: replacement.deletedAt ? null : replacement.text?.trim() ? replacement.text : replacement.attachments?.[0]?.filename ?? '', attachmentKind: replacement.deletedAt || replacement.text?.trim() ? null : replacement.attachments?.[0]?.kind ?? null, deletedAt: replacement.deletedAt }
             : null,
         }
       : value;

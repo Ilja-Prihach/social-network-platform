@@ -55,3 +55,9 @@ PR38 merged по сообщению владельца. Ветка feat/messagin
 Ветка feat/messaging-attachments от0a1f9bf, карточка В работе. Девять функциональных этапов готовы: private uploads/media, atomic sends/caption/reply/forward/delete/cleanup, actor composer, rendering/summaries six locales. Архивы opaque/download-only. Полное read-only review выполнено, исправлены compiler blocker, повторное занятие pool connection и mixed rendering order. Адресные backend/client tests, lint/style, backend и web production builds прошли; подробности и первоначальные ошибки — verification-history.md.
 
 По отдельному разрешению владельца создана одна проверенная backup-копия, применена0022 (journal23), backend перезапущен, /ready healthy. PNG upload/send/native read/range/foreign denial и forward после source delete через localhost:3000 PASS; временные данные удалены, messenger page HTTP200. Ручная приёмка владельца, push/PR ещё не выполнены. План/критерии: openspec/changes/messaging-attachments/tasks.md.
+
+### PR07: voice — новый flow готов к ручной приёмке
+
+feat/messaging-voice-messages. Владелец подтвердил ordinary Telegram-style flow: mic рядом с send, hold/release, quick-click/keyboard hands-free, cancel/lock gestures, pause/resume/preview и measured waveform, direct voice send без общей file queue; текст/вложения сохраняются. Trim/view-once созданы отдельно в Идеи.8 rework source commits и3 согласованных focused fix commits готовы, все5 findings закрыты.
+
+Проверки: initial client16/16, backend13/24; после fixes только failed11/11 и новые/affected client7/7 PASS. Scoped lint/style, backend compile, web production build/TypeScript PASS; подробности verification-history.md. Runtime0024/journal25 обновлён по ранее данному разрешению, одна verified backup, backend /ready и voice/waveform proxy smoke PASS. Dev PostCSS persistent-cache500 устранён точечным сбросом dev cache, messenger page200. Owner real microphone/codecs/mobile/RTL/gestures QA впереди; PR не открыт.

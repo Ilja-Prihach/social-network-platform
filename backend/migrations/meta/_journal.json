@@ -162,6 +162,20 @@
       "when": 1796924797893,
       "tag": "0022_message_attachments",
       "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1797017490447,
+      "tag": "0023_message_voice",
+      "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1797022156064,
+      "tag": "0024_voice_waveform",
+      "breakpoints": true
     }
   ]
 }

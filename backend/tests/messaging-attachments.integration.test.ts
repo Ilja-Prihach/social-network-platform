@@ -224,12 +224,14 @@ test('attachment-only sends claim ordered owner uploads atomically and retain ca
     assert.equal(message.attachments.length, 2);
     assert.equal(message.attachments[0].filename, 'one.txt');
     assert.deepEqual(Object.keys(message.attachments[0]).sort(), [
+      'durationMs',
       'filename',
       'height',
       'id',
       'kind',
       'mimeType',
       'size',
+      'waveform',
       'width',
     ]);
     assert.equal(

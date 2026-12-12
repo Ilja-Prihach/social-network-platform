@@ -2,7 +2,7 @@
 import { useState } from 'react';
 import { useDictionary } from 'next-intlayer';
 import {
-  messagingContent,
+  messagingContent, voiceContent,
   messagePreviewText,
   type Conversation,
   type Message,
@@ -38,6 +38,7 @@ export function ForwardDialog({
   onChoose: (id: string) => void;
   onClose: () => void;
 }) {
+  const voiceText = useDictionary(voiceContent);
   const text = useDictionary(messagingContent),
     [filter, setFilter] = useState(''),
     [selected, setSelected] = useState<string | null>(null);
@@ -53,7 +54,7 @@ export function ForwardDialog({
       onClose={onClose}
     >
       <blockquote className={styles.forward_preview} dir="auto">
-        {source && !source.deletedAt ? messagePreviewText(source) : text.originalUnavailable.value}
+        {source && !source.deletedAt ? messagePreviewText(source, voiceText.message.value) : text.originalUnavailable.value}
       </blockquote>
       {!!error && <p role="alert">{text.forwardFailed.value}</p>}
       {attemptTarget ? (

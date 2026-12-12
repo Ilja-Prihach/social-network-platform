@@ -255,6 +255,7 @@ test('messaging HTTP: private reads, direct creation and precise cursor pages', 
       const result = await list.json();
       assert.equal(result.items[0].lastMessage.text.startsWith('Text '), true);
       assert.deepEqual(Object.keys(result.items[0].lastMessage).sort(), [
+        'attachmentKind',
         'createdAt',
         'deletedAt',
         'id',

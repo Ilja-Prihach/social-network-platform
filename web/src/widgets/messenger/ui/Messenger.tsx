@@ -5,7 +5,7 @@ import { getLocalizedUrl } from 'intlayer';
 import { useDictionary, useLocale } from 'next-intlayer';
 import { useConversationList, useMessagingRealtime } from '@/features/messaging';
 import { useMe } from '@/features/auth/model/useMe';
-import { messagingContent } from '@/entities/message';
+import { messagingContent, voiceContent } from '@/entities/message';
 import { Icon } from '@/shared/ui/Icon';
 import { Button } from '@/shared/ui/Button';
 import { PeerAvatar } from './PeerAvatar';
@@ -15,6 +15,7 @@ import { ConversationIndicators } from './ConversationIndicators';
 import styles from './Messenger.module.scss';
 
 function AuthenticatedMessenger({ actor, profileId }: { actor: string; profileId: number }) {
+  const voice = useDictionary(voiceContent);
   const text = useDictionary(messagingContent),
     { locale } = useLocale();
   const params = useSearchParams(),
@@ -114,7 +115,7 @@ function AuthenticatedMessenger({ actor, profileId }: { actor: string; profileId
                   </span>
                   <span className={styles.preview} dir="auto">
                     {item.lastMessage
-                      ? `${item.lastMessage.isOwn ? `${text.you.value}: ` : ''}${item.lastMessage.deletedAt ? text.deleted.value : item.lastMessage.text}`
+                      ? `${item.lastMessage.isOwn ? `${text.you.value}: ` : ''}${item.lastMessage.deletedAt ? text.deleted.value : item.lastMessage.attachmentKind === 'voice' ? voice.message.value : item.lastMessage.text}`
                       : text.emptyHint.value}
                   </span>
                 </span>

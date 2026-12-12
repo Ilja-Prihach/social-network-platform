@@ -16,11 +16,11 @@ export function formatAttachmentSize(bytes: number, locale: string) {
   const divisor = bytes >= 1024 * 1024 ? 1024 * 1024 : bytes >= 1024 ? 1024 : 1;
   return `${new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }).format(bytes / divisor)} ${divisor === 1 ? 'B' : divisor === 1024 ? 'KiB' : 'MiB'}`;
 }
-export function messagePreviewText(message: Pick<Message, 'text' | 'attachments'>) {
-  return message.text?.trim() ? message.text : (message.attachments?.[0]?.filename ?? '');
+export function messagePreviewText(message: Pick<Message, 'text' | 'attachments'>, voiceLabel = 'Voice message') {
+  return message.text?.trim() ? message.text : message.attachments?.[0]?.kind === 'voice' ? voiceLabel : (message.attachments?.[0]?.filename ?? '');
 }
 
-export function attachmentRuns<T extends { kind: 'image' | 'video' | 'file' }>(files: T[]): T[][] {
+export function attachmentRuns<T extends { kind: 'image' | 'video' | 'file' | 'voice' }>(files: T[]): T[][] {
   const runs: T[][] = [];
   for (const file of files) {
     const last = runs.at(-1);
@@ -28,4 +28,10 @@ export function attachmentRuns<T extends { kind: 'image' | 'video' | 'file' }>(f
     else runs.push([file]);
   }
   return runs;
+}
+
+export function pauseOtherVoice(active: HTMLMediaElement) {
+  active.ownerDocument.querySelectorAll<HTMLMediaElement>('audio[data-messaging-voice]').forEach((node) => {
+    if (node !== active) node.pause();
+  });
 }

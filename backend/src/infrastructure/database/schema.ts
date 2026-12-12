@@ -119,13 +119,18 @@ export const messageUploads = pgTable('message_uploads', {
   fileSize: integer('file_size'),
   width: integer('width'),
   height: integer('height'),
+  durationMs: integer('duration_ms'),
+  waveform: integer('waveform').array(),
   claimedAt: timestamp('claimed_at', { withTimezone: true }),
   expiresAt: timestamp('expires_at', { withTimezone: true }).notNull().default(sql`now()+interval '24 hours'`),
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
 }, table => [index('message_uploads_owner_expiry_idx').on(table.ownerId,table.expiresAt),
   check('message_uploads_expected_size', sql`${table.expectedSize} BETWEEN 1 AND 104857600`),
   check('message_uploads_filename', sql`char_length(${table.filename}) BETWEEN 1 AND 200`),
-  check('message_uploads_ready_shape', sql`NOT ${table.ready} OR (${table.kind} IN ('image','video','file') AND ${table.mimeType} IS NOT NULL AND ${table.fileSize} BETWEEN 1 AND CASE WHEN ${table.kind}='video' THEN 104857600 ELSE 20971520 END)`),
+  check('message_uploads_ready_shape', sql`NOT ${table.ready} OR (${table.kind} IN ('image','video','file','voice') AND ${table.mimeType} IS NOT NULL AND ${table.fileSize} BETWEEN 1 AND CASE WHEN ${table.kind}='video' THEN 104857600 ELSE 20971520 END AND (${table.kind}<>'voice' OR ${table.durationMs} IS NOT NULL))`),
+  check('message_uploads_duration', sql`${table.durationMs} IS NULL OR (${table.kind} IS NOT DISTINCT FROM 'voice' AND ${table.durationMs} BETWEEN 1 AND 300000)`),
+  check('message_uploads_waveform', sql`${table.waveform} IS NULL OR (${table.filename} ~* '[.](weba|m4a)$' AND cardinality(${table.waveform})=64 AND array_ndims(${table.waveform})=1 AND array_position(${table.waveform},NULL) IS NULL AND 0<=ALL(${table.waveform}) AND 1000>=ALL(${table.waveform}))`),
+  check('message_uploads_voice_media', sql`NOT ${table.ready} OR ${table.kind} IS DISTINCT FROM 'voice' OR (${table.mimeType} IN ('audio/webm','audio/mp4') AND ${table.width} IS NULL AND ${table.height} IS NULL)`),
 ]);
 
 export const messageAttachments = pgTable('message_attachments', {

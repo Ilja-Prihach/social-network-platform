@@ -1,0 +1,2 @@
+ALTER TABLE "message_uploads" ADD COLUMN "waveform" integer[];--> statement-breakpoint
+ALTER TABLE "message_uploads" ADD CONSTRAINT "message_uploads_waveform" CHECK ("message_uploads"."waveform" IS NULL OR ("message_uploads"."filename" ~* '[.](weba|m4a)$' AND cardinality("message_uploads"."waveform")=64 AND array_ndims("message_uploads"."waveform")=1 AND array_position("message_uploads"."waveform",NULL) IS NULL AND 0<=ALL("message_uploads"."waveform") AND 1000>=ALL("message_uploads"."waveform")));

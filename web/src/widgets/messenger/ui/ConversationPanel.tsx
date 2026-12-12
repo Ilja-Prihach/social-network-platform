@@ -14,13 +14,14 @@ import {
   useMessageVisibility,
   PresenceLabel,
 } from '@/features/messaging';
-import { messagingContent, messagePreviewText } from '@/entities/message';
+import { messagingContent, voiceContent, messagePreviewText } from '@/entities/message';
 import { Button } from '@/shared/ui/Button';
 import { Icon } from '@/shared/ui/Icon';
 import { isApiError } from '@/shared/api/types';
 import { PeerAvatar } from './PeerAvatar';
 import { MessageMenu } from './MessageMenu';
 import { MessageAttachments } from './MessageAttachments';
+import { VoiceRecorder } from './VoiceRecorder';
 import { AttachmentComposer } from './AttachmentComposer';
 import { PinnedMessagesPanel } from './PinnedMessagesPanel';
 import { ConversationActions } from './ConversationActions';
@@ -59,6 +60,7 @@ export function ConversationPanel({
     uploads,
     reply,
   } = useConversation(actor, id);
+  const [voiceActive,setVoiceActive]=useState(false);
   const context = useMessageContext(actor, id, draft.replyTo?.id);
   const history = context.anchor ? context : latestHistory;
   const messages = context.anchor ? context.items : latestMessages;
@@ -66,6 +68,7 @@ export function ConversationPanel({
   const [highlighted, setHighlighted] = useState<string | null>(null);
   const messageJump = useRef(createMessageJump());
   const [jumpRequest, setJumpRequest] = useState(0);
+  const voiceText = useDictionary(voiceContent);
   const text = useDictionary(messagingContent),
     { locale } = useLocale();
   const viewport = useRef<HTMLDivElement>(null);
@@ -433,7 +436,7 @@ export function ConversationPanel({
                               </strong>
                               <span dir="auto">
                                 {message.replyTo.state === 'available'
-                                  ? message.replyTo.text
+                                  ? message.replyTo.attachmentKind === 'voice' ? voiceText.message.value : message.replyTo.text
                                   : message.replyTo.state === 'deleted'
                                     ? text.deleted.value
                                     : text.originalUnavailable.value}
@@ -461,7 +464,7 @@ export function ConversationPanel({
                               {actionCode === 'MESSAGE_VERSION_CONFLICT' && (
                                 <div className={styles.edit_conflict}>
                                   <span>{text.serverVersion.value}</span>
-                                  <blockquote dir="auto">{messagePreviewText(message)}</blockquote>
+                                  <blockquote dir="auto">{messagePreviewText(message, voiceText.message.value)}</blockquote>
                                   <button
                                     className={styles.message_action}
                                     type="button"
@@ -740,7 +743,7 @@ export function ConversationPanel({
                                     void (async () => {
                                       try {
                                         await navigator.clipboard.writeText(
-                                          messagePreviewText(message),
+                                          messagePreviewText(message, voiceText.message.value),
                                         );
                                         showAlert(text.copied.value, 'success');
                                       } catch {
@@ -799,7 +802,7 @@ export function ConversationPanel({
             )}
           </div>
           <form
-            className={styles.composer}
+            className={`${styles.composer} ${voiceActive?styles.voice_mode:''}`}
             onDragOver={(event) => {
               if (event.dataTransfer.types.includes('Files')) event.preventDefault();
             }}
@@ -817,7 +820,7 @@ export function ConversationPanel({
             }}
             onSubmit={(event) => {
               event.preventDefault();
-              void submit();
+              if(!voiceActive)void submit();
             }}
           >
             <AttachmentComposer
@@ -838,7 +841,7 @@ export function ConversationPanel({
                     {context.preview.isFetching && !context.replySource
                       ? text.loading.value
                       : context.replySource && !context.replySource.deletedAt
-                        ? messagePreviewText(context.replySource)
+                        ? messagePreviewText(context.replySource, voiceText.message.value)
                         : text.originalUnavailable.value}
                   </p>
                 </div>
@@ -876,6 +879,8 @@ export function ConversationPanel({
               </label>
               <textarea
                 id={`message-${id}`}
+                hidden={voiceActive}
+                disabled={voiceActive}
                 rows={2}
                 placeholder={text.placeholder.value}
                 value={draft.text}
@@ -890,9 +895,12 @@ export function ConversationPanel({
                   }
                 }}
               />
+              <VoiceRecorder actor={actor} conversation={id} disabled={draft.pending||!!draft.attempt}
+                replyToId={draft.replyTo?.id} onActiveChange={setVoiceActive}
+                onSent={(replyToId)=>{if(draft.replyTo?.id===replyToId)reply(null);}} />
               <button
                 type="submit"
-                className={styles.send_button}
+                className={`${styles.send_button} ${voiceActive?styles.voice_hidden:''}`}
                 disabled={
                   draft.pending ||
                   !!draft.attempt ||

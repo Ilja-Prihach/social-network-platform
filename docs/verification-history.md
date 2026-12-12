@@ -610,3 +610,49 @@ Client исходный адресный набор23/23 PASS (/private/tmp/pr06
 Ограничения: owner UI/keyboard/mobile/RTL/browser codecs/large video ручная приёмка не выполнена, HTTP smoke её не заменяет. Политика размера100MiB проверена адресно, реальная загрузка большого видео через браузер впереди. Push/PR/merge не выполнялись. Успешные результаты переиспользованы; дальнейшие повторы только при конкретном изменении или ошибке.
 
 Артефакты после итогового обновления: openspec validate messaging-attachments --strict PASS; git diff --check PASS. Пакет разделён на отдельные backend и UI fix commits, документация — отдельно.
+
+## 2026-12-11 — PR07: первый финальный проход
+
+HEAD a86637d,11 предметных commits. Backend build PASS; один scoped прогон voice-validation/schema/HTTP+ACL+Range+retry+forward, изменённые attachment/HTTP/reply contracts и schema upgrade42/42 PASS (/private/tmp/pr07-backend-tests.log). Клиентские recorder/attachment/lifecycle/forward state cases19/19 PASS. Scoped backend/web ESLint PASS; Stylelint одна no-descending-specificity ошибка (/private/tmp/pr07-style-lint.log).
+
+Единственный native reviewer gpt-6.1-sol/medium, fork none, read-only: P1 forged WebM Info.Duration обходит реальную длительность/целостность; P1 Item generic не содержит используемые attachments (TS2339); P2 native audio previews не включены в правило одного playing instance. Вместе с CSS finding показаны владельцу одним списком; fixes ещё не согласованы и не внесены. Web production build отложен до исправления доказанного TS blocker, без заведомо неуспешного build/typecheck. Не выдавать42/42+19/19 за закрытие найденных рисков: текущие fixtures их не покрывают.
+
+Никаких рабочих миграций/backup/restart/browser automation, повторных full suites/review loops не было. Synthetic WebM не доказывает browser playback/MP4 compatibility; host fixture encoders не ремонтировались. Ручная приёмка, публикация и PR впереди.
+
+### PR07: согласованный пакет исправлений
+
+Владелец явно разрешил исправления («да исправляй»). Исправлены все4 findings;5 focused fix commits:91ee36d AAC sample tables,8258c00 WebM framing/duration,2d0235d generic type,2ac3747 exclusive playback,42f24cb selector order. Самый большой ручной fix245строк вместе с tests; generated snapshots не читались.
+
+P1 duration: music-metadata оставлен для распознавания, authoritative duration теперь из bounded Opus packets/timestamps либо AAC-LC sample tables/fragments + byte coverage mdat. Проверяются packet framing, sample presence/границы/overlap, AudioSpecificConfig rate/channels, bound по сумме frames и presentation span; заголовки не уменьшают длительность. Один адресный follow-up того же reviewer только по новому parser обнаружил TrackTimestampScale bypass; закрыт запретом non1 scale/offset и неоднозначных критических полей, добавлен regression. Delay metadata также не уменьшает bound. Третьего review/full review повторно не было.
+
+Backend compile первый раз упал на синтаксисе нового MP4 fixture builder, builder исправлен. Повторный compile PASS. Voice/MP4 unit cases4/4 PASS; voice HTTP integration1/1 PASS (/private/tmp/pr07-voice-fixed.log). После scale fix повторены только affected3voice unit cases и compile, PASS; прочие42 успешных cases не повторялись. Клиентские affected attachment/lifecycle cases15/15 PASS, scoped backend/web ESLint PASS; Stylelint PASS. Первый production web build после TypeScript fix PASS, включая TypeScript; отдельный typecheck и повторная web сборка не запускались.
+
+Ограничения: framing/sample validation не является entropy decoder и не гарантирует качество/декодируемость звука. Реальные browser WebM/MP4 fixtures и owner microphone/mobile/RTL/codecs ручная приёмка впереди; synthetic fixtures доказывают структурные границы. Локальная0023 не применена, рабочий backend остаётся PR06; backup/restart отсутствуют. Runtime обновляется отдельно по разрешению, PR пока не открыт.
+
+### PR07: локальный runtime для ручной приёмки
+
+После явного запроса владельца «обновляй все под ручную приемку» подтверждён локальный journal23 без duration_ms. Создана ровно одна приватная pg_dump копия, проверены непустой файл и pg_restore --list. Применена0023: duration_ms присутствует, journal24. Запущен актуальный ранее собранный backend, /ready healthy; frontend не перезапускался, новая сборка и общий прогон тестов не выполнялись.
+
+Через localhost:3000 выполнен один authenticated HTTP smoke с synthetic WebM: reserve/binary PUT/send/duration1000ms/private read/Range/foreign404 и forward после source deletion PASS; /ru/messenger HTTP200. Временные accounts/sessions/conversations/messages/uploads/notices/blobs удалены. Реальную запись микрофона и браузерные codecs проверяет владелец, HTTP smoke не заменяет ручную приёмку. PR не открыт.
+
+После runtime подготовки владелец уточнил UI: старт записи значком микрофона вместо текстовой кнопки. Применён существующий mic-outline,44px круглая кнопка, aria-label/title; scoped ESLint и Stylelint PASS. Повторных tests/build/restart для этой локальной visual правки не было.
+
+## 2026-12-12 — PR07: Telegram-style UX final pass
+
+HEAD2e1ebde,8 небольших source commits после1fb34b0. Новый bounded waveform contract0024, recorder pause/live meter, direct delivery/retry, pointer gestures/mic возле send и custom waveform player. Trim/view-once созданы отдельно в Идеи. Generated snapshot не читался; новая миграция не применялась к runtime.
+
+Backend compile и scoped ESLint PASS. Client recorder/delivery/gesture/attachment16/16 PASS. Backend waveform/voice/attachments/identity migration scope24:13PASS/11FAIL (/private/tmp/pr07-ux-backend-tests.log). Root cause всех11 — optional waveform ошибочно в required keys messageFields; сломаны legacy uploads без этого поля. Voice integration с waveform и schema upgrade PASS. Web ESLint4 react-hooks/refs errors, Stylelint2 selector order errors. Web build отложен до согласованного пакета corrections, без дополнительного typecheck/build loop.
+
+Daemon restart прервал исходный review без полученного отчёта, live agent отсутствовал. Выполнен один заменяющий native read-only reviewer gpt-6.1-sol/medium fork none, только новый diff; установленные parsers/старое review не повторялись. Proven P1 old ACK/reconcile completion может отменить новый capture; P2 pointercancel после lock сохраняет capture/late permission. Эти2 плюс backend regression и lint/style сгруппированы в5 findings владельцу до fixes. Код по findings не менялся, решения/пакет в OpenSpec tasks.md section7.
+
+### PR07 UX: согласованный пакет5 findings — 2026-12-12
+
+Владелец разрешил corrections («да исправляй»). Исправлено3 небольшими commits:04e38ea optional waveform, f29487f guarded voice completion/pointer cancellation/refs,10478c6 selector order. ACK теперь завершает локальную отправку независимо от reconcile; общий operation guard проверяется после ожиданий для send/retry и инвалидируется при discard/unmount. Pointercancel и unexpected capture loss отменяют matching gesture включая lock, нормальный release lock сохраняется. Callback sync в effect, hasAttempt из state, render-ref writes/read удалены.
+
+Повторены только11failed legacy attachment/waveform cases:11/11 PASS (/private/tmp/pr07-ux-backend-fixed.log); прежние13PASS и16client cases не повторялись. Новые/affected completion/gesture/delivery7/7 PASS, scoped backend/web ESLint и Stylelint PASS. Backend compile PASS; первый production web build нового flow/TypeScript PASS. Повторных full suites/review/typecheck не было.
+
+В рамках ранее явного разрешения «обновляй все под ручную приемку» создана одна проверенная backup-копия непосредственно перед0024, pg_restore --list PASS; migration waveform/journal25 и один актуальный backend restart, /ready healthy. Voice reserve/PUT/send/duration/waveform/private GET/Range/foreign404 и forward-after-delete через web proxy PASS; временные fixtures полностью удалены.
+
+Messenger page сначала500: dev PostCSS subprocess exited0/IPC reset, при успешном production build. Один frontend restart повторил ошибку; установленная Next16.4.6 документация подтвердила reuse persistent .next/dev/cache/turbopack. После удаления только этого generated dev cache и второго обоснованного restart page HTTP200. Source/config/deps/.env/build cache не менялись, повторялись только failed page requests; API smoke/test suites/builds не повторялись. Backend дополнительных restart/backup не было.
+
+Среда готова к owner manual QA нового flow; HTTP/state tests не доказывают physical microphone/real codecs/gestures/mobile/RTL. Обрезка и одноразовые — отдельные карточки, PR ещё не открыт.

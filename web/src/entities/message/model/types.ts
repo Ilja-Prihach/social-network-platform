@@ -3,6 +3,7 @@ export interface MessageReactions {
   myReaction: string | null;
 }
 export interface MessageQuote {
+  attachmentKind: MessageAttachment['kind'] | null;
   id: string;
   author: { profileId: number; userName: string } | null;
   text: string | null;
@@ -19,7 +20,7 @@ export interface MessageReactorsPage {
   nextCursor: string | null;
 }
 export interface MessageAttachment {
- id:string;filename:string;kind:'image'|'video'|'file';mimeType:string;size:number;width:number|null;height:number|null;
+ id:string;filename:string;kind:'image'|'video'|'file'|'voice';mimeType:string;size:number;width:number|null;height:number|null;durationMs:number|null;waveform:number[]|null;
 }
 export interface Message extends MessageReactions {
   attachments:MessageAttachment[];
@@ -49,6 +50,7 @@ export interface Conversation {
   id: string;
   peer: { profileId: number; userName: string; avatarUrl: string | null };
   lastMessage: {
+    attachmentKind: MessageAttachment['kind'] | null;
     id: string;
     text: string | null;
     deletedAt: string | null;
