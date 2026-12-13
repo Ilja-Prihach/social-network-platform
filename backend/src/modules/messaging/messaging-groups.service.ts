@@ -122,6 +122,41 @@ export class MessagingGroupsService {
     if(removed)this.notices.changed(removed);
   }
 
+  async transfer(actor: string,id: string,body: unknown) {
+    const fields=messageFields(body,['profileId','expectedVersion']),profile=groupProfileId(fields.profileId),version=groupVersion(fields.expectedVersion);
+    await this.mutate(actor,id,async(client,group)=>{
+      if(group.version!==version)throw conflict();
+      const {rows:[target]}=await client.query<{account_id:string}>(`SELECT cm.account_id FROM conversation_members cm JOIN profiles p ON p.account_id=cm.account_id JOIN accounts a ON a.id=cm.account_id
+        WHERE cm.conversation_id=$1 AND p.public_id=$2 AND cm.left_at IS NULL AND a.blocked_at IS NULL AND a.email_verified_at IS NOT NULL`,[id,profile]);
+      if(!target)throw new PublicHttpError(400,'INVALID_RECIPIENT','Select an active member');
+      if(target.account_id!==actor)await client.query('UPDATE conversations SET owner_account_id=$2,version=version+1 WHERE id=$1',[id,target.account_id]);
+    });
+  }
+
+  async leave(actor: string,id: string,body: unknown) {
+    messageFields(body,[]);
+    await this.mutate(actor,id,async(client,group)=>{
+      if(group.ownerId===actor)throw new PublicHttpError(403,'GROUP_OWNER_CANNOT_LEAVE','Transfer ownership or delete the group');
+      await client.query('UPDATE conversation_members SET left_at=clock_timestamp() WHERE conversation_id=$1 AND account_id=$2',[id,actor]);
+      await this.clearNotices(client,id,[actor]);
+      await client.query('UPDATE conversations SET version=version+1 WHERE id=$1',[id]);
+    },false);
+    this.notices.changed(actor);
+  }
+
+  async delete(actor: string,id: string,body: unknown) {
+    const version=groupVersion(messageFields(body,['expectedVersion']).expectedVersion);
+    let affected:string[]=[];
+    await this.mutate(actor,id,async(client,group)=>{
+      if(group.version!==version)throw conflict();
+      affected=group.accountIds;
+      await client.query('UPDATE conversations SET deleted_at=clock_timestamp(),version=version+1,avatar_upload_id=NULL WHERE id=$1',[id]);
+      await client.query('UPDATE conversation_members SET left_at=clock_timestamp() WHERE conversation_id=$1 AND left_at IS NULL',[id]);
+      await this.clearNotices(client,id,affected);
+    });
+    for(const member of affected)this.notices.changed(member);
+  }
+
   async members(actor: string,id: string,query: Record<string,unknown>) {
     messageFields(query,[],['cursor']);
     let after=0;
