@@ -38,10 +38,41 @@ export const accounts = pgTable(
   ],
 );
 
+export const conversations = pgTable('conversations', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  kind: text('kind').notNull(),
+  title: text('title'),
+  ownerAccountId: uuid('owner_account_id').references(() => accounts.id, { onDelete:'restrict' }),
+  avatarUploadId: uuid('avatar_upload_id').references(():AnyPgColumn => messageUploads.id, { onDelete:'restrict' }),
+  createdByAccountId: uuid('created_by_account_id').references(() => accounts.id, { onDelete:'restrict' }),
+  clientGroupId: uuid('client_group_id'),
+  originalCreateHash: text('original_create_hash'),
+  version: integer('version').notNull().default(0),
+  createdAt: timestamp('created_at',{withTimezone:true}).notNull().defaultNow(),
+  deletedAt: timestamp('deleted_at',{withTimezone:true}),
+}, table => [
+  uniqueIndex('conversations_creator_attempt_unique').on(table.createdByAccountId,table.clientGroupId),
+  check('conversations_version_nonnegative',sql`${table.version} >= 0`),
+  check('conversations_kind_shape',sql`(${table.kind}='direct' AND ${table.title} IS NULL AND ${table.ownerAccountId} IS NULL AND ${table.avatarUploadId} IS NULL AND ${table.createdByAccountId} IS NULL AND ${table.clientGroupId} IS NULL AND ${table.originalCreateHash} IS NULL) OR (${table.kind}='group' AND ${table.title} IS NOT NULL AND char_length(btrim(${table.title})) BETWEEN 1 AND 100 AND ${table.ownerAccountId} IS NOT NULL AND ${table.createdByAccountId} IS NOT NULL AND ${table.clientGroupId} IS NOT NULL AND ${table.originalCreateHash} IS NOT NULL)`),
+]);
+
+export const conversationMembers = pgTable('conversation_members',{
+  conversationId: uuid('conversation_id').notNull().references(() => conversations.id,{onDelete:'cascade'}),
+  accountId: uuid('account_id').notNull().references(() => accounts.id,{onDelete:'restrict'}),
+  joinedAt: timestamp('joined_at',{withTimezone:true}).notNull().defaultNow(),
+  leftAt: timestamp('left_at',{withTimezone:true}),
+  epoch: integer('epoch').notNull().default(1),
+},table=>[
+  primaryKey({columns:[table.conversationId,table.accountId]}),
+  index('conversation_members_account_active_idx').on(table.accountId,table.conversationId).where(sql`${table.leftAt} IS NULL`),
+  check('conversation_members_epoch_positive',sql`${table.epoch}>0`),
+]);
+// Owner -> membership deferred FK is maintained by migration SQL (cyclic insert).
+
 export const directConversations = pgTable(
   'direct_conversations',
   {
-    id: uuid('id').defaultRandom().primaryKey(),
+    id: uuid('id').defaultRandom().primaryKey().references(() => conversations.id,{onDelete:'restrict'}),
     firstAccountId: uuid('first_account_id')
       .notNull()
       .references(() => accounts.id, { onDelete: 'restrict' }),
@@ -62,7 +93,7 @@ export const directConversations = pgTable(
 
 export const conversationPreferences = pgTable('conversation_preferences', {
   accountId: uuid('account_id').notNull().references(() => accounts.id, { onDelete: 'cascade' }),
-  conversationId: uuid('conversation_id').notNull().references(() => directConversations.id, { onDelete: 'cascade' }),
+  conversationId: uuid('conversation_id').notNull().references(() => conversations.id, { onDelete: 'cascade' }),
   hiddenAt: timestamp('hidden_at', { withTimezone: true }),
   muteUntil: timestamp('mute_until', { withTimezone: true }),
   mutedForever: boolean('muted_forever').notNull().default(false),
@@ -76,7 +107,7 @@ export const messages = pgTable(
     id: uuid('id').defaultRandom().primaryKey(),
     conversationId: uuid('conversation_id')
       .notNull()
-      .references(() => directConversations.id, { onDelete: 'restrict' }),
+      .references(() => conversations.id, { onDelete: 'restrict' }),
     authorId: uuid('author_id')
       .notNull()
       .references(() => accounts.id, { onDelete: 'restrict' }),
@@ -110,7 +141,7 @@ export const messages = pgTable(
 export const messageUploads = pgTable('message_uploads', {
   id: uuid('id').primaryKey(),
   ownerId: uuid('owner_id').notNull().references(() => accounts.id, { onDelete: 'restrict' }),
-  conversationId: uuid('conversation_id').notNull().references(() => directConversations.id, { onDelete: 'restrict' }),
+  conversationId: uuid('conversation_id').notNull().references(() => conversations.id, { onDelete: 'restrict' }),
   filename: text('filename').notNull(),
   expectedSize: integer('expected_size').notNull(),
   ready: boolean('ready').notNull().default(false),
@@ -146,7 +177,7 @@ export const messageAttachments = pgTable('message_attachments', {
 
 export const conversationMessagePins = pgTable('conversation_message_pins', {
   messageId: uuid('message_id').primaryKey().references(() => messages.id, { onDelete: 'cascade' }),
-  conversationId: uuid('conversation_id').notNull().references(() => directConversations.id, { onDelete: 'cascade' }),
+  conversationId: uuid('conversation_id').notNull().references(() => conversations.id, { onDelete: 'cascade' }),
   pinnedBy: uuid('pinned_by').notNull().references(() => accounts.id, { onDelete: 'cascade' }),
   pinnedAt: timestamp('pinned_at', { withTimezone: true }).defaultNow().notNull(),
 }, table => [index('conversation_message_pins_page_idx').on(table.conversationId,table.pinnedAt,table.messageId)]);

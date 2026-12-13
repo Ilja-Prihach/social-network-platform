@@ -226,3 +226,7 @@ PR07 UX revision: VoiceRecording pause/resume считает active time и из
 
 Web entities/message хранит search/preview API и plain-text link parts; features/messaging — приватные query/lifetime/abort; widgets/messenger — общий/локальный search, context jump, lazy link card. Итоговые scoped проверки/сборки пройдены; локальный runtime обновлён, ручная приёмка впереди; детали API BFF.md, план openspec/changes/messaging-search-link-previews/.
 
+
+## PR09 — schema stage (implementation in progress)
+
+Добавлены общий conversations root и conversation_members, direct subtype сохраняет исходные UUID/ordered pair. SQL0025 переносит4 conversation FK и backfill существующих direct memberships. Deferred owner→membership FK поддерживается явным SQL (циклическая вставка); generated snapshot сохранён и не читается. Рабочая БД/запущенное приложение пока не обновлялись. Access/actions/read adapters ещё реализуются; наличие схемы не означает готовность группы.
