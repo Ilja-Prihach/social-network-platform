@@ -22,3 +22,15 @@ test('message and push jobs commit atomically, retry once and respect recipient 
   finally {await pool.query('DROP TRIGGER reject_push_job ON push_deliveries; DROP FUNCTION reject_push_job()');}
   assert.equal((await pool.query('SELECT count(*)::int AS n FROM messages WHERE client_message_id=$1',[failing])).rows[0].n,0);
 }));
+
+
+test('forward uses the same durable device job without duplicating a canonical retry',async()=>messagingFixture(async({actors,app,pool,messages,conversationId,request})=>{
+  const {rows:[session]}=await pool.query('SELECT id FROM sessions WHERE account_id=$1',[actors[2].id]);
+  const key=createECDH('prime256v1');key.generateKeys();
+  await app.get(PushSubscriptionsService).bind({accountId:actors[2].id,sessionId:session.id},{endpoint:'https://fcm.googleapis.com/fcm/send/forward',keys:{p256dh:key.getPublicKey().toString('base64url'),auth:randomBytes(16).toString('base64url')},locale:'en'});
+  const source=await messages.append(actors[0].id,conversationId,randomUUID(),'Forward push');
+  const target=await messages.getOrCreate(actors[0].id,actors[2].id),body={messageId:source.id,clientMessageId:randomUUID()};
+  assert.equal((await request(0,'POST',`/conversations/${target.id}/forward`,body)).status,200);
+  assert.equal((await request(0,'POST',`/conversations/${target.id}/forward`,body)).status,200);
+  assert.equal((await pool.query('SELECT count(*)::int AS n FROM push_deliveries')).rows[0].n,1);
+}));

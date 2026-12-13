@@ -1,3 +1,4 @@
+import { pushEnqueueQuery } from '../push/push-enqueue';
 import {Injectable} from '@nestjs/common';
 import {DatabaseService} from '../../infrastructure/database/database.service';
 import {PublicHttpError} from '../../shared/public-http-error';
@@ -42,7 +43,7 @@ export class MessagingForwardService {
        const suppressed=await client.query('SELECT 1 FROM conversation_preferences WHERE account_id=$1 AND conversation_id=$2 AND (hidden_at IS NOT NULL OR muted_forever OR mute_until>clock_timestamp())',[recipient,conversationId]);
        if(!suppressed.rowCount){
          const {rows:[notice]}=await client.query<{id:number}>("INSERT INTO notifications(kind,actor_id,recipient_id,actor_name,message_id) SELECT 'message',$1,$2,user_name,$3 FROM profiles WHERE account_id=$1 RETURNING id",[actorId,recipient,created.id]);
-         if(notice)notices.push({recipient,id:notice.id});
+         if(notice){await client.query(pushEnqueueQuery(notice.id));notices.push({recipient,id:notice.id});}
        }
      }
     }else result=await existing();
