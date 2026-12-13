@@ -1,3 +1,4 @@
+import { PushDeliveriesController } from '../modules/push/push-deliveries.controller';
 import { PushDispatcher } from '../modules/push/push-dispatcher';
 import { PushPreferencesService } from '../modules/push/push-preferences.service';
 import { PushPreferencesController } from '../modules/push/push-preferences.controller';
@@ -120,6 +121,7 @@ export class AppModule {
       controllers: [
         PushSubscriptionsController,
         PushPreferencesController,
+        PushDeliveriesController,
         MessagingController,
         MessagingGroupsController,
         MessagingReadersController,
