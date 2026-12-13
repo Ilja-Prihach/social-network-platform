@@ -75,4 +75,70 @@ export class MessagingGroupsService {
     return id;
   }
 
+  private async mutate(actor: string, id: string, work: (client:PoolClient,group:ConversationAccess)=>Promise<string[]|void>, owner=true) {
+    const client=await this.database.pool.connect();
+    let recipients:string[]=[];
+    try {
+      await client.query('BEGIN');
+      if(!owner)await client.query('SELECT id FROM conversations WHERE id=$1 FOR UPDATE',[id]);
+      const group=await this.access.require(actor,id,client,owner?'owner':'write');
+      if(group.kind!=='group')throw missingConversation();
+      recipients=[...group.accountIds,...(await work(client,group)??[])];
+      await client.query('COMMIT');
+    }catch(error){await client.query('ROLLBACK');throw error;}finally{client.release();}
+    this.events.changed(recipients,id);
+  }
+
+  async add(actor: string, id: string, body: unknown) {
+    const ids=groupProfileIds(messageFields(body,['profileIds']).profileIds);
+    await this.mutate(actor,id,async(client,group)=>{
+      const peers=await this.profiles(client,ids);
+      const added=peers.filter(peer=>!group.accountIds.includes(peer));
+      if(group.accountIds.length+added.length>100)throw new PublicHttpError(409,'GROUP_MEMBER_LIMIT','A group can have up to 100 members');
+      if(!added.length)return;
+      await client.query(`INSERT INTO conversation_members(conversation_id,account_id) SELECT $1,unnest($2::uuid[])
+        ON CONFLICT(conversation_id,account_id) DO UPDATE SET left_at=NULL,joined_at=clock_timestamp(),epoch=conversation_members.epoch+1`,[id,added]);
+      await client.query('UPDATE conversation_preferences SET hidden_at=NULL WHERE conversation_id=$1 AND account_id=ANY($2::uuid[])',[id,added]);
+      await client.query('UPDATE conversations SET version=version+1 WHERE id=$1',[id]);
+      return added;
+    });
+  }
+
+  private async clearNotices(client: PoolClient, id: string, recipients: string[]) {
+    await client.query('DELETE FROM notifications n USING messages m WHERE n.message_id=m.id AND m.conversation_id=$1 AND n.recipient_id=ANY($2::uuid[])',[id,recipients]);
+  }
+
+  async remove(actor: string, id: string, profileId: number) {
+    groupProfileId(profileId);
+    let removed:string|undefined;
+    await this.mutate(actor,id,async(client)=>{
+      const {rows:[target]}=await client.query<{account_id:string}>(`SELECT cm.account_id FROM conversation_members cm JOIN profiles p ON p.account_id=cm.account_id WHERE cm.conversation_id=$1 AND p.public_id=$2`,[id,profileId]);
+      if(!target)throw missingConversation();
+      if(target.account_id===actor)throw new PublicHttpError(403,'GROUP_OWNER_CANNOT_LEAVE','Transfer ownership before leaving');
+      const changed=await client.query('UPDATE conversation_members SET left_at=COALESCE(left_at,clock_timestamp()) WHERE conversation_id=$1 AND account_id=$2 AND left_at IS NULL',[id,target.account_id]);
+      if(changed.rowCount){removed=target.account_id;await this.clearNotices(client,id,[removed]);await client.query('UPDATE conversations SET version=version+1 WHERE id=$1',[id]);}
+      return [target.account_id];
+    });
+    if(removed)this.notices.changed(removed);
+  }
+
+  async members(actor: string,id: string,query: Record<string,unknown>) {
+    messageFields(query,[],['cursor']);
+    let after=0;
+    if(query.cursor!==undefined){
+      if(typeof query.cursor!=='string')throw new PublicHttpError(400,'VALIDATION_ERROR','Invalid member cursor');
+      const [scope,value,...extra]=query.cursor.split('|');
+      if(scope!==id||extra.length||!/^\d+$/.test(value??''))throw new PublicHttpError(400,'VALIDATION_ERROR','Invalid member cursor');
+      after=groupProfileId(Number(value));
+    }
+    await this.access.require(actor,id);
+    const {rows}=await this.database.pool.query<{profileId:number;userName:string;avatarId:string|null;role:'owner'|'member'}>(`SELECT p.public_id AS "profileId",p.user_name AS "userName",p.avatar_upload_id AS "avatarId",
+      CASE WHEN c.owner_account_id=cm.account_id THEN 'owner' ELSE 'member' END AS role
+      FROM conversation_members cm JOIN conversations c ON c.id=cm.conversation_id JOIN profiles p ON p.account_id=cm.account_id
+      WHERE cm.conversation_id=$1 AND cm.left_at IS NULL AND c.deleted_at IS NULL AND c.kind='group' AND p.public_id>$3
+      AND EXISTS(SELECT 1 FROM conversation_members viewer WHERE viewer.conversation_id=c.id AND viewer.account_id=$2 AND viewer.left_at IS NULL)
+      ORDER BY p.public_id LIMIT 21`,[id,actor,after]);
+    const items=rows.slice(0,20).map(({avatarId,...row})=>({...row,avatarUrl:avatarId?profileAvatarUrl(avatarId):null}));
+    return {items,nextCursor:rows.length>20?`${id}|${items.at(-1)!.profileId}`:null};
+  }
 }
