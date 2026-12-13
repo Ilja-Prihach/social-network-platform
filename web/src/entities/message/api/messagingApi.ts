@@ -1,8 +1,22 @@
-import type { MessageContextPage, MessageReactorsPage, MessageReactions } from '../model/types';
+import type { MessageContextPage, MessageReactorsPage, MessageReactions, SearchHit, LinkPreview } from '../model/types';
 import { baseApi } from '@/shared/api/baseApi';
+import { readPreviewImage } from '../model/previewImageResponse';
 import type { Conversation, Message, MessagePage } from '../model/types';
 
 const root = '/api/v1/messaging';
+export const getMessageLinkPreview = (actor: string, conversation: string, message: string, signal?: AbortSignal) =>
+  baseApi<LinkPreview | null>(`${root}/conversations/${encodeURIComponent(conversation)}/messages/${encodeURIComponent(message)}/link-preview`, {headers:headers(actor),signal});
+export async function getMessageLinkImage(actor: string, path: string, signal: AbortSignal): Promise<Blob> {
+  if (!/^\/api\/v1\/messaging\/conversations\/[0-9a-f-]+\/messages\/[0-9a-f-]+\/link-preview\/image\?version=\d+$/.test(path)) throw new Error('Invalid preview image path');
+  const response = await fetch(path,{headers:headers(actor),signal,cache:'no-store'});
+  return readPreviewImage(response);
+}
+export const searchMessages = (actor: string, q: string, conversationId?: string, cursor?: string | null, signal?: AbortSignal) => {
+  const query = new URLSearchParams({ q });
+  if (conversationId) query.set('conversationId', conversationId);
+  if (cursor) query.set('cursor', cursor);
+  return baseApi<MessagePage<SearchHit>>(`${root}/search?${query}`, { headers: headers(actor), signal });
+};
 const headers = (actor: string) => ({ 'X-Expected-Viewer': actor });
 const page = (cursor: string | null) => (cursor ? `?cursor=${encodeURIComponent(cursor)}` : '');
 

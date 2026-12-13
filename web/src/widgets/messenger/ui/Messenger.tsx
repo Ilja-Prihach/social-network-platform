@@ -1,4 +1,5 @@
 'use client';
+import { useState } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { getLocalizedUrl } from 'intlayer';
@@ -12,6 +13,7 @@ import { PeerAvatar } from './PeerAvatar';
 import { ConversationPanel } from './ConversationPanel';
 import { ConversationActions } from './ConversationActions';
 import { ConversationIndicators } from './ConversationIndicators';
+import { MessageSearch } from './MessageSearch';
 import styles from './Messenger.module.scss';
 
 function AuthenticatedMessenger({ actor, profileId }: { actor: string; profileId: number }) {
@@ -23,6 +25,7 @@ function AuthenticatedMessenger({ actor, profileId }: { actor: string; profileId
   const id = params?.get('conversationId') ?? null;
   const folder = params?.get('folder') === 'hidden' ? 'hidden' : 'main';
   const list = useConversationList(actor, folder);
+  const [search, setSearch] = useState('');
   const switchFolder = () => {
     const next = new URLSearchParams(params?.toString());
     if (folder === 'main') next.set('folder', 'hidden');
@@ -56,7 +59,8 @@ function AuthenticatedMessenger({ actor, profileId }: { actor: string; profileId
             {text.refresh.value}
           </button>
         </div>
-        <nav className={styles.list} aria-label={text.direct.value}>
+        <MessageSearch actor={actor} value={search} onChange={setSearch} onSelect={hit => router.push(getLocalizedUrl(`/messenger?conversationId=${hit.conversationId}&messageId=${hit.messageId}&jump=${crypto.randomUUID()}`, locale))} />
+        {!search.trim() && <nav className={styles.list} aria-label={text.direct.value}>
           {!list.validated && list.isFetching && (
             <div className={styles.skeletons} role="status" aria-label={text.loading.value}>
               {[0, 1, 2, 3].map((key) => (
@@ -135,7 +139,7 @@ function AuthenticatedMessenger({ actor, profileId }: { actor: string; profileId
               {list.isFetchingNextPage ? text.loading.value : text.more.value}
             </button>
           )}
-        </nav>
+        </nav>}
       </aside>
       {id ? (
         <ConversationPanel

@@ -64,3 +64,18 @@ export interface MessagePage<T> {
   items: T[];
   nextCursor: string | null;
 }
+export interface SearchHit {
+  messageId: string;
+  conversationId: string;
+  authorProfileId: number;
+  peer: { profileId: number; userName: string; avatarUrl: string | null };
+  text: string;
+  createdAt: string;
+}
+
+export interface LinkPreview {
+  version: number;
+  url: string;
+  title: string;
+  imagePath: string | null;
+}

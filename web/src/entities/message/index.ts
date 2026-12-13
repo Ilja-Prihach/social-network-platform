@@ -43,3 +43,9 @@ export {attachmentRuns} from './model/media';
 export { default as voiceContent } from './voice.content';
 
 export { pauseOtherVoice } from './model/media';
+export { searchMessages } from './api/messagingApi';
+export type { SearchHit } from './model/types';
+export { default as searchContent } from './search.content';
+export { getMessageLinkPreview, getMessageLinkImage } from './api/messagingApi';
+export { messageLinks } from './model/messageLinks';
+export type { LinkPreview } from './model/types';

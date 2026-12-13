@@ -656,3 +656,51 @@ Daemon restart прервал исходный review без полученно�
 Messenger page сначала500: dev PostCSS subprocess exited0/IPC reset, при успешном production build. Один frontend restart повторил ошибку; установленная Next16.4.6 документация подтвердила reuse persistent .next/dev/cache/turbopack. После удаления только этого generated dev cache и второго обоснованного restart page HTTP200. Source/config/deps/.env/build cache не менялись, повторялись только failed page requests; API smoke/test suites/builds не повторялись. Backend дополнительных restart/backup не было.
 
 Среда готова к owner manual QA нового flow; HTTP/state tests не доказывают physical microphone/real codecs/gestures/mobile/RTL. Обрезка и одноразовые — отдельные карточки, PR ещё не открыт.
+# PR08 — первый шаг поисковой выборки, 2026-12-12
+
+Ветка `feat/messaging-search-link-previews`, change `messaging-search-link-previews` принят владельцем. Реализованы только search service/validation и integration tests, HTTP и UI ещё не подключены.
+Проверены membership, личное скрытие/удаление, global hidden/local hidden, актуальный текст после edit, отсутствие read side effects, буквальные wildcards/backslash/SQL-like text,20+3 видимых результата после фильтрации25 скрытых, одинаковые микросекундные timestamps, cursor actor/query/scope и invalid input.
+
+- RED: два новых integration cases упали на отсутствующей выборке, `/private/tmp/pr08-search-red.log`.
+- После реализации pagination/pattern case PASS; visibility дошёл до edit и выявил ошибку fixture: фиксированное время вышло за4h. Код поиска не менялся; fixture использует недавнее время с заданными микросекундами. Логи `/private/tmp/pr08-search-green.log`.
+- После fixture fix повторён только visibility case: PASS, `/private/tmp/pr08-search-visibility-green.log`. Pagination не повторяли. Backend compile PASS; компиляции перед RED/GREEN/fixture retry требовались для выполнения изменённых TypeScript tests.
+- Повторно использован disposable PostgreSQL `social-pr06-tests`; fixture создаёт/удаляет изолированную БД. Рабочая БД, runtime, backup и frontend не затрагивались. Lint/build web/полные suites/final review пока не запускались: впереди после реализации ветки. Производительность на большой истории и HTTP-контракт пока не проверены.
+
+
+## PR08 — единый итоговый проход до согласования fixes
+
+Реализация search/global-local UI/context jump и private previews/image собрана. Один reviewer `/root/review_pr08_search_previews`, native reviewer gpt-6.1-sol/medium/fork none, read-only; пакет `/private/tmp/pr08-review.diff` (46 файлов,1816 строк), без чужого web/AGENTS.md/снимков/env. Находки до исправлений показываются владельцу.
+
+- Policy RED2 failed → GREEN2 PASS. Transport RED на отсутствующей реализации → GREEN2 PASS, включая5sec DNS deadline. Не повторялись после успешного результата. В первом policy compile исправлена только неверная сигнатура assert.throws теста; ошибки не скрывались.
+- Search service2cases ранее PASS; итоговый проход запускал только новый HTTP case (session/expected-viewer/validation/membership/limiter/exact DTO) →PASS, service cases не повторяли.
+- Metadata unit PASS, preview authorization/private-image integration PASS. In-flight deletion/fallback integration failed: Nest вернул пустой body вместо контрактного JSON null, response.json() завершился SyntaxError. `/private/tmp/pr08-final-backend-tests.log`:3/4PASS.
+- Backend compile FAILED: TS2345 в messaging-link-previews.service.ts100 (nullable imageUrl в async closure). TypeScript emitted JS, поэтому scoped runtime tests выполнились по этим артефактам; compile от этого не считается успешным.
+- Web search-state/link-text tests2/2PASS. Scoped backend ESLint PASS; Stylelint двух новых SCSS PASS. Scoped web ESLint FAILED: ConversationPanel209 set-state-in-effect, warning exhaustive-deps211; warning img в MessageLinkPreview20. Логи `/private/tmp/pr08-{backend,web}-lint.log`. Existing boundaries deprecation notices не относятся к изменению.
+- Web production build отложен до полного review и согласованного пакета fixes, отдельный typecheck не запускался. Никаких full suites/browser automation/backup/runtime migration/restarts/push/PR.
+
+### PR08 — полный review: единый пакет находок, ожидает согласования
+
+1. P1 `web/src/features/messaging/model/useMessagePreviewImage.ts:20`: initial image=null/path=undefined вызывает null.src; явный guard и regression для первого render.
+2. P1 `backend/src/modules/messaging/messaging-link-previews.service.ts:100`: TS2345 nullable URL в closure; сохранить проверенный URL локально.
+3. P2 `web/src/entities/message/api/messagingApi.ts:11`: binary error теряет VIEWER_MISMATCH code; сохранить standard JSON error payload, regression409+cache reset.
+4. P2 `web/src/features/messaging/model/useMessagePreviewImage.ts:18`: cleanup revoke оставляет stale src, после refetch/failure возможен revoked URL; связать состояние с загрузкой, regression cleanup/refetch/failure.
+5. P2 `backend/src/modules/messaging/messaging-link-previews.controller.ts:27`: null превращается в пустой200, нарушает JSON contract; явный JSON null и только упавший integration повторить.
+6. P2 `web/src/widgets/messenger/ui/ConversationPanel.tsx:209`: set-state-in-effect и incomplete deps; переработать initialization/jump без lint disable, regression repeated/old anchor. Дополнительно новый img warning в MessageLinkPreview20 — штатный локальный Blob renderer без remote optimization/config changes.
+
+Все6 подтверждены reviewer, кода по findings после review не меняли. Предложен один пакет fixes после согласования владельца. Проверять только изменённые lifecycle/binary/jump, один упавший integration, scoped web lint и failed backend compile; успешные backend lint/style/policy/transport/search/metadata/auth-image без новых изменений не повторять. Первый web production build после approved fixes, отдельного typecheck не будет.
+Ограничения review: fake connector не доказывает фактический TLS/headers; добавить узкую проверку transport boundary при исправлениях при согласовании. Физический browser/внешние сайты/производительность на большой истории не проверены.
+
+### PR08 — согласованные6 fixes выполнены
+
+Владелец согласовал пакет6 findings. Проверенный imageUrl локально сохранён до async closure; null preview явно сериализуется JSON null. Binary errors сохраняют JSON payload и VIEWER_MISMATCH. PreviewImageResource связывает BlobURL с actor/path/load token, отменяет поздние ответы, cleanup очищает только собственное состояние и отзывает URL. Initial null/undefined безопасен. URL-driven jump запускается отменяемым post-commit callback без setState-in-effect; локальная Blob image использует существующий Next Image unoptimized pattern.
+
+- Backend compile PASS после двух изменённых backend файлов. Scoped backend ESLint этих файлов PASS. Повторён только упавший preview rejects/in-flight/fallback case:1/1PASS, `/private/tmp/pr08-preview-fixed.log`; прежний authorization/image integration и HTTP/search suites не повторяли.
+- Новые preview lifecycle4cases + адресный jump suite4cases:8/8PASS (initial null, revoked URL/retry failure, late response/old cleanup, binary409 identity reset, context/repeated jump). Scoped web ESLint8 затронутых файлов PASS; только прежние boundaries deprecation notices. Stylelint прошёл ранее, SCSS не менялся — не повторялся.
+- Первая production web build после review/fixes PASS, включая TypeScript/172pages. Отдельный typecheck и повторная сборка не запускались. Web search/link2cases, backend policy2/transport2/search-service2 и metadata/HTTP/auth-image ранее успешны и переиспользуются. Review один, повторного reviewer нет.
+- Проверка runtime: PID50803, started2026-12-12 18:51:54 local, node dist/src/main.js; GET backend /api/v1/messaging/search?q=xx возвращает404. Это старая запущенная версия, source/build readiness не означает ручную приёмку. Отдельно запрошено разрешение на один backend restart; DB migration/backup не нужны. Не перезапускали и не трогали runtime/рабочую БД.
+- Ограничения: actual external DNS/TLS/browser/mobile/RTL и производительность на большой истории не подтверждены fixtures; ручная приёмка владельцем впереди. Ни archive contents, ни secrets/env, ни infra/dependencies не затронуты.
+
+### PR08 — runtime готов к ручной приёмке
+
+Владелец дал постоянное разрешение самостоятельно обновлять локальный runtime под ручную приёмку и всегда сообщать сценарии проверки. Правило зафиксировано в AGENTS.md и tasks/lessons.md; production/infra/dependencies разрешение не расширяет.
+Точный старый backend PID/cwd/command проверен; один restart существующим launcher/settings на уже собранный код a51bda9, новая revision сохранена в private state.json. `/ready`200, новый search endpoint требует сессию401 напрямую и через web proxy (до обновления404), `/ru/messenger`200. Frontend не перезапускался. DB migrations/backup/copies и повторные tests/build/review не выполнялись. Browser acceptance владельцем впереди.

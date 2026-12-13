@@ -30,6 +30,8 @@ export function useMessageActions(actor: string, conversationId: string) {
       await applyMessageChange(client, key, id, message, () => current() === actor);
       if (current() !== actor) return;
       setEditing(null);
+      client.removeQueries({ queryKey: ['messaging', actor, 'link-preview', conversationId, id] });
+      void client.invalidateQueries({ queryKey: ['messaging', actor, 'search'] });
       setRemoving(null);
       refresh();
     } catch (cause) {

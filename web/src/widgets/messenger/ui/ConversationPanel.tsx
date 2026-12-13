@@ -1,6 +1,7 @@
 'use client';
 import { Fragment, useEffect, useLayoutEffect, useRef, useState, useCallback } from 'react';
 import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
 import { getLocalizedUrl } from 'intlayer';
 import { useDictionary, useLocale } from 'next-intlayer';
 import {
@@ -13,8 +14,9 @@ import {
   useMessagingRealtime,
   useMessageVisibility,
   PresenceLabel,
+  searchAnchor,
 } from '@/features/messaging';
-import { messagingContent, voiceContent, messagePreviewText } from '@/entities/message';
+import { messagingContent, voiceContent, messagePreviewText, searchContent } from '@/entities/message';
 import { Button } from '@/shared/ui/Button';
 import { Icon } from '@/shared/ui/Icon';
 import { isApiError } from '@/shared/api/types';
@@ -26,6 +28,9 @@ import { AttachmentComposer } from './AttachmentComposer';
 import { PinnedMessagesPanel } from './PinnedMessagesPanel';
 import { ConversationActions } from './ConversationActions';
 import { ConversationIndicators } from './ConversationIndicators';
+import { MessageSearch } from './MessageSearch';
+import { MessageText } from './MessageText';
+import { MessageLinkPreview } from './MessageLinkPreview';
 import { createMessageJump } from './messageJump';
 import { MessageReactorsDialog } from './MessageReactionsDialog';
 import { MessageReactionPicker, type ReactionTarget } from './MessageReactionPicker';
@@ -61,6 +66,12 @@ export function ConversationPanel({
     reply,
   } = useConversation(actor, id);
   const [voiceActive,setVoiceActive]=useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [search, setSearch] = useState('');
+  const searchText = useDictionary(searchContent);
+  const params = useSearchParams();
+  const anchor = searchAnchor(params?.get('messageId') ?? null);
+  const anchorRequest = params?.get('jump');
   const context = useMessageContext(actor, id, draft.replyTo?.id);
   const history = context.anchor ? context : latestHistory;
   const messages = context.anchor ? context.items : latestMessages;
@@ -192,6 +203,18 @@ export function ConversationPanel({
       context.open(messageId);
     }
   };
+  const openContext = context.open;
+  useEffect(() => {
+    if (!anchor) return;
+    // URL navigation is external state. Schedule its context/jump after commit;
+    // cleanup prevents an older navigation from opening after a newer one.
+    const timer = setTimeout(() => {
+      messageJump.current.request(anchor);
+      setJumpRequest(request => request + 1);
+      openContext(anchor);
+    }, 0);
+    return () => clearTimeout(timer);
+  }, [anchor, anchorRequest, openContext]);
   const loadOlder = async () => {
     if (history.isFetchingNextPage) return;
     const node = viewport.current;
@@ -293,6 +316,7 @@ export function ConversationPanel({
         )}
         {conversation && <ConversationIndicators settings={conversation.settings} />}
         {conversation && <ConversationActions actor={actor} conversation={conversation} />}
+        {conversation && <button type="button" className={styles.refresh} aria-label={searchText.local.value} title={searchText.local.value} aria-expanded={searchOpen} onClick={() => setSearchOpen(open => !open)}><Icon iconId="search-outline" width="20" height="20" /></button>}
         <button
           type="button"
           className={styles.refresh}
@@ -302,6 +326,7 @@ export function ConversationPanel({
           {text.refresh.value}
         </button>
       </header>
+      {searchOpen && <MessageSearch actor={actor} value={search} onChange={setSearch} conversationId={id} onClose={() => setSearchOpen(false)} onSelect={hit => { jump(hit.messageId); setSearchOpen(false); }} />}
       {validated && <PinnedMessagesPanel pins={pins} onJump={jump} />}
       {detail.isError ? (
         <div className={styles.centered} role="alert">
@@ -506,7 +531,7 @@ export function ConversationPanel({
                               dir="auto"
                               className={message.deletedAt ? styles.deleted : undefined}
                             >
-                              {message.deletedAt ? text.deleted.value : message.text}
+                              {message.deletedAt ? text.deleted.value : <MessageText text={message.text ?? ''} />}
                             </p>
                           )}
                           {actions.removing?.id === message.id && (
@@ -543,6 +568,7 @@ export function ConversationPanel({
                               </div>
                             </div>
                           )}
+                          {!message.deletedAt && /https?:\/\//i.test(message.text ?? '') && <MessageLinkPreview key={`${actor}:${message.id}:${message.version}`} actor={actor} conversation={id} message={message.id} version={message.version} />}
                           {!message.deletedAt && (message.reactions ?? []).length > 0 && (
                             <div
                               className={styles.message_reactions}

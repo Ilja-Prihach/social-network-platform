@@ -59,3 +59,18 @@ test('a newer request replaces a waiting jump and returning to latest cancels it
   jump.flush(node);
   assert.equal(node.calls.length, 0);
 });
+
+test('a URL anchor outside the loaded page waits for context and can be requested again', () => {
+  const jump=createMessageJump();
+  const node=viewport();
+  jump.request('search-result');
+  jump.flush(node);
+  assert.equal(node.calls.length,0);
+  node.messages.set('search-result',row);
+  jump.flush(node);
+  assert.equal(node.calls.length,1);
+  node.scrollTop=900;
+  jump.request('search-result');
+  jump.flush(node);
+  assert.equal(node.calls.length,2);
+});
