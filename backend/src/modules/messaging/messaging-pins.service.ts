@@ -4,12 +4,14 @@ import { PublicHttpError } from '../../shared/public-http-error';
 import { MessagingReadsService } from './messaging-reads.service';
 import { MessagingEventsService } from './messaging-events.service';
 import type { Message, MessageCursor, Page } from './messaging.types';
+import { MessagingAccessService } from './messaging-access.service';
 @Injectable()
 export class MessagingPinsService {
   constructor(
     private readonly database: DatabaseService,
     private readonly reads: MessagingReadsService,
     private readonly events: MessagingEventsService,
+    private readonly access: MessagingAccessService,
   ) {}
   async set(actor: string, conversation: string, message: string, pinned: boolean) {
     const client = await this.database.pool.connect();
@@ -17,15 +19,15 @@ export class MessagingPinsService {
     let changed = false;
     try {
       await client.query('BEGIN');
+      const membership=await this.access.require(actor,conversation,client,'write');
+      if(membership.kind==='group'&&membership.ownerId!==actor)throw new PublicHttpError(403,'GROUP_OWNER_REQUIRED','Only the group owner can pin messages');
       const {
         rows: [row],
       } = await client.query<{
         deleted_at: string | null;
-        first_account_id: string;
-        second_account_id: string;
       }>(
-        `SELECT m.deleted_at,c.first_account_id,c.second_account_id FROM messages m JOIN direct_conversations c ON c.id=m.conversation_id
-    WHERE m.id=$1 AND m.conversation_id=$2 AND $3 IN(c.first_account_id,c.second_account_id) FOR UPDATE OF m`,
+        `SELECT m.deleted_at FROM messages m JOIN conversations c ON c.id=m.conversation_id
+    WHERE m.id=$1 AND m.conversation_id=$2 AND c.deleted_at IS NULL AND EXISTS(SELECT 1 FROM conversation_members cm WHERE cm.conversation_id=c.id AND cm.account_id=$3 AND cm.left_at IS NULL) FOR UPDATE OF m`,
         [message, conversation, actor],
       );
       const hidden = await client.query(
@@ -34,7 +36,7 @@ export class MessagingPinsService {
       );
       if (!row || row.deleted_at || hidden.rows.length)
         throw new PublicHttpError(404, 'MESSAGE_NOT_FOUND', 'Message not found');
-      recipients = [row.first_account_id, row.second_account_id];
+      recipients = membership.accountIds;
       const update = pinned
         ? await client.query(
             'INSERT INTO conversation_message_pins(message_id,conversation_id,pinned_by) VALUES($1,$2,$3) ON CONFLICT(message_id) DO NOTHING',
