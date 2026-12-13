@@ -75,3 +75,9 @@
   border-radius: 12px;
   background: rgb(224 91 103 / 8%);
 }
+
+.form button:disabled,
+.picker button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}

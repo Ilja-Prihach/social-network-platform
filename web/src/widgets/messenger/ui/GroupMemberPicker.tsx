@@ -5,19 +5,35 @@ import { useGroupCandidates } from '@/features/messaging';
 import { groupsContent,messagingContent,type PublicMember } from '@/entities/message';
 import { PeerAvatar } from './PeerAvatar';
 import styles from './Group.module.scss';
-export function GroupMemberPicker({actor,selected,onChange,disabled=false,exclude=[],limit=99}:{actor:string;selected:PublicMember[];onChange:(items:PublicMember[])=>void;disabled?:boolean;exclude?:number[];limit?:number}){
+export interface GroupContacts {
+  items: PublicMember[];
+  pending: boolean;
+  hasMore: boolean;
+  failed: boolean;
+  loadMore: () => void;
+  retry: () => void;
+}
+export function GroupMemberPicker({actor,selected,onChange,disabled=false,exclude=[],limit=99,contacts}:{actor:string;selected:PublicMember[];onChange:(items:PublicMember[])=>void;disabled?:boolean;exclude?:number[];limit?:number;contacts?:GroupContacts}){
   const text=useDictionary(groupsContent),common=useDictionary(messagingContent),[q,setQ]=useState('');
   const query=useGroupCandidates(actor,q);
+  const fromContacts=q.trim().length<2&&!!contacts;
+  const items=fromContacts?contacts.items.filter(member=>member.userName.toLocaleLowerCase().includes(q.trim().toLocaleLowerCase())):query.items;
+  const pending=fromContacts?contacts.pending:query.isFetching;
+  const failed=fromContacts?contacts.failed:query.isError;
+  const more=fromContacts?contacts.hasMore:query.hasNextPage;
+  const retry=()=>fromContacts?contacts.retry():void query.refetch();
+  const loadMore=()=>fromContacts?contacts.loadMore():void query.fetchNextPage();
   return <div className={styles.picker}>
     <label>{text.members.value}<input type="search" value={q} maxLength={100} disabled={disabled} onChange={event=>setQ(event.target.value)} placeholder={text.find.value}/></label>
     <div className={styles.selected}>{selected.map(member=><button type="button" key={member.profileId} disabled={disabled} onClick={()=>onChange(selected.filter(item=>item.profileId!==member.profileId))}>{member.userName} ×</button>)}</div>
-    {q.trim().length<2?<p>{text.hint.value}</p>:query.isFetching&&!query.items.length?<p role="status">{common.loading.value}</p>:query.isError?<div role="alert"><p>{text.failed.value}</p><button type="button" onClick={()=>void query.refetch()}>{common.retry.value}</button></div>:<>
-      <div className={styles.people}>{query.items.filter(member=>!exclude.includes(member.profileId)).map(member=>{
+    {fromContacts&&<p>{text.contacts.value}</p>}
+    {q.trim().length<2&&!contacts?<p>{text.hint.value}</p>:pending&&!items.length?<p role="status">{common.loading.value}</p>:failed?<div role="alert"><p>{text.failed.value}</p><button type="button" disabled={disabled} onClick={retry}>{common.retry.value}</button></div>:<>
+      <div className={styles.people}>{items.filter(member=>!exclude.includes(member.profileId)).map(member=>{
         const checked=selected.some(item=>item.profileId===member.profileId);
         return <label className={styles.person} key={member.profileId}><input type="checkbox" checked={checked} disabled={disabled||(!checked&&selected.length>=limit)} onChange={()=>onChange(checked?selected.filter(item=>item.profileId!==member.profileId):[...selected,member])}/><PeerAvatar name={member.userName} src={member.avatarUrl}/><span>{member.userName}</span></label>;
       })}</div>
-      {!query.items.length&&<p>{text.none.value}</p>}
-      {query.hasNextPage&&<button type="button" disabled={disabled||query.isFetching} onClick={()=>void query.fetchNextPage()}>{common.more.value}</button>}
+      {!items.length&&<p>{text.none.value}</p>}
+      {more&&<button type="button" disabled={disabled||pending} onClick={loadMore}>{common.more.value}</button>}
     </>}
   </div>;
 }

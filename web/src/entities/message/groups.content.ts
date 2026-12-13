@@ -5,6 +5,8 @@ const groupsContent={key:'message-groups',content:{
   members:t({"ru": "Участники", "en": "Members", "fr": "Membres", "es": "Miembros", "it": "Membri", "he": "משתתפים"}),
   find:t({"ru": "Найти участника…", "en": "Find a member…", "fr": "Trouver un membre…", "es": "Buscar participante…", "it": "Cerca un membro…", "he": "חיפוש משתתף…"}),
   hint:t({"ru": "Введите от 2 символов", "en": "Enter at least 2 characters", "fr": "Saisissez au moins 2 caractères", "es": "Introduce al menos 2 caracteres", "it": "Inserisci almeno 2 caratteri", "he": "הזינו לפחות 2 תווים"}),
+  contacts:t({ru:'Из ваших диалогов. Можно также найти пользователя по имени.',en:'From your chats. You can also search by username.',fr:'Depuis vos discussions. Vous pouvez aussi rechercher par nom.',es:'De tus chats. También puedes buscar por nombre.',it:'Dalle tue chat. Puoi anche cercare per nome.',he:'מהשיחות שלך. אפשר גם לחפש לפי שם משתמש.'}),
+  requireMember:t({ru:'Добавьте хотя бы одного участника, чтобы создать группу.',en:'Add at least one member to create a group.',fr:'Ajoutez au moins un membre pour créer un groupe.',es:'Añade al menos un participante para crear un grupo.',it:'Aggiungi almeno un partecipante per creare un gruppo.',he:'יש להוסיף לפחות משתתף אחד כדי ליצור קבוצה.'}),
   add:t({"ru": "Добавить", "en": "Add", "fr": "Ajouter", "es": "Añadir", "it": "Aggiungi", "he": "הוספה"}),
   remove:t({"ru": "Исключить", "en": "Remove", "fr": "Retirer", "es": "Eliminar", "it": "Rimuovi", "he": "הסרה"}),
   owner:t({"ru": "Владелец", "en": "Owner", "fr": "Propriétaire", "es": "Propietario", "it": "Proprietario", "he": "בעלים"}),

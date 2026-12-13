@@ -144,7 +144,11 @@ function AuthenticatedMessenger({ actor, profileId }: { actor: string; profileId
           )}
         </nav>}
       </aside>
-      {creating&&<GroupCreateDialog actor={actor} onClose={()=>setCreating(false)} onCreated={group=>{setCreating(false);router.push(getLocalizedUrl(`/messenger?conversationId=${group}`,locale));}}/>}
+      {creating&&<GroupCreateDialog actor={actor} contacts={{
+        items:list.items.flatMap(item=>item.kind==='direct'?[item.peer]:[]),
+        pending:list.isFetching,hasMore:!!list.hasNextPage,failed:list.isError,
+        loadMore:()=>void list.fetchNextPage(),retry:()=>void list.refetch(),
+      }} onClose={()=>setCreating(false)} onCreated={group=>{setCreating(false);router.push(getLocalizedUrl(`/messenger?conversationId=${group}`,locale));}}/>}
       {id ? (
         <ConversationPanel
           key={`${actor}:${id}`}
