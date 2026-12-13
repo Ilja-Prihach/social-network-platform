@@ -362,3 +362,5 @@ PR09 approved review fixes: rejoin сбрасывает retired chat pin (mute/h
 ## PR10 — transactional message outbox
 
 append и forward сохраняют push-delivery jobs в той же транзакции, что message notice. Post-commit SSE/WS events не служат очередью. Unique notice/subscription исключает дубли canonical retry; helper сохраняет общий SQL для Drizzle/native PoolClient. Session eligibility проверяется при enqueue и повторяется worker/resolver. CreatedAt/TTL jobs берутся по wall clock после ожиданий, не по началу транзакции.
+
+PR10 manual QA follow-up: notification SSE heartbeat изменён с30 на15сек. Подтверждённое расхождение direct/proxy: backend idle stream открыт35сек с heartbeat, Next proxy с default30сек timeout обрывал200response до первого heartbeat.15сек даёт запас без изменения Next config/infra/auth; proxy после fix открыт35сек с двумя comments.
