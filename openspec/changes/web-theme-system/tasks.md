@@ -58,7 +58,7 @@
 
 ## 13. Редактор и оставшиеся потребители
 
-- [ ] 13.1 Перевести create-post/editor/crop/upload и оставшиеся color consumers из ограниченного поиска web/src, web/app и трёх shared packages. Завершение: каждый остаточный literal/legacy token объяснён как media/brand/декоративное исключение либо заменён ролью; нет пропущенного нечитаемого сценария. Полный поиск репозитория и generated snapshots не нужны.
+- [x] 13.1 Перевести create-post/editor/crop/upload и оставшиеся color consumers из ограниченного поиска web/src, web/app и трёх shared packages. Завершение: каждый остаточный literal/legacy token объяснён как media/brand/декоративное исключение либо заменён ролью; нет пропущенного нечитаемого сценария. Полный поиск репозитория и generated snapshots не нужны.
 
 ## 14. Подключение темы
 

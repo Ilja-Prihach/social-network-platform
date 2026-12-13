@@ -1,9 +1,9 @@
 .card {
-  border: 1px solid #e2e8f0;
+  border: 1px solid var(--web-border);
   border-radius: 12px;
   padding: 16px;
-  background: #fff;
-  box-shadow: 0 4px 12px rgb(15 23 42 / 6%);
+  background: var(--web-surface);
+  box-shadow: 0 4px 12px var(--web-shadow);
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -14,7 +14,7 @@
   font-size: 12px;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: #94a3b8;
+  color: var(--web-text-secondary);
 }
 
 .title_row {
@@ -27,19 +27,19 @@
   margin: 0;
   font-size: 18px;
   font-weight: 600;
-  color: #0f172a;
+  color: var(--web-text);
 }
 
 .status {
   font-size: 12px;
   padding: 2px 8px;
   border-radius: 999px;
-  background: #f1f5f9;
-  color: #475569;
+  background: var(--web-surface-raised);
+  color: var(--web-text-secondary);
   text-transform: capitalize;
 }
 
 .meta {
   margin: 0;
-  color: #475569;
+  color: var(--web-text-secondary);
 }

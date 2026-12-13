@@ -38,7 +38,7 @@ export function SignUpPage() {
               iconId={'github-svgrepo-com (3) 1'}
               width={'36px'}
               height={'36px'}
-              style={{ color: 'var(--light-100-color)' }}
+              style={{ color: 'var(--web-text)' }}
             />
           </a>
         </>
