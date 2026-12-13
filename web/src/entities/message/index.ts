@@ -49,3 +49,7 @@ export { default as searchContent } from './search.content';
 export { getMessageLinkPreview, getMessageLinkImage } from './api/messagingApi';
 export { messageLinks } from './model/messageLinks';
 export type { LinkPreview } from './model/types';
+export {createMessageGroup,updateMessageGroup,addGroupMembers,removeGroupMember,transferGroupOwner,leaveMessageGroup,deleteMessageGroup,getGroupMembers,getGroupCandidates,getMessageReaders,getGroupAvatar} from './api/groupsApi';
+export type {GroupMember,PublicMember,ConversationSummary} from './model/types';
+export {conversationName} from './model/conversation';
+export { default as groupsContent } from './groups.content';

@@ -23,6 +23,9 @@ export interface MessageAttachment {
  id:string;filename:string;kind:'image'|'video'|'file'|'voice';mimeType:string;size:number;width:number|null;height:number|null;durationMs:number|null;waveform:number[]|null;
 }
 export interface Message extends MessageReactions {
+  author: PublicMember;
+  readCount: number;
+  myReadAt:string|null;
   attachments:MessageAttachment[];
   isPinned: boolean;
   replyTo: MessageQuote | null;
@@ -45,30 +48,30 @@ export interface ConversationSettings {
   mutedForever: boolean;
   pinnedAt: string | null;
 }
-export interface Conversation {
-  settings: ConversationSettings;
-  id: string;
-  peer: { profileId: number; userName: string; avatarUrl: string | null };
-  lastMessage: {
-    attachmentKind: MessageAttachment['kind'] | null;
-    id: string;
-    text: string | null;
-    deletedAt: string | null;
-    createdAt: string;
-    isOwn: boolean;
-  } | null;
-  createdAt: string;
-  unreadCount: number;
+export interface PublicMember {profileId:number;userName:string;avatarUrl:string|null}
+export interface GroupMember extends PublicMember {role:'owner'|'member'}
+export type ConversationSummary = {kind:'direct';peer:PublicMember}|{kind:'group';group:{title:string;avatarUrl:string|null}};
+interface ConversationBase {
+  settings:ConversationSettings;
+  id:string;
+  lastMessage:{attachmentKind:MessageAttachment['kind']|null;id:string;text:string|null;deletedAt:string|null;createdAt:string;isOwn:boolean}|null;
+  createdAt:string;
+  unreadCount:number;
 }
+export type Conversation = ConversationBase & (
+ {kind:'direct';peer:PublicMember} |
+ {kind:'group';group:{title:string;avatarUrl:string|null;ownerProfileId:number;memberCount:number;myRole:'owner'|'member';version:number}}
+);
 export interface MessagePage<T> {
   items: T[];
   nextCursor: string | null;
 }
 export interface SearchHit {
+  author:PublicMember;
   messageId: string;
   conversationId: string;
   authorProfileId: number;
-  peer: { profileId: number; userName: string; avatarUrl: string | null };
+  conversation: ConversationSummary;
   text: string;
   createdAt: string;
 }
