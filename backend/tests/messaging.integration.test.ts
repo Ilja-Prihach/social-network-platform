@@ -1,3 +1,4 @@
+import { MessagingAccessService } from '../src/modules/messaging/messaging-access.service';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { resolve } from 'node:path';
@@ -36,7 +37,7 @@ test('direct message storage preserves unique pairs and idempotent writes', asyn
       await pool.query('INSERT INTO profiles(account_id,user_name) VALUES($1,$2)', [rows[0].id, `Messenger${index}`]);
     }
     const [a, b, outsider] = ids;
-    const service = new MessagingService(database, new NotificationEventsService(), new MessagingEventsService());
+    const service = new MessagingService(database, new NotificationEventsService(), new MessagingEventsService(), new MessagingAccessService(database));
     let conversationId: string;
 
     await t.test('opposite concurrent starts return one conversation', async () => {

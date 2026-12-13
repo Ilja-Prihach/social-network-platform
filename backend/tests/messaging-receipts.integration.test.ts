@@ -1,3 +1,4 @@
+import { MessagingAccessService } from '../src/modules/messaging/messaging-access.service';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { resolve } from 'node:path';
@@ -35,8 +36,8 @@ test('new messages atomically create recipient receipts and deduplicated bell no
     }
     const notificationEvents = new NotificationEventsService();
     const events = new MessagingEventsService();
-    const service = new MessagingService(database, notificationEvents, events);
-    const receipts = new MessagingReceiptsService(database, notificationEvents, events);
+    const service = new MessagingService(database, notificationEvents, events, new MessagingAccessService(database));
+    const receipts = new MessagingReceiptsService(database, notificationEvents, events, new MessagingAccessService(database));
     const reads = new MessagingReadsService(database);
     const notices = new NotificationsService(database, notificationEvents);
     const hints: unknown[] = [];

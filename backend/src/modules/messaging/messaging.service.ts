@@ -1,9 +1,11 @@
-import { createHash } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { Injectable } from '@nestjs/common';
 import { and, eq, or, sql, inArray } from 'drizzle-orm';
 import { DatabaseService } from '../../infrastructure/database/database.service';
 import {
   directConversations,
+  conversations,
+  conversationMembers,
   messages,
   messageUploads,
   messageAttachments,
@@ -14,6 +16,7 @@ import {
 import { PublicHttpError } from '../../shared/public-http-error';
 import { NotificationEventsService } from '../notifications/notification-events.service';
 import { MessagingEventsService } from './messaging-events.service';
+import { MessagingAccessService } from './messaging-access.service';
 import { messageText,messageAttachmentIds } from './messaging.validation';
 
 @Injectable()
@@ -22,6 +25,7 @@ export class MessagingService {
     private readonly database: DatabaseService,
     private readonly notificationEvents: NotificationEventsService,
     private readonly events: MessagingEventsService,
+    private readonly access: MessagingAccessService,
   ) {}
 
   // Internal account IDs come from the authenticated HTTP boundary, never from request bodies.
@@ -30,14 +34,20 @@ export class MessagingService {
       throw new PublicHttpError(400, 'INVALID_RECIPIENT', 'Select another user');
     const [firstAccountId, secondAccountId] = [actorId, peerId].sort();
     return this.database.db.transaction(async (tx) => {
+      const id=randomUUID();
+      await tx.insert(conversations).values({id,kind:'direct'});
       const [created] = await tx
         .insert(directConversations)
-        .values({ firstAccountId, secondAccountId })
+        .values({ id, firstAccountId, secondAccountId })
         .onConflictDoNothing({
           target: [directConversations.firstAccountId, directConversations.secondAccountId],
         })
         .returning();
-      if (created) return created;
+      if (created) {
+        await tx.insert(conversationMembers).values([firstAccountId,secondAccountId].map(accountId=>({conversationId:id,accountId})));
+        return created;
+      }
+      await tx.delete(conversations).where(eq(conversations.id,id));
       const [existing] = await tx
         .select()
         .from(directConversations)
@@ -56,30 +66,20 @@ export class MessagingService {
     const attachmentIds=messageAttachmentIds(attachmentInputs);
     messageText(text,attachmentIds.length>0);
     const result = await this.database.db.transaction(async (tx) => {
-      const [conversation] = await tx
-        .select()
-        .from(directConversations)
-        .where(
-          and(
-            eq(directConversations.id, conversationId),
-            or(
-              eq(directConversations.firstAccountId, actorId),
-              eq(directConversations.secondAccountId, actorId),
-            ),
-          ),
-        );
-      if (!conversation)
-        throw new PublicHttpError(404, 'CONVERSATION_NOT_FOUND', 'Conversation not found');
+      const locked=await tx.execute(sql`SELECT c.id FROM conversations c WHERE c.id=${conversationId} AND c.deleted_at IS NULL
+        AND EXISTS(SELECT 1 FROM conversation_members cm WHERE cm.conversation_id=c.id AND cm.account_id=${actorId} AND cm.left_at IS NULL) FOR SHARE OF c`);
+      const current=await tx.execute(sql`SELECT 1 FROM conversation_members WHERE conversation_id=${conversationId} AND account_id=${actorId} AND left_at IS NULL`);
+      if(!locked.rows.length||!current.rows.length)throw new PublicHttpError(404,'CONVERSATION_NOT_FOUND','Conversation not found');
       const [known]=await tx.select().from(messages).where(and(eq(messages.authorId,actorId),eq(messages.clientMessageId,clientMessageId)));
       if(known){
         this.assertAttempt(known,conversationId,text,replyToId,attachmentIds);
-        return {message:known,noticeId:null,recipientId:null};
+        return {message:known,notified:[],recipients:[]};
       }
       if(attachmentIds.length){
         const locked=await tx.execute(sql`SELECT id,owner_id,conversation_id,ready,claimed_at,expires_at FROM message_uploads WHERE ${inArray(messageUploads.id,attachmentIds)} AND owner_id=${actorId} AND conversation_id=${conversationId} ORDER BY id FOR UPDATE`);
         // Another identical send can commit while this transaction waits for the upload locks.
         const [canonical]=await tx.select().from(messages).where(and(eq(messages.authorId,actorId),eq(messages.clientMessageId,clientMessageId)));
-        if(canonical){this.assertAttempt(canonical,conversationId,text,replyToId,attachmentIds);return {message:canonical,noticeId:null,recipientId:null};}
+        if(canonical){this.assertAttempt(canonical,conversationId,text,replyToId,attachmentIds);return {message:canonical,notified:[],recipients:[]};}
         const uploads=locked.rows as {id:string;ready:boolean;claimed_at:Date|string|null;expires_at:Date|string}[];
         if(uploads.length!==attachmentIds.length||uploads.some(upload=>{const expiry=typeof upload.expires_at==='string'?Date.parse(upload.expires_at):upload.expires_at.getTime();return !upload.ready||upload.claimed_at||!Number.isFinite(expiry)||expiry<=Date.now();}))throw new PublicHttpError(404,'ATTACHMENT_NOT_FOUND','A ready attachment is not available');
       }
@@ -107,29 +107,19 @@ export class MessagingService {
           await tx.insert(messageAttachments).values(attachmentIds.map((uploadId,position)=>({messageId:created.id,uploadId,position})));
           await tx.update(messageUploads).set({claimedAt:new Date()}).where(inArray(messageUploads.id,attachmentIds));
         }
-        const recipientId =
-          conversation.firstAccountId === actorId
-            ? conversation.secondAccountId
-            : conversation.firstAccountId;
-        await tx.insert(messageReceipts).values({ messageId: created.id, recipientId });
-        const [profile] = await tx
-          .select({ userName: profiles.userName })
-          .from(profiles)
-          .where(eq(profiles.accountId, actorId));
-        if (!profile) throw new Error('Message author profile is missing');
-        await tx.execute(sql`SELECT id FROM accounts WHERE id=${recipientId} FOR NO KEY UPDATE`);
-        const suppressed=await tx.execute(sql`SELECT 1 FROM conversation_preferences WHERE account_id=${recipientId} AND conversation_id=${conversationId} AND (hidden_at IS NOT NULL OR muted_forever OR mute_until>clock_timestamp())`);
-        const [notice] = suppressed.rows.length ? [] : await tx
-          .insert(notifications)
-          .values({
-            kind: 'message',
-            actorId,
-            recipientId,
-            actorName: profile.userName,
-            messageId: created.id,
-          })
-          .returning({ id: notifications.id });
-        return { message: created, noticeId: notice?.id ?? null, recipientId };
+        const audience=await tx.execute(sql`SELECT cm.account_id FROM conversation_members cm JOIN accounts a ON a.id=cm.account_id WHERE cm.conversation_id=${conversationId} AND cm.left_at IS NULL AND cm.account_id<>${actorId} AND a.blocked_at IS NULL AND a.email_verified_at IS NOT NULL ORDER BY cm.account_id`);
+        const recipients=(audience.rows as {account_id:string}[]).map(row=>row.account_id);
+        const [profile]=await tx.select({userName:profiles.userName}).from(profiles).where(eq(profiles.accountId,actorId));
+        if(!profile)throw new Error('Message author profile is missing');
+        const notified:{recipientId:string;noticeId:number}[]=[];
+        for(const recipientId of recipients){
+          await tx.execute(sql`SELECT id FROM accounts WHERE id=${recipientId} FOR NO KEY UPDATE`);
+          const suppressed=await tx.execute(sql`SELECT 1 FROM conversation_preferences WHERE account_id=${recipientId} AND conversation_id=${conversationId} AND (hidden_at IS NOT NULL OR muted_forever OR mute_until>clock_timestamp())`);
+          if(suppressed.rows.length)continue;
+          const [notice]=await tx.insert(notifications).values({kind:'message',actorId,recipientId,actorName:profile.userName,messageId:created.id}).returning({id:notifications.id});
+          notified.push({recipientId,noticeId:notice.id});
+        }
+        return {message:created,notified,recipients};
       }
       const [previous] = await tx
         .select()
@@ -137,12 +127,10 @@ export class MessagingService {
         .where(and(eq(messages.authorId, actorId), eq(messages.clientMessageId, clientMessageId)));
       if (!previous) throw new Error('Message conflict without a canonical row');
       this.assertAttempt(previous,conversationId,text,replyToId,attachmentIds);
-      return { message: previous, noticeId: null, recipientId: null };
+      return { message: previous, notified: [], recipients: [] };
     });
-    if (result.recipientId && result.noticeId !== null) {
-      this.notificationEvents.changed(result.recipientId, result.noticeId);
-    }
-    if(result.recipientId)this.events.changed([actorId,result.recipientId],conversationId);
+    for(const notice of result.notified)this.notificationEvents.changed(notice.recipientId,notice.noticeId);
+    if(result.recipients.length)this.events.changed([actorId,...result.recipients],conversationId);
     return result.message;
   }
 
