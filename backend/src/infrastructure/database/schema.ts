@@ -603,3 +603,45 @@ export const registrationMailOutbox = pgTable(
     check('registration_mail_outbox_payload_nonempty', sql`length(${table.encryptedPayload}) > 0`),
   ],
 );
+
+export const pushPreferences = pgTable('push_preferences', {
+  accountId: uuid('account_id').primaryKey().references(() => accounts.id, { onDelete: 'cascade' }),
+  showPreview: boolean('show_preview').default(false).notNull(),
+  version: integer('version').default(0).notNull(),
+}, table => [check('push_preferences_version', sql`${table.version} >= 0`)]);
+
+export const pushSubscriptions = pgTable('push_subscriptions', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  accountId: uuid('account_id').notNull().references(() => accounts.id, { onDelete: 'cascade' }),
+  sessionId: uuid('session_id').notNull().references(() => sessions.id, { onDelete: 'cascade' }),
+  endpointHash: text('endpoint_hash').notNull(),
+  endpoint: text('endpoint').notNull(),
+  publicKey: text('public_key').notNull(),
+  authKey: text('auth_key').notNull(),
+  locale: text('locale').default('ru').notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  revokedAt: timestamp('revoked_at', { withTimezone: true }),
+}, table => [
+  uniqueIndex('push_subscriptions_active_endpoint').on(table.endpointHash).where(sql`${table.revokedAt} IS NULL`),
+  index('push_subscriptions_account').on(table.accountId),
+  check('push_subscriptions_endpoint_hash', sql`${table.endpointHash} ~ '^[0-9a-f]{64}$'`),
+  check('push_subscriptions_locale', sql`${table.locale} IN ('ru','en','fr','es','it','he')`),
+]);
+
+export const pushDeliveries = pgTable('push_deliveries', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  noticeId: integer('notice_id').notNull().references(() => notifications.id, { onDelete: 'cascade' }),
+  subscriptionId: uuid('subscription_id').notNull().references(() => pushSubscriptions.id, { onDelete: 'cascade' }),
+  status: text('status').default('pending').notNull(),
+  attempts: integer('attempts').default(0).notNull(),
+  nextAttemptAt: timestamp('next_attempt_at', { withTimezone: true }).defaultNow().notNull(),
+  leaseUntil: timestamp('lease_until', { withTimezone: true }),
+  leaseToken: uuid('lease_token'),
+  expiresAt: timestamp('expires_at', { withTimezone: true }).default(sql`now() + interval '5 minutes'`).notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+}, table => [
+  uniqueIndex('push_deliveries_notice_device').on(table.noticeId, table.subscriptionId),
+  index('push_deliveries_due').on(table.status, table.nextAttemptAt),
+  check('push_deliveries_status', sql`${table.status} IN ('pending','leased','sent','cancelled','failed')`),
+  check('push_deliveries_attempts', sql`${table.attempts} BETWEEN 0 AND 3`),
+]);

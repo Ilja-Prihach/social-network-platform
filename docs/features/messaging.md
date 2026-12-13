@@ -147,3 +147,25 @@ PR09: review и согласованные fixes завершены, scoped пр
 Создание группы: до ввода поиска можно выбрать участников из списка существующих личных диалогов текущей папки; «Ещё» подгружает следующие чаты. Поиск по имени от2символов сохраняется. До выбора участника рядом с неактивной кнопкой показано «Добавьте хотя бы одного участника, чтобы создать группу»; disabled состояние визуально различимо. Проверить выбор/снятие выбора, пагинацию, поиск и активацию кнопки при заполненном названии.
 
 Окно создания группы оформлено отдельной карточкой: блок названия со счётчиком символов, поиск и счётчик выбранных участников, аватары и круглые отметки выбора, компактные removable chips, закреплённый нижний блок отмены/создания и подсказки. Компоновка адаптируется к узкому экрану; действия и API прежние. Владелец проверяет визуальный результат, keyboard/RTL, длинные имена и прокрутку списка.
+
+PR10 worker в реализации: /push-sw.js получает opaque deliveryId, запрашивает /me и protected display details, не перехватывает fetch и не кэширует сообщения. Только bounded opaque dedup IDs в отдельном CacheStorage; stable notification tag/renotify=false. При потере свежего доступа используется безопасная общая карточка сайта без имени/текста; userVisibleOnly ограничения браузера нельзя обходить silent push. Реальная OS доставка ещё не проверена.
+
+PR10 click handler использует fresh authorized resolve purpose=navigate и строит только same-origin locale messenger URL; raw URL из push игнорируется. Lost access открывает messenger home. Lifecycle message синхронно меняет generation до асинхронного закрытия старых cards; fresh /me остаётся только при push/click resolve; показ/нажатие не вызывает message.read. Уже переданные ОС данные полностью отозвать нельзя.
+
+## PR10 — настройки Web Push, до итогового review
+
+Новая вкладка /[locale]/my-profile/settings/notifications: explicit device enable/disable, sender-only default и account preview opt-in. Denied/unsupported/unconfigured отображаются с пояснением; permission не запрашивается при входе/открытии. Existing settings tabs сохранены, новая вкладка адресно исключена из legacy stub условия. Поддержка этапа: desktop Chrome/Edge/Firefox, Android Chrome, macOS Safari; iOS/Home Screen/PWA отдельной карточкой.
+Manual checklist после source verification и отдельно подготовленного HTTPS/VAPID окружения: denied/allow/off, закрытая вкладка, direct/group, no text/preview, edit/mute/hide/read/remove до показа, logout/remote revoke/account swap, device rotation, click/locale, keyboard/mobile/RTL. Notification display/click не подменяют actual message visibility read. Уже переданную ОС карточку нельзя гарантированно отозвать.
+
+### PR10 — local manual acceptance ready
+
+Локальная0026/journal27, backend9790758 и разрешённые VAPID keys подключены; http://localhost:3000/ru/my-profile/settings/notifications и /push-sw.js отвечают200. Authenticated API smoke подтвердил available=true/public-key-only, default no preview и versioned save; только собственные временные account/profile/session/preferences удалены. Реальный endpoint браузера/OS не подделывался и внешняя отправка из script не выполнялась.
+
+1. Открыть два обычных профиля браузера с разными аккаунтами. Для получателя в настройках включить push и разрешить браузеру уведомления.
+2. Закрыть вкладку получателя, оставив браузер запущенным. Отправить ему сообщение с другого аккаунта: карточка должна показать отправителя без текста, нажатие — открыть диалог.
+3. Включить показ текста и проверить следующее сообщение. Проверить групповой чат, мьют/скрытие, выключение на устройстве и logout/account swap: старые sender/text другому аккаунту не показываются.
+4. Проверить denied/help/retry и клавиатуру/узкую ширину/RTL. ОС может ограничивать доставку; уже переданные ей cards нельзя гарантированно отозвать. Desktop Chrome/Edge/Firefox, Android Chrome/macOS Safari — согласованная матрица, фактическую доставку на каждом подтверждает владелец; iOS/PWA отдельно.
+
+PR10 manual follow-up: после добавления пятой вкладки настройки используют одну адаптивную строку вкладок с horizontal scroll на узкой ширине, вместо старой фиксированной сетки4/2колонки. Проверить, что все вкладки доступны и active/focus выделение сохраняется; остальных экранов редизайн не выполнялся.
+
+PR10 local acceptance: владелец подтвердил работу Chrome/macOS и разрешил PR. Разрешение сайту Notification.permission=granted не заменяет системное разрешение самому браузеру показывать баннеры; при диагностике handled3 и successful manualshow без видимой карточки проверяются системные уведомления/Focus, а сообщения повторно не отправляются. Остальная browser matrix остаётся отдельно проверяемой.

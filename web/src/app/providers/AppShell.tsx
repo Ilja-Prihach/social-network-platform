@@ -10,6 +10,7 @@ import { Header } from '@/widgets/header/ui/Header';
 import { Sidebar } from '@/widgets/sidebar/ui/Sidebar';
 import { useMe } from '@/features/auth/model/useMe';
 import { useSessionActivity } from '@/features/auth/model/useSessionActivity';
+import { usePushSessionSync } from '@/features/push-notifications';
 import { MessagingRealtimeProvider } from '@/features/messaging';
 import styles from './AppShell.module.scss';
 import type { MeResponse } from '@/entities/user/api/me';
@@ -29,6 +30,7 @@ const AppShellContent = ({ children, initialMe }: AppShellContentProps) => {
   const resolvedMe = me === undefined ? initialMe : me;
   const authResolved = initialMe !== undefined || !isPending;
   useSessionActivity(me);
+  usePushSessionSync(me===undefined?undefined:me?.userId??null);
   const showSidebar = Boolean(resolvedMe);
   const showSidebarSkeleton = !authResolved;
 

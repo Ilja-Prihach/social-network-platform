@@ -340,3 +340,28 @@ test('stream registry bounds global reservations and releases all resources on s
   aborts.forEach((abort) => abort.abort());
   replacement.abort();
 });
+
+
+test('heartbeat stays below the proxy idle budget and still closes revoked sessions', async (t) => {
+  t.mock.timers.enable({ apis: ['setInterval'] });
+  const events = new NotificationEventsService(), abort = new AbortController();
+  const frames: unknown[] = []; let revoked = false, checks = 0, closed = false;
+  const subscription = events.open('heartbeat-budget', async () => {
+    checks++;
+    if (revoked) throw new PublicHttpError(401, 'UNAUTHENTICATED', 'Authentication required');
+  }, abort.signal).subscribe({ next: event => frames.push(event), complete: () => { closed = true; } });
+  try {
+    t.mock.timers.tick(15000);
+    await Promise.resolve(); await Promise.resolve();
+    assert.deepEqual(frames[1], { comment: 'keep-alive' }, 'a live comment precedes the 30s proxy deadline');
+    assert.equal(checks, 1);
+    revoked = true;
+    t.mock.timers.tick(15000);
+    await Promise.resolve(); await Promise.resolve();
+    assert.equal(closed, true);
+    const stoppedAt = checks;
+    t.mock.timers.tick(30000);
+    await Promise.resolve();
+    assert.equal(checks, stoppedAt, 'closed stream releases its heartbeat');
+  } finally { subscription.unsubscribe(); abort.abort(); events.beforeApplicationShutdown(); }
+});

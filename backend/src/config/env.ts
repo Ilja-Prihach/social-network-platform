@@ -1,3 +1,4 @@
+import { readPushConfig, type PushConfig } from './push-config';
 import { isAbsolute, resolve } from 'node:path';
 
 export interface RegistrationConfig {
@@ -8,6 +9,7 @@ export interface RegistrationConfig {
 }
 
 export interface AppConfig {
+  push?: PushConfig;
   port: number;
   host: string;
   databaseUrl: string;
@@ -114,6 +116,7 @@ export function readConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
   if (!host.trim() || host !== host.trim()) {
     throw new Error('HOST must be a non-empty hostname or address without whitespace');
   }
+  const push = readPushConfig(env);
   const registration = readRegistrationConfig(env);
   const webOrigin = readWebOrigin(env);
   return {
@@ -121,6 +124,7 @@ export function readConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     host,
     databaseUrl: readDatabaseUrl(env),
     postImagesDirectory: readPostImagesDirectory(env),
+    ...(push ? { push } : {}),
     ...(registration ? { registration } : {}),
     ...(webOrigin ? { webOrigin } : {}),
   };

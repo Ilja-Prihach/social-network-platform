@@ -1,0 +1,42 @@
+import assert from 'node:assert/strict';
+import { createHash, createECDH, randomBytes, randomUUID } from 'node:crypto';
+import { test } from 'node:test';
+import { generateVAPIDKeys } from 'web-push';
+import { messagingFixture } from './messaging-context.fixture';
+import { PushDispatcher } from '../src/modules/push/push-dispatcher';
+import { PushSubscriptionsService } from '../src/modules/push/push-subscriptions.service';
+import { PushPreferencesService } from '../src/modules/push/push-preferences.service';
+import { MessagingReceiptsService } from '../src/modules/messaging/messaging-receipts.service';
+const config={...generateVAPIDKeys(),subject:'mailto:push@example.test'};
+
+test('private display rechecks session, current text, mute, read and group revocation',async()=>messagingFixture(async({actors,app,pool,request,messages})=>{
+  await app.get(PushDispatcher).beforeApplicationShutdown(); // Fixture never contacts a real push provider.
+  const {rows:[session]}=await pool.query('SELECT id FROM sessions WHERE account_id=$1',[actors[1].id]);
+  const key=createECDH('prime256v1');key.generateKeys();
+  await app.get(PushSubscriptionsService).bind({accountId:actors[1].id,sessionId:session.id},{endpoint:'https://fcm.googleapis.com/fcm/send/display',keys:{p256dh:key.getPublicKey().toString('base64url'),auth:randomBytes(16).toString('base64url')},locale:'en'});
+  const group=await(await request(0,'POST','/groups',{clientGroupId:randomUUID(),title:'Private group',memberProfileIds:[actors[1].profileId]})).json();
+  const message=await messages.append(actors[0].id,group.id,randomUUID(),'Old text');
+  const {rows:[job]}=await pool.query('SELECT id FROM push_deliveries');
+  const host=await app.getUrl();
+  const display=(actor:number,query='',cookie=actors[actor].cookie)=>fetch(`${host}/api/v1/push/deliveries/${job.id}${query}`,{headers:{Cookie:cookie,'X-Expected-Viewer':actors[actor].id}});
+  const initial=await(await display(1)).json();
+  assert.deepEqual(initial,{title:'Context0',body:'New message',conversationId:group.id,locale:'en'});
+  assert.equal((await display(0)).status,404);
+  await app.get(PushPreferencesService).save(actors[1].id,{showPreview:true,expectedVersion:0});
+  assert.equal((await(await display(1)).json()).body,'Old text');
+  assert.equal((await request(0,'PATCH',`/conversations/${group.id}/messages/${message.id}`,{text:'Current text',expectedVersion:0})).status,200);
+  assert.equal((await(await display(1)).json()).body,'Current text');
+  const secret=randomBytes(32).toString('base64url');
+  await pool.query('INSERT INTO sessions(account_id,token_hash) VALUES($1,$2)',[actors[1].id,createHash('sha256').update(secret).digest('hex')]);
+  assert.equal((await display(1,'','session='+secret)).status,404,'same account new session cannot resolve old binding');
+  await pool.query('INSERT INTO conversation_preferences(account_id,conversation_id,muted_forever) VALUES($1,$2,true)',[actors[1].id,group.id]);
+  assert.equal((await display(1)).status,404);
+  await pool.query('DELETE FROM conversation_preferences WHERE account_id=$1',[actors[1].id]);
+  assert.equal((await(await request(1,'GET',`/conversations/${group.id}`)).json()).unreadCount,1,'display never reads');
+  await app.get(MessagingReceiptsService).receive(actors[1].id,[message.id],true);
+  assert.equal((await display(1)).status,404);
+  await pool.query("UPDATE push_deliveries SET expires_at=clock_timestamp()-interval '1 second'");
+  assert.equal((await display(1,'?purpose=navigate')).status,200,'click can open a still authorized already-read message');
+  assert.equal((await request(0,'DELETE',`/conversations/${group.id}/members/${actors[1].profileId}`)).status,200);
+  assert.equal((await display(1,'?purpose=navigate')).status,404);
+},config));

@@ -758,3 +758,56 @@ CI49114941450 упал на Test backend with PostgreSQL:238cases,235PASS/3FAIL,
 
 Сохранены current root/membership guard, direct recipient existing receipt, uniform atomic404; delivery-only exception допускает direct late ACK после hide/delete без readAt. Для read ACK и group hidden/deleted/revoked исключения нет. Lifecycle assertions дополнены deliveredAt/non-read и read404; добавлен отдельный group privacy case.
 Backend compile PASS, scoped ESLint3files PASS. Единственный targeted integration pass:7/7 (2parent+5child/cases), /private/tmp/pr44-ci-fix.log,1.6sec. Включены оба failing children, author-edit prerequisite (создаёт version1, нужную expiry case), atomic recipient privacy и новый group late-delivery guard. Остальные успешные tests/full suites/web build/reviewer не повторялись. Рабочая БД/schema/backup не затрагивались. Следующий общий проход — штатный CI после push.
+
+## PR10 — transport/config step, 2026-12-13
+
+Ветка feat/messaging-push-notifications отd577f38, план openspec/changes/messaging-push-notifications/. После owner approval добавлены ровно web-push4.0.0 и types3.6.4 в backend. Node24 поддерживает его ESM named exports из текущей CommonJS сборки; проверено реальным encryption request generation. AppConfig default shape сохранён (optional push отсутствует без config). Все private settings fail closed без вывода значений. Endpoint/DNS policy сразу включена в transport до рабочих API.
+Backend compile PASS, scoped ESLint5files PASS, новые unit5/5 PASS (117ms): optional/mismatched config, provider URL policy, actual encrypted request/TTL, mixed DNS/no private connect, provider classification. Реальную внешнюю доставку не выполняли, runtime/schema/backup/env/infra не трогали, полные suites/reviewer не запускали. Два npm install нужны для runtime package и types; успешные установки не повторять. Установщик сообщил5 non-high vulnerabilities; автоматических audit fixes/allow-scripts изменений не выполняли.
+
+### PR10 — one final scoped pass (review in progress)
+
+Source phase12commits до855e1cd,58manual files/~1700lines без generated0026snapshot. Основные группы: SQL/schema/config/network, session-bound subscription/prefs/display HTTP, append/forward/outbox/dispatcher, client worker/consent/settings, requirements/tests/docs. Большое число файлов связано с end-to-end push сценарием, не соседним рефакторингом. Ни .env*, CI/infra, production, project copies или migrations рабочей БД не менялись.
+
+- Atomic append/outbox TDD: RED1failed (0jobs вместо1) →GREEN1/1PASS; /private/tmp/pr10-outbox-{red,green}.log. Проверены rollback/retry/mute. Повторять доказанное падение/успешный case не нужно.
+- Final backend compile PASS (/private/tmp/pr10-final-compile.log), changed-files backend/web ESLint и1SCSS Stylelint PASS (pr10-final-*-lint/stylelint.log). Web lint только прежние boundaries deprecation notices.
+- New browser/worker state7/7PASS, /private/tmp/pr10-final-web-tests.log. Проверены duplicate/opaque metadata/denied/invalid packet/click target/account reset/late permission/registration/VAPID rotation без настоящего браузера.
+- Final PostgreSQL scope11/11PASS за3.1sec, /private/tmp/pr10-final-backend.log. New schema/subscriptions/forward/dispatcher/private display; existing identity migration+inventory root и4непосредственно затронутых HTTP cases (open — необходимый setup для send). Unrelated identity child scenarios/pagination/neighboring auth cases и ранее успешный append TDD пропущены. DB disposable social-pr06-tests, fixture БД/данные очищаются; рабочая БД/backup/runtime не тронуты.
+- Transport5unit PASS и их ранние compile/lint из предыдущего шага переиспользованы; final compile нужен после остальных TS изменений, это другой revision, не повтор неизменённого кода.
+- OpenSpec strict/diff check PASS. Web production build отложен до full review/approved fixes; отдельного typecheck/full CI/browser automation/reviewer chain нет.
+
+Один native read-only reviewer /root/review_pr10_push_final, gpt-6.1-sol/medium/fork none, без tests/delegation. Его role запрещает Git, поэтому выдан только необходимый /private/tmp/pr10-review.diff без snapshots/env/untracked webAGENT, не копия проекта. Уже подтверждённая generation race в worker собирается в единый пакет; остальные findings ожидаются. Код по findings заморожен до показа владельцу и его approval. Actual HTTPS/VAPID/provider/OS/mobile/browser acceptance не подтверждены тестами.
+
+### PR10 — full review findings packet, awaiting owner approval
+
+Один reviewer завершил полный scope без записи/проверок/делегирования,2 доказанные findings. Все результаты final checks выше PASS; дополнительных прогонов не было.
+1. P1 web/public/push-sw.js52–65: syncSession увеличивает generation после await /me. Logout/account-swap message при медленном /me допускает завершение старого resolve раньше инвалидизации и показ private sender/text. Fix: синхронно инвалидировать текущие display/navigation операции сразу при проверенном lifecycle message до I/O, controlled delayed-session-fetch regression.
+2. P2 backend/src/modules/push/push-dispatcher.ts14–17: при config=false timer/drain не работают, но append/forward enqueue для прежних active subscriptions продолжается. Expired/pending/terminal jobs не очищаются, TTL не ограничивает хранение. Fix: отделить expiry/retention housekeeping от transport availability и исключить неограниченное накопление новых jobs при выключенном push; regression disable config с existing queue/subscriptions.
+Код по findings НЕ менялся. Перед утверждением готовности нужны approval fixes, только affected checks, production web build (первый для этой ветки), локальная0026/runtime и отдельно согласованная реальная HTTPS/VAPID/provider/OS приёмка. Мок-тесты/сообщение reviewer не считаются OS acceptance; PR не открыт.
+
+### PR10 — approved review fixes
+
+Владелец одобрил оба findings: «исправляй». P1: проверенный same-origin lifecycle message синхронно инвалидирует generation ДО любых await; удалён лишний /me из card cleanup, доступные старые cards закрываются. Fresh session authorization для actual display/click сохраняется. Новый controlled regression задерживает session fetch и завершает прежний private resolve: RED (Private sender вместо безопасного site title) →GREEN. Запущены только2непосредственно затронутых worker cases,2/2PASS.
+
+P2: optional injected PushConfig в append/forward запрещает новый enqueue без конфигурации, не меняя обычные notice/message contracts. Worker housekeeping работает независимо от transport:60sec disabled/1sec enabled; expiry/retention до config early-return, ни отправки, ни массового revoke действующих подписок при временном отключении. Tests enabled producers теперь явно включают config и останавливают fixture background dispatcher до отправок; no real providers.
+
+Backend compile/scoped ESLint5changed files и worker ESLint PASS. Одним targeted pass4/4PASS (1.8sec), /private/tmp/pr10-approved-backend-tests.log: existing lease/retry/mute/expiry, new disabled config/no append+forward jobs/old queue cleanup, append atomic rollback/retry и forward retry. Ранний успешный outbox case повторён именно из-за нового producer config guard; остальные prior11/11 и transport5/5/browser7/7 не повторялись.
+
+Первый production web build PR10 PASS, TypeScript+178pages, /private/tmp/pr10-web-build.log. Ни отдельного web typecheck, ни повторного build/reviewer/full suites/browser automation не было. Локальная0026/runtime пока не обновлены: перед actual migration будет одна verified backup. Запрошено отдельное разрешение local VAPID key generation вне Git, без .env*/production/HTTPS tunnel; реальная OS acceptance остаётся владельцу.
+
+### PR10 — local runtime prepared after key approval
+
+Владелец ответом «да» разрешил отдельную генерацию local VAPID pair вне Git. Одна пара сохранена приватным файлом0600, проверено соответствие public/private; значения не печатались. .env*/infra/production не менялись, HTTPS tunnel не создавался: localhost secure context для проверки текущего desktop браузера.
+Точный старый backend PID/cwd/command проверен. Одна pg_dump private backup/catalog verified непосредственно перед0026; остановка stale backend, compiled migrate once, journal27/table present, один backend restart на code9790758 с keys через process env, ready200. Первый unauthenticated route probe получил404 и остановил helper до frontend checks; повторены только этот failed probe и ещё недостигнутые page/worker checks: backend/proxy401, worker200 с application/javascript, settings page200. Причина разового404 отдельно не доказана. Frontend restart/cache removal и повторные tests/build не потребовались.
+Authenticated proxy smoke с1собственным временным account: available=true и exact public-only config DTO, defaults prefs false0, save true1→false2 PASS. Только временные account/profile/session/preferences удалены. Никаких fake browser subscriptions/провайдерных requests, чужих данных или credentials не меняли; это не доказывает OS delivery. Ручной checklist docs/features/messaging.md; реальное permission/show/click выполняет владелец.
+
+### PR10 — manual feedback: settings tabs, OS display and SSE proxy
+
+Владелец подтвердил Chrome granted/worker active/handled3 и отсутствие даже manual showNotification карточки. Read-only DB:1valid subscription,3sent jobs/1attempt,FCM; actual read44–88сек позже enqueue. Это доказывает provider acceptance и successful worker showNotification path, но не видимый баннер/OS delivery. Владелец проверяет отдельное разрешение Chrome в macOS, banner style/Focus; нельзя объявлять OS acceptance или править backend resend ради отсутствующей карточки. Секреты, endpoint tokens и содержимое сообщений не читались/не выводились.
+
+CSS root cause подтверждён владельцем:5tabs в прежней grid repeat(4), mobile repeat(2). Commit9fa9313 — auto column flow с bounded horizontal scroll/focus, прежние действия сохранены. Один Stylelint changed SCSS PASS; web build/tests не повторяли для presentation-only fix, frontend HMR без restart.
+
+SSE причина доказана одним paired35sec probe: backend200 открыт35sec/1heartbeat, proxy200 abort ровно30sec/0heartbeat; source Next proxyTimeout30000 и server heartbeat30000. Commit56abf61 снижает heartbeat до15sec, session validation/no renewal/limits сохраняются. Один fake-clock regression heartbeat<30sec/revoke/cleanup PASS (2ms), backend compile и ESLint2files PASS. Единственный необходимый backend restart на56abf61 с прежними VAPID keys; no migration/backup/frontend restart. Повторён только упавший proxy probe после изменённого heartbeat:200 открыт35sec/2heartbeat, /private/tmp/pr10-sse-after.log. Own temporary session/profile/account fixtures обоих probes удалены. Новых reviewers/full suites/push retries/production builds не было. SSE относится к колокольчику, не к транспорту Web Push.
+
+### PR10 — owner local acceptance
+
+После пояснения о раздельном разрешении сайту/Chrome в системе и исправлений tabs/SSE владелец подтвердил: «да, все работает открывай пр». Это подтверждение реальной текущей локальной Chrome/macOS приёмки; не распространять его на непроверенные Firefox/Edge/Android/Safari/iOS сценарии. Открытие PR разрешено. Успешные проверки/review/build/runtime не повторялись ради публикации; generated snapshots/секреты/чужой webAGENT в пакет review не добавляются.

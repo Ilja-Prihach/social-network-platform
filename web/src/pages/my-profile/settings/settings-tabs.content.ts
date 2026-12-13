@@ -11,6 +11,7 @@ const settingsTabsContent = {
       ru: 'Общая информация',
       it: 'Informazioni generali',
     }),
+    notifications: t({ru:'Уведомления',en:'Notifications',fr:'Notifications',es:'Notificaciones',it:'Notifiche',he:'התראות'}),
     device: t({
       en: 'Device',
       he: 'מכשיר',

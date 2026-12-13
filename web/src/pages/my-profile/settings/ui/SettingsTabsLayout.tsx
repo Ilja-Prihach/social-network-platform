@@ -31,6 +31,7 @@ export function SettingsTabsLayout({ children }: PropsWithChildren) {
       href: '/my-profile/settings/account-management',
       label: toText(content.accountManagement),
     },
+    {href:'/my-profile/settings/notifications',label:toText(content.notifications)},
     {
       href: '/my-profile/settings/my-payments',
       label: toText(content.myPayments),
@@ -57,7 +58,7 @@ export function SettingsTabsLayout({ children }: PropsWithChildren) {
         })}
       </div>
 
-      {tabs.slice(2).some((tab) => pathname === getLocalizedUrl(tab.href, locale)) ? (
+      {tabs.filter(tab=>tab.href==='/my-profile/settings/account-management'||tab.href==='/my-profile/settings/my-payments').some((tab) => pathname === getLocalizedUrl(tab.href, locale)) ? (
         <ProfileUnavailable />
       ) : (
         children
