@@ -11,9 +11,9 @@
   align-items: center;
   justify-content: space-between;
   background-color: transparent;
-  border: 1px solid var(--dark-100-color);
+  border: 1px solid var(--web-control-border);
   border-radius: 2px;
-  color: var(--light-100-color);
+  color: var(--web-text);
   font-size: 14px;
   cursor: pointer;
   transition: all 0.2s ease;
@@ -21,7 +21,7 @@
 
   &:focus-visible {
     outline: none;
-    border: 1px solid var(--accent-500-color);
+    border: 1px solid var(--web-accent-text);
     border-radius: 2px;
     padding: 6px 12px;
   }
@@ -29,17 +29,17 @@
   &:disabled {
     opacity: 0.5;
     cursor: not-allowed;
-    border-color: var(--dark-100-color);
-    color: var(--dark-100-color);
+    border-color: var(--web-control-border);
+    color: var(--web-text-disabled);
   }
 
   &:hover:not(:disabled) {
-    border-color: var(--light-100-color);
-    color: var(--light-100-color);
+    border-color: var(--web-control-border);
+    color: var(--web-text);
   }
 
   &[aria-expanded='true'] {
-    border: 1px solid var(--light-100-color);
+    border: 1px solid var(--web-control-border);
     border-radius: 0;
     padding: 6px 12px;
   }
@@ -60,7 +60,7 @@
 
 .label_title {
   display: block;
-  color: var(--light-900-color);
+  color: var(--web-text-secondary);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -76,7 +76,7 @@
   width: 24px;
   height: 24px;
   transition: transform 0.2s ease;
-  color: var(--light-100-color);
+  color: var(--web-text);
 }
 
 .root[data-open='true'] .arrow {
@@ -88,8 +88,8 @@
   top: 100%;
   left: 0;
   right: 0;
-  background: var(--dark-500-color);
-  border: 1px solid var(--light-100-color);
+  background: var(--web-surface);
+  border: 1px solid var(--web-control-border);
 
   // border-radius: 2px;
   padding: 0;
@@ -104,15 +104,15 @@
   align-items: center;
   gap: 8px;
   cursor: pointer;
-  color: var(--light-100-color);
+  color: var(--web-text);
   transition: background-color 0.15s;
-  background: var(--dark-500-color);
+  background: var(--web-surface);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 
   &:hover {
-    background: var(--dark-300-color);
-    color: var(--accent-500-color);
+    background: var(--web-surface-raised);
+    color: var(--web-accent-text);
   }
 }
