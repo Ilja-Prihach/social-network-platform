@@ -6,11 +6,11 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  background-color: #000;
+  background-color: var(--web-surface);
   border-radius: 2px;
   padding: 0 12px;
   box-sizing: border-box;
-  border: 1px solid #333;
+  border: 1px solid var(--web-border);
   opacity: 1;
   font-family: Inter, sans-serif;
 }
@@ -28,7 +28,7 @@
   line-height: 24px;
   letter-spacing: 0;
   text-align: center;
-  color: #fff;
+  color: var(--web-text);
   background-color: transparent;
   user-select: none;
 }
@@ -36,6 +36,6 @@
 .divider {
   width: 1px;
   height: 32px;
-  background-color: #444;
+  background-color: var(--web-border);
   margin: 0 4px;
 }

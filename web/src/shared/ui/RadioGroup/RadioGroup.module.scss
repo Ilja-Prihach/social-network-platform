@@ -10,7 +10,7 @@
   gap: 8px;
   cursor: pointer;
   user-select: none;
-  color: var(--light-100-color);
+  color: var(--web-text);
 
   input {
     position: absolute;
@@ -25,7 +25,7 @@
     width: 36px;
     height: 36px;
     border-radius: 50%;
-    background-color: var(--dark-100-color);
+    background-color: var(--web-hover);
     opacity: 0;
     transition: opacity 0.15s ease;
   }
@@ -37,7 +37,7 @@
   width: 20px;
   height: 20px;
   border-radius: 50%;
-  border: 2px solid var(--light-100-color);
+  border: 2px solid var(--web-control-border);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -50,7 +50,7 @@
     width: 8px;
     height: 8px;
     border-radius: 50%;
-    background-color: var(--light-100-color);
+    background-color: var(--web-accent-fill);
     opacity: 0;
     transform: scale(0.6);
     transition:
@@ -84,7 +84,7 @@
 
 .radio:not([data-disabled='true']):focus::before {
   opacity: 1;
-  background-color: var(--dark-500-color);
+  background-color: var(--web-surface);
 }
 
 .label {
@@ -92,5 +92,10 @@
   font-weight: 400;
   font-size: 14px;
   line-height: 1.7;
-  color: var(--light-100-color);
+  color: var(--web-text);
+}
+
+.radio:has(input:focus-visible) .control {
+  outline: 2px solid var(--web-accent-text);
+  outline-offset: 3px;
 }

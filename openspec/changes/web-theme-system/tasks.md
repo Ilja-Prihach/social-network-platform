@@ -26,7 +26,7 @@
 
 ## 5. Общие поля и кнопки
 
-- [ ] 5.1 Перевести существующие shared Button/Input/Textarea/Select/DatePicker и связанные color helpers. Завершение: текст, поля, фокус, hover/active/disabled используют роли; сигнатуры и действия контролов сохранены.
+- [x] 5.1 Перевести существующие shared Button/Input/Textarea/Select/DatePicker и связанные color helpers. Завершение: текст, поля, фокус, hover/active/disabled используют роли; сигнатуры и действия контролов сохранены.
 
 ## 6. Модалки и emoji
 

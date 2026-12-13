@@ -5,7 +5,7 @@
   padding: 0;
   margin: 0;
   width: 100%;
-  border-bottom: 1px solid var(--dark-100-color);
+  border-bottom: 1px solid var(--web-border);
 }
 
 .tab {
@@ -17,7 +17,7 @@
   font-size: 14px;
   font-weight: 500;
   font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  color: var(--dark-100-color);
+  color: var(--web-text-secondary);
   transition: all 0.2s ease;
   outline: none;
   white-space: nowrap;
@@ -32,28 +32,28 @@
     left: 0;
     right: 0;
     height: 2px;
-    background-color: var(--dark-100-color);
+    background-color: var(--web-hover);
     transition: background-color 0.2s ease;
   }
 
   // === ВЫБРАННЫЙ ТАБ ===
   &.selected {
-    color: var(--accent-500-color);
+    color: var(--web-accent-text);
 
     &::after {
-      background-color: var(--accent-500-color);
+      background-color: var(--web-accent-fill);
     }
   }
 
   // === FOCUS СОСТОЯНИЕ ===
   &:focus {
     &:not(.disabled, .selected) {
-      outline: 2px solid var(--accent-700-color);
+      outline: 2px solid var(--web-accent-text);
       outline-offset: -2px;
     }
 
     &.selected:not(.disabled) {
-      outline: 2px solid var(--accent-500-color);
+      outline: 2px solid var(--web-accent-text);
       outline-offset: -2px;
 
       &::after {
@@ -64,29 +64,29 @@
 
   // === ACTIVE СОСТОЯНИЕ ===
   &:active:not(.disabled) {
-    background-color: rgb(255 255 255 / 10%);
+    background-color: var(--web-pressed);
   }
 
   // === HOVER СОСТОЯНИЕ ===
   &:hover:not(.disabled, :active) {
-    background-color: rgb(255 255 255 / 5%);
+    background-color: var(--web-hover);
   }
 
   // === DISABLED СОСТОЯНИЕ ===
   &.disabled {
-    color: var(--dark-100-color);
+    color: var(--web-text-disabled);
     cursor: not-allowed;
     opacity: 0.6;
 
     &::after {
-      background-color: var(--dark-100-color);
+      background-color: var(--web-hover);
     }
 
     &.selected {
-      color: var(--accent-900-color);
+      color: var(--web-accent-text);
 
       &::after {
-        background-color: var(--accent-900-color);
+        background-color: var(--web-accent-soft);
       }
     }
 
