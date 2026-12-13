@@ -35,14 +35,14 @@ export class MessagingMediaService {
       let row: MediaRow | undefined;
       if ('upload' in input) {
         const result = await client.query<MediaRow>(
-          `SELECT u.* FROM message_uploads u JOIN direct_conversations c ON c.id=u.conversation_id WHERE u.id=$1 AND u.owner_id=$2 AND u.ready AND u.claimed_at IS NULL AND u.expires_at>clock_timestamp() AND $2 IN(c.first_account_id,c.second_account_id) FOR SHARE OF u`,
+          `SELECT u.* FROM message_uploads u JOIN conversations c ON c.id=u.conversation_id WHERE u.id=$1 AND u.owner_id=$2 AND u.ready AND u.claimed_at IS NULL AND u.expires_at>clock_timestamp() AND c.deleted_at IS NULL AND EXISTS(SELECT 1 FROM conversation_members cm WHERE cm.conversation_id=c.id AND cm.account_id=$2 AND cm.left_at IS NULL) FOR SHARE OF u`,
           [input.upload, actor],
         );
         row = result.rows[0];
       } else {
         const result = await client.query<MediaRow>(
-          `SELECT u.* FROM message_attachments a JOIN message_uploads u ON u.id=a.upload_id JOIN messages m ON m.id=a.message_id JOIN direct_conversations c ON c.id=m.conversation_id
-     WHERE a.id=$1 AND m.id=$2 AND m.conversation_id=$3 AND $4 IN(c.first_account_id,c.second_account_id) AND u.ready AND m.deleted_at IS NULL
+          `SELECT u.* FROM message_attachments a JOIN message_uploads u ON u.id=a.upload_id JOIN messages m ON m.id=a.message_id JOIN conversations c ON c.id=m.conversation_id
+     WHERE a.id=$1 AND m.id=$2 AND m.conversation_id=$3 AND c.deleted_at IS NULL AND EXISTS(SELECT 1 FROM conversation_members cm WHERE cm.conversation_id=c.id AND cm.account_id=$4 AND cm.left_at IS NULL) AND u.ready AND m.deleted_at IS NULL
      AND NOT EXISTS(SELECT 1 FROM message_hides h WHERE h.message_id=m.id AND h.account_id=$4) FOR SHARE OF m,u`,
           [input.attachment, input.message, input.conversation, actor],
         );

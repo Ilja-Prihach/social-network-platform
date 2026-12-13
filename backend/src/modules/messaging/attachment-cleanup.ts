@@ -49,7 +49,7 @@ export class AttachmentCleanup implements OnModuleInit, BeforeApplicationShutdow
     try {
       await client.query('BEGIN');
       const { rows } = await client.query<{ id: string }>(
-        `SELECT u.id FROM message_uploads u WHERE (u.claimed_at IS NOT NULL OR u.expires_at<clock_timestamp()) AND NOT EXISTS(SELECT 1 FROM message_attachments a WHERE a.upload_id=u.id) ORDER BY u.expires_at,u.id LIMIT 20 FOR UPDATE OF u SKIP LOCKED`,
+        `SELECT u.id FROM message_uploads u WHERE (u.claimed_at IS NOT NULL OR u.expires_at<clock_timestamp()) AND NOT EXISTS(SELECT 1 FROM message_attachments a WHERE a.upload_id=u.id) AND NOT EXISTS(SELECT 1 FROM conversations c WHERE c.avatar_upload_id=u.id) ORDER BY u.expires_at,u.id LIMIT 20 FOR UPDATE OF u SKIP LOCKED`,
       );
       for (const row of rows) {
         await this.storage.remove(row.id);
