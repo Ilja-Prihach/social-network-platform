@@ -14,7 +14,7 @@
 
 ## 2. Предпочтение темы
 
-- [ ] 2.1 Реализовать shared/lib/theme model/hook и источник bootstrap без подключения к root: system/light/dark, storage, media/storage events, blocked/invalid storage. Добавить узкие тесты приоритета, возврата к system и ошибок хранения. Завершение: тестовые сценарии покрывают требования web-theme-preference без сброса providers.
+- [x] 2.1 Реализовать shared/lib/theme model/hook и источник bootstrap без подключения к root: system/light/dark, storage, media/storage events, blocked/invalid storage. Добавить узкие тесты приоритета, возврата к system и ошибок хранения. Завершение: тестовые сценарии покрывают требования web-theme-preference без сброса providers.
 
 ## 3. Общая оболочка и язык
 
