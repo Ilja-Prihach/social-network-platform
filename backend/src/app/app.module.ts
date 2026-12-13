@@ -1,3 +1,5 @@
+import { PushPreferencesService } from '../modules/push/push-preferences.service';
+import { PushPreferencesController } from '../modules/push/push-preferences.controller';
 import { PushSubscriptionsController } from '../modules/push/push-subscriptions.controller';
 import { PushSubscriptionsService } from '../modules/push/push-subscriptions.service';
 import { PUSH_CONFIG } from '../modules/push/push-http-access';
@@ -79,6 +81,7 @@ export class AppModule {
       providers: [
         { provide: PUSH_CONFIG, useValue: config.push ?? null },
         PushSubscriptionsService,
+        PushPreferencesService,
         MessagingService,
         MessagingAccessService,
         MessagingGroupsService,
@@ -114,6 +117,7 @@ export class AppModule {
       ],
       controllers: [
         PushSubscriptionsController,
+        PushPreferencesController,
         MessagingController,
         MessagingGroupsController,
         MessagingReadersController,

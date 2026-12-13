@@ -26,4 +26,8 @@ test('push subscription HTTP enforces actor, CSRF, private DTO and explicit brow
   assert.equal((await call(1,'DELETE','/subscription/'+other.id)).status,204);
   assert.equal((await call(1,'DELETE','/subscription/'+other.id)).status,204);
   assert.deepEqual(await(await call(0,'GET','/configuration')).json(),{available:true,publicKey:config.publicKey});
+  assert.deepEqual(await(await call(0,'GET','/preferences')).json(),{showPreview:false,version:0});
+  assert.deepEqual(await(await call(0,'PUT','/preferences',{showPreview:true,expectedVersion:0})).json(),{showPreview:true,version:1});
+  assert.equal((await call(0,'PUT','/preferences',{showPreview:false,expectedVersion:0})).status,409);
+  assert.deepEqual(await(await call(1,'GET','/preferences')).json(),{showPreview:false,version:0});
 },config));
