@@ -12,9 +12,9 @@
   line-height: 24px;
   letter-spacing: 0;
   color: white;
-  border: 1px solid rgb(255 255 255 / 30%);
+  border: 1px solid var(--web-border);
   border-radius: 2px;
-  background-color: #111;
+  background-color: var(--web-surface);
   padding: 12px 24px;
   box-sizing: border-box;
 }
@@ -24,11 +24,11 @@
 }
 
 .loading {
-  color: rgb(255 255 255 / 70%);
+  color: var(--web-text-secondary);
   font-size: 16px;
 }
 
 .error {
-  color: rgb(255 100 100 / 80%);
+  color: var(--web-error-text);
   font-size: 16px;
 }

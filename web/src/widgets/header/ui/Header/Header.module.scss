@@ -12,7 +12,7 @@
 
 .header_skeleton_circle,
 .header_skeleton_button {
-  background: var(--dark-300-color);
+  background: var(--web-surface-raised);
   position: relative;
   overflow: hidden;
 }
@@ -34,7 +34,7 @@
   content: '';
   position: absolute;
   inset: 0;
-  background: linear-gradient(90deg, transparent, rgb(255 255 255 / 8%), transparent);
+  background: linear-gradient(90deg, transparent, var(--web-shimmer), transparent);
   transform: translateX(-100%);
   animation: header-skeleton-shimmer 1.4s infinite;
 }
