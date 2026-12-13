@@ -1,3 +1,4 @@
+export const conversationPosition = "CASE WHEN c.kind='group' THEN GREATEST(COALESCE(last.created_at,c.created_at),self.joined_at) ELSE COALESCE(last.created_at,c.created_at) END";
 // Every message read uses actor=$1 and the same membership predicate. Receipt
 // rows are recipient-scoped; a group cannot multiply a message into N rows.
 export const messageSelect = `SELECT m.id,m.conversation_id AS "conversationId",p.public_id AS "authorProfileId",
@@ -22,7 +23,7 @@ export const conversationSelect = `SELECT c.id,c.kind,c.title,c.version,
  owner.public_id AS "ownerProfileId",c.avatar_upload_id AS "groupAvatarId",c.owner_account_id=$1 AS "isOwner",
  (SELECT count(*)::int FROM conversation_members cm WHERE cm.conversation_id=c.id AND cm.left_at IS NULL) AS "memberCount",
  to_char(c.created_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS "createdAt",
- to_char(COALESCE(last.created_at,c.created_at) AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS position,
+ to_char(${conversationPosition} AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS position,
  (SELECT count(*)::int FROM message_receipts r JOIN messages um ON um.id=r.message_id WHERE um.conversation_id=c.id AND r.recipient_id=$1 AND r.read_at IS NULL
   AND um.deleted_at IS NULL AND (c.kind='direct' OR um.created_at>=self.joined_at) AND NOT EXISTS(SELECT 1 FROM message_hides h WHERE h.message_id=um.id AND h.account_id=$1)) AS "unreadCount",
  to_char(last.deleted_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS "lastDeletedAt",

@@ -4,7 +4,7 @@ import { PublicHttpError } from '../../shared/public-http-error';
 import { profileAvatarUrl } from '../identity/profile-avatar';
 import { messageReactionSummaries } from './messaging-reaction-queries';
 import { contextQuery } from './messaging.validation';
-import { messageSelect,conversationSelect } from './messaging-read-queries';
+import { messageSelect,conversationSelect,conversationPosition } from './messaging-read-queries';
 import type { MessageAttachment,Conversation,Message,MessageCursor,Page,MessageContextPage } from './messaging.types';
 interface ReadRow extends Message {authorName:string;authorAvatarId:string|null}
 interface ConversationRow {
@@ -32,7 +32,7 @@ export class MessagingReadsService {
  async list(actor:string,cursor?:MessageCursor,hidden=false):Promise<Page<Conversation>>{
   const folder=hidden?' AND pref.hidden_at IS NOT NULL':' AND pref.hidden_at IS NULL';
   const values=cursor?[actor,cursor.position,cursor.createdAt,cursor.id]:[actor];
-  const {rows}=await this.database.pool.query<ConversationRow>(conversationSelect+folder+' AND pref.pinned_at IS NULL'+(cursor?' AND (COALESCE(last.created_at,c.created_at),c.created_at,c.id)<($2::timestamptz,$3::timestamptz,$4::uuid)':'')+' ORDER BY COALESCE(last.created_at,c.created_at) DESC,c.created_at DESC,c.id DESC LIMIT 21',values);
+  const {rows}=await this.database.pool.query<ConversationRow>(conversationSelect+folder+' AND pref.pinned_at IS NULL'+(cursor?` AND (${conversationPosition},c.created_at,c.id)<($2::timestamptz,$3::timestamptz,$4::uuid)`:'')+` ORDER BY ${conversationPosition} DESC,c.created_at DESC,c.id DESC LIMIT 21`,values);
   const pinned=cursor?[]:(await this.database.pool.query<ConversationRow>(conversationSelect+folder+' AND pref.pinned_at IS NOT NULL ORDER BY pref.pinned_at DESC,c.id DESC LIMIT 3',[actor])).rows;
   const selected=rows.slice(0,20),last=selected.at(-1);
   return {items:[...pinned,...selected].map(conversation),nextCursor:rows.length>20&&last?`${hidden?'hidden':'list'}|${last.position}|${last.createdAt}|${last.id}`:null};
