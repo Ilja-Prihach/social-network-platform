@@ -30,7 +30,7 @@
 
 ## 6. Модалки и emoji
 
-- [ ] 6.1 Перевести ModalWindow/Alert/EmojiPicker, включая FullEmojiPickerClient resolved theme и --epr-*; сохранить локализацию, поиск и skin selection. Завершение: нет принудительной Theme.DARK, порталы наследуют effective theme; сами emoji/медиа не перекрашены.
+- [x] 6.1 Перевести ModalWindow/Alert/EmojiPicker, включая FullEmojiPickerClient resolved theme и --epr-*; сохранить локализацию, поиск и skin selection. Завершение: нет принудительной Theme.DARK, порталы наследуют effective theme; сами emoji/медиа не перекрашены.
 
 ## 7. Web shell
 

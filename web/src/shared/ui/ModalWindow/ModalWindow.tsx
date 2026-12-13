@@ -51,7 +51,7 @@ export const ModalWindow = () => {
         <div className={styles.title_wrapper}>
           {modalProps.title && <h2 className={styles.title}>{modalProps.title}</h2>}
           <Button variant="text" onClick={() => setModalProps(null)}>
-            <Icon iconId="close-outline" style={{ color: 'var(--light-100-color)' }} />
+            <Icon iconId="close-outline" style={{ color: 'var(--web-text)' }} />
           </Button>
         </div>
 
