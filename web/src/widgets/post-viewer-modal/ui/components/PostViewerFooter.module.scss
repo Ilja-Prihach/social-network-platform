@@ -1,6 +1,6 @@
 .actions {
   padding: 12px 24px 8px;
-  border-bottom: 1px solid var(--dark-100-color);
+  border-bottom: 1px solid var(--web-border);
 }
 
 .icon_button {
@@ -8,14 +8,14 @@
   height: 24px;
   border: none;
   background: transparent;
-  color: var(--light-100-color);
+  color: var(--web-text);
   display: inline-flex;
   align-items: center;
   justify-content: center;
 }
 
 .icon_button[aria-pressed='true'] {
-  color: var(--danger-300-color);
+  color: var(--web-error-text);
 }
 
 .reaction_buttons {
@@ -46,7 +46,7 @@
   height: 24px;
   border-radius: 50%;
   overflow: hidden;
-  border: 1px solid var(--dark-300-color);
+  border: 1px solid var(--web-border);
   margin-left: -9px;
 }
 
@@ -72,7 +72,7 @@
   margin-top: 0;
   font-size: 12px;
   line-height: 16px;
-  color: var(--light-900-color);
+  color: var(--web-text-secondary);
 }
 
 .add_comment {
@@ -93,20 +93,20 @@
   border: none;
   outline: none;
   background: transparent;
-  color: var(--light-100-color);
+  color: var(--web-text);
   width: 100%;
   font-size: 14px;
   line-height: 24px;
 }
 
 .add_comment_input::placeholder {
-  color: var(--light-900-color);
+  color: var(--web-text-secondary);
 }
 
 .publish_button {
   border: none;
   background: transparent;
-  color: var(--accent-500-color);
+  color: var(--web-accent-text);
   font-size: 16px;
   font-weight: 600;
   line-height: 24px;
@@ -126,7 +126,7 @@
   width: 24px;
   height: 24px;
   border-radius: 50%;
-  background: var(--dark-300-color);
+  background: var(--web-surface-raised);
   position: relative;
   overflow: hidden;
 }
@@ -142,7 +142,7 @@
   width: 140px;
   height: 14px;
   border-radius: 6px;
-  background: var(--dark-300-color);
+  background: var(--web-surface-raised);
   position: relative;
   overflow: hidden;
 }
@@ -151,7 +151,7 @@
   flex: 1;
   height: 24px;
   border-radius: 6px;
-  background: var(--dark-300-color);
+  background: var(--web-surface-raised);
   position: relative;
   overflow: hidden;
 }
@@ -160,7 +160,7 @@
   width: 72px;
   height: 24px;
   border-radius: 6px;
-  background: var(--dark-300-color);
+  background: var(--web-surface-raised);
   position: relative;
   overflow: hidden;
 }
@@ -172,7 +172,7 @@
   content: '';
   position: absolute;
   inset: 0;
-  background: linear-gradient(90deg, transparent, rgb(255 255 255 / 8%), transparent);
+  background: linear-gradient(90deg, transparent, var(--web-shimmer), transparent);
   transform: translateX(-100%);
   animation: post-footer-skeleton-shimmer 1.4s infinite;
 }
@@ -196,7 +196,7 @@
 
 .comment_error {
   flex-basis: 100%;
-  color: var(--danger-500-color);
+  color: var(--web-error-text);
   font-size: 13px;
 }
 
@@ -210,10 +210,10 @@
   align-items: center;
   gap: 8px;
   padding: 8px 16px;
-  border-top: 1px solid var(--dark-100-color);
-  background: var(--dark-500-color);
+  border-top: 1px solid var(--web-border);
+  background: var(--web-surface);
   font-size: 13px;
-  color: var(--light-900-color);
+  color: var(--web-text-secondary);
 
   span {
     min-width: 0;

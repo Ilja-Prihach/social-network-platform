@@ -5,7 +5,7 @@
   display: grid;
   place-items: center;
   padding: 24px;
-  background: rgb(0 0 0 / 75%);
+  background: var(--web-overlay);
 }
 
 .state {
@@ -14,6 +14,6 @@
   align-items: center;
   gap: 20px;
   padding: 32px;
-  background: var(--dark-300-color);
-  color: var(--light-100-color);
+  background: var(--web-surface-raised);
+  color: var(--web-text);
 }

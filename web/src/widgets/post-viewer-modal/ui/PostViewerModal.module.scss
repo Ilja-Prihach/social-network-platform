@@ -6,7 +6,7 @@
   align-items: center;
   justify-content: center;
   padding: 24px;
-  background: rgb(0 0 0 / 75%);
+  background: var(--web-overlay);
 }
 
 .modal {
@@ -15,8 +15,8 @@
   grid-template-columns: minmax(360px, 1fr) 480px;
   width: min(100%, 972px);
   min-height: 560px;
-  background: var(--dark-300-color);
-  border: 1px solid var(--dark-100-color);
+  background: var(--web-surface-raised);
+  border: 1px solid var(--web-border);
 }
 
 .close_button {
@@ -26,14 +26,14 @@
   width: 24px;
   height: 24px;
   border: none;
-  background: transparent;
-  color: var(--light-100-color);
+  background: var(--web-media-overlay);
+  color: var(--web-on-media);
   z-index: 1;
 }
 
 .media_column {
-  border-right: 1px solid var(--dark-100-color);
-  background: var(--dark-900-color);
+  border-right: 1px solid var(--web-border);
+  background: var(--web-media-bg);
 }
 
 .media_viewport {
@@ -56,7 +56,7 @@
   justify-content: center;
   width: 100%;
   min-height: 560px;
-  color: var(--light-900-color);
+  color: var(--web-on-media);
 }
 
 .media_nav_button {
@@ -67,8 +67,8 @@
   border: none;
   border-radius: 50%;
   transform: translateY(-50%);
-  background: rgb(0 0 0 / 32%);
-  color: var(--light-100-color);
+  background: var(--web-media-overlay);
+  color: var(--web-on-media);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -97,11 +97,11 @@
   height: 7px;
   border: none;
   border-radius: 999px;
-  background: var(--light-100-color);
+  background: var(--web-on-media);
 }
 
 .media_dot_active {
-  background: var(--accent-500-color);
+  background: var(--web-accent-fill);
 }
 
 .sidebar {
@@ -117,7 +117,7 @@
   align-items: center;
   gap: 12px;
   padding: 12px 24px;
-  border-bottom: 1px solid var(--dark-100-color);
+  border-bottom: 1px solid var(--web-border);
 }
 
 .author {
@@ -163,7 +163,7 @@
 
   .media_column {
     border-right: none;
-    border-bottom: 1px solid var(--dark-100-color);
+    border-bottom: 1px solid var(--web-border);
   }
 
   .media_viewport,
