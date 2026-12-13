@@ -19,7 +19,7 @@ export class MessagingPreferencesService {
       await client.query('BEGIN');
       await client.query('SELECT id FROM accounts WHERE id=$1 FOR NO KEY UPDATE', [actor]);
       const member = await client.query(
-        'SELECT 1 FROM direct_conversations WHERE id=$1 AND (first_account_id=$2 OR second_account_id=$2)',
+        'SELECT 1 FROM conversations c JOIN conversation_members cm ON cm.conversation_id=c.id WHERE c.id=$1 AND cm.account_id=$2 AND cm.left_at IS NULL AND c.deleted_at IS NULL',
         [id, actor],
       );
       if (!member.rows.length)
@@ -49,7 +49,7 @@ export class MessagingPreferencesService {
       if (fields.pinned !== undefined) {
         if (fields.pinned) {
           const count = await client.query<{ count: number }>(
-            'SELECT count(*)::int AS count FROM conversation_preferences WHERE account_id=$1 AND pinned_at IS NOT NULL AND conversation_id<>$2',
+            'SELECT count(*)::int AS count FROM conversation_preferences WHERE account_id=$1 AND pinned_at IS NOT NULL AND conversation_id<>$2 AND EXISTS(SELECT 1 FROM conversations c JOIN conversation_members cm ON cm.conversation_id=c.id WHERE c.id=conversation_preferences.conversation_id AND c.deleted_at IS NULL AND cm.account_id=$1 AND cm.left_at IS NULL)',
             [actor, id],
           );
           if (count.rows[0].count >= 3)

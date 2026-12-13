@@ -45,7 +45,7 @@ export class MessagingUploadsService {
   ) {}
   private async member(actor: string, id: string, client?: PoolClient) {
     const result = await (client ?? this.database.pool).query(
-      'SELECT 1 FROM direct_conversations WHERE id=$1 AND $2 IN(first_account_id,second_account_id)',
+      'SELECT 1 FROM conversations c JOIN conversation_members cm ON cm.conversation_id=c.id WHERE c.id=$1 AND cm.account_id=$2 AND cm.left_at IS NULL AND c.deleted_at IS NULL',
       [id, actor],
     );
     if (!result.rows.length) throw missing();
@@ -89,6 +89,7 @@ export class MessagingUploadsService {
         JSON.stringify(row.waveform) !== JSON.stringify(input.waveform)
       )
         throw new PublicHttpError(409, 'ATTACHMENT_UPLOAD_CONFLICT', 'Retry the original upload');
+      await this.member(actor,row.conversation_id,client);
       await client.query('COMMIT');
       return dto(row);
     } catch (error) {
@@ -149,6 +150,7 @@ export class MessagingUploadsService {
         'UPDATE message_uploads SET ready=true,kind=$2,mime_type=$3,file_size=$4,width=$5,height=$6,duration_ms=$7 WHERE id=$1 RETURNING *',
         [id, metadata.kind, metadata.mimeType, metadata.fileSize, metadata.width, metadata.height, metadata.durationMs ?? null],
       );
+      await this.member(actor,row.conversation_id,client);
       await client.query('COMMIT');
       return dto(ready);
     } catch (error) {

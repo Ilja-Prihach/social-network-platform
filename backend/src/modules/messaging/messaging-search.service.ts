@@ -8,12 +8,15 @@ export interface SearchHit {
   messageId: string;
   conversationId: string;
   authorProfileId: number;
-  peer: { profileId: number; userName: string; avatarUrl: string | null };
+  author:{profileId:number;userName:string;avatarUrl:string|null};
+  conversation: {kind:'direct';peer:{profileId:number;userName:string;avatarUrl:string|null}} | {kind:'group';group:{title:string;avatarUrl:string|null}};
   text: string;
   createdAt: string;
 }
 
-interface SearchRow extends Omit<SearchHit, 'peer'> {
+interface SearchRow extends Omit<SearchHit, 'conversation'|'author'> {
+  authorName:string;authorAvatarId:string|null;
+  kind:'direct'|'group';title:string|null;groupAvatarId:string|null;
   peerProfileId: number;
   peerName: string;
   peerAvatarId: string | null;
@@ -35,7 +38,7 @@ export class MessagingSearchService {
       await client.query("SET LOCAL statement_timeout = '1500ms'");
       if (conversationId) {
         const membership = await client.query(
-          'SELECT id FROM direct_conversations WHERE id=$1 AND (first_account_id=$2 OR second_account_id=$2)',
+          'SELECT c.id FROM conversations c JOIN conversation_members cm ON cm.conversation_id=c.id WHERE c.id=$1 AND cm.account_id=$2 AND cm.left_at IS NULL AND c.deleted_at IS NULL',
           [conversationId, actorId],
         );
         if (!membership.rowCount)
@@ -43,14 +46,16 @@ export class MessagingSearchService {
       }
       const { rows } = await client.query<SearchRow>(
         `SELECT m.id AS "messageId",m.conversation_id AS "conversationId",
-          author.public_id AS "authorProfileId",m.text,
+          author.public_id AS "authorProfileId",author.user_name AS "authorName",author.avatar_upload_id AS "authorAvatarId",m.text,c.kind,c.title,c.avatar_upload_id AS "groupAvatarId",
           to_char(m.created_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS "createdAt",
           peer.public_id AS "peerProfileId",peer.user_name AS "peerName",peer.avatar_upload_id AS "peerAvatarId"
         FROM messages m
-        JOIN direct_conversations c ON c.id=m.conversation_id
+        JOIN conversations c ON c.id=m.conversation_id
+        JOIN conversation_members cm ON cm.conversation_id=c.id AND cm.account_id=$1 AND cm.left_at IS NULL
+        LEFT JOIN direct_conversations dc ON dc.id=c.id
         JOIN profiles author ON author.account_id=m.author_id
-        JOIN profiles peer ON peer.account_id=CASE WHEN c.first_account_id=$1 THEN c.second_account_id ELSE c.first_account_id END
-        WHERE (c.first_account_id=$1 OR c.second_account_id=$1)
+        LEFT JOIN profiles peer ON peer.account_id=CASE WHEN dc.first_account_id=$1 THEN dc.second_account_id ELSE dc.first_account_id END
+        WHERE c.deleted_at IS NULL
           AND m.deleted_at IS NULL
           AND NOT EXISTS(SELECT 1 FROM message_hides h WHERE h.message_id=m.id AND h.account_id=$1)
           AND ($3::uuid IS NULL OR c.id=$3)
@@ -62,9 +67,10 @@ export class MessagingSearchService {
         [actorId, pattern, conversationId ?? null, ...(after ? [after.position, after.id] : [])],
       );
       await client.query('COMMIT');
-      const items = rows.slice(0, 20).map(({ peerProfileId, peerName, peerAvatarId, ...message }) => ({
+      const items = rows.slice(0, 20).map(({ peerProfileId, peerName, peerAvatarId,kind,title,groupAvatarId,authorName,authorAvatarId, ...message }) => ({
         ...message,
-        peer: { profileId: peerProfileId, userName: peerName, avatarUrl: peerAvatarId ? profileAvatarUrl(peerAvatarId) : null },
+        author:{profileId:message.authorProfileId,userName:authorName,avatarUrl:authorAvatarId?profileAvatarUrl(authorAvatarId):null},
+        conversation: kind==='direct'?{kind:'direct' as const,peer:{profileId:peerProfileId,userName:peerName,avatarUrl:peerAvatarId?profileAvatarUrl(peerAvatarId):null}}:{kind:'group' as const,group:{title:title!,avatarUrl:groupAvatarId?`/api/v1/messaging/conversations/${message.conversationId}/avatar`:null}},
       }));
       const last = items.at(-1);
       return {

@@ -704,3 +704,57 @@ Messenger page сначала500: dev PostCSS subprocess exited0/IPC reset, пр
 
 Владелец дал постоянное разрешение самостоятельно обновлять локальный runtime под ручную приёмку и всегда сообщать сценарии проверки. Правило зафиксировано в AGENTS.md и tasks/lessons.md; production/infra/dependencies разрешение не расширяет.
 Точный старый backend PID/cwd/command проверен; один restart существующим launcher/settings на уже собранный код a51bda9, новая revision сохранена в private state.json. `/ready`200, новый search endpoint требует сессию401 напрямую и через web proxy (до обновления404), `/ru/messenger`200. Frontend не перезапускался. DB migrations/backup/copies и повторные tests/build/review не выполнялись. Browser acceptance владельцем впереди.
+
+## PR09 — implementation and one final review/check pass, 2026-12-13
+
+Ветка feat/messaging-group-chats от1d06415. Scope реализован25 небольшими коммитами до665108a: schema/access/lifecycle/read-write-adapters/private-media/receipts/WS/contracts/UI; основной объём в75 task files объясняется сквозной заменой pair assumptions, не побочными refactors. Generated0025snapshot сохраняется дляDrizzle и исключён из чтения/review; большая часть migration commit line count — snapshot. Рабочая БД/runtime/backup не трогались.
+
+Schema TDD: новый upgrade case RED (root отсутствует) →GREEN1/1PASS; затем fixture дополнен preserved media/pin/reply/forward references и включён один раз в итоговый проход, PASS. Clean schema/strict inventory PASS в identity-schema suite.
+
+Один read-only independent reviewer /root/review_pr09_groups_final, native reviewer gpt-6.1-sol/medium/fork none, без delegation/checks. Пакеты /private/tmp/pr09-review.diff и files.txt, snapshots/env/чужой web/AGENTS исключены. Итоговое review5 доказанных findings, код после review не менялся.
+
+Проверки:
+- Backend compile FAILED: TS2339 messaging-receipts.integration.test.ts89 fixture обращается к peer без discriminant narrowing. JS emitted, поэтому runtime tests могли выполняться; это не делает compile успешным.
+- Один affected scope10 backend suites:53cases,50PASS/3FAIL, /private/tmp/pr09-final-backend-tests.log. Schema/upgrade/HTTP exact DTO/search/voice/preview/WS/current group permissions/cap/transfer passed. Missing receipts вызвал2FAIL (group history и direct receipt scenario). Group media case FAIL400 вместо200: fixture не передал обязательный native ?viewer=actorId в URL (реальный messageMediaUrl это делает). Остальные assertions этого case после первой ошибки не достигнуты. Старый idle-revocation WS case занял30sec; успешный результат сохраняется, не повторять.
+- Web new group state + existing affected realtime:13/13PASS. Scoped web ESLint PASS с прежними boundaries deprecation notices; Stylelint Group.module.scss/Messenger.module.scss PASS. Backend scoped lint FAILED2 unused imports or/messageReceipts в messaging.service.ts; последний связан с отсутствующим receipt insert. Логи /private/tmp/pr09-{backend,web}-lint.log.
+- Web production build пока отложен до approved fixes; отдельный typecheck/full suites/browser automation не запускались.
+
+### Единый пакет findings до fixes (ожидает согласования)
+
+1. P1 messaging.service.ts110: append потерял INSERT receipts, создаёт только notices. Восстановить per-recipient receipts в транзакции независимо от mute/hidden;2упавших cases уже доказывают регрессию.
+2. P1 messaging-media.service.ts44: после ожидания m/u locks и async storage.open отсутствует fresh root/member guard, возможна выдача после revoke. Root→membership→message/upload ordering и проверка перед выдачей, добавить targeted controlled-race test.
+3. P2 messaging-groups.service.ts101: rejoin сохраняет pinned_at; после leave можно закрепить3других, потом получить4active pins и потерять один чат из list LIMIT3. Согласовать rejoin pin с общим cap атомарно; regression rejoin+3pins.
+4. P2 messaging-forward.service.ts34 и append: created_at=transaction-start now() может оказаться до joined_at, хотя membership уже включён в audience после lock wait. Timestamp после root lock и тест add/send race/unread.
+5. P2 messaging.service.ts133 и forward: empty audience не публикует hint автору, группа owner-alone не синхронизируется между его устройствами. Публиковать на каждый новый message даже без recipients, сохраняя retry no-duplicate behavior; regression single-owner events.
+6. P2 validation fixtures/lint: narrow direct Conversation в receipt fixture; native media URLs с mandatory viewer в group fixture, не ослаблять API; убрать unused or (messageReceipts импорт станет используемым после1). После approval повторить только affected/failing cases и compile/lint затронутого.
+
+Результаты reviewer статические, concurrency воспроизведения2–5 ещё не выполнялись. Actual browser/mobile/RTL и ручная приёмка впереди; source readiness не означает runtime acceptance. Все findings сначала владельцу, исправления только после согласования; повторный reviewer без нового конкретного риска не нужен.
+
+### PR09 — approved fixes and runtime preparation
+
+Владелец согласовал пакет: «вноси правки». Commit099fd3d восстанавливает receipts независимо от notice suppression, root→message/upload ordering с повторным media access check после storage.open, сброс retired pin при rejoin, wall-clock timestamp после root lock, owner-alone hints только для новых append/forward. Исправлены TS narrowing/native viewer fixture/unused import. В затронутом receipt privacy case обнаружена разница CONVERSATION_NOT_FOUND/MESSAGE_NOT_FOUND;404 нормализован к единому MESSAGE_NOT_FOUND.
+
+- Новые controlled-race/regression cases4: RED4/4 → GREEN4/4, /private/tmp/pr09-fixes-{red,green}.log. Проверены rejoin+3pins, timestamp join boundary append/forward, media/upload-lock/removal ordering, sole-owner/retry events.
+- Backend compile PASS; ESLint7 затронутых files PASS. После receipt404 fix compile и только receipts.service lint PASS. Повторён только упавший receipt privacy child: PASS, /private/tmp/pr09-receipt-fixed.log. Другие5 успешных child не повторялись.
+- Адресный retry ранее упавших cases и непосредственно затронутых native media/voice: /private/tmp/pr09-affected-fixed.log. Group history/media/photo, native media/Range/archive opacity, voice и прочие receipt assertions PASS; единственный receipt privacy failure устранён указанным выше узким повтором. Прежние50 успешных backend cases,13 web cases, web lint/style и WS idle не повторяли.
+- Первый production web build PASS (TypeScript,172pages,43 dictionaries); отдельного typecheck/повторной сборки/full suites/browser automation/повторного reviewer не было. OpenSpec strict PASS после code fixes.
+- Runtime: проверены точные stale backend PID/cwd/command; одна приватная pg_dump backup с pg_restore --list перед реальной0025. Backend остановлен до migration;0025 applied, journal26, новая версия099fd3d запущена один раз, ready200. Новый endpoint напрямую401, через старый frontend404 при старых search/auth401; messenger page200. Один frontend refresh без очистки cache устранил расхождение, новый endpoint через сайт401/page200. Повторных миграций/backup/backend restarts не было; причина in-memory proxy расхождения отдельно не доказана.
+- Узкий authenticated HTTP smoke через сайт: group create/send/unread/new member old-history без backlog PASS. Скрипт ошибочно проверил SearchHit.id вместо контрактного messageId; исправлен только script. На новых fixtures завершены только недостигнутые search/revoke/delete, PASS; предшествующие actions нужны лишь для подготовки fixtures. Обе попытки удалили только свои временные group/message/accounts/sessions. Owner данные/credentials не изменялись, секреты не выводились.
+
+Готово к ручной приёмке на http://localhost:3000/ru/messenger. Actual gestures/browser/media codecs/mobile/RTL/100-member UX и внешние preview sites не подтверждены этим smoke; privacy/cap/concurrency покрыты source integration tests. PR/push/приёмка/merge не выполнялись.
+
+### PR09 — creation picker clarity after owner manual feedback
+
+Владелец уточнил: кнопка создания не активна до выбора участника, но причина непонятна, нужен выбор из контактов. Добавлены начальный список пользователей из личных диалогов текущей папки с existing pagination/retry, сохранён username search; явная member-required подсказка с aria-describedby и disabled button style. Список переиспользуется из Messenger без второго query observer, дополнительных endpoint/schema/auth изменений нет. Контакты здесь — existing direct peers, отдельный адресный справочник не вводится.
+Адресный ESLint4 TS/TSX и Stylelint1 SCSS PASS; self-review изменённого diff без новых findings, diff check PASS. Локальная страница после HMR HTTP200; backend/runtime не перезапускались, migrations/backups/builds/tests/browser automation не запускались для этой простой UI-правки. Ручная проверка: открыть форму без поиска → выбрать/снять участника, подгрузить ещё, поиск, название+участник активируют кнопку. Приёмка владельцем впереди.
+
+### PR09 — owner-requested creation dialog redesign
+
+Изменены GroupCreateDialog/GroupMemberPicker/Group.module.scss и optional className/semantic header в общем MessageDialog: отдельная name section, поиск/selected count/chips, avatar rows с доступными checkbox controls, sticky action footer, responsive/RTL logical spacing. Group-specific overrides scoped в create_form/create_dialog; shared picker сохраняет native checkbox вне create card. API/backend/schema не менялись. Self-review diff без новых поведенческих findings. Scoped ESLint3TSX PASS; Stylelint сначала3 ordering violations, после перестановки только selectors повторён один SCSS PASS. Успешный ESLint не повторялся. Full build/tests/browser automation/reviewer/backup/migrations/restarts не запускались: presentation-only scope. Визуальная приёмка владельцем впереди.
+
+### PR44 — CI lifecycle compatibility fix
+
+CI49114941450 упал на Test backend with PostgreSQL:238cases,235PASS/3FAIL, фактически2lifecycle children и их parent. При group adaptation receive() начал отвергать запоздалый delivery ACK после delete/self-hide, нарушая прежнее direct поведение. Лог /private/tmp/pr44-ci-failed.log, исходный RED получен из CI и локально не повторялся. Владелец одобрил исправление.
+
+Сохранены current root/membership guard, direct recipient existing receipt, uniform atomic404; delivery-only exception допускает direct late ACK после hide/delete без readAt. Для read ACK и group hidden/deleted/revoked исключения нет. Lifecycle assertions дополнены deliveredAt/non-read и read404; добавлен отдельный group privacy case.
+Backend compile PASS, scoped ESLint3files PASS. Единственный targeted integration pass:7/7 (2parent+5child/cases), /private/tmp/pr44-ci-fix.log,1.6sec. Включены оба failing children, author-edit prerequisite (создаёт version1, нужную expiry case), atomic recipient privacy и новый group late-delivery guard. Остальные успешные tests/full suites/web build/reviewer не повторялись. Рабочая БД/schema/backup не затрагивались. Следующий общий проход — штатный CI после push.

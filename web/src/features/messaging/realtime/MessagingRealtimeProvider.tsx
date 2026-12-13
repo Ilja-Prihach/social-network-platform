@@ -12,6 +12,7 @@ import { useQueryClient, type InfiniteData } from '@tanstack/react-query';
 import { io } from 'socket.io-client';
 import { getUndeliveredMessages, getMessageUnread, type MessagePage } from '@/entities/message';
 import { useMessagingAccess } from '../model/useMessagingAccess';
+import { activeGroupTypist } from './groupTyping';
 import {
   createMessagingConnection,
   type RealtimeState,
@@ -74,6 +75,8 @@ export function MessagingRealtimeProvider({
     let stopped = false;
     const abort = new AbortController();
     const timers = new Map<string, ReturnType<typeof setTimeout>>();
+    const typists = new Map<string,Typing>();
+    const publishTyping=(conversation:string)=>setTypingState(previous=>{const next={...previous};const value=activeGroupTypist(typists.values(),conversation);if(value)next[conversation]=value;else delete next[conversation];return next;});
     const same = () => !stopped && current() === actor;
     const socket = io({
       path: '/api/v1/messaging/socket',
@@ -130,6 +133,7 @@ export function MessagingRealtimeProvider({
           if (value !== 'connected') {
             setPresences({});
             setTypingState({});
+            typists.clear();
             for (const timer of timers.values()) clearTimeout(timer);
             timers.clear();
           }
@@ -139,21 +143,12 @@ export function MessagingRealtimeProvider({
         if (same()) setPresences((previous) => ({ ...previous, [value.profileId]: value.online }));
       },
       onTyping: (value) => {
-        if (!same() || value.profileId === profileId) return;
-        clearTimeout(timers.get(value.conversationId));
-        setTypingState((previous) => ({ ...previous, [value.conversationId]: value }));
-        timers.set(
-          value.conversationId,
-          setTimeout(() => {
-            timers.delete(value.conversationId);
-            if (same())
-              setTypingState((previous) => {
-                const next = { ...previous };
-                delete next[value.conversationId];
-                return next;
-              });
-          }, 5000),
-        );
+        if(!same()||value.profileId===profileId)return;
+        const key=`${value.conversationId}:${value.profileId}`;
+        clearTimeout(timers.get(key));
+        if(value.typing){typists.set(key,value);timers.set(key,setTimeout(()=>{typists.delete(key);timers.delete(key);if(same())publishTyping(value.conversationId);},5000));}
+        else{typists.delete(key);timers.delete(key);}
+        publishTyping(value.conversationId);
       },
       onSessionInvalid: () => {
         if (!same()) return;

@@ -16,7 +16,7 @@ import {
   PresenceLabel,
   searchAnchor,
 } from '@/features/messaging';
-import { messagingContent, voiceContent, messagePreviewText, searchContent } from '@/entities/message';
+import { messagingContent, voiceContent, messagePreviewText, searchContent,groupsContent,conversationName } from '@/entities/message';
 import { Button } from '@/shared/ui/Button';
 import { Icon } from '@/shared/ui/Icon';
 import { isApiError } from '@/shared/api/types';
@@ -29,6 +29,9 @@ import { PinnedMessagesPanel } from './PinnedMessagesPanel';
 import { ConversationActions } from './ConversationActions';
 import { ConversationIndicators } from './ConversationIndicators';
 import { MessageSearch } from './MessageSearch';
+import { ConversationAvatar } from './ConversationAvatar';
+import { GroupDetails } from './GroupDetails';
+import { MessageReadersDialog } from './MessageReadersDialog';
 import { MessageText } from './MessageText';
 import { MessageLinkPreview } from './MessageLinkPreview';
 import { createMessageJump } from './messageJump';
@@ -66,6 +69,8 @@ export function ConversationPanel({
     reply,
   } = useConversation(actor, id);
   const [voiceActive,setVoiceActive]=useState(false);
+  const [groupDetails,setGroupDetails]=useState(false),[readerMessage,setReaderMessage]=useState<string|null>(null);
+  const groupText=useDictionary(groupsContent);
   const [searchOpen, setSearchOpen] = useState(false);
   const [search, setSearch] = useState('');
   const searchText = useDictionary(searchContent);
@@ -240,10 +245,11 @@ export function ConversationPanel({
   return (
     <section
       className={styles.thread}
-      aria-label={conversation?.peer.userName ?? text.direct.value}
+      aria-label={conversation?conversationName(conversation):text.direct.value}
     >
       {forward.source && (
         <ForwardDialog
+          actor={actor}
           source={
             messages.find((message) => message.id === forward.source!.id) ??
             latestMessages.find((message) => message.id === forward.source!.id) ??
@@ -288,6 +294,8 @@ export function ConversationPanel({
           onClose={() => setReactorsTarget(null)}
         />
       )}
+      {groupDetails&&conversation?.kind==='group'&&<GroupDetails actor={actor} conversation={conversation} onClose={()=>setGroupDetails(false)} onLeft={onBack}/>}
+      {readerMessage&&conversation&&<MessageReadersDialog actor={actor} id={id} message={readerMessage} onClose={()=>setReaderMessage(null)}/>}
       <header className={styles.thread_header}>
         <button
           className={`${styles.icon_button} ${styles.back}`}
@@ -299,15 +307,13 @@ export function ConversationPanel({
         </button>
         {conversation ? (
           <>
-            <PeerAvatar name={conversation.peer.userName} src={conversation.peer.avatarUrl} />
+            <ConversationAvatar actor={actor} conversation={conversation} />
             <div className={styles.peer_heading}>
-              <Link href={getLocalizedUrl(`/profile/${conversation.peer.profileId}`, locale)}>
-                {conversation.peer.userName}
-              </Link>
+              {conversation.kind==='direct'?<Link href={getLocalizedUrl(`/profile/${conversation.peer.profileId}`,locale)}>{conversation.peer.userName}</Link>:<button type="button" className={styles.refresh} onClick={()=>setGroupDetails(true)}>{conversation.group.title}</button>}
               {realtime.typing[id]?.typing ? (
                 <span className={styles.typing}>{text.peerTyping.value}</span>
               ) : (
-                <PresenceLabel profileId={conversation.peer.profileId} />
+                conversation.kind==='direct'?<PresenceLabel profileId={conversation.peer.profileId}/>:<span>{groupText.members.value}: {conversation.group.memberCount}</span>
               )}
             </div>
           </>
@@ -437,6 +443,7 @@ export function ConversationPanel({
                         data-message-id={own || message.deletedAt ? undefined : message.id}
                       >
                         <div className={styles.bubble}>
+                          {conversation.kind==='group'&&!own&&<div className={styles.group_author}><PeerAvatar name={message.author.userName} src={message.author.avatarUrl}/><strong>{message.author.userName}</strong></div>}
                           {message.forwardedFrom && !message.deletedAt && (
                             <Link
                               className={styles.forward_author}
@@ -628,7 +635,8 @@ export function ConversationPanel({
                             >
                               {time.format(date(message.createdAt))}
                             </time>
-                            {own && !message.deletedAt && (
+                            {conversation.kind==='group'&&!message.deletedAt&&<button type="button" className={styles.message_action} onClick={()=>setReaderMessage(message.id)}>{groupText.read.value}: {message.readCount}</button>}
+                            {own && conversation.kind==='direct' && !message.deletedAt && (
                               <span
                                 role="img"
                                 className={`${styles.receipt} ${message.readAt ? styles.receipt_read : ''}`}
@@ -718,7 +726,7 @@ export function ConversationPanel({
                                   : undefined
                               }
                             >
-                              {!message.deletedAt && (
+                              {!message.deletedAt && (conversation.kind==='direct'||conversation.group.myRole==='owner') && (
                                 <button
                                   className={styles.message_action}
                                   type="button"
@@ -805,7 +813,7 @@ export function ConversationPanel({
                               >
                                 {text.deleteSelf.value}
                               </button>
-                              {own && !message.deletedAt && (
+                              {(own||(conversation.kind==='group'&&conversation.group.myRole==='owner')) && !message.deletedAt && (
                                 <button
                                   className={`${styles.message_action} ${styles.destructive}`}
                                   type="button"
@@ -861,7 +869,7 @@ export function ConversationPanel({
                     {text.replyingTo.value}{' '}
                     {draft.replyTo.authorProfileId === profileId
                       ? text.you.value
-                      : conversation.peer.userName}
+                      : context.replySource?.author.userName??conversationName(conversation)}
                   </strong>
                   <p dir="auto">
                     {context.preview.isFetching && !context.replySource

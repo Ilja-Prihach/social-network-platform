@@ -57,6 +57,7 @@ export const HeaderNotificationItem = ({
           message: messageText,
         })}
       </p>
+      {item.target&&'conversationId' in item.target&&item.target.group&&<span className={styles.notification_time}>{item.target.group.title}</span>}
       <time className={styles.notification_time} dateTime={item.notifyAt}>
         {formatNotificationRelativeTime(item.notifyAt, locale, justNow)}
       </time>

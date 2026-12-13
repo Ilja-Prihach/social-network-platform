@@ -1758,3 +1758,12 @@
     transition: none;
   }
 }
+
+.group_author {
+  display: flex;
+  gap: 7px;
+  align-items: center;
+  margin-bottom: 6px;
+  color: var(--accent-100-color);
+  font-size: 12px;
+}

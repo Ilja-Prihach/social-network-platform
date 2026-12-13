@@ -14,7 +14,7 @@ export function useMessageVisibility(
   const { read, identityReady, actor: currentActor } = useMessagingRealtime();
   const ids = messages
     .filter(
-      (message) => message.authorProfileId !== profileId && !message.readAt && !message.deletedAt,
+      (message) => message.authorProfileId !== profileId && !(message.myReadAt??message.readAt) && !message.deletedAt,
     )
     .map((message) => message.id)
     .join(',');

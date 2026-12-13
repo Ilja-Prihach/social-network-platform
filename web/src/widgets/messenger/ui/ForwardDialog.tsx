@@ -2,14 +2,14 @@
 import { useState } from 'react';
 import { useDictionary } from 'next-intlayer';
 import {
-  messagingContent, voiceContent,
+  messagingContent, voiceContent,conversationName,
   messagePreviewText,
   type Conversation,
   type Message,
 } from '@/entities/message';
 import { availableForwardTarget } from '@/features/messaging';
 import { MessageDialog } from './MessageDialog';
-import { PeerAvatar } from './PeerAvatar';
+import { ConversationAvatar } from './ConversationAvatar';
 import styles from './Messenger.module.scss';
 export type ConversationChoices = {
   items: Conversation[];
@@ -22,6 +22,7 @@ export type ConversationChoices = {
   switchFolder?: () => void;
 };
 export function ForwardDialog({
+  actor,
   source,
   choices,
   pending,
@@ -30,6 +31,7 @@ export function ForwardDialog({
   onChoose,
   onClose,
 }: {
+  actor:string;
   source: Message | null;
   choices: ConversationChoices;
   pending: boolean;
@@ -43,7 +45,7 @@ export function ForwardDialog({
     [filter, setFilter] = useState(''),
     [selected, setSelected] = useState<string | null>(null);
   const targets = choices.items.filter((item) =>
-    item.peer.userName.toLocaleLowerCase().includes(filter.toLocaleLowerCase()),
+    conversationName(item).toLocaleLowerCase().includes(filter.toLocaleLowerCase()),
   );
   const selectedTarget = availableForwardTarget(selected, targets);
   return (
@@ -107,8 +109,8 @@ export function ForwardDialog({
                 disabled={pending || !source || !!source.deletedAt}
                 onClick={() => setSelected(item.id)}
               >
-                <PeerAvatar name={item.peer.userName} src={item.peer.avatarUrl} />
-                <span>{item.peer.userName}</span>
+                <ConversationAvatar actor={actor} conversation={item} />
+                <span>{conversationName(item)}</span>
               </button>
             ))}
             {!targets.length && !choices.loading && <p>{text.noMatchingConversations.value}</p>}

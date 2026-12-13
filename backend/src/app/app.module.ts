@@ -30,6 +30,11 @@ import {MessagingForwardController} from '../modules/messaging/messaging-forward
 import {MessagingReactionsService} from '../modules/messaging/messaging-reactions.service';
 import {MessagingReactionsController} from '../modules/messaging/messaging-reactions.controller';
 import { MessagingController } from '../modules/messaging/messaging.controller';
+import { MessagingAccessService } from '../modules/messaging/messaging-access.service';
+import { MessagingGroupsService } from '../modules/messaging/messaging-groups.service';
+import { MessagingGroupsController } from '../modules/messaging/messaging-groups.controller';
+import { MessagingGroupAvatarService } from '../modules/messaging/messaging-group-avatar.service';
+import { MessagingReadersController } from '../modules/messaging/messaging-readers.controller';
 import { MessagingSearchController } from '../modules/messaging/messaging-search.controller';
 import { MessagingSearchService } from '../modules/messaging/messaging-search.service';
 import { MessagingLinkPreviewsController } from '../modules/messaging/messaging-link-previews.controller';
@@ -70,6 +75,9 @@ export class AppModule {
       ],
       providers: [
         MessagingService,
+        MessagingAccessService,
+        MessagingGroupsService,
+        MessagingGroupAvatarService,
         MessagingSearchService,
         MessagingLinkPreviewsService,
         LinkPreviewFetcher,
@@ -101,6 +109,8 @@ export class AppModule {
       ],
       controllers: [
         MessagingController,
+        MessagingGroupsController,
+        MessagingReadersController,
         MessagingSearchController,
         MessagingLinkPreviewsController,
         MessagingUploadsController,

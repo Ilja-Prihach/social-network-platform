@@ -1,7 +1,7 @@
 'use client';
 import { useDictionary, useLocale } from 'next-intlayer';
 import { useMessageSearch } from '@/features/messaging';
-import { searchContent, type SearchHit } from '@/entities/message';
+import { searchContent, conversationName,type SearchHit } from '@/entities/message';
 import { Icon } from '@/shared/ui/Icon';
 import styles from './MessageSearch.module.scss';
 
@@ -28,8 +28,8 @@ export function MessageSearch({ actor, value, onChange, conversationId, onSelect
           <div role="alert"><p>{text.failed.value}</p><button type="button" onClick={() => void query.refetch()}>{text.retry.value}</button></div>
         ) : !query.items.length ? <p role="status">{text.empty.value}</p> : query.items.map(hit => (
           <button type="button" className={styles.result} key={hit.messageId} onClick={() => onSelect(hit)}>
-            <span className={styles.heading}><strong>{hit.peer.userName}</strong><time dateTime={hit.createdAt}>{stamp.format(new Date(hit.createdAt))}</time></span>
-            <span className={styles.author}>{hit.authorProfileId === hit.peer.profileId ? hit.peer.userName : text.you.value}</span>
+            <span className={styles.heading}><strong>{conversationName(hit.conversation)}</strong><time dateTime={hit.createdAt}>{stamp.format(new Date(hit.createdAt))}</time></span>
+            <span className={styles.author}>{hit.author.userName}</span>
             <span className={styles.snippet} dir="auto"><SearchHighlight value={hit.text} query={value.trim()} /></span>
           </button>
         ))}

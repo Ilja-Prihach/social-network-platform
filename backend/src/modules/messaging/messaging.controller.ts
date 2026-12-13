@@ -183,7 +183,7 @@ export class MessagingController {
       scope = deletionScope(body);
     this.limiter.check(`messaging:change:${actor}`, 30);
     await this.messages.remove(actor, id, messageId, scope);
-    if(scope==='everyone')return this.reads.sent(actor,id,messageId);
+    if(scope==='everyone')return this.reads.sent(actor,id,messageId,false);
     response.status(204);
   }
 

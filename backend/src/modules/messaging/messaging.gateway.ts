@@ -39,7 +39,7 @@ interface Typing {
   conversationId: string;
   actorId: string;
   profileId: number;
-  peerId: string;
+  peerIds: string[];
   sockets: Map<string, number>;
   timer?: ReturnType<typeof setTimeout>;
 }
@@ -79,6 +79,7 @@ export class MessagingGateway implements OnGatewayInit, OnGatewayConnection, OnG
   private readonly connections = new Map<string, Connection>();
   private readonly typing = new Map<string, Typing>();
   private closing = false;
+  private typingRevision = 0;
 
   constructor(
     private readonly sessions: SessionsService,
@@ -136,6 +137,8 @@ export class MessagingGateway implements OnGatewayInit, OnGatewayConnection, OnG
       next();
     });
     connection.unsubscribe = this.events.subscribe(connection.actorId, (hint) => {
+      this.typingRevision++;
+      if(hint.conversationId)for(const [key,state] of this.typing){if(state.conversationId===hint.conversationId){state.sockets.clear();this.expireTyping(key,state);}}
       if (socket.connected) socket.emit('messaging.changed', hint);
     });
     connection.timer = setInterval(() => {
@@ -213,7 +216,9 @@ export class MessagingGateway implements OnGatewayInit, OnGatewayConnection, OnG
       const input = fields(body, ['conversationId', 'typing']);
       const conversationId = messagingId(input.conversationId);
       if (typeof input.typing !== 'boolean') throw invalid();
-      const peer = await this.receipts.peer(actor.actorId, conversationId);
+      const revision=this.typingRevision;
+      const peers = await this.receipts.peers(actor.actorId, conversationId);
+      if(revision!==this.typingRevision)throw invalid();
       if (!socket.connected) throw unauthenticated();
       const key = `${conversationId}:${actor.actorId}`;
       let state = this.typing.get(key);
@@ -222,7 +227,7 @@ export class MessagingGateway implements OnGatewayInit, OnGatewayConnection, OnG
           throw limited();
         if (!state) {
           state = { conversationId, actorId: actor.actorId, profileId: actor.profileId,
-            peerId: peer.accountId, sockets: new Map() };
+            peerIds: peers.map(peer=>peer.accountId), sockets: new Map() };
           this.typing.set(key, state);
         }
         state.sockets.set(socket.id, Date.now() + 5000);
@@ -239,7 +244,7 @@ export class MessagingGateway implements OnGatewayInit, OnGatewayConnection, OnG
   private publishTyping(state: Typing): void {
     const expiresAt = Math.max(0, ...state.sockets.values());
     for (const connection of this.connections.values()) {
-      if (connection.active && connection.actorId === state.peerId && connection.socket.connected)
+      if (connection.active && state.peerIds.includes(connection.actorId) && connection.socket.connected)
         connection.socket.emit('typing.changed', {
           conversationId: state.conversationId, profileId: state.profileId,
           typing: state.sockets.size > 0, expiresAt,
