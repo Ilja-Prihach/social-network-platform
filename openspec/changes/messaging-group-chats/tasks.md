@@ -24,8 +24,8 @@
 
 Files: backend/src/infrastructure/database/schema.ts; следующая backend/migrations SQL/journal/snapshot; backend/tests/{identity-schema.integration.test.ts,messaging-groups-schema.integration.test.ts}.
 
-- [ ] 1.1 Добавить root/members/creator retry fields, backfill direct IDs/двух участников, перенаправить4 FK и direct subtype root FK; avatar reference добавить без потери existing uploads. Критерий — clean+upgrade fixture с messages/receipts/media/reply/forward/preferences сохраняет исходные IDs и strict inventories.
-- [ ] 1.2 Добавить migration tests/constraints и schema note в docs/architecture.md; commit при действующем Git-разрешении. Snapshot хранить, не читать в обычном review; рабочую БД не мигрировать.
+- [x] 1.1 Добавить root/members/creator retry fields, backfill direct IDs/двух участников, перенаправить4 FK и direct subtype root FK; avatar reference добавить без потери existing uploads. Критерий — clean+upgrade fixture с messages/receipts/media/reply/forward/preferences сохраняет исходные IDs и strict inventories.
+- [x] 1.2 Добавить migration tests/constraints и schema note в docs/architecture.md; commit при действующем Git-разрешении. Snapshot хранить, не читать в обычном review; рабочую БД не мигрировать.
 
 ## 2. Commit: common access boundary
 
@@ -132,7 +132,7 @@ Files: web/src/entities/message/{model/types.ts,api/*,index.ts}; web/src/feature
 
 Files: web/src/widgets/messenger/ui/{GroupCreateDialog,GroupMemberPicker}.tsx и style modules; новый entities/message/groups.content.ts; feature creation hook; docs/features/messaging.md.
 
-- [ ] 17.1 Action create в списке, title + bounded existing user search/multiselect, clientGroupId retry и capacity errors, все6 языков/mobile/keyboard/RTL. Client state tests duplicate submit/unknown response; checklist owner acceptance и UI commit.
+- [ ] 17.1 Action create в списке, title + bounded group-candidate search/multiselect (узкий GET groups/candidates: готового user-search API нет), clientGroupId retry и capacity errors, все6 языков/mobile/keyboard/RTL. Client state tests duplicate submit/unknown response; checklist owner acceptance и UI commit.
 
 ## 18. Commit: group details and owner controls
 
@@ -154,7 +154,7 @@ Files: Messenger/ConversationActions/ForwardDialog/MessageSearch/MessageAttachme
 
 ## 21. Final verification, runtime and delivery
 
-- [ ] 21.1 Один full task-diff independent review (schema SQL/access/transactions/privacy + client lifecycle), без snapshots/reviewer checks/delegation. Все findings и check failures одним списком с приоритетом/источником/fix владельцу до правок.
+- [x] 21.1 Один full task-diff independent review (schema SQL/access/transactions/privacy + client lifecycle), без snapshots/reviewer checks/delegation. Все findings и check failures одним списком с приоритетом/источником/fix владельцу до правок.
 - [ ] 21.2 Один scoped проход: backend build; только новые group suites и затронутые existing DTO/schema/messaging/notification contract cases; targeted web group state; scoped ESLint/Stylelint. Прежние успешные unchanged results переиспользовать, не повторять целые соседние suites ради нескольких cases; results в docs/verification-history.md.
 - [ ] 21.3 После согласованных fixes повторить только affected/failing checks, затем один production web build с types, OpenSpec strict/diff check. Не запускать отдельный typecheck/full CI/browser automation/reviewer цикл.
 - [ ] 21.4 По постоянному разрешению owner актуализировать local runtime: проверить process/schema, одна verified backup перед реальной migration, migrate один раз/restart только stale backend. Узкий authenticated group smoke с очищением только созданных fixtures; выдать владельцу manual checklist. Не создавать проектные копии.
@@ -164,3 +164,5 @@ Files: Messenger/ConversationActions/ForwardDialog/MessageSearch/MessageAttachme
 ## Workflow follow-up
 
 - Archive только после явной приёмки/merge и отдельного запроса; не архивировать прошлые change в этом PR.
+
+Реализация code phase завершена25 небольшими коммитами; итоговые review/checks дали пакет6 групп findings (5behavior+fixtures/lint). Код заморожен до approval. Проверки50/53backend,13/13web; успешные source suites не повторять. Детали только docs/verification-history.md. Рабочая0025/runtime не применены.

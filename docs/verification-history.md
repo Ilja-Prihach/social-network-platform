@@ -704,3 +704,28 @@ Messenger page сначала500: dev PostCSS subprocess exited0/IPC reset, пр
 
 Владелец дал постоянное разрешение самостоятельно обновлять локальный runtime под ручную приёмку и всегда сообщать сценарии проверки. Правило зафиксировано в AGENTS.md и tasks/lessons.md; production/infra/dependencies разрешение не расширяет.
 Точный старый backend PID/cwd/command проверен; один restart существующим launcher/settings на уже собранный код a51bda9, новая revision сохранена в private state.json. `/ready`200, новый search endpoint требует сессию401 напрямую и через web proxy (до обновления404), `/ru/messenger`200. Frontend не перезапускался. DB migrations/backup/copies и повторные tests/build/review не выполнялись. Browser acceptance владельцем впереди.
+
+## PR09 — implementation and one final review/check pass, 2026-12-13
+
+Ветка feat/messaging-group-chats от1d06415. Scope реализован25 небольшими коммитами до665108a: schema/access/lifecycle/read-write-adapters/private-media/receipts/WS/contracts/UI; основной объём в75 task files объясняется сквозной заменой pair assumptions, не побочными refactors. Generated0025snapshot сохраняется дляDrizzle и исключён из чтения/review; большая часть migration commit line count — snapshot. Рабочая БД/runtime/backup не трогались.
+
+Schema TDD: новый upgrade case RED (root отсутствует) →GREEN1/1PASS; затем fixture дополнен preserved media/pin/reply/forward references и включён один раз в итоговый проход, PASS. Clean schema/strict inventory PASS в identity-schema suite.
+
+Один read-only independent reviewer /root/review_pr09_groups_final, native reviewer gpt-6.1-sol/medium/fork none, без delegation/checks. Пакеты /private/tmp/pr09-review.diff и files.txt, snapshots/env/чужой web/AGENTS исключены. Итоговое review5 доказанных findings, код после review не менялся.
+
+Проверки:
+- Backend compile FAILED: TS2339 messaging-receipts.integration.test.ts89 fixture обращается к peer без discriminant narrowing. JS emitted, поэтому runtime tests могли выполняться; это не делает compile успешным.
+- Один affected scope10 backend suites:53cases,50PASS/3FAIL, /private/tmp/pr09-final-backend-tests.log. Schema/upgrade/HTTP exact DTO/search/voice/preview/WS/current group permissions/cap/transfer passed. Missing receipts вызвал2FAIL (group history и direct receipt scenario). Group media case FAIL400 вместо200: fixture не передал обязательный native ?viewer=actorId в URL (реальный messageMediaUrl это делает). Остальные assertions этого case после первой ошибки не достигнуты. Старый idle-revocation WS case занял30sec; успешный результат сохраняется, не повторять.
+- Web new group state + existing affected realtime:13/13PASS. Scoped web ESLint PASS с прежними boundaries deprecation notices; Stylelint Group.module.scss/Messenger.module.scss PASS. Backend scoped lint FAILED2 unused imports or/messageReceipts в messaging.service.ts; последний связан с отсутствующим receipt insert. Логи /private/tmp/pr09-{backend,web}-lint.log.
+- Web production build пока отложен до approved fixes; отдельный typecheck/full suites/browser automation не запускались.
+
+### Единый пакет findings до fixes (ожидает согласования)
+
+1. P1 messaging.service.ts110: append потерял INSERT receipts, создаёт только notices. Восстановить per-recipient receipts в транзакции независимо от mute/hidden;2упавших cases уже доказывают регрессию.
+2. P1 messaging-media.service.ts44: после ожидания m/u locks и async storage.open отсутствует fresh root/member guard, возможна выдача после revoke. Root→membership→message/upload ordering и проверка перед выдачей, добавить targeted controlled-race test.
+3. P2 messaging-groups.service.ts101: rejoin сохраняет pinned_at; после leave можно закрепить3других, потом получить4active pins и потерять один чат из list LIMIT3. Согласовать rejoin pin с общим cap атомарно; regression rejoin+3pins.
+4. P2 messaging-forward.service.ts34 и append: created_at=transaction-start now() может оказаться до joined_at, хотя membership уже включён в audience после lock wait. Timestamp после root lock и тест add/send race/unread.
+5. P2 messaging.service.ts133 и forward: empty audience не публикует hint автору, группа owner-alone не синхронизируется между его устройствами. Публиковать на каждый новый message даже без recipients, сохраняя retry no-duplicate behavior; regression single-owner events.
+6. P2 validation fixtures/lint: narrow direct Conversation в receipt fixture; native media URLs с mandatory viewer в group fixture, не ослаблять API; убрать unused or (messageReceipts импорт станет используемым после1). После approval повторить только affected/failing cases и compile/lint затронутого.
+
+Результаты reviewer статические, concurrency воспроизведения2–5 ещё не выполнялись. Actual browser/mobile/RTL и ручная приёмка впереди; source readiness не означает runtime acceptance. Все findings сначала владельцу, исправления только после согласования; повторный reviewer без нового конкретного риска не нужен.

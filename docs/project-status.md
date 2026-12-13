@@ -65,3 +65,7 @@ feat/messaging-voice-messages. Владелец подтвердил ordinary Te
 
 PR41 merged; текущая ветка feat/messaging-search-link-previews. План принят, server search/HTTP и global/local UI добавлены, result context/jump переиспользован. Добавлены безопасный серверный preview loader и приватные растровые изображения, lazy карточки/кликабельный текст. Полное review завершено,6 согласованных findings исправлены, scoped tests/lint/builds PASS. Локальный backend обновлён одним перезапуском: ready200/search401 через backend и proxy, messenger page200; ручная приёмка впереди. Без migrations/dependencies/env/CI/infra changes. Единый план openspec/changes/messaging-search-link-previews/.
 
+
+## PR09 — группы в реализации
+
+Ветка feat/messaging-group-chats, принятый план openspec/changes/messaging-group-chats/. Схема0025/backfill и group access/actions, adapters, client UI добавляются. Приёмка/итоговое review/checks впереди; рабочая БД и runtime не менялись. Перечень функций и manual checklist docs/features/messaging.md; не считать наличие spec доказательством завершения.

@@ -128,3 +128,16 @@ UX rework после отказа владельца: waveform metadata64integer
 
 Дополнить ручную приёмку: обычный сайт с title/image, недоступный сайт/без metadata, несколько ссылок и пунктуация, edit/delete/personal hide после загрузки, картинка с ошибкой, смена аккаунта, узкий экран/RTL. Реальные внешние сайты могут запретить загрузку или требовать JS; тогда ожидается обычный адрес. Одно полное review завершено,6 согласованных findings исправлены; scoped checks/builds PASS. Ручная приёмка впереди.
 
+
+## PR09 — групповые чаты, до итоговой проверки
+
+Согласованы: до100 участников, direct add владельцем, полная старая история/вложения новичку; после выхода/удаления доступ закрыт. Владелец управляет title/photo/members/pins, передаёт права перед выходом, может удалить группу для всех и модерировать чужие сообщения с tombstone. Сохранены text/media/voice/reply/forward/reactions/search/preview/prefs; read count/list без списка delivery.
+
+Manual owner checklist после verification/runtime update:
+- Создать группу с2–3 тестовыми аккаунтами; title/photo/member list/online и retry/errors.
+- Отправить текст/фото/файл/видео/voice, reply/reaction/forward/group search/link card; добавить нового участника и открыть всё старое без unread backlog.
+- Прочитать с двух аккаунтов, открыть список; вышедший past reader остаётся в истории прочтения.
+- Удалить участника при открытой соседней вкладке: group/history/media/search/preview/typing/readers недоступны; rejoin возвращает разрешённую историю.
+- Owner-only pins/rename/remove/transfer/moderation; обычный member не редактирует чужое. Transfer→leave, owner alone→delete; group deletion не ломает ранее сохранённый forward в другом чате.
+- Мьют/hidden и cap3 pins общие direct/group; личный чат после миграции сохраняет ID/history/media/status.
+- Keyboard, small viewport,6locales/RTL; без browser automation от агента.

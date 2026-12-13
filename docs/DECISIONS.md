@@ -350,3 +350,9 @@ Owner подтвердил: «архивы не смотрим что внутр
 
 Внешняя сеть изолирована: URL/IP policy → DNS all-record validation → pinned numeric connection с исходным TLS hostname → ручные проверенные redirects → bounded inert HTML/image. Прямой remote image src не используется, чтобы не раскрывать IP читателя и не обходить SSRF policy. Серверный cache bounded и приватный, права доступа проверяются вне cache перед каждой выдачей. Поддерживаются metadata без JS и single-frame JPEG/PNG/WebP, остальные сайты/форматы используют fallback. Новые зависимости/инфраструктура не потребовались; это проектное решение, не результат security review или ручной приёмки.
 
+
+## 2026-12-13 — PR09 common conversations and membership
+
+Владелец согласовал group full history/all media для новичков, полный revoke после выхода/удаления, owner-only management и transfer перед выходом, delete group для всех, owner moderation с tombstone. Предложенная общая root+membership схема принята, direct ordered pair сохраняется как subtype с прежними UUID. Deferred SQL owner-membership FK обеспечивает циклическую вставку owner/root; active owner/race100 защищены root locks.
+
+Старые сообщения доступны новичку без fanout старых notices/unread; actual reading upserts own receipt. ReadCount/list сохраняют historical readers, delivery singletons не изображают общий статус. myReadAt отделён от group readCount для client visibility ACK. Client group access404 очищает scoped caches/Blob URLs; уже скачанную копию отозвать нельзя. Узкий group-candidate endpoint добавлен из-за отсутствия готового user-search API, общий search screen вне задачи. Эти решения не заменяют итоговую проверку и owner acceptance.
