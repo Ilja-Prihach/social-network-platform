@@ -11,14 +11,15 @@ export function subscriptionBody(body: unknown) {
   const keys = messageFields(input.keys, ['p256dh', 'auth']);
   if (typeof input.endpoint !== 'string' || typeof keys.p256dh !== 'string' || typeof keys.auth !== 'string' ||
     typeof input.locale !== 'string' || !['ru','en','fr','es','it','he'].includes(input.locale)) throw invalid();
-  try { pushEndpoint(input.endpoint); } catch { throw invalid(); }
+  let endpoint:string;
+  try { endpoint=pushEndpoint(input.endpoint).href; } catch { throw invalid(); }
   for (const [value, length] of [[keys.p256dh, 65], [keys.auth, 16]] as const) {
     const bytes = Buffer.from(value, 'base64url');
     if (bytes.length !== length || bytes.toString('base64url') !== value) throw invalid();
   }
   if (Buffer.from(keys.p256dh, 'base64url')[0] !== 4) throw invalid();
-  return { endpoint: input.endpoint, publicKey: keys.p256dh, authKey: keys.auth, locale: input.locale,
-    hash: createHash('sha256').update(input.endpoint).digest('hex') };
+  return { endpoint, publicKey: keys.p256dh, authKey: keys.auth, locale: input.locale,
+    hash: createHash('sha256').update(endpoint).digest('hex') };
 }
 @Injectable()
 export class PushSubscriptionsService {
@@ -34,7 +35,7 @@ export class PushSubscriptionsService {
         await client.query('UPDATE push_subscriptions SET locale=$2 WHERE id=$1', [existing.id, input.locale]);
         await client.query('COMMIT'); return { id: existing.id, enabled: true };
       }
-      const { rows: [count] } = await client.query('SELECT count(*)::int AS n FROM push_subscriptions WHERE account_id=$1 AND revoked_at IS NULL', [actor.accountId]);
+      const { rows: [count] } = await client.query('SELECT count(*)::int AS n FROM push_subscriptions p JOIN sessions s ON s.id=p.session_id AND s.account_id=p.account_id WHERE p.account_id=$1 AND p.revoked_at IS NULL AND s.revoked_at IS NULL AND s.expires_at>clock_timestamp()', [actor.accountId]);
       if (count.n >= 10) throw new PublicHttpError(409, 'PUSH_DEVICE_LIMIT', 'Disable an old notification device');
       await client.query('UPDATE push_subscriptions SET revoked_at=clock_timestamp() WHERE endpoint_hash=$1 AND revoked_at IS NULL', [input.hash]);
       const { rows: [created] } = await client.query(`INSERT INTO push_subscriptions(account_id,session_id,endpoint_hash,endpoint,public_key,auth_key,locale)

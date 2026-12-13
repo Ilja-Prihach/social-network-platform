@@ -69,3 +69,7 @@ PR41 merged; текущая ветка feat/messaging-search-link-previews. Пл
 ## PR09 — группы готовы к ручной проверке
 
 Ветка feat/messaging-group-chats, принятый план openspec/changes/messaging-group-chats/. Group lifecycle/access/history/media/receipts/WS и UI реализованы. Одно полное review завершено, согласованный пакет findings исправлен (099fd3d); affected tests/lint/backend compile и один web production build PASS. Локальная0025/journal26 применена после одной проверенной резервной копии, устаревшие backend/frontend обновлены; authenticated proxy smoke PASS. Результаты/ошибки — verification-history.md. Перечень функций и manual checklist — features/messaging.md. Ручная приёмка владельцем и разрешение PR впереди.
+
+## PR10 — Web Push, код собран, итоговая проверка впереди
+
+PR44 merged по сообщению владельца; ветка feat/messaging-push-notifications отd577f38. Реализованы transport/config,0026 storage, session device API и preview preferences, transactional append/forward outbox, lease/retry worker, private display/click API, receive/navigation SW, guarded browser consent/account lifecycle и новая вкладка настроек6locales. Это source implementation, не подтверждение реальной доставки: рабочая0026/runtime/VAPID/HTTPS ещё не обновлены, review/scoped final checks впереди. План openspec/changes/messaging-push-notifications/. После PR10 — UI backlog; iOS/PWA вынесены отдельно.

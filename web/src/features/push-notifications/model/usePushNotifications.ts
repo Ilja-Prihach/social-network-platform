@@ -47,5 +47,5 @@ export function usePushNotifications(actor:string,locale:string){
     if(!query.data)return;const prefs=await scoped(()=>savePushPreferences(actor,value,query.data!.prefs.version));
     client.setQueryData<State>(['push',actor],old=>old?{...old,prefs}:old);
   });
-  return {query,pending,error,enable,disable,preview};
+  return {query,pending,error,enable,disable,preview,permission:query.data?.supported?Notification.permission:null};
 }

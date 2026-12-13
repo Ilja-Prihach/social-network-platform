@@ -6,7 +6,7 @@ export function applicationKey(value:string):Uint8Array<ArrayBuffer>{
   return Uint8Array.from(raw,char=>char.charCodeAt(0));
 }
 export async function endpointHash(endpoint:string){
-  return [...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(endpoint)))].map(byte=>byte.toString(16).padStart(2,'0')).join('');
+  return [...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(new URL(endpoint).href)))].map(byte=>byte.toString(16).padStart(2,'0')).join('');
 }
 export async function existingPushWorker(){
   if(!pushSupported())return null;
