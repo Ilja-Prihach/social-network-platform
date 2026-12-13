@@ -147,3 +147,8 @@ CI выполняет линтер, typecheck и тесты с компиляц�
 ## Аватар профиля
 
 Перед запуском этой версии нужна миграция0006_profile_avatar.sql. POST/DELETE `/api/v1/users/profile/avatar` используют ту же серверную сессию и Origin/CSRF. Multipart POST: один file, JPEG/PNG10MiB, browser crop не более512×512. GET `/api/v1/users/profile/avatar/:uploadId` публичный только для текущего аватара доступного владельца. Реальное содержимое нормализуется существующим sharp/storage, metadata общая с фотографиями публикаций. Новый env/provider не нужен; POST_IMAGES_DIRECTORY и существующий worker обслуживают обе задачи. Замена/удаление атомарно меняет ссылку профиля, повторная cleanup удаляет старые файлы после commit. Ручные сценарии — в [профиле](../docs/features/own-profile.md).
+
+## Web Push (PR10, реализация по шагам)
+
+Backend использует web-push4.0.0 для стандартного aes128gcm/VAPID, Node24. Feature выключена по умолчанию. Имена конфигурации: PUSH_ENABLED=true, VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY, VAPID_SUBJECT (mailto: адрес или HTTPS contact URL). Публичный/приватный ключ — согласованная пара P-256 base64url. Значения не сохранять в Git или логах. Нет/некорректная optional конфигурация отключает push, не ломает чат.
+Пока подключены только config/transport: ни worker, ни подписки/реальная доставка ещё не активированы. Transport шифрует только version/deliveryId, TTL≤300sec и общий network deadline5sec; проверяет HTTPS provider allowlist и все DNS IP, соединяется с проверенным numeric IP с исходным TLS name, без redirect/proxy. Ответ провайдера не сохраняется.404/410→отзыв,429/5xx/network→bounded retry, прочие non2xx→permanent failure. Конечный retry cap реализуется очередью в следующем шаге.
