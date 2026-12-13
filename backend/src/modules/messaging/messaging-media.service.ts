@@ -3,6 +3,7 @@ import type { FileHandle } from 'node:fs/promises';
 import { DatabaseService } from '../../infrastructure/database/database.service';
 import { PublicHttpError } from '../../shared/public-http-error';
 import { AttachmentStorage } from './attachment-storage';
+import { MessagingAccessService } from './messaging-access.service';
 interface MediaRow {
   id: string;
   filename: string;
@@ -23,6 +24,7 @@ export class MessagingMediaService {
   constructor(
     private readonly database: DatabaseService,
     private readonly storage: AttachmentStorage,
+    private readonly access: MessagingAccessService,
   ) {}
   async read(
     actor: string,
@@ -32,6 +34,16 @@ export class MessagingMediaService {
     let file: FileHandle | undefined;
     try {
       await client.query('BEGIN');
+      let conversation:string;
+      if('conversation' in input)conversation=input.conversation;
+      else{
+        const source=await client.query<{conversation_id:string}>('SELECT conversation_id FROM message_uploads WHERE id=$1 AND owner_id=$2',[input.upload,actor]);
+        if(!source.rows[0])throw missing();
+        conversation=source.rows[0].conversation_id;
+      }
+      // Membership changes lock the same root exclusively. Acquire its shared
+      // lock before file/message locks, then recheck access after async open.
+      await this.access.require(actor,conversation,client,'write');
       let row: MediaRow | undefined;
       if ('upload' in input) {
         const result = await client.query<MediaRow>(
@@ -64,6 +76,7 @@ export class MessagingMediaService {
       } catch {
         throw missing();
       }
+      await this.access.require(actor,conversation,client,'write');
       await client.query('COMMIT');
       return {
         file,
@@ -75,6 +88,7 @@ export class MessagingMediaService {
     } catch (error) {
       await client.query('ROLLBACK');
       await file?.close();
+      if(error instanceof PublicHttpError&&error.getStatus()===404)throw missing();
       throw error;
     } finally {
       client.release();

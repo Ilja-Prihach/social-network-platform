@@ -86,7 +86,8 @@ test('new messages atomically create recipient receipts and deduplicated bell no
       assert.throws(() => receiptIds(null), {status:400});
       assert.equal(receiptIds(Array.from({length:100}, () => randomUUID())).length, 100);
       await assert.rejects(receipts.peer(ids[2], conversation.id), {status:404});
-      assert.deepEqual(await receipts.peer(ids[0], conversation.id), {accountId:ids[1], profileId:(await reads.one(ids[0],conversation.id)).peer.profileId});
+      const direct=await reads.one(ids[0],conversation.id);assert.ok(direct.kind==='direct');
+      assert.deepEqual(await receipts.peer(ids[0], conversation.id), {accountId:ids[1], profileId:direct.peer.profileId});
     });
     await t.test('bell read is independent; actual read implies delivery and never regresses', async () => {
       const page = await notices.page(ids[1], {pageSize:20,direction:'desc'});

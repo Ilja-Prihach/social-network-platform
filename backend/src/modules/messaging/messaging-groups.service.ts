@@ -98,7 +98,9 @@ export class MessagingGroupsService {
       if(!added.length)return;
       await client.query(`INSERT INTO conversation_members(conversation_id,account_id) SELECT $1,unnest($2::uuid[])
         ON CONFLICT(conversation_id,account_id) DO UPDATE SET left_at=NULL,joined_at=clock_timestamp(),epoch=conversation_members.epoch+1`,[id,added]);
-      await client.query('UPDATE conversation_preferences SET hidden_at=NULL WHERE conversation_id=$1 AND account_id=ANY($2::uuid[])',[id,added]);
+      // Rejoining makes the chat visible, but cannot restore a retired pin on
+      // top of three chats pinned while this membership was inactive.
+      await client.query('UPDATE conversation_preferences SET hidden_at=NULL,pinned_at=NULL WHERE conversation_id=$1 AND account_id=ANY($2::uuid[])',[id,added]);
       await client.query('UPDATE conversations SET version=version+1 WHERE id=$1',[id]);
       return added;
     });

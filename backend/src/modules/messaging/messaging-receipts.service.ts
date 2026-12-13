@@ -62,7 +62,7 @@ export class MessagingReceiptsService {
       await client.query('COMMIT');
       const changed=new Set(updated.rows.map(row=>row.message_id));
       for(const conversation of new Set(rows.filter(row=>changed.has(row.id)).map(row=>row.conversation_id)))this.events.changed(recipients.get(conversation)??[],conversation);
-    }catch(error){await client.query('ROLLBACK');throw error;}finally{client.release();}
+    }catch(error){await client.query('ROLLBACK');if(error instanceof PublicHttpError&&error.getStatus()===404)throw missing();throw error;}finally{client.release();}
     if(notices)this.notificationEvents.changed(actorId);
   }
 }

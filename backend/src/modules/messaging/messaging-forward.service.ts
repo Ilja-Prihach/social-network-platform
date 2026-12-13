@@ -9,7 +9,7 @@ import {MessagingAccessService} from './messaging-access.service';
 export class MessagingForwardService {
  constructor(private readonly database:DatabaseService,private readonly events:MessagingEventsService,private readonly notices:NotificationEventsService,private readonly access:MessagingAccessService){}
  async forward(actorId:string,conversationId:string,messageId:string,clientMessageId:string):Promise<{id:string}>{
-  const client=await this.database.pool.connect();let result:{id:string}|undefined;let recipients:string[]=[];const notices:{recipient:string;id:number}[]=[];
+  const client=await this.database.pool.connect();let result:{id:string}|undefined;let recipients:string[]=[];let changed=false;const notices:{recipient:string;id:number}[]=[];
   try{
    await client.query('BEGIN');
    const target=await this.access.require(actorId,conversationId,client,'write');
@@ -31,10 +31,10 @@ export class MessagingForwardService {
     // Recheck personal visibility after waiting for the source row lock.
     const hidden=await client.query('SELECT 1 FROM message_hides WHERE message_id=$1 AND account_id=$2',[messageId,actorId]);
     if(hidden.rows.length)throw new PublicHttpError(404,'MESSAGE_NOT_FOUND','Message not found');
-    const {rows:[created]}=await client.query<{id:string}>(`INSERT INTO messages(conversation_id,author_id,client_message_id,text,forward_source_id,forward_author_profile_id,forward_author_name,original_attachments_hash)
-      VALUES($1,$2,$3,$4,$5,$6,$7,$8) ON CONFLICT(author_id,client_message_id) DO NOTHING RETURNING id`,[conversationId,actorId,clientMessageId,source.text,messageId,source.profileId,source.userName,source.attachmentHash]);
+    const {rows:[created]}=await client.query<{id:string}>(`INSERT INTO messages(conversation_id,author_id,client_message_id,text,forward_source_id,forward_author_profile_id,forward_author_name,original_attachments_hash,created_at)
+      VALUES($1,$2,$3,$4,$5,$6,$7,$8,clock_timestamp()) ON CONFLICT(author_id,client_message_id) DO NOTHING RETURNING id`,[conversationId,actorId,clientMessageId,source.text,messageId,source.profileId,source.userName,source.attachmentHash]);
     if(created){
-     result=created;recipients=target.accountIds.filter(id=>id!==actorId);
+     result=created;changed=true;recipients=target.accountIds.filter(id=>id!==actorId);
      await client.query('INSERT INTO message_attachments(message_id,upload_id,position) SELECT $1,upload_id,position FROM message_attachments WHERE message_id=$2',[created.id,messageId]);
      for(const recipient of recipients){
        await client.query('INSERT INTO message_receipts(message_id,recipient_id) VALUES($1,$2)',[created.id,recipient]);
@@ -51,7 +51,7 @@ export class MessagingForwardService {
    await client.query('COMMIT');
   }catch(error){await client.query('ROLLBACK');throw error;}finally{client.release();}
   for(const notice of notices)this.notices.changed(notice.recipient,notice.id);
-  if(recipients.length)this.events.changed([actorId,...recipients],conversationId);
+  if(changed)this.events.changed([actorId,...recipients],conversationId);
   return result;
  }
 }

@@ -84,15 +84,15 @@ test('private group files and photo are available to newcomers and revoked after
   let current=await(await request(0,'PATCH',`/conversations/${group.id}/group`,{expectedVersion:0,avatarUploadId:await upload()})).json();
   await request(0,'POST',`/conversations/${group.id}/members`,{profileIds:[actors[2].profileId]});
   const file=`/conversations/${group.id}/messages/${sent.id}/attachments/${sent.attachments[0].id}`;
-  assert.equal((await request(2,'GET',file)).status,200);
+  assert.equal((await request(2,'GET',file+'?viewer='+actors[2].id)).status,200);
   assert.equal((await request(2,'GET',`/conversations/${group.id}/avatar`)).headers.get('content-type'),'image/webp');
   const forwarded=await(await request(0,'POST',`/conversations/${conversationId}/forward`,{messageId:sent.id,clientMessageId:randomUUID()})).json();assert.equal(forwarded.attachments.length,1);
   await request(0,'DELETE',`/conversations/${group.id}/members/${actors[2].profileId}`);
-  assert.equal((await request(2,'GET',file)).status,404);
+  assert.equal((await request(2,'GET',file+'?viewer='+actors[2].id)).status,404);
   assert.equal((await request(2,'GET',`/conversations/${group.id}/avatar`)).status,404);
   current=await(await request(0,'GET',`/conversations/${group.id}`)).json();
   await request(0,'DELETE',`/conversations/${group.id}/group`,{expectedVersion:current.group.version});
-  assert.equal((await request(0,'GET',`/conversations/${conversationId}/messages/${forwarded.id}/attachments/${forwarded.attachments[0].id}`)).status,200,'saved forward survives source group deletion');
+  assert.equal((await request(0,'GET',`/conversations/${conversationId}/messages/${forwarded.id}/attachments/${forwarded.attachments[0].id}?viewer=${actors[0].id}`)).status,200,'saved forward survives source group deletion');
 }));
 
 test('group cap is serialized and candidate search exposes only public available profiles',async()=>messagingFixture(async({actors,request,pool})=>{

@@ -1,6 +1,6 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { Injectable } from '@nestjs/common';
-import { and, eq, or, sql, inArray } from 'drizzle-orm';
+import { and, eq, sql, inArray } from 'drizzle-orm';
 import { DatabaseService } from '../../infrastructure/database/database.service';
 import {
   directConversations,
@@ -73,13 +73,13 @@ export class MessagingService {
       const [known]=await tx.select().from(messages).where(and(eq(messages.authorId,actorId),eq(messages.clientMessageId,clientMessageId)));
       if(known){
         this.assertAttempt(known,conversationId,text,replyToId,attachmentIds);
-        return {message:known,notified:[],recipients:[]};
+        return {message:known,notified:[],recipients:[],changed:false};
       }
       if(attachmentIds.length){
         const locked=await tx.execute(sql`SELECT id,owner_id,conversation_id,ready,claimed_at,expires_at FROM message_uploads WHERE ${inArray(messageUploads.id,attachmentIds)} AND owner_id=${actorId} AND conversation_id=${conversationId} ORDER BY id FOR UPDATE`);
         // Another identical send can commit while this transaction waits for the upload locks.
         const [canonical]=await tx.select().from(messages).where(and(eq(messages.authorId,actorId),eq(messages.clientMessageId,clientMessageId)));
-        if(canonical){this.assertAttempt(canonical,conversationId,text,replyToId,attachmentIds);return {message:canonical,notified:[],recipients:[]};}
+        if(canonical){this.assertAttempt(canonical,conversationId,text,replyToId,attachmentIds);return {message:canonical,notified:[],recipients:[],changed:false};}
         const uploads=locked.rows as {id:string;ready:boolean;claimed_at:Date|string|null;expires_at:Date|string}[];
         if(uploads.length!==attachmentIds.length||uploads.some(upload=>{const expiry=typeof upload.expires_at==='string'?Date.parse(upload.expires_at):upload.expires_at.getTime();return !upload.ready||upload.claimed_at||!Number.isFinite(expiry)||expiry<=Date.now();}))throw new PublicHttpError(404,'ATTACHMENT_NOT_FOUND','A ready attachment is not available');
       }
@@ -97,6 +97,7 @@ export class MessagingService {
           clientMessageId,
           replyToId:replyToId??null,
           text,
+          createdAt:sql`clock_timestamp()`,
           originalTextHash: createHash('sha256').update(text).digest('hex'),
           originalAttachmentsHash:createHash('sha256').update(attachmentIds.join(',')).digest('hex'),
         })
@@ -113,13 +114,14 @@ export class MessagingService {
         if(!profile)throw new Error('Message author profile is missing');
         const notified:{recipientId:string;noticeId:number}[]=[];
         for(const recipientId of recipients){
+          await tx.insert(messageReceipts).values({messageId:created.id,recipientId});
           await tx.execute(sql`SELECT id FROM accounts WHERE id=${recipientId} FOR NO KEY UPDATE`);
           const suppressed=await tx.execute(sql`SELECT 1 FROM conversation_preferences WHERE account_id=${recipientId} AND conversation_id=${conversationId} AND (hidden_at IS NOT NULL OR muted_forever OR mute_until>clock_timestamp())`);
           if(suppressed.rows.length)continue;
           const [notice]=await tx.insert(notifications).values({kind:'message',actorId,recipientId,actorName:profile.userName,messageId:created.id}).returning({id:notifications.id});
           notified.push({recipientId,noticeId:notice.id});
         }
-        return {message:created,notified,recipients};
+        return {message:created,notified,recipients,changed:true};
       }
       const [previous] = await tx
         .select()
@@ -127,10 +129,10 @@ export class MessagingService {
         .where(and(eq(messages.authorId, actorId), eq(messages.clientMessageId, clientMessageId)));
       if (!previous) throw new Error('Message conflict without a canonical row');
       this.assertAttempt(previous,conversationId,text,replyToId,attachmentIds);
-      return { message: previous, notified: [], recipients: [] };
+      return { message: previous, notified: [], recipients: [],changed:false };
     });
     for(const notice of result.notified)this.notificationEvents.changed(notice.recipientId,notice.noticeId);
-    if(result.recipients.length)this.events.changed([actorId,...result.recipients],conversationId);
+    if(result.changed)this.events.changed([actorId,...result.recipients],conversationId);
     return result.message;
   }
 
