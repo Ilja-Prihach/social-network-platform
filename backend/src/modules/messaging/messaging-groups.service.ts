@@ -157,6 +157,24 @@ export class MessagingGroupsService {
     for(const member of affected)this.notices.changed(member);
   }
 
+  async update(actor: string,id: string,body: unknown) {
+    const fields=messageFields(body,['expectedVersion'],['title','avatarUploadId']);
+    const version=groupVersion(fields.expectedVersion);
+    const title=fields.title===undefined?undefined:groupTitle(fields.title);
+    const avatar=fields.avatarUploadId===undefined?undefined:fields.avatarUploadId===null?null:messagingId(fields.avatarUploadId);
+    await this.mutate(actor,id,async(client,group)=>{
+      if(group.version!==version)throw conflict();
+      if(avatar){
+        const ready=await client.query(`SELECT id FROM message_uploads WHERE id=$1 AND owner_id=$2 AND conversation_id=$3 AND ready AND kind='image'
+          AND claimed_at IS NULL AND expires_at>clock_timestamp() FOR UPDATE`,[avatar,actor,id]);
+        if(!ready.rowCount)throw new PublicHttpError(404,'ATTACHMENT_NOT_FOUND','Select an available image');
+        await this.avatars.validate(avatar);
+        await client.query('UPDATE message_uploads SET claimed_at=clock_timestamp() WHERE id=$1',[avatar]);
+      }
+      await client.query(`UPDATE conversations SET title=COALESCE($2,title),avatar_upload_id=CASE WHEN $3 THEN $4::uuid ELSE avatar_upload_id END,version=version+1 WHERE id=$1`,[id,title??null,avatar!==undefined,avatar??null]);
+    });
+  }
+
   async members(actor: string,id: string,query: Record<string,unknown>) {
     messageFields(query,[],['cursor']);
     let after=0;
