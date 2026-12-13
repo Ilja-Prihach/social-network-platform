@@ -6,10 +6,11 @@ import { getLocalizedUrl } from 'intlayer';
 import { useDictionary, useLocale } from 'next-intlayer';
 import { useConversationList, useMessagingRealtime } from '@/features/messaging';
 import { useMe } from '@/features/auth/model/useMe';
-import { messagingContent, voiceContent } from '@/entities/message';
+import { messagingContent, voiceContent, groupsContent,conversationName } from '@/entities/message';
 import { Icon } from '@/shared/ui/Icon';
 import { Button } from '@/shared/ui/Button';
-import { PeerAvatar } from './PeerAvatar';
+import { ConversationAvatar } from './ConversationAvatar';
+import { GroupCreateDialog } from './GroupCreateDialog';
 import { ConversationPanel } from './ConversationPanel';
 import { ConversationActions } from './ConversationActions';
 import { ConversationIndicators } from './ConversationIndicators';
@@ -17,7 +18,8 @@ import { MessageSearch } from './MessageSearch';
 import styles from './Messenger.module.scss';
 
 function AuthenticatedMessenger({ actor, profileId }: { actor: string; profileId: number }) {
-  const voice = useDictionary(voiceContent);
+  const voice = useDictionary(voiceContent),groups=useDictionary(groupsContent);
+  const [creating,setCreating]=useState(false);
   const text = useDictionary(messagingContent),
     { locale } = useLocale();
   const params = useSearchParams(),
@@ -38,6 +40,7 @@ function AuthenticatedMessenger({ actor, profileId }: { actor: string; profileId
       <aside className={styles.sidebar} aria-label={text.title.value}>
         <div className={styles.list_heading}>
           <h2>{folder === 'hidden' ? text.hiddenChats.value : text.direct.value}</h2>
+          <button type="button" className={styles.refresh} onClick={()=>setCreating(true)}>{groups.create.value}</button>
           <button
             type="button"
             className={styles.refresh}
@@ -98,10 +101,10 @@ function AuthenticatedMessenger({ actor, profileId }: { actor: string; profileId
                 )}
                 aria-current={item.id === id ? 'page' : undefined}
               >
-                <PeerAvatar name={item.peer.userName} src={item.peer.avatarUrl} />
+                <ConversationAvatar actor={actor} conversation={item} />
                 <span className={styles.chat_copy}>
                   <span className={styles.chat_title}>
-                    <strong>{item.peer.userName}</strong>
+                    <strong>{conversationName(item)}</strong>
                     <ConversationIndicators settings={item.settings} />
                     {item.lastMessage && (
                       <time dateTime={item.lastMessage.createdAt}>
@@ -141,6 +144,7 @@ function AuthenticatedMessenger({ actor, profileId }: { actor: string; profileId
           )}
         </nav>}
       </aside>
+      {creating&&<GroupCreateDialog actor={actor} onClose={()=>setCreating(false)} onCreated={group=>{setCreating(false);router.push(getLocalizedUrl(`/messenger?conversationId=${group}`,locale));}}/>}
       {id ? (
         <ConversationPanel
           key={`${actor}:${id}`}
