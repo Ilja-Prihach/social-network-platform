@@ -358,3 +358,7 @@ Owner подтвердил: «архивы не смотрим что внутр
 Старые сообщения доступны новичку без fanout старых notices/unread; actual reading upserts own receipt. ReadCount/list сохраняют historical readers, delivery singletons не изображают общий статус. myReadAt отделён от group readCount для client visibility ACK. Client group access404 очищает scoped caches/Blob URLs; уже скачанную копию отозвать нельзя. Узкий group-candidate endpoint добавлен из-за отсутствия готового user-search API, общий search screen вне задачи. Эти решения не заменяют итоговую проверку и owner acceptance.
 
 PR09 approved review fixes: rejoin сбрасывает retired chat pin (mute/hides сохраняются), исключая превышение cap3. Send/forward timestamps берутся после root lock через clock_timestamp(); новые сообщения синхронизируются с устройствами автора и при отсутствии других участников, canonical retry не создаёт повторный hint. Private media берёт root lock до message/upload locks и повторно проверяет доступ после async open. Все отсутствующие/чужие/недоступные ACK IDs возвращают единый MESSAGE_NOT_FOUND без раскрытия принадлежности.
+
+## PR10 — transactional message outbox
+
+append и forward сохраняют push-delivery jobs в той же транзакции, что message notice. Post-commit SSE/WS events не служат очередью. Unique notice/subscription исключает дубли canonical retry; helper сохраняет общий SQL для Drizzle/native PoolClient. Session eligibility проверяется при enqueue и повторяется worker/resolver. CreatedAt/TTL jobs берутся по wall clock после ожиданий, не по началу транзакции.

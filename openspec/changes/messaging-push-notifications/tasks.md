@@ -47,7 +47,7 @@ Files: modules/push/push-preferences.{service,controller}.ts и validation, push
 ## 5. Commit: enqueue pushes for new messages
 
 Files: modules/push/push-enqueue.ts, messaging.service.ts, push outbox integration tests и affected messaging/notification fixture consumers, docs/DECISIONS.md.
-- [ ] 5.1 Shared tx-bound enqueue рядом с notice INSERT в append; только active subscribed recipients, уникальность и no backlog. Verification: message+notice+job rollback atomicity, canonical retry, muted/hidden, group members и unsubscribed recipients; при сложной atomic logic один необходимый RED→GREEN, сохранить результат. Focused commit.
+- [x] 5.1 Shared tx-bound enqueue рядом с notice INSERT в append; только active subscribed recipients, уникальность и no backlog. Verification: message+notice+job rollback atomicity, canonical retry, muted/hidden, group members и unsubscribed recipients; при сложной atomic logic один необходимый RED→GREEN, сохранить результат. Focused commit.
 
 ## 6. Commit: enqueue forwarded messages
 
