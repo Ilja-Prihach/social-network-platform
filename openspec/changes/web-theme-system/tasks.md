@@ -18,7 +18,7 @@
 
 ## 3. Общая оболочка и язык
 
-- [ ] 3.1 Перевести packages/layout-ui/src/{header-shell,sidebar-shell,app-frame} и packages/i18n-ui/src/select на web-role CSS с прежними fallback. Завершение: diff не меняет public props, геометрию и значения admin fallback; web-only roles не импортируются в admin.
+- [x] 3.1 Перевести packages/layout-ui/src/{header-shell,sidebar-shell,app-frame} и packages/i18n-ui/src/select на web-role CSS с прежними fallback. Завершение: diff не меняет public props, геометрию и значения admin fallback; web-only roles не импортируются в admin.
 
 ## 4. Авторизация
 

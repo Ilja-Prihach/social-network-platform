@@ -20,7 +20,7 @@ for (const theme of ['dark', 'light']) {
   const roles = Object.fromEntries([...block.matchAll(/--web-([\w-]+):\s*(#[\da-f]+);/g)].map((m) => [m[1], m[2]]));
   test(`${theme}: text and control pairs meet the approved contrast criteria`, () => {
     for (const bg of ['page-bg', 'surface', 'surface-raised', 'input-bg']) {
-      for (const fg of ['text', 'text-secondary', 'accent-text']) {
+      for (const fg of ['text', 'text-secondary', 'accent-text', 'error-text', 'success-text']) {
         assert.ok(contrast(roles[fg], roles[bg]) >= 4.5, `${fg}/${bg}`);
       }
       assert.ok(contrast(roles['control-border'], roles[bg]) >= 3, `control/${bg}`);

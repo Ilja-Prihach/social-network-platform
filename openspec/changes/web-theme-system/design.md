@@ -82,3 +82,5 @@ HTML marker data-web-theme живёт на document.documentElement, распр�
 ## Owner Approval · 13.12.2026
 
 План, root marker/static prepaint script и html-only suppressHydrationWarning согласованы владельцем. Разрешены focused commits по мере выполнения, push/PR отдельно. Согласованы две точечные коррекции: accent-fill #2563EB при белом тексте, light secondary #526177 для читаемости на raised surface. Исходные primary/status цвета референса сохраняются как сигнальные роли.
+
+Дополнительно согласованы читаемые text-status роли при сохранении исходных signal colors: error-text #F87171/#B91C1C, success-text #4ADE80/#15803D (dark/light).

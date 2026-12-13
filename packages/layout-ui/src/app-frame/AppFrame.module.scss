@@ -36,8 +36,8 @@
     inset: auto 0 0;
     height: calc(86px + env(safe-area-inset-bottom));
     overflow: hidden;
-    border-top: 1px solid var(--dark-300-color);
-    background: var(--dark-500-color);
+    border-top: 1px solid var(--web-border, var(--dark-300-color));
+    background: var(--web-surface, var(--dark-500-color));
   }
 
   .content_with_sidebar,
