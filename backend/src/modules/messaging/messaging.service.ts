@@ -167,11 +167,12 @@ export class MessagingService {
   ): Promise<void> {
     const client = await this.database.pool.connect();
     let changed = false;
-    let noticeRecipient: string | null = null;
+    let noticeRecipients: string[] = [];
     let recipients: string[] = [];
     const missing = () => new PublicHttpError(404, 'MESSAGE_NOT_FOUND', 'Message not found');
     try {
       await client.query('BEGIN');
+      const group=await this.access.require(actorId,conversationId,client,'write');
       const {
         rows: [row],
       } = await client.query<{
@@ -179,22 +180,20 @@ export class MessagingService {
         text: string | null;
         deleted_at: Date | null;
         version: number;
-        first_account_id: string;
-        second_account_id: string;
+        owner_account_id: string|null;
         hidden: boolean;
       }>(
-        `SELECT m.author_id,m.text,m.deleted_at,m.version,c.first_account_id,c.second_account_id,
+        `SELECT m.author_id,m.text,m.deleted_at,m.version,c.owner_account_id,
         EXISTS(SELECT 1 FROM message_hides h WHERE h.message_id=m.id AND h.account_id=$1) AS hidden
-        FROM messages m JOIN direct_conversations c ON c.id=m.conversation_id
-        WHERE m.id=$3 AND c.id=$2 AND $1 IN(c.first_account_id,c.second_account_id) FOR UPDATE OF m`,
+        FROM messages m JOIN conversations c ON c.id=m.conversation_id
+        WHERE m.id=$3 AND c.id=$2 AND c.deleted_at IS NULL FOR UPDATE OF m`,
         [actorId, conversationId, messageId],
       );
       if (!row) throw missing();
       // A hide can commit while this request waits for the message lock.
       const {rows:[visibility]}=await client.query<{hidden:boolean}>('SELECT EXISTS(SELECT 1 FROM message_hides WHERE message_id=$1 AND account_id=$2) AS hidden',[messageId,actorId]);
       row.hidden=visibility.hidden;
-      const peer = row.first_account_id === actorId ? row.second_account_id : row.first_account_id;
-      recipients = action.kind === 'self' ? [actorId] : [actorId, peer];
+      recipients = action.kind === 'self' ? [actorId] : group.accountIds;
       if (action.kind === 'edit') {
         if (row.author_id !== actorId || row.hidden || row.deleted_at) throw missing();
         if(!action.text.trim()){
@@ -229,9 +228,9 @@ export class MessagingService {
           [messageId, actorId],
         );
         changed = Boolean(result.rowCount);
-        noticeRecipient = actorId;
+        noticeRecipients = [actorId];
       } else {
-        if (row.author_id !== actorId || row.hidden) throw missing();
+        if ((row.author_id !== actorId && (group.kind!=='group'||group.ownerId!==actorId)) || row.hidden) throw missing();
         if (!row.deleted_at) {
           await client.query(
             'UPDATE messages SET text=NULL,deleted_at=clock_timestamp(),version=version+1 WHERE id=$1',
@@ -242,14 +241,14 @@ export class MessagingService {
           await client.query('DELETE FROM message_attachments WHERE message_id=$1',[messageId]);
           changed = true;
         }
-        noticeRecipient = peer;
+        noticeRecipients = group.accountIds.filter(id=>id!==row.author_id);
       }
-      if (noticeRecipient) {
+      if (noticeRecipients.length) {
         const result = await client.query(
-          "UPDATE notifications SET read_at=GREATEST(created_at,clock_timestamp()) WHERE recipient_id=$1 AND message_id=$2 AND kind='message' AND read_at IS NULL",
-          [noticeRecipient, messageId],
+          "UPDATE notifications SET read_at=GREATEST(created_at,clock_timestamp()) WHERE recipient_id=ANY($1::uuid[]) AND message_id=$2 AND kind='message' AND read_at IS NULL",
+          [noticeRecipients, messageId],
         );
-        if (!result.rowCount) noticeRecipient = null;
+        if (!result.rowCount) noticeRecipients = [];
       }
       await client.query('COMMIT');
     } catch (error) {
@@ -259,6 +258,6 @@ export class MessagingService {
       client.release();
     }
     if (changed) this.events.changed(recipients, conversationId);
-    if (noticeRecipient) this.notificationEvents.changed(noticeRecipient);
+    for(const recipient of noticeRecipients)this.notificationEvents.changed(recipient);
   }
 }
