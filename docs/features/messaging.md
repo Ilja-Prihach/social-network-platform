@@ -156,3 +156,12 @@ PR10 click handler использует fresh authorized resolve purpose=navigat
 
 Новая вкладка /[locale]/my-profile/settings/notifications: explicit device enable/disable, sender-only default и account preview opt-in. Denied/unsupported/unconfigured отображаются с пояснением; permission не запрашивается при входе/открытии. Existing settings tabs сохранены, новая вкладка адресно исключена из legacy stub условия. Поддержка этапа: desktop Chrome/Edge/Firefox, Android Chrome, macOS Safari; iOS/Home Screen/PWA отдельной карточкой.
 Manual checklist после source verification и отдельно подготовленного HTTPS/VAPID окружения: denied/allow/off, закрытая вкладка, direct/group, no text/preview, edit/mute/hide/read/remove до показа, logout/remote revoke/account swap, device rotation, click/locale, keyboard/mobile/RTL. Notification display/click не подменяют actual message visibility read. Уже переданную ОС карточку нельзя гарантированно отозвать.
+
+### PR10 — local manual acceptance ready
+
+Локальная0026/journal27, backend9790758 и разрешённые VAPID keys подключены; http://localhost:3000/ru/my-profile/settings/notifications и /push-sw.js отвечают200. Authenticated API smoke подтвердил available=true/public-key-only, default no preview и versioned save; только собственные временные account/profile/session/preferences удалены. Реальный endpoint браузера/OS не подделывался и внешняя отправка из script не выполнялась.
+
+1. Открыть два обычных профиля браузера с разными аккаунтами. Для получателя в настройках включить push и разрешить браузеру уведомления.
+2. Закрыть вкладку получателя, оставив браузер запущенным. Отправить ему сообщение с другого аккаунта: карточка должна показать отправителя без текста, нажатие — открыть диалог.
+3. Включить показ текста и проверить следующее сообщение. Проверить групповой чат, мьют/скрытие, выключение на устройстве и logout/account swap: старые sender/text другому аккаунту не показываются.
+4. Проверить denied/help/retry и клавиатуру/узкую ширину/RTL. ОС может ограничивать доставку; уже переданные ей cards нельзя гарантированно отозвать. Desktop Chrome/Edge/Firefox, Android Chrome/macOS Safari — согласованная матрица, фактическую доставку на каждом подтверждает владелец; iOS/PWA отдельно.
