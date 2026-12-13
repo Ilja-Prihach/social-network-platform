@@ -28,8 +28,8 @@ export class MessagingLinkPreviewsService {
 
   private async source(actor: string, conversation: string, message: string): Promise<Source> {
     const { rows } = await this.database.pool.query<Source>(`SELECT m.text,m.version FROM messages m
-      JOIN direct_conversations c ON c.id=m.conversation_id
-      WHERE m.id=$3 AND c.id=$2 AND (c.first_account_id=$1 OR c.second_account_id=$1)
+      JOIN conversations c ON c.id=m.conversation_id
+      WHERE m.id=$3 AND c.id=$2 AND c.deleted_at IS NULL AND EXISTS(SELECT 1 FROM conversation_members cm WHERE cm.conversation_id=c.id AND cm.account_id=$1 AND cm.left_at IS NULL)
         AND m.deleted_at IS NULL AND NOT EXISTS(SELECT 1 FROM message_hides h WHERE h.message_id=m.id AND h.account_id=$1)`, [actor,conversation,message]);
     if (!rows[0]) throw missing();
     return rows[0];

@@ -21,8 +21,8 @@ test('search HTTP authenticates, validates exact contracts and bounds per-actor 
     assert.equal(response.headers.get('cache-control'), 'no-store');
     const page = await response.json();
     assert.deepEqual(Object.keys(page).sort(), ['items', 'nextCursor']);
-    assert.deepEqual(Object.keys(page.items[0]).sort(), ['authorProfileId', 'conversationId', 'createdAt', 'messageId', 'peer', 'text']);
-    assert.deepEqual(Object.keys(page.items[0].peer).sort(), ['avatarUrl', 'profileId', 'userName']);
+    assert.deepEqual(Object.keys(page.items[0]).sort(), ['author', 'authorProfileId', 'conversation', 'conversationId', 'createdAt', 'messageId', 'text']);
+    assert.deepEqual(Object.keys(page.items[0].conversation.peer).sort(), ['avatarUrl', 'profileId', 'userName']);
     for (let i = 0; i < 28; i++) assert.equal((await request(0, 'GET', '/search?q=needle')).status, 200);
     assert.equal((await request(0, 'GET', '/search?q=needle')).status, 429);
     assert.equal((await request(1, 'GET', '/search?q=needle')).status, 200);
@@ -43,8 +43,8 @@ test('search filters membership and personal visibility before returning current
 
     const page = await search.search(actors[0].id, { q: ' needle ' });
     assert.deepEqual(page.items, [{
-      messageId: first.id, conversationId, authorProfileId: actors[0].profileId,
-      peer: { profileId: actors[1].profileId, userName: 'Context1', avatarUrl: null },
+      messageId: first.id, conversationId, authorProfileId: actors[0].profileId,author:{profileId:actors[0].profileId,userName:'Context0',avatarUrl:null},
+      conversation: {kind:'direct',peer: { profileId: actors[1].profileId, userName: 'Context1', avatarUrl: null }},
       text: 'Needle visible', createdAt,
     }]);
     assert.equal(page.nextCursor, null);
