@@ -14,11 +14,11 @@
   align-items: center;
   gap: 8px;
   margin-bottom: 28px;
-  color: var(--light-900-color);
+  color: var(--web-text-secondary);
   font-size: 14px;
 
   &:hover {
-    color: var(--light-100-color);
+    color: var(--web-text);
   }
 
   &:dir(rtl) svg {
@@ -44,21 +44,21 @@
   display: inline-flex;
   align-items: center;
   gap: 10px;
-  color: var(--light-900-color);
+  color: var(--web-text-secondary);
   overflow-wrap: anywhere;
 }
 
 .panel {
-  border: 1px solid var(--dark-100-color);
+  border: 1px solid var(--web-border);
   border-radius: 8px;
   overflow: hidden;
-  background: var(--dark-700-color);
+  background: var(--web-input-bg);
 }
 
 .tabs {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  border-bottom: 1px solid var(--dark-100-color);
+  border-bottom: 1px solid var(--web-border);
 }
 
 .tab {
@@ -68,24 +68,24 @@
   justify-content: center;
   flex-wrap: wrap;
   gap: 10px;
-  color: var(--light-900-color);
+  color: var(--web-text-secondary);
   border-bottom: 2px solid transparent;
   font-weight: 600;
 
   &[aria-current='page'] {
-    color: var(--accent-500-color);
-    border-bottom-color: var(--accent-500-color);
+    color: var(--web-accent-text);
+    border-bottom-color: var(--web-accent-text);
   }
 
   &:hover {
-    background: var(--dark-500-color);
+    background: var(--web-surface);
   }
 }
 
 .count {
   padding: 2px 8px;
   border-radius: 12px;
-  background: var(--dark-300-color);
+  background: var(--web-surface-raised);
   font-size: 12px;
   font-variant-numeric: tabular-nums;
 }
@@ -95,11 +95,11 @@
   align-items: center;
   gap: 16px;
   padding: 20px 24px;
-  border-bottom: 1px solid var(--dark-100-color);
-  color: var(--light-100-color);
+  border-bottom: 1px solid var(--web-border);
+  color: var(--web-text);
 
   &:hover {
-    background: var(--dark-500-color);
+    background: var(--web-surface);
   }
 }
 
@@ -110,8 +110,8 @@
   flex-shrink: 0;
   border-radius: 50%;
   overflow: hidden;
-  background: var(--dark-300-color);
-  color: var(--light-900-color);
+  background: var(--web-surface-raised);
+  color: var(--web-text-secondary);
 
   img {
     width: 100%;
@@ -134,12 +134,12 @@
 
 .hint {
   font-size: 13px;
-  color: var(--light-900-color);
+  color: var(--web-text-secondary);
 }
 
 .arrow {
   margin-inline-start: auto;
-  color: var(--light-900-color);
+  color: var(--web-text-secondary);
 
   &:dir(rtl) {
     transform: scaleX(-1);
@@ -155,7 +155,7 @@
   min-height: 240px;
   padding: 40px 24px;
   text-align: center;
-  color: var(--light-900-color);
+  color: var(--web-text-secondary);
 }
 
 .empty_icon {
@@ -164,7 +164,7 @@
   width: 64px;
   height: 64px;
   border-radius: 50%;
-  background: var(--dark-300-color);
+  background: var(--web-surface-raised);
 }
 
 .footer {
@@ -178,7 +178,7 @@
 .tab,
 .profile {
   &:focus-visible {
-    outline: 2px solid var(--accent-500-color);
+    outline: 2px solid var(--web-accent-text);
     outline-offset: -2px;
   }
 }
