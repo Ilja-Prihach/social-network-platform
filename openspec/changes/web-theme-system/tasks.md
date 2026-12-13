@@ -54,7 +54,7 @@
 
 ## 12. Поверхности мессенджера
 
-- [ ] 12.1 Перевести menus/reactions/groups/readers/search/composer/media/voice и native color-scheme. Завершение: порталы/ошибки/контролы читаемы в обеих темах, фиксированные media backgrounds оправданы, сообщения и файлы не меняются.
+- [x] 12.1 Перевести menus/reactions/groups/readers/search/composer/media/voice и native color-scheme. Завершение: порталы/ошибки/контролы читаемы в обеих темах, фиксированные media backgrounds оправданы, сообщения и файлы не меняются.
 
 ## 13. Редактор и оставшиеся потребители
 

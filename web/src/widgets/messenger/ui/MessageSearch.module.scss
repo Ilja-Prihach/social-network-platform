@@ -2,7 +2,7 @@
   min-width: 0;
   padding: 12px;
   color: inherit;
-  border-bottom: 1px solid rgb(128 128 128 / 16%);
+  border-bottom: 1px solid var(--web-border);
 }
 
 .field {
@@ -10,9 +10,9 @@
   gap: 8px;
   align-items: center;
   padding: 8px 10px;
-  border: 1px solid rgb(128 128 128 / 24%);
+  border: 1px solid var(--web-control-border);
   border-radius: 12px;
-  background: rgb(128 128 128 / 6%);
+  background: var(--web-surface-raised);
 
   input {
     width: 100%;
@@ -56,20 +56,20 @@
   border: 0;
   border-radius: 10px;
   color: inherit;
-  background: rgb(128 128 128 / 6%);
+  background: var(--web-surface-raised);
   text-align: start;
   font: inherit;
   cursor: pointer;
 
   &:hover,
   &:focus-visible {
-    background: rgb(85 120 230 / 12%);
+    background: var(--web-accent-soft);
   }
 
   mark {
     border-radius: 3px;
-    color: inherit;
-    background: rgb(240 195 60 / 35%);
+    color: var(--web-text);
+    background: var(--web-warning-bg);
   }
 }
 
@@ -105,7 +105,7 @@
   border: 0;
   border-radius: 10px;
   color: inherit;
-  background: rgb(85 120 230 / 10%);
+  background: var(--web-accent-soft);
   font: inherit;
   cursor: pointer;
 }
