@@ -44,3 +44,44 @@ async function receivePush(event) {
   }
 }
 self.addEventListener('push', event => event.waitUntil(receivePush(event)));
+
+let knownActor;
+async function syncSession() {
+  let actor = null;
+  try {
+    const response = await fetch('/api/v1/auth/me', { credentials: 'same-origin', cache: 'no-store', signal: AbortSignal.timeout(5000) });
+    if (response.ok) actor = (await response.json())?.userId ?? null;
+  } catch { /* Fail closed for displayed private cards. */ }
+  if (actor === knownActor) return;
+  knownActor = actor;
+  generation++;
+  for (const notification of await self.registration.getNotifications()) {
+    if (notification.tag?.startsWith(tagPrefix)) notification.close();
+  }
+}
+self.addEventListener('message', event => {
+  if (event.data?.type !== 'push:session') return;
+  try { if (new URL(event.source.url).origin !== self.location.origin) return; } catch { return; }
+  event.waitUntil(syncSession().finally(() => event.ports?.[0]?.postMessage({ ok: true })));
+});
+
+async function openNotification(notification) {
+  notification.close();
+  const current = generation, id = notification.data?.deliveryId;
+  let details = null;
+  try { if (typeof id === 'string') details = await resolveDetails(id, true); } catch { /* Open messenger home. */ }
+  if (current !== generation) details = null;
+  const locale = details?.locale ?? (locales.has(notification.data?.locale) ? notification.data.locale : 'en');
+  const target = new URL(`/${locale}/messenger`, self.location.origin);
+  if (details) target.searchParams.set('conversationId', details.conversationId);
+  const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+  for (const client of windows) {
+    const url = new URL(client.url);
+    if (url.origin === self.location.origin && /^\/(ru|en|fr|es|it|he)\/messenger\/?$/.test(url.pathname)) {
+      const navigated = await client.navigate(target.href);
+      if (navigated) return navigated.focus();
+    }
+  }
+  return self.clients.openWindow(target.href);
+}
+self.addEventListener('notificationclick', event => event.waitUntil(openNotification(event.notification)));

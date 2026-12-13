@@ -31,3 +31,25 @@ test('failed authorization or invalid payload cannot display private details',as
   await f.emit('push',{data:{json:()=>({version:1,deliveryId:'invalid',body:'Injected text'})}});
   assert.equal(f.shown[1].options.body,'');
 });
+
+test('clicks ignore payload URLs and navigate only to freshly authorized same-origin messenger',async()=>{
+  const conversationId=randomUUID();
+  const f=fixture(async()=>({ok:true,json:async()=>({...details(),conversationId})}));
+  let closed=false;
+  await f.emit('notificationclick',{notification:{data:{deliveryId:randomUUID(),url:'https://evil.test',locale:'../../evil'},close:()=>{closed=true;}}});
+  assert.equal(closed,true);
+  assert.equal(f.opened[0],`https://social.example.test/ru/messenger?conversationId=${conversationId}`);
+  const denied=fixture(async()=>({ok:false}));
+  await denied.emit('notificationclick',{notification:{data:{deliveryId:randomUUID(),url:'https://evil.test'},close:()=>{}}});
+  assert.equal(denied.opened[0],'https://social.example.test/en/messenger');
+});
+test('account reset during resolve removes private display data',async()=>{
+  let finish,started;
+  const ready=new Promise(resolve=>{started=resolve;});
+  const f=fixture(async()=>{started();return new Promise(resolve=>{finish=()=>resolve({ok:true,json:async()=>details()});});});
+  const push=f.emit('push',{data:{json:()=>({version:1,deliveryId:randomUUID()})}});
+  await ready;
+  await f.emit('message',{source:{url:'https://social.example.test/ru/messenger'},data:{type:'push:session'}});
+  finish();await push;
+  assert.equal(f.shown[0].title,'social.example.test');assert.equal(f.shown[0].options.body,'');
+});
