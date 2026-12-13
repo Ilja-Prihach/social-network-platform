@@ -45,16 +45,7 @@ async function receivePush(event) {
 }
 self.addEventListener('push', event => event.waitUntil(receivePush(event)));
 
-let knownActor;
-async function syncSession() {
-  let actor = null;
-  try {
-    const response = await fetch('/api/v1/auth/me', { credentials: 'same-origin', cache: 'no-store', signal: AbortSignal.timeout(5000) });
-    if (response.ok) actor = (await response.json())?.userId ?? null;
-  } catch { /* Fail closed for displayed private cards. */ }
-  if (actor === knownActor) return;
-  knownActor = actor;
-  generation++;
+async function clearSessionNotifications() {
   for (const notification of await self.registration.getNotifications()) {
     if (notification.tag?.startsWith(tagPrefix)) notification.close();
   }
@@ -62,7 +53,9 @@ async function syncSession() {
 self.addEventListener('message', event => {
   if (event.data?.type !== 'push:session') return;
   try { if (new URL(event.source.url).origin !== self.location.origin) return; } catch { return; }
-  event.waitUntil(syncSession().finally(() => event.ports?.[0]?.postMessage({ ok: true })));
+  // Invalidate before any asynchronous work can complete with the old session.
+  generation++;
+  event.waitUntil(clearSessionNotifications().finally(() => event.ports?.[0]?.postMessage({ ok: true })));
 });
 
 async function openNotification(notification) {
