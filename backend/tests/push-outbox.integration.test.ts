@@ -1,10 +1,14 @@
 import assert from 'node:assert/strict';
 import { createECDH, randomBytes, randomUUID } from 'node:crypto';
 import { test } from 'node:test';
+import { generateVAPIDKeys } from 'web-push';
+import { PushDispatcher } from '../src/modules/push/push-dispatcher';
 import { messagingFixture } from './messaging-context.fixture';
 import { PushSubscriptionsService } from '../src/modules/push/push-subscriptions.service';
+const config={...generateVAPIDKeys(),subject:'mailto:push@example.test'};
 
 test('message and push jobs commit atomically, retry once and respect recipient mute',async()=>messagingFixture(async({actors,app,pool,messages,conversationId})=>{
+  await app.get(PushDispatcher).beforeApplicationShutdown();
   const {rows:[session]}=await pool.query('SELECT id FROM sessions WHERE account_id=$1',[actors[1].id]);
   const key=createECDH('prime256v1');key.generateKeys();
   await app.get(PushSubscriptionsService).bind({accountId:actors[1].id,sessionId:session.id},{endpoint:'https://fcm.googleapis.com/fcm/send/outbox',keys:{p256dh:key.getPublicKey().toString('base64url'),auth:randomBytes(16).toString('base64url')},locale:'ru'});
@@ -21,10 +25,11 @@ test('message and push jobs commit atomically, retry once and respect recipient 
   try {await assert.rejects(messages.append(actors[0].id,conversationId,failing,'Rollback'));}
   finally {await pool.query('DROP TRIGGER reject_push_job ON push_deliveries; DROP FUNCTION reject_push_job()');}
   assert.equal((await pool.query('SELECT count(*)::int AS n FROM messages WHERE client_message_id=$1',[failing])).rows[0].n,0);
-}));
+},config));
 
 
 test('forward uses the same durable device job without duplicating a canonical retry',async()=>messagingFixture(async({actors,app,pool,messages,conversationId,request})=>{
+  await app.get(PushDispatcher).beforeApplicationShutdown();
   const {rows:[session]}=await pool.query('SELECT id FROM sessions WHERE account_id=$1',[actors[2].id]);
   const key=createECDH('prime256v1');key.generateKeys();
   await app.get(PushSubscriptionsService).bind({accountId:actors[2].id,sessionId:session.id},{endpoint:'https://fcm.googleapis.com/fcm/send/forward',keys:{p256dh:key.getPublicKey().toString('base64url'),auth:randomBytes(16).toString('base64url')},locale:'en'});
@@ -33,4 +38,4 @@ test('forward uses the same durable device job without duplicating a canonical r
   assert.equal((await request(0,'POST',`/conversations/${target.id}/forward`,body)).status,200);
   assert.equal((await request(0,'POST',`/conversations/${target.id}/forward`,body)).status,200);
   assert.equal((await pool.query('SELECT count(*)::int AS n FROM push_deliveries')).rows[0].n,1);
-}));
+},config));

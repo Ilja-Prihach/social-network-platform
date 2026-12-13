@@ -9,6 +9,7 @@ import { PushSubscriptionsService } from '../src/modules/push/push-subscriptions
 const config={...generateVAPIDKeys(),subject:'mailto:push@example.test'};
 
 test('push leases fence stale workers and retries, mute and expiry remain bounded',{timeout:10000},async()=>messagingFixture(async({actors,app,pool,messages,conversationId})=>{
+  await app.get(PushDispatcher).beforeApplicationShutdown();
   const {rows:[session]}=await pool.query('SELECT id FROM sessions WHERE account_id=$1',[actors[1].id]);
   const key=createECDH('prime256v1');key.generateKeys();
   await app.get(PushSubscriptionsService).bind({accountId:actors[1].id,sessionId:session.id},{endpoint:'https://fcm.googleapis.com/fcm/send/worker',keys:{p256dh:key.getPublicKey().toString('base64url'),auth:randomBytes(16).toString('base64url')},locale:'ru'});
@@ -38,4 +39,22 @@ test('push leases fence stale workers and retries, mute and expiry remain bounde
   await pool.query("UPDATE push_deliveries SET expires_at=clock_timestamp()-interval '1 second' WHERE status='pending'");
   await one.drain();assert.equal(calls,before);
   await one.beforeApplicationShutdown();await two.beforeApplicationShutdown();
+},config));
+
+
+test('disabled push skips append and forward jobs but still expires and cleans the old queue',async()=>messagingFixture(async({actors,app,pool,messages,conversationId,request})=>{
+  const {rows:[session]}=await pool.query('SELECT id FROM sessions WHERE account_id=$1',[actors[1].id]);
+  const key=createECDH('prime256v1');key.generateKeys();
+  const sub=await app.get(PushSubscriptionsService).bind({accountId:actors[1].id,sessionId:session.id},{endpoint:'https://fcm.googleapis.com/fcm/send/disabled',keys:{p256dh:key.getPublicKey().toString('base64url'),auth:randomBytes(16).toString('base64url')},locale:'ru'});
+  const sent=await messages.append(actors[0].id,conversationId,randomUUID(),'Existing subscription, disabled config');
+  assert.equal((await request(0,'POST',`/conversations/${conversationId}/forward`,{messageId:sent.id,clientMessageId:randomUUID()})).status,200);
+  assert.equal((await pool.query('SELECT count(*)::int AS n FROM push_deliveries')).rows[0].n,0,'disabled producers do not grow the queue');
+  const {rows:notices}=await pool.query('SELECT id FROM notifications WHERE recipient_id=$1 ORDER BY id',[actors[1].id]);
+  for(const [index,notice] of notices.entries())await pool.query(`INSERT INTO push_deliveries(notice_id,subscription_id,status,expires_at,created_at)
+    VALUES($1,$2,$3,clock_timestamp()-interval '1 second',clock_timestamp()-interval '2 days')`,[notice.id,sub.id,index?'sent':'pending']);
+  const worker=app.get(PushDispatcher);let calls=0;
+  worker.transport.send=async()=>{calls++;return {kind:'sent'};};
+  await worker.drain();
+  assert.equal(calls,0,'disabled transport is never called');
+  assert.equal((await pool.query('SELECT count(*)::int AS n FROM push_deliveries')).rows[0].n,0,'TTL and terminal retention survive config disable');
 }));

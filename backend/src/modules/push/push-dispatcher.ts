@@ -11,10 +11,10 @@ export class PushDispatcher implements OnModuleInit,BeforeApplicationShutdown {
   private running:Promise<void>|null=null;
   private stopping=false;
   constructor(private readonly database:DatabaseService,@Inject(PUSH_CONFIG) private readonly config:PushConfig|null){this.transport=new PushTransport(config??undefined);}
-  onModuleInit(){if(this.config){this.timer=setInterval(()=>{void this.drain().catch(()=>undefined);},1000);this.timer.unref();}}
+  onModuleInit(){this.timer=setInterval(()=>{void this.drain().catch(()=>undefined);},this.config?1000:60000);this.timer.unref();}
   async beforeApplicationShutdown(){this.stopping=true;clearInterval(this.timer);await this.running?.catch(()=>undefined);}
   async drain(){
-    if(this.stopping||!this.config)return;
+    if(this.stopping)return;
     if(this.running)return this.running;
     this.running=this.batch();
     try{await this.running;}finally{this.running=null;}
@@ -23,6 +23,8 @@ export class PushDispatcher implements OnModuleInit,BeforeApplicationShutdown {
     const pool=this.database.pool;
     await pool.query(`UPDATE push_deliveries SET status='failed',lease_token=NULL,lease_until=NULL
       WHERE id IN(SELECT id FROM push_deliveries WHERE status IN ('pending','leased') AND (expires_at<=clock_timestamp() OR (attempts>=3 AND COALESCE(lease_until,'-infinity')<=clock_timestamp())) FOR UPDATE SKIP LOCKED LIMIT 20)`);
+    await pool.query(`DELETE FROM push_deliveries WHERE id IN(SELECT id FROM push_deliveries WHERE status IN('sent','failed','cancelled') AND created_at<clock_timestamp()-interval '1 day' LIMIT 20)`);
+    if(!this.config)return;
     const {rows}=await pool.query<{id:string;leaseToken:string;attempts:number}>(`UPDATE push_deliveries d SET status='leased',attempts=d.attempts+1,
       lease_token=gen_random_uuid(),lease_until=clock_timestamp()+interval '30 seconds'
       WHERE d.id IN(SELECT id FROM push_deliveries WHERE expires_at>clock_timestamp() AND attempts<3
@@ -41,7 +43,6 @@ export class PushDispatcher implements OnModuleInit,BeforeApplicationShutdown {
         }else await this.finish(job,result.kind==='sent'?'sent':result.kind==='disabled'?'cancelled':'failed');
       }));
     }
-    await pool.query(`DELETE FROM push_deliveries WHERE id IN(SELECT id FROM push_deliveries WHERE status IN('sent','failed','cancelled') AND created_at<clock_timestamp()-interval '1 day' LIMIT 20)`);
   }
   private async finish(job:{id:string;leaseToken:string},status:string){await this.database.pool.query("UPDATE push_deliveries SET status=$3,lease_until=NULL,lease_token=NULL WHERE id=$1 AND lease_token=$2 AND status='leased'",[job.id,job.leaseToken,status]);}
 }

@@ -1,5 +1,7 @@
+import type { PushConfig } from '../../config/push-config';
+import { PUSH_CONFIG } from '../push/push-http-access';
 import { pushEnqueueQuery } from '../push/push-enqueue';
-import {Injectable} from '@nestjs/common';
+import {Inject,Injectable,Optional} from '@nestjs/common';
 import {DatabaseService} from '../../infrastructure/database/database.service';
 import {PublicHttpError} from '../../shared/public-http-error';
 import {MessagingEventsService} from './messaging-events.service';
@@ -8,7 +10,7 @@ import {MessagingAccessService} from './messaging-access.service';
 
 @Injectable()
 export class MessagingForwardService {
- constructor(private readonly database:DatabaseService,private readonly events:MessagingEventsService,private readonly notices:NotificationEventsService,private readonly access:MessagingAccessService){}
+ constructor(private readonly database:DatabaseService,private readonly events:MessagingEventsService,private readonly notices:NotificationEventsService,private readonly access:MessagingAccessService,@Optional() @Inject(PUSH_CONFIG) private readonly pushConfig:PushConfig|null=null){}
  async forward(actorId:string,conversationId:string,messageId:string,clientMessageId:string):Promise<{id:string}>{
   const client=await this.database.pool.connect();let result:{id:string}|undefined;let recipients:string[]=[];let changed=false;const notices:{recipient:string;id:number}[]=[];
   try{
@@ -43,7 +45,7 @@ export class MessagingForwardService {
        const suppressed=await client.query('SELECT 1 FROM conversation_preferences WHERE account_id=$1 AND conversation_id=$2 AND (hidden_at IS NOT NULL OR muted_forever OR mute_until>clock_timestamp())',[recipient,conversationId]);
        if(!suppressed.rowCount){
          const {rows:[notice]}=await client.query<{id:number}>("INSERT INTO notifications(kind,actor_id,recipient_id,actor_name,message_id) SELECT 'message',$1,$2,user_name,$3 FROM profiles WHERE account_id=$1 RETURNING id",[actorId,recipient,created.id]);
-         if(notice){await client.query(pushEnqueueQuery(notice.id));notices.push({recipient,id:notice.id});}
+         if(notice){if(this.pushConfig)await client.query(pushEnqueueQuery(notice.id));notices.push({recipient,id:notice.id});}
        }
      }
     }else result=await existing();

@@ -1,6 +1,8 @@
+import type { PushConfig } from '../../config/push-config';
+import { PUSH_CONFIG } from '../push/push-http-access';
 import { pushEnqueueSql } from '../push/push-enqueue';
 import { createHash, randomUUID } from 'node:crypto';
-import { Injectable } from '@nestjs/common';
+import { Inject, Injectable, Optional } from '@nestjs/common';
 import { and, eq, sql, inArray } from 'drizzle-orm';
 import { DatabaseService } from '../../infrastructure/database/database.service';
 import {
@@ -27,6 +29,7 @@ export class MessagingService {
     private readonly notificationEvents: NotificationEventsService,
     private readonly events: MessagingEventsService,
     private readonly access: MessagingAccessService,
+    @Optional() @Inject(PUSH_CONFIG) private readonly pushConfig: PushConfig | null = null,
   ) {}
 
   // Internal account IDs come from the authenticated HTTP boundary, never from request bodies.
@@ -120,7 +123,7 @@ export class MessagingService {
           const suppressed=await tx.execute(sql`SELECT 1 FROM conversation_preferences WHERE account_id=${recipientId} AND conversation_id=${conversationId} AND (hidden_at IS NOT NULL OR muted_forever OR mute_until>clock_timestamp())`);
           if(suppressed.rows.length)continue;
           const [notice]=await tx.insert(notifications).values({kind:'message',actorId,recipientId,actorName:profile.userName,messageId:created.id}).returning({id:notifications.id});
-          await tx.execute(pushEnqueueSql(notice.id));
+          if(this.pushConfig)await tx.execute(pushEnqueueSql(notice.id));
           notified.push({recipientId,noticeId:notice.id});
         }
         return {message:created,notified,recipients,changed:true};

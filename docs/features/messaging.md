@@ -150,7 +150,7 @@ PR09: review и согласованные fixes завершены, scoped пр
 
 PR10 worker в реализации: /push-sw.js получает opaque deliveryId, запрашивает /me и protected display details, не перехватывает fetch и не кэширует сообщения. Только bounded opaque dedup IDs в отдельном CacheStorage; stable notification tag/renotify=false. При потере свежего доступа используется безопасная общая карточка сайта без имени/текста; userVisibleOnly ограничения браузера нельзя обходить silent push. Реальная OS доставка ещё не проверена.
 
-PR10 click handler использует fresh authorized resolve purpose=navigate и строит только same-origin locale messenger URL; raw URL из push игнорируется. Lost access открывает messenger home. Session sync перепроверяет /me, меняет generation и закрывает доступные старые cards; показ/нажатие не вызывает message.read. Уже переданные ОС данные полностью отозвать нельзя.
+PR10 click handler использует fresh authorized resolve purpose=navigate и строит только same-origin locale messenger URL; raw URL из push игнорируется. Lost access открывает messenger home. Lifecycle message синхронно меняет generation до асинхронного закрытия старых cards; fresh /me остаётся только при push/click resolve; показ/нажатие не вызывает message.read. Уже переданные ОС данные полностью отозвать нельзя.
 
 ## PR10 — настройки Web Push, до итогового review
 
