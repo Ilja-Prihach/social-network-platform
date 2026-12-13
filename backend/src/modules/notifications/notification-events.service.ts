@@ -76,7 +76,8 @@ export class NotificationEventsService implements BeforeApplicationShutdown {
           .finally(() => {
             checking = false;
           });
-      }, 30_000);
+      // Stay safely below the web proxy's 30-second idle timeout.
+      }, 15_000);
       timer.unref();
       sink.next({ type: 'ready', data: {}, retry: 5000 });
       return connection.close;
