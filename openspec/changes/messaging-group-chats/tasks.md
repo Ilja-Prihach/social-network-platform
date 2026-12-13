@@ -4,11 +4,11 @@
 **Architecture:** общий conversation root/members с сохранением direct subtype/UUID; общий private messaging pipeline и actor-scoped WS hints.
 **Tech Stack:** NestJS/PostgreSQL/Drizzle, Next.js/React/TypeScript, TanStack Query, Intlayer, SCSS modules; существующий upload/sharp/storage.
 **Spec:** design.md и specs/{group-conversations,group-message-receipts}/spec.md.
-**Execution:** координатор сам; apply-change/executing-plans после нового разрешения на реализацию. Карточка PVTI_lAHOBX6bH84BtX3zzhPOJ1I; tasks/todo.md — ссылка/шаг, не копия плана.
+**Execution:** координатор сам; apply-change/executing-plans; согласованная реализация выполнена. Карточка PVTI_lAHOBX6bH84BtX3zzhPOJ1I; tasks/todo.md — ссылка/шаг, не копия плана.
 
 ## Global Constraints
 
-Ветка feat/messaging-group-chats от origin/main1d06415. Сейчас разрешены ветка и план, не код/commit/push/PR. Архитектуру/specs согласовать перед реализацией. Ориентир20 commits, обычно100..250 строк ручной реализации плюс нужные tests; крупную ответственность дробить ещё, без формальных status commits. Нельзя копить весь backend/UI до одного коммита. Ни новых dependencies/env/CI/инфраструктуры, ни чтения архивов/snapshots, ни автоматического archive старых change.
+Ветка feat/messaging-group-chats от origin/main1d06415. План/архитектура/реализация и небольшие commits согласованы владельцем; пакет review fixes одобрен отдельно. Push/PR требуют нового owner approval. Ориентир20 commits, обычно100..250 строк ручной реализации плюс нужные tests; крупную ответственность дробить ещё, без формальных status commits. Нельзя копить весь backend/UI до одного коммита. Ни новых dependencies/env/CI/инфраструктуры, ни чтения архивов/snapshots, ни автоматического archive старых change.
 
 Объяснение backend до кода. Тесты добавляются с поведением: во время реализации только необходимый focused RED→GREEN сложной логики; остальные проверки один раз в финале. Одна итоговая review, единый список владельцу до fixes, повторять только упавшее/затронутое. Production web build после review, без отдельного typecheck. Runtime к manual acceptance обновляется по постоянному разрешению; одна проверенная backup только перед реальной migration. PR только после отдельного owner approval.
 
@@ -155,9 +155,9 @@ Files: Messenger/ConversationActions/ForwardDialog/MessageSearch/MessageAttachme
 ## 21. Final verification, runtime and delivery
 
 - [x] 21.1 Один full task-diff independent review (schema SQL/access/transactions/privacy + client lifecycle), без snapshots/reviewer checks/delegation. Все findings и check failures одним списком с приоритетом/источником/fix владельцу до правок.
-- [ ] 21.2 Один scoped проход: backend build; только новые group suites и затронутые existing DTO/schema/messaging/notification contract cases; targeted web group state; scoped ESLint/Stylelint. Прежние успешные unchanged results переиспользовать, не повторять целые соседние suites ради нескольких cases; results в docs/verification-history.md.
-- [ ] 21.3 После согласованных fixes повторить только affected/failing checks, затем один production web build с types, OpenSpec strict/diff check. Не запускать отдельный typecheck/full CI/browser automation/reviewer цикл.
-- [ ] 21.4 По постоянному разрешению owner актуализировать local runtime: проверить process/schema, одна verified backup перед реальной migration, migrate один раз/restart только stale backend. Узкий authenticated group smoke с очищением только созданных fixtures; выдать владельцу manual checklist. Не создавать проектные копии.
+- [x] 21.2 Один scoped проход: backend build; только новые group suites и затронутые existing DTO/schema/messaging/notification contract cases; targeted web group state; scoped ESLint/Stylelint. Прежние успешные unchanged results переиспользовать, не повторять целые соседние suites ради нескольких cases; results в docs/verification-history.md.
+- [x] 21.3 После согласованных fixes повторить только affected/failing checks, затем один production web build с types, OpenSpec strict/diff check. Не запускать отдельный typecheck/full CI/browser automation/reviewer цикл.
+- [x] 21.4 По постоянному разрешению owner актуализировать local runtime: проверить process/schema, одна verified backup перед реальной migration, migrate один раз/restart только stale backend. Узкий authenticated group smoke с очищением только созданных fixtures; выдать владельцу manual checklist. Не создавать проектные копии.
 - [ ] 21.5 Ручная приёмка владельцем: create/add/full old media/remove-access/transfer/owner alone delete;100cap/readers/live/direct regression и mobile/RTL. Тесты и HTTP smoke не считать приёмкой.
 - [ ] 21.6 Push/PR только после явного owner approval, карточка в Проверка; merge владельцем. Завершить карточку после merge и подтверждения критериев, parent остаётся открыт до остальных этапов.
 
@@ -165,4 +165,4 @@ Files: Messenger/ConversationActions/ForwardDialog/MessageSearch/MessageAttachme
 
 - Archive только после явной приёмки/merge и отдельного запроса; не архивировать прошлые change в этом PR.
 
-Реализация code phase завершена25 небольшими коммитами; итоговые review/checks дали пакет6 групп findings (5behavior+fixtures/lint). Код заморожен до approval. Проверки50/53backend,13/13web; успешные source suites не повторять. Детали только docs/verification-history.md. Рабочая0025/runtime не применены.
+Code phase завершена25 небольшими коммитами; review packet согласован и исправлен099fd3d. Проверки/failing retries и runtime preparation завершены, детали только docs/verification-history.md. Локальная0025/journal26 применена, ручная приёмка и PR впереди. Пункты1–20 описывают реализованный scope, оставшиеся ручные UX/мобильные критерии проверяет владелец; не считать их автоматически принятыми.

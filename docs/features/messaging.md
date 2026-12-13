@@ -129,7 +129,7 @@ UX rework после отказа владельца: waveform metadata64integer
 Дополнить ручную приёмку: обычный сайт с title/image, недоступный сайт/без metadata, несколько ссылок и пунктуация, edit/delete/personal hide после загрузки, картинка с ошибкой, смена аккаунта, узкий экран/RTL. Реальные внешние сайты могут запретить загрузку или требовать JS; тогда ожидается обычный адрес. Одно полное review завершено,6 согласованных findings исправлены; scoped checks/builds PASS. Ручная приёмка впереди.
 
 
-## PR09 — групповые чаты, до итоговой проверки
+## PR09 — групповые чаты, готовы к ручной проверке
 
 Согласованы: до100 участников, direct add владельцем, полная старая история/вложения новичку; после выхода/удаления доступ закрыт. Владелец управляет title/photo/members/pins, передаёт права перед выходом, может удалить группу для всех и модерировать чужие сообщения с tombstone. Сохранены text/media/voice/reply/forward/reactions/search/preview/prefs; read count/list без списка delivery.
 
@@ -141,3 +141,5 @@ Manual owner checklist после verification/runtime update:
 - Owner-only pins/rename/remove/transfer/moderation; обычный member не редактирует чужое. Transfer→leave, owner alone→delete; group deletion не ломает ранее сохранённый forward в другом чате.
 - Мьют/hidden и cap3 pins общие direct/group; личный чат после миграции сохраняет ID/history/media/status.
 - Keyboard, small viewport,6locales/RTL; без browser automation от агента.
+
+PR09: review и согласованные fixes завершены, scoped проверки/builds PASS. Локальная0025/journal26 и runtime актуальны, authenticated group proxy smoke прошёл с удалением временных fixtures; browser/mobile/RTL проверяет владелец. Rejoin снимает прежний chat pin для соблюдения общего cap3, mute сохраняется. PR пока не открыт.
