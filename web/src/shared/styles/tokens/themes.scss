@@ -1,0 +1,84 @@
+// Web-only roles. Legacy palette tokens remain unchanged for shared/admin consumers.
+@mixin dark-theme {
+  color-scheme: dark;
+
+  --web-page-bg: #0d1117;
+  --web-surface: #161b22;
+  --web-surface-raised: #1e2630;
+  --web-input-bg: #0d1117;
+  --web-text: #f8fafc;
+  --web-text-secondary: #94a3b8;
+  --web-text-disabled: #64748b;
+  --web-border: #2b3542;
+  --web-control-border: #64748b;
+  --web-accent: #3b82f6;
+  --web-accent-text: #73a5ff;
+  --web-accent-fill: #2563eb;
+  --web-accent-hover: #2563eb;
+  --web-accent-active: #1d4ed8;
+  --web-accent-soft: #1d3354;
+  --web-on-accent: #fff;
+  --web-success: #22c55e;
+  --web-success-bg: #123025;
+  --web-error: #ef4444;
+  --web-error-bg: #361d26;
+  --web-warning: #ffd073;
+  --web-warning-bg: #332b19;
+  --web-hover: rgb(248 250 252 / 7%);
+  --web-pressed: rgb(248 250 252 / 12%);
+  --web-skeleton: #1e2630;
+  --web-shimmer: rgb(248 250 252 / 8%);
+  --web-shadow: rgb(0 0 0 / 35%);
+  --web-overlay: rgb(0 0 0 / 65%);
+  --web-media-bg: #000;
+  --web-on-media: #fff;
+  --web-media-overlay: rgb(0 0 0 / 65%);
+  --web-inverse-bg: #f8fafc;
+  --web-on-inverse: #0f172a;
+}
+
+@mixin light-theme {
+  color-scheme: light;
+
+  --web-page-bg: #f8fafc;
+  --web-surface: #fff;
+  --web-surface-raised: #f1f5f9;
+  --web-input-bg: #fff;
+  --web-text: #0f172a;
+  --web-text-secondary: #526177;
+  --web-text-disabled: #64748b;
+  --web-border: #e2e8f0;
+  --web-control-border: #64748b;
+  --web-accent: #2563eb;
+  --web-accent-text: #2563eb;
+  --web-accent-fill: #2563eb;
+  --web-accent-hover: #1d4ed8;
+  --web-accent-active: #1e40af;
+  --web-accent-soft: #dbeafe;
+  --web-on-accent: #fff;
+  --web-success: #16a34a;
+  --web-success-bg: #dcfce7;
+  --web-error: #dc2626;
+  --web-error-bg: #fee2e2;
+  --web-warning: #854d0e;
+  --web-warning-bg: #fef3c7;
+  --web-hover: rgb(15 23 42 / 5%);
+  --web-pressed: rgb(15 23 42 / 10%);
+  --web-skeleton: #e2e8f0;
+  --web-shimmer: rgb(255 255 255 / 65%);
+  --web-shadow: rgb(15 23 42 / 15%);
+  --web-overlay: rgb(15 23 42 / 45%);
+  --web-media-bg: #000;
+  --web-on-media: #fff;
+  --web-media-overlay: rgb(0 0 0 / 65%);
+  --web-inverse-bg: #0f172a;
+  --web-on-inverse: #f8fafc;
+}
+
+:root {
+  @include dark-theme;
+}
+
+:root[data-web-theme='light'] {
+  @include light-theme;
+}

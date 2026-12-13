@@ -1,5 +1,6 @@
 @use '@/shared/styles/tokens/colors' as *;
 @use '@/shared/styles/tokens/typography' as *;
+@use '@/shared/styles/tokens/themes' as *;
 
 :root {
   --header-h: 72px;
@@ -14,8 +15,8 @@
 }
 
 body {
-  background-color: var(--dark-900-color);
-  color: var(--light-100-color);
+  background-color: var(--web-page-bg);
+  color: var(--web-text);
   font-family: Inter, sans-serif;
 }
 
