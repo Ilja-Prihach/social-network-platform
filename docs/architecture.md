@@ -230,3 +230,7 @@ Web entities/message хранит search/preview API и plain-text link parts; f
 ## PR09 — group conversations (owner acceptance pending)
 
 Добавлены общий conversations root и conversation_members, direct subtype сохраняет исходные UUID/ordered pair. SQL0025 переносит4 conversation FK и backfill существующих direct memberships. Deferred owner→membership FK поддерживается явным SQL (циклическая вставка); generated snapshot сохранён и не читается. Access/actions/read-write adapters и group UI реализованы. Root locks сериализуют membership changes и защищённые writes/media; send/forward ставят wall-clock timestamp после lock и создают receipts независимо от notices. Локальная0025 применена после verified backup, runtime обновлён; scoped проверки и proxy smoke прошли. Ручная приёмка остаётся владельцу, детали — verification-history.md.
+
+## PR10 — Web Push storage (implementation in progress)
+
+0026_messaging_push добавляет account preview preferences, session-bound browser subscriptions и notice/device delivery queue. Active endpoint hash уникален; retired subscription сохраняет собственную идентичность, rebind не переносит старые jobs новому аккаунту. Job attempts ограничены3, lease token подготовлен для fencing. Existing messages/receipts/groups не мигрируются и не backfill-ятся в push. Identity schema inventory обновлён. Generated0026snapshot сохранён дляDrizzle и не читался; SQL/schema проверены адресно. Рабочая0026 и runtime не применены, source tests выполнятся в итоговом scoped pass.

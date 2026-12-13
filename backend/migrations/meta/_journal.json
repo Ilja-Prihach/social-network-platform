@@ -183,6 +183,13 @@
       "when": 1797149635786,
       "tag": "0025_group_conversations",
       "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1797171574364,
+      "tag": "0026_messaging_push",
+      "breakpoints": true
     }
   ]
 }
