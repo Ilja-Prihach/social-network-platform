@@ -62,7 +62,7 @@
 
 ## 14. Подключение темы
 
-- [ ] 14.1 После отдельного согласования изменить только web/app/layout.tsx: data-web-theme, статический ранний script и html-only suppressHydrationWarning. Подключить features/theme ThemeSwitcher возле LanguageSelect для гостя и пользователя, подписи 6 locales. Завершение: public switch появляется только после миграции цветов; bootstrap/storage/media тесты покрывают первый выбор, нет cookie/cache/auth/locale изменений и remount приложения.
+- [x] 14.1 После отдельного согласования изменить только web/app/layout.tsx: data-web-theme, статический ранний script и html-only suppressHydrationWarning. Подключить features/theme ThemeSwitcher возле LanguageSelect для гостя и пользователя, подписи 6 locales. Завершение: public switch появляется только после миграции цветов; bootstrap/storage/media тесты покрывают первый выбор, нет cookie/cache/auth/locale изменений и remount приложения.
 - [ ] 14.2 Обновить затронутые docs/project-status.md, docs/architecture.md и docs/DECISIONS.md по фактическому diff, без новых дублирующих руководств. Завершение: реализованное отделено от планируемых UI-02—UI-08; BFF.md не менять без API-изменений.
 
 ## 15. Итоговое review и проверка

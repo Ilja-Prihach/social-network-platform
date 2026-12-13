@@ -10,6 +10,7 @@ import { useMe } from '@/features/auth/model/useMe';
 import { usePathname } from 'next/navigation';
 import type { MeResponse } from '@/entities/user/api/me';
 import { HeaderNotifications } from '../HeaderNotifications/HeaderNotifications';
+import { ThemeSwitcher } from '@/features/theme/ui/ThemeSwitcher';
 
 type HeaderProps = {
   initialMe?: MeResponse | null;
@@ -32,8 +33,9 @@ export const Header = ({ initialMe }: HeaderProps) => {
     <HeaderShell
       logo={<p>SocialNetwork-AI</p>}
       controls={
-        <>
+        <div className={styles.controls}>
           {resolvedMe && <HeaderNotifications key={resolvedMe.userId} userId={resolvedMe.userId} />}
+          <ThemeSwitcher />
           <LanguageSelect />
           {showAuthSkeleton && (
             <div className={styles.actions} aria-hidden>
@@ -52,7 +54,7 @@ export const Header = ({ initialMe }: HeaderProps) => {
               </Button>
             </div>
           )}
-        </>
+        </div>
       }
     />
   );

@@ -1,0 +1,33 @@
+.root {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: 0 0 36px;
+  width: 36px;
+  height: 36px;
+  border: 1px solid var(--web-control-border);
+  border-radius: 8px;
+  color: var(--web-text);
+  background: var(--web-surface);
+
+  &:hover {
+    background: var(--web-surface-raised);
+  }
+
+  &:focus-within {
+    outline: 2px solid var(--web-accent-text);
+    outline-offset: 3px;
+  }
+}
+
+.select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+  font: inherit;
+  color: var(--web-text);
+  background: var(--web-surface);
+}
