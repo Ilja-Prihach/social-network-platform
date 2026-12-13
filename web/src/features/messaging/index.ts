@@ -39,3 +39,6 @@ export { useMessageSearch } from './model/useMessageSearch';
 export { searchAnchor } from './model/searchState';
 export { useMessageLinkPreview } from './model/useMessageLinkPreview';
 export { useMessagePreviewImage } from './model/useMessagePreviewImage';
+export { useGroupAction } from './model/useGroupAction';
+export { useGroupMembers,useGroupCandidates,useMessageReaders } from './model/useGroupQueries';
+export { useGroupAvatar } from './model/useGroupAvatar';

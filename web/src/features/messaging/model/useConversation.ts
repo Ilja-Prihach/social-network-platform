@@ -24,6 +24,7 @@ import {
 import { isApiError } from '@/shared/api/types';
 import { useAttachmentQueue } from './useAttachmentQueue';
 import { reconcileHistory } from './reconcileHistory';
+import { revokeGroupCache } from './groupCache';
 
 type ValidatedPage = MessagePage<Message> & { token: string };
 export function useConversation(actor: string, id: string) {
@@ -40,7 +41,10 @@ export function useConversation(actor: string, id: string) {
     ...common,
     queryKey: ['messaging', actor, 'detail', id],
     queryFn: async ({ signal }) => ({
-      value: await request(() => getConversation(actor, id, signal)),
+      value: await request(() => getConversation(actor, id, signal)).catch(async error=>{
+        if(isApiError(error)&&error.status===404&&current()===actor)await revokeGroupCache(client,actor,id);
+        throw error;
+      }),
       token,
     }),
   });
@@ -116,7 +120,7 @@ export function useConversation(actor: string, id: string) {
   return {
     detail,
     history,
-    conversation: detail.data?.token === token ? detail.data.value : null,
+    conversation: !detail.isError&&detail.data?.token === token ? detail.data.value : null,
     messages: validated ? mergeMessages(history.data!.pages.map((page) => page.items)) : [],
     validated,
     draft,
