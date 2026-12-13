@@ -1,3 +1,4 @@
+import { PushDispatcher } from '../modules/push/push-dispatcher';
 import { PushPreferencesService } from '../modules/push/push-preferences.service';
 import { PushPreferencesController } from '../modules/push/push-preferences.controller';
 import { PushSubscriptionsController } from '../modules/push/push-subscriptions.controller';
@@ -82,6 +83,7 @@ export class AppModule {
         { provide: PUSH_CONFIG, useValue: config.push ?? null },
         PushSubscriptionsService,
         PushPreferencesService,
+        PushDispatcher,
         MessagingService,
         MessagingAccessService,
         MessagingGroupsService,
