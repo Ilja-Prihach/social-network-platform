@@ -1,3 +1,6 @@
+import { PushSubscriptionsController } from '../modules/push/push-subscriptions.controller';
+import { PushSubscriptionsService } from '../modules/push/push-subscriptions.service';
+import { PUSH_CONFIG } from '../modules/push/push-http-access';
 import { Module } from '@nestjs/common';
 import type { DynamicModule } from '@nestjs/common';
 import { HealthModule } from '../modules/health/health.module';
@@ -74,6 +77,8 @@ export class AppModule {
         }),
       ],
       providers: [
+        { provide: PUSH_CONFIG, useValue: config.push ?? null },
+        PushSubscriptionsService,
         MessagingService,
         MessagingAccessService,
         MessagingGroupsService,
@@ -108,6 +113,7 @@ export class AppModule {
         ProfileAvatarsService,
       ],
       controllers: [
+        PushSubscriptionsController,
         MessagingController,
         MessagingGroupsController,
         MessagingReadersController,
