@@ -66,11 +66,11 @@ test('messaging WebSocket authenticates before frames and scopes ephemeral event
         throw new PublicHttpError(404, 'MESSAGE_NOT_FOUND', 'Message not found');
       received.push({ actorId, ids, read });
     },
-    async peer(actorId: string, id: string) {
+    async peers(actorId: string, id: string) {
       if (id !== conversationId || !actors.slice(0, 2).some((item) => item.userId === actorId))
         throw new PublicHttpError(404, 'CONVERSATION_NOT_FOUND', 'Conversation not found');
       const peer = actors.slice(0, 2).find((item) => item.userId !== actorId)!;
-      return { accountId: peer.userId, profileId: peer.profileId };
+      return [{ accountId: peer.userId, profileId: peer.profileId }];
     },
   };
   const database = { pool: { async query(_sql: string, [ids]: [number[]]) {
