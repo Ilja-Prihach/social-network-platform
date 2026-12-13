@@ -13,11 +13,11 @@
   width: 100%;
   min-width: 860px;
   border-collapse: collapse;
-  border: 1px solid #171717;
-  background: #0d0d0d;
+  border: 1px solid var(--web-surface);
+  background: var(--web-input-bg);
 
   thead {
-    background: #171717;
+    background: var(--web-surface);
   }
 
   th,
@@ -26,8 +26,8 @@
     padding: 0 16px;
     text-align: left;
     white-space: nowrap;
-    border-bottom: 1px solid #171717;
-    color: #fff;
+    border-bottom: 1px solid var(--web-surface);
+    color: var(--web-text);
     font-size: 14px;
     line-height: 24px;
   }
@@ -47,7 +47,7 @@
 
 .state_text {
   margin: 0;
-  color: #8d9094;
+  color: var(--web-text-secondary);
   font-size: 14px;
   line-height: 20px;
 }

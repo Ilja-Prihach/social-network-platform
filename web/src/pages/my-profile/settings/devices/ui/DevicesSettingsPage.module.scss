@@ -17,7 +17,7 @@
   font-size: 16px;
   font-weight: 600;
   line-height: 1.5;
-  color: #fff;
+  color: var(--web-text);
 }
 
 .sessions_list {
@@ -30,7 +30,7 @@
   margin: 0;
   font-size: 14px;
   line-height: 1.4;
-  color: #8d9094;
+  color: var(--web-text-secondary);
 }
 
 .session_card {
@@ -39,9 +39,9 @@
   align-items: flex-start;
   gap: 24px;
   padding: 12px;
-  border: 1px solid #333;
+  border: 1px solid var(--web-border);
   border-radius: 2px;
-  background: #171717;
+  background: var(--web-surface);
 }
 
 .session_main {
@@ -61,7 +61,7 @@
   font-size: 16px;
   font-weight: 600;
   line-height: 1.5;
-  color: #fff;
+  color: var(--web-text);
 }
 
 .current_badge {
@@ -70,8 +70,8 @@
   height: 20px;
   padding: 0 8px;
   border-radius: 999px;
-  background: rgb(57 125 246 / 18%);
-  color: #397df6;
+  background: var(--web-accent-soft);
+  color: var(--web-accent-text);
   font-size: 12px;
   font-weight: 600;
   line-height: 1;
@@ -81,7 +81,7 @@
   margin: 0;
   font-size: 14px;
   line-height: 1.4;
-  color: #8d9094;
+  color: var(--web-text-secondary);
 }
 
 .terminate_button,

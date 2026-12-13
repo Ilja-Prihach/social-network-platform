@@ -5,7 +5,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  background: rgb(0 0 0 / 60%);
+  background: var(--web-overlay);
   padding: 16px;
 }
 
@@ -13,9 +13,9 @@
   position: relative;
   width: min(492px, 100%);
   min-height: 536px;
-  border: 1px solid #4c4c4c;
+  border: 1px solid var(--web-border);
   border-radius: 2px;
-  background: #171717;
+  background: var(--web-surface);
 }
 
 .avatar_modal_header {
@@ -27,7 +27,7 @@
 
 .avatar_modal_title {
   margin: 0;
-  color: #fff;
+  color: var(--web-text);
   font-size: 20px;
   font-weight: 700;
   line-height: 36px;
@@ -42,14 +42,14 @@
   border: 0;
   padding: 0;
   background: transparent;
-  color: #fff;
+  color: var(--web-text);
   cursor: pointer;
 }
 
 .avatar_modal_divider {
   width: 100%;
   height: 1px;
-  background: #333;
+  background: var(--web-border);
 }
 
 .avatar_modal_error_container {
@@ -71,7 +71,7 @@
   width: 332px;
   height: 340px;
   border-radius: 2px;
-  background-color: #171717;
+  background-color: var(--web-surface);
   background-position: center;
   background-size: cover;
   background-repeat: no-repeat;
@@ -98,7 +98,7 @@
   height: 316px;
   transform: translate(-50%, -50%);
   border-radius: 50%;
-  background-color: #171717;
+  background-color: var(--web-surface);
   background-position: center;
   background-size: cover;
   background-repeat: no-repeat;
@@ -125,7 +125,7 @@
 .avatar_modal_preview_icon {
   width: 48px;
   height: 48px;
-  color: #fff;
+  color: var(--web-text);
 }
 
 .avatar_modal_action {
