@@ -41,7 +41,7 @@ export class MessagingReceiptsService {
     const recipients=new Map<string,string[]>();let notices=false;
     try{
       await client.query('BEGIN');
-      const {rows}=await client.query<{id:string;conversation_id:string;author_id:string}>('SELECT id,conversation_id,author_id FROM messages WHERE id=ANY($1::uuid[]) AND deleted_at IS NULL ORDER BY conversation_id,id',[validated]);
+      const {rows}=await client.query<{id:string;conversation_id:string;author_id:string}>('SELECT id,conversation_id,author_id FROM messages WHERE id=ANY($1::uuid[]) ORDER BY conversation_id,id',[validated]);
       if(rows.length!==validated.length||rows.some(row=>row.author_id===actorId))throw missing();
       for(const conversation of [...new Set(rows.map(row=>row.conversation_id))].sort()){
         const scope=await this.access.require(actorId,conversation,client,'write');
@@ -51,8 +51,12 @@ export class MessagingReceiptsService {
         }
         recipients.set(conversation,scope.accountIds);
       }
-      const locked=await client.query<{id:string}>(`SELECT m.id FROM messages m WHERE m.id=ANY($2::uuid[]) AND m.deleted_at IS NULL
-        AND NOT EXISTS(SELECT 1 FROM message_hides h WHERE h.message_id=m.id AND h.account_id=$1) ORDER BY m.id FOR SHARE OF m`,[actorId,validated]);
+      // A direct recipient may acknowledge an already delivered message after hide/delete.
+      // This delivery-only compatibility exception never bypasses membership or creates a read.
+      const locked=await client.query<{id:string}>(`SELECT m.id FROM messages m JOIN conversations c ON c.id=m.conversation_id
+        WHERE m.id=ANY($2::uuid[]) AND ((c.kind='direct' AND NOT $3::boolean) OR (m.deleted_at IS NULL
+        AND NOT EXISTS(SELECT 1 FROM message_hides h WHERE h.message_id=m.id AND h.account_id=$1)))
+        ORDER BY m.id FOR SHARE OF m`,[actorId,validated,read]);
       if(locked.rowCount!==validated.length)throw missing();
       const updated=await client.query<{message_id:string}>(`INSERT INTO message_receipts(message_id,recipient_id,delivered_at,read_at)
         SELECT unnest($2::uuid[]),$1,clock_timestamp(),${read?'clock_timestamp()':'NULL'}

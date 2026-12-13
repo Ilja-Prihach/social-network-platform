@@ -169,6 +169,8 @@ test('message lifecycle preserves rights and actor-specific views', async (t) =>
         assert.equal(notice.target, null);
         assert.equal(notice.isRead, true);
         await receipts.receive(actors[1].id, [message.id], false);
+        assert.ok((await reads.sent(actors[0].id, conversation.id, message.id)).deliveredAt);
+        await assert.rejects(receipts.receive(actors[1].id, [message.id], true), { status: 404 });
         assert.equal((await reads.sent(actors[0].id, conversation.id, message.id)).readAt, null);
       },
     );
@@ -200,6 +202,10 @@ test('message lifecycle preserves rights and actor-specific views', async (t) =>
       ).items.find((n) => n.target !== null);
       assert.equal(notice, undefined);
       await receipts.receive(actors[1].id, [fresh.id], false);
+      const delivered = await reads.sent(actors[0].id, conversation.id, fresh.id);
+      assert.ok(delivered.deliveredAt);
+      assert.equal(delivered.readAt, null);
+      await assert.rejects(receipts.receive(actors[1].id, [fresh.id], true), { status: 404 });
       await service.remove(actors[1].id, conversation.id, message.id, 'self');
       assert.equal(
         (await reads.one(actors[1].id, conversation.id)).lastMessage,

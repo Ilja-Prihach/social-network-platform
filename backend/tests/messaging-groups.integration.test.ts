@@ -116,3 +116,18 @@ test('competing ownership transfers cannot create two owners or strand a live gr
   const members=await(await request(0,'GET',`/conversations/${group.id}/members`)).json();
   assert.equal(members.items.filter((member:{role:string})=>member.role==='owner').length,1);
 }));
+
+
+test('late group delivery still rejects hidden, deleted and revoked messages',async()=>messagingFixture(async({actors,request,app})=>{
+  const group=await(await request(0,'POST','/groups',{clientGroupId:randomUUID(),title:'Buffered delivery',memberProfileIds:[actors[1].profileId,actors[2].profileId]})).json();
+  const base=`/conversations/${group.id}`;
+  const message=await(await request(0,'POST',base+'/messages',{clientMessageId:randomUUID(),text:'Hidden receipt'})).json();
+  const receipts=app.get(MessagingReceiptsService);
+  assert.equal((await request(1,'DELETE',base+`/messages/${message.id}`,{scope:'self'})).status,204);
+  await assert.rejects(receipts.receive(actors[1].id,[message.id],false),{status:404});
+  assert.equal((await request(0,'DELETE',base+`/members/${actors[2].profileId}`)).status,200);
+  await assert.rejects(receipts.receive(actors[2].id,[message.id],false),{status:404});
+  const deleted=await(await request(0,'POST',base+'/messages',{clientMessageId:randomUUID(),text:'Deleted receipt'})).json();
+  assert.equal((await request(0,'DELETE',base+`/messages/${deleted.id}`,{scope:'everyone'})).status,200);
+  await assert.rejects(receipts.receive(actors[1].id,[deleted.id],false),{status:404});
+}));

@@ -751,3 +751,10 @@ Schema TDD: новый upgrade case RED (root отсутствует) →GREEN1/
 ### PR09 — owner-requested creation dialog redesign
 
 Изменены GroupCreateDialog/GroupMemberPicker/Group.module.scss и optional className/semantic header в общем MessageDialog: отдельная name section, поиск/selected count/chips, avatar rows с доступными checkbox controls, sticky action footer, responsive/RTL logical spacing. Group-specific overrides scoped в create_form/create_dialog; shared picker сохраняет native checkbox вне create card. API/backend/schema не менялись. Self-review diff без новых поведенческих findings. Scoped ESLint3TSX PASS; Stylelint сначала3 ordering violations, после перестановки только selectors повторён один SCSS PASS. Успешный ESLint не повторялся. Full build/tests/browser automation/reviewer/backup/migrations/restarts не запускались: presentation-only scope. Визуальная приёмка владельцем впереди.
+
+### PR44 — CI lifecycle compatibility fix
+
+CI49114941450 упал на Test backend with PostgreSQL:238cases,235PASS/3FAIL, фактически2lifecycle children и их parent. При group adaptation receive() начал отвергать запоздалый delivery ACK после delete/self-hide, нарушая прежнее direct поведение. Лог /private/tmp/pr44-ci-failed.log, исходный RED получен из CI и локально не повторялся. Владелец одобрил исправление.
+
+Сохранены current root/membership guard, direct recipient existing receipt, uniform atomic404; delivery-only exception допускает direct late ACK после hide/delete без readAt. Для read ACK и group hidden/deleted/revoked исключения нет. Lifecycle assertions дополнены deliveredAt/non-read и read404; добавлен отдельный group privacy case.
+Backend compile PASS, scoped ESLint3files PASS. Единственный targeted integration pass:7/7 (2parent+5child/cases), /private/tmp/pr44-ci-fix.log,1.6sec. Включены оба failing children, author-edit prerequisite (создаёт version1, нужную expiry case), atomic recipient privacy и новый group late-delivery guard. Остальные успешные tests/full suites/web build/reviewer не повторялись. Рабочая БД/schema/backup не затрагивались. Следующий общий проход — штатный CI после push.
