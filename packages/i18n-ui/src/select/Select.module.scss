@@ -11,7 +11,8 @@
   align-items: center;
   justify-content: space-between;
   background-color: transparent;
-  border: 1px solid var(--web-control-border, var(--dark-100-color, var(--admin-border-color, #4c4c4c)));
+  border: 1px solid
+    var(--web-control-border, var(--dark-100-color, var(--admin-border-color, #4c4c4c)));
   border-radius: 2px;
   color: var(--web-text, var(--light-100-color, var(--admin-text-color, #fff)));
   font-family: inherit;
@@ -23,7 +24,10 @@
 
   &:focus-visible {
     outline: none;
-    border-color: var(--web-accent-text, var(--accent-500-color, var(--admin-accent-color, #397df6)));
+    border-color: var(
+      --web-accent-text,
+      var(--accent-500-color, var(--admin-accent-color, #397df6))
+    );
   }
 
   &:disabled {

@@ -95,10 +95,13 @@ test('serialized early bootstrap works without module scope and agrees with stor
     { blocked: true, dark: false },
   ]) {
     const env = environment(options);
-    runInNewContext(`(${initializeTheme.toString()})('social-network:web-theme','data-web-theme')`, {
-      window: env.target,
-      document: env.target.document,
-    });
+    runInNewContext(
+      `(${initializeTheme.toString()})('social-network:web-theme','data-web-theme')`,
+      {
+        window: env.target,
+        document: env.target.document,
+      },
+    );
     const resolved = createThemeStore(env.target).getSnapshot().split(':')[1];
     assert.equal(env.attributes.get(THEME_ATTRIBUTE), resolved);
   }

@@ -364,3 +364,9 @@ PR09 approved review fixes: rejoin сбрасывает retired chat pin (mute/h
 append и forward сохраняют push-delivery jobs в той же транзакции, что message notice. Post-commit SSE/WS events не служат очередью. Unique notice/subscription исключает дубли canonical retry; helper сохраняет общий SQL для Drizzle/native PoolClient. Session eligibility проверяется при enqueue и повторяется worker/resolver. CreatedAt/TTL jobs берутся по wall clock после ожиданий, не по началу транзакции.
 
 PR10 manual QA follow-up: notification SSE heartbeat изменён с30 на15сек. Подтверждённое расхождение direct/proxy: backend idle stream открыт35сек с heartbeat, Next proxy с default30сек timeout обрывал200response до первого heartbeat.15сек даёт запас без изменения Next config/infra/auth; proxy после fix открыт35сек с двумя comments.
+
+## 2026-12-13 — UI-01: web-темы по референсам
+
+Согласованы system/light/dark, default system, выбор гостем и пользователем рядом с языком. Namespaced localStorage хранит только оформление; blocked storage оставляет выбор на время документа. Ранний статический script на html выбран вместо cookies(), чтобы не менять SSR/cache/auth. html-only suppressHydrationWarning ограничен атрибутом, изменяемым bootstrap. Смена темы не оборачивает и не пересоздаёт providers/realtime.
+
+Сырая палитра сохранена; web-only семантические роли позволяют отдельно менять поверхности/текст и наследуются body portals. Shared CSS использует прежние fallback, admin не переключается. Визуальный источник — изображения карточки UI-01; согласованы коррекции контраста: синий filled #2563EB с белым текстом, light secondary #526177, text-status error #F87171/#B91C1C и success #4ADE80/#15803D (dark/light). Основные signal colors остаются из референса. Фото/видео/emoji не инвертируются. UI-02—UI-08 сохраняют отдельный scope компоновки и визуального рефакторинга. Реализация не означает приёмку.
