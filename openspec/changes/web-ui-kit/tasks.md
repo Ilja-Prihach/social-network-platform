@@ -45,7 +45,7 @@
 
 ## 6. Tab — commit6
 
-- [ ] 6.1 Обновить shared/ui/Tab/{Tab.tsx,Tab.module.scss,README.md}: typography/underline/focus/disabled и tabs_container class binding; type=button без изменения public props/activation. Завершение: selected underline не исчезает на focus, native disabled сохранён, нет нового router/panel API. В README прямо указать отсутствие живого consumer и ограничение runtime verification; настройки не подключать искусственно.
+- [x] 6.1 Обновить shared/ui/Tab/{Tab.tsx,Tab.module.scss,README.md}: typography/underline/focus/disabled и tabs_container class binding; type=button без изменения public props/activation. Завершение: selected underline не исчезает на focus, native disabled сохранён, нет нового router/panel API. В README прямо указать отсутствие живого consumer и ограничение runtime verification; настройки не подключать искусственно.
 
 ## 7. Глобальный ModalWindow — commit7
 
