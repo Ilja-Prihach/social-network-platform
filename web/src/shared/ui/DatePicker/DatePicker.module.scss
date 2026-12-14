@@ -1,6 +1,7 @@
 .wrapper {
   position: relative;
-  width: 300px;
+  max-width: 100%;
+  width: 320px;
 }
 
 .wrapper_range {
@@ -13,37 +14,40 @@
 
 .label {
   display: block;
-  margin-bottom: 4px;
+  margin-bottom: var(--web-control-gap);
   font-size: 14px;
-  line-height: 1.7;
+  line-height: 20px;
   color: var(--web-text-secondary);
 }
 
 .trigger {
   width: 100%;
-  height: 36px;
+  min-height: var(--web-control-height);
   border: 1px solid var(--web-control-border);
-  border-radius: 2px;
-  background-color: var(--web-surface);
+  border-radius: var(--web-control-radius);
+  background-color: var(--web-input-bg);
   color: var(--web-text);
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0 12px;
+  gap: var(--web-control-gap);
+  padding: 7px var(--web-control-padding);
+  font: inherit;
+  box-sizing: border-box;
   cursor: pointer;
 
-  &:hover {
-    border-color: var(--web-control-border);
+  &:focus-visible {
+    outline: 2px solid var(--web-accent-text);
+    outline-offset: 2px;
   }
 
-  &:focus-visible {
-    outline: none;
-    border-color: var(--web-accent-text);
+  &:hover:not(:disabled, .trigger_error) {
+    border-color: var(--web-text);
   }
 }
 
 .trigger_error {
-  border-color: var(--web-error);
+  border-color: var(--web-error-text);
 }
 
 .trigger_disabled {
@@ -54,16 +58,22 @@
 }
 
 .value {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   font-size: 16px;
   line-height: 1.5;
 }
 
 .icon {
-  color: var(--web-text);
+  flex-shrink: 0;
+  color: inherit;
   display: inline-flex;
 }
 
 .error {
+  overflow-wrap: anywhere;
   margin-top: 6px;
   font-size: 14px;
   color: var(--web-error-text);
@@ -72,11 +82,14 @@
 
 .popup {
   margin-top: 8px;
-  width: 300px;
+  width: 320px;
+  max-width: calc(100vw - 32px);
+  max-height: calc(100dvh - 32px);
+  overflow-y: auto;
   border: 1px solid var(--web-control-border);
-  border-radius: 2px;
+  border-radius: var(--web-control-radius);
   background-color: var(--web-surface);
-  padding: 16px 24px;
+  padding: 12px;
   box-sizing: border-box;
   position: absolute;
   z-index: 20;
@@ -110,8 +123,9 @@
 }
 
 .chevron {
-  width: 28px;
-  height: 28px;
+  width: var(--web-icon-target);
+  height: var(--web-icon-target);
+  flex-shrink: 0;
   border: none;
   border-radius: 50%;
   background: transparent;
@@ -151,6 +165,8 @@
 }
 
 .year_button_active {
+  font-weight: 700;
+  text-decoration: underline;
   border-color: var(--web-accent-text);
   background-color: var(--web-accent-soft);
 }
@@ -192,7 +208,7 @@
 }
 
 .day {
-  height: 36px;
+  min-height: var(--web-control-height);
   border: none;
   background: transparent;
   color: var(--web-text);
@@ -202,12 +218,12 @@
   border-radius: 18px;
   outline: none;
 
-  &:hover {
-    background-color: var(--web-hover);
-  }
-
   &:focus-visible {
     box-shadow: inset 0 0 0 1px var(--web-accent-hover);
+  }
+
+  &:hover:not(:disabled, .day_selected) {
+    background-color: var(--web-hover);
   }
 }
 
@@ -220,6 +236,9 @@
 }
 
 .day_today {
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
   outline: 1px solid var(--web-accent-text);
   outline-offset: -1px;
 }
@@ -232,6 +251,10 @@
 .day_selected {
   background-color: var(--web-accent-fill);
   color: var(--web-on-accent);
+
+  &:focus-visible {
+    box-shadow: inset 0 0 0 2px var(--web-on-accent);
+  }
 }
 
 .day_selected_start {
@@ -304,5 +327,27 @@
   to {
     opacity: 1;
     transform: translateX(0);
+  }
+}
+
+.popup button:focus-visible {
+  outline: 2px solid var(--web-accent-text);
+  outline-offset: -2px;
+}
+
+@media (width <= 768px) {
+  .popup {
+    position: fixed;
+    inset-inline: 16px;
+    top: 50%;
+    margin: 0 auto;
+    transform: translateY(-50%);
+  }
+}
+
+@media (pointer: coarse) {
+  .popup {
+    width: 344px;
+    padding: 8px;
   }
 }

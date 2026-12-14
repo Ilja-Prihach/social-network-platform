@@ -155,3 +155,7 @@ const presets = [
 ## Где смотреть живой пример
 
 - `src/pages/feed/ui/DatePickerPreview.tsx` — демонстрация `range`, `single`, `error`, `disabled` и `presets`.
+
+### UI-02: оформление и доступность
+
+Триггер использует общую геометрию, уникальные label/value/error ids и связанное aria-describedby. aria-invalid остаётся у текстового Input даты рождения, а не у button-триггера. Native trigger и controlled `renderTrigger=false` сохраняются. Popup ограничен viewport и на ширине до768px центрируется; calculations/single/range/presets/min/max и прежние клавиши не менялись. Today отмечен подчёркиванием, selected сохраняет светлый текст и видимый focus. Ручная приёмка: отдельный trigger и Input+calendar даты рождения, две темы, RTL и360/768/1440px.

@@ -4,151 +4,99 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border-radius: 2px;
-  padding: 6px 24px;
+  gap: var(--web-control-gap);
+  min-height: var(--web-control-height);
+  max-width: 100%;
+  border: 1px solid transparent;
+  border-radius: var(--web-control-radius);
+  padding: 6px var(--web-button-padding);
   width: fit-content;
+  font: inherit;
   font-size: 16px;
+  line-height: 24px;
+  text-align: center;
+  overflow-wrap: anywhere;
   color: var(--web-text);
   cursor: pointer;
+  transition:
+    background-color 150ms ease,
+    box-shadow 150ms ease;
 
   &:focus-visible {
     outline: 2px solid var(--web-accent-text);
     outline-offset: 3px;
   }
-
-  &:disabled {
-    cursor: not-allowed;
-  }
 }
 
-/* PRIMARY */
 .primary {
+  background: var(--web-accent-fill);
   color: var(--web-on-accent);
-  background-color: var(--web-accent-fill);
 
-  &:disabled {
-    background-color: var(--web-accent-soft);
-    color: var(--web-text-secondary);
+  &:hover:not(:disabled, .disabled) {
+    background: var(--web-accent-active);
   }
 
-  &:hover:not(:disabled) {
-    background-color: var(--web-accent-hover);
-  }
-
-  &:focus:not(:disabled) {
-    background-color: var(--web-accent-fill);
-  }
-
-  &:active:not(:disabled) {
-    background-color: var(--web-accent-active);
+  &:active:not(:disabled, .disabled) {
+    background: var(--web-accent-active);
+    box-shadow: inset 0 0 0 2px var(--web-on-accent);
   }
 }
 
-/* SECONDARY */
 .secondary {
-  background-color: var(--web-surface-raised);
-  color: var(--web-text);
+  background: var(--web-surface-raised);
+  border-color: var(--web-control-border);
 
-  &:disabled {
-    background-color: var(--web-surface);
-    color: var(--web-text-disabled);
+  &:hover:not(:disabled, .disabled) {
+    background: var(--web-hover);
   }
 
-  &:hover:not(:disabled) {
-    background-color: var(--web-hover);
-  }
-
-  &:focus:not(:disabled) {
-    background-color: var(--web-surface-raised);
-  }
-
-  &:active:not(:disabled) {
-    background-color: var(--web-input-bg);
+  &:active:not(:disabled, .disabled) {
+    background: var(--web-pressed);
   }
 }
 
-/* OUTLINE */
 .outline {
-  background: none;
-  border: 1px solid var(--web-accent-text);
+  border-color: var(--web-accent-text);
   color: var(--web-accent-text);
 
-  &:disabled {
-    border-color: var(--web-accent-text);
-    color: var(--web-accent-text);
+  &:hover:not(:disabled, .disabled) {
+    background: var(--web-accent-soft);
   }
 
-  &:hover:not(:disabled) {
-    border-color: var(--web-accent-text);
-    color: var(--web-accent-text);
-  }
-
-  &:focus:not(:disabled) {
-    border-color: var(--web-accent-text);
-    color: var(--web-accent-text);
-  }
-
-  &:active:not(:disabled) {
-    border-color: var(--web-accent-text);
-    color: var(--web-accent-text);
+  &:active:not(:disabled, .disabled) {
+    box-shadow: inset 0 0 0 1px currentcolor;
   }
 }
 
-/* TEXT */
 .text {
-  width: fit-content;
-  background-color: transparent;
   color: var(--web-accent-text);
-  padding: 0;
-  height: fit-content;
-
-  &:disabled {
-    color: var(--web-accent-text);
-  }
-
-  &:hover:not(:disabled) {
-    color: var(--web-accent-text);
-  }
-
-  &:focus:not(:disabled) {
-    border: 1px solid var(--web-accent-text);
-    color: var(--web-accent-text);
-  }
-
-  &:active:not(:disabled) {
-    color: var(--web-accent-text);
-  }
 }
 
-/* SIDEBAR */
 .sidebar {
-  width: fit-content;
-  background-color: transparent;
   color: var(--web-text);
+}
+
+.text,
+.sidebar {
+  min-height: 0;
   padding: 0;
+  border: 0;
+  border-radius: 2px;
   height: fit-content;
+  text-align: inherit;
 
-  &:disabled {
-    color: var(--web-text-secondary);
+  &:hover:not(:disabled, .disabled) {
+    text-decoration: underline;
+    text-underline-offset: 3px;
   }
 
-  &:hover:not(:disabled) {
-    color: var(--web-accent-text);
-  }
-
-  &:focus:not(:disabled) {
-    border: 1px solid var(--web-accent-text);
-    color: var(--web-accent-text);
-  }
-
-  &:active:not(:disabled) {
-    color: var(--web-accent-text);
+  &:active:not(:disabled, .disabled) {
+    background: var(--web-pressed);
   }
 }
 
-/* отдельное состояние через класс */
-.button.disabled {
+.button.disabled,
+.button:disabled {
   opacity: 0.5;
-  pointer-events: none;
   cursor: not-allowed;
 }

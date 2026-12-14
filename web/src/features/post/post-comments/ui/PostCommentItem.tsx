@@ -117,6 +117,7 @@ export function PostCommentItem({
                     role="menuitem"
                     className={styles.danger}
                     onClick={() => {
+                      buttonRef.current?.focus();
                       setOpen(false);
                       showModal({
                         title: text.deleteTitle.value,

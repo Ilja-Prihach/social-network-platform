@@ -1,41 +1,59 @@
-.overlay {
-  position: fixed;
-  inset: 0;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  z-index: 1001;
-}
-
 .modal {
-  background: var(--web-surface-raised);
-  width: 378px;
-  position: relative;
+  box-sizing: border-box;
+  width: min(420px, calc(100vw - 32px));
+  max-width: calc(100vw - 32px);
+  max-height: calc(100dvh - 32px);
+  margin: auto;
+  overflow: auto;
+  padding: 0;
+  border: 1px solid var(--web-border);
+  border-radius: var(--web-dialog-radius);
+  background: var(--web-surface);
   color: var(--web-text);
+  box-shadow: 0 24px 64px var(--web-shadow);
+
+  &::backdrop {
+    background: var(--web-overlay, rgb(0 0 0 / 65%));
+  }
 }
 
 .title_wrapper {
-  padding: 12px 24px;
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: 12px;
+  padding: 16px 24px;
   border-bottom: 1px solid var(--web-border);
 }
 
 .title {
+  min-width: 0;
   font-size: 20px;
+  line-height: 28px;
+  overflow-wrap: anywhere;
+}
+
+.close_button {
+  flex-shrink: 0;
+  min-width: var(--web-icon-target);
+  min-height: var(--web-icon-target);
+  margin-inline-start: auto;
+  padding: 0;
   color: var(--web-text);
 }
 
 .description {
+  padding: 24px;
   font-size: 16px;
-  color: var(--web-text);
-  padding: 30px 24px 18px;
+  line-height: 24px;
+  overflow-wrap: anywhere;
 }
 
 .button_wrapper {
   display: flex;
+  flex-wrap: wrap;
   justify-content: flex-end;
-  gap: 24px;
-  padding: 36px 24px;
+  align-items: center;
+  gap: 12px;
+  padding: 16px 24px;
 }

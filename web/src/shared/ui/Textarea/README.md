@@ -29,3 +29,7 @@ onChange={(e) => setText(e.target.value)}
 error={hasError(text)}
 errorMessage={getErrorMessage(text)}
 />
+
+### UI-02: общие состояния
+
+Textarea использует web-токены геометрии и обе темы UI-01, сохраняет `min-height: 120px`, resize и native props. Явный `id` имеет приоритет; generated id связывает label/helper с полем. `error` оставляет видимый клавиатурный фокус, а `errorMessage` показывает сам текст ошибки без английского CSS-префикса. Длинные helper/error переносятся в потоке, `disabled` сохраняет нативную блокировку.

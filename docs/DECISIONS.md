@@ -372,3 +372,9 @@ PR10 manual QA follow-up: notification SSE heartbeat изменён с30 на15�
 Сырая палитра сохранена; web-only семантические роли позволяют отдельно менять поверхности/текст и наследуются body portals. Shared CSS использует прежние fallback, admin не переключается. Визуальный источник — изображения карточки UI-01; согласованы коррекции контраста: синий filled #2563EB с белым текстом, light secondary #526177, text-status error #F87171/#B91C1C и success #4ADE80/#15803D (dark/light). Основные signal colors остаются из референса. Фото/видео/emoji не инвертируются. UI-02—UI-08 сохраняют отдельный scope компоновки и визуального рефакторинга. Реализация не означает приёмку.
 
 UI-01 review corrections14.12 согласованы: light accent-text #1D4ED8 на accent-soft; собственные receipt/waveform используют отдельные non-text indicator roles (3:1), не подменяя мелкий текст. Выбранные реакции сохраняют on-accent text и явный inset marker, фон отличается от невыбранных.
+
+## 2026-12-14 — UI-02: геометрия контролов
+
+Владелец согласовал UI-kit по профильным референсам: базовые controls40px/radius8px, dialog radius12px, coarse pointer44px. Web geometry vars дополняют цветовые роли UI-01; text/sidebar Button сохраняют компактное использование. Disabled href не вызывает consumer callback. Native dialog внутри showModal и optional Input.rightIconLabel согласованы в плане. Admin/shared language select и компоновка экранов остаются вне задачи.
+
+UI-02 review corrections согласованы: disabled Link заменяется anchor без href, чтобы блокировать auxclick/context-menu переходы; исчезающее меню перед global dialog переводит фокус на стабильный actions trigger. Ошибка button-календаря сообщается через aria-describedby, aria-invalid остаётся у текстового Input.

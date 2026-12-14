@@ -1,4 +1,6 @@
-import { ChangeEvent, ReactNode } from 'react';
+'use client';
+
+import { useId, type ChangeEvent, type ReactNode } from 'react';
 import styles from './Input.module.scss';
 
 export type InputProps = {
@@ -15,6 +17,7 @@ export type InputProps = {
 
   leftIcon?: ReactNode;
   rightIcon?: ReactNode;
+  rightIconLabel?: string;
   onLeftIconClick?: () => void;
   onRightIconClick?: () => void;
 };
@@ -32,10 +35,13 @@ export const Input = ({
   readonly = false,
   leftIcon,
   rightIcon,
+  rightIconLabel,
   onLeftIconClick,
   onRightIconClick,
 }: InputProps) => {
-  const inputId = id ?? label?.replace(/\s+/g, '_').toLowerCase();
+  const generatedId = useId();
+  const inputId = id ?? `input-${generatedId}`;
+  const errorId = `${inputId}-error`;
 
   const handleChange = (e: ChangeEvent<HTMLInputElement>) => {
     onChange?.(e.target.value);
@@ -67,16 +73,22 @@ export const Input = ({
       )}
 
       <div className={`${styles.input_box} ${blockClassName}`}>
-        {leftIcon && (
-          <button
-            type="button"
-            className={styles.search_icon}
-            onClick={onLeftIconClick}
-            disabled={disabled}
-          >
-            {leftIcon}
-          </button>
-        )}
+        {leftIcon &&
+          (onLeftIconClick ? (
+            <button
+              type="button"
+              className={styles.search_icon}
+              onClick={onLeftIconClick}
+              aria-label={label}
+              disabled={disabled}
+            >
+              {leftIcon}
+            </button>
+          ) : (
+            <span className={styles.search_icon} aria-hidden>
+              {leftIcon}
+            </span>
+          ))}
 
         <input
           id={inputId}
@@ -88,21 +100,33 @@ export const Input = ({
           onChange={handleChange}
           dir={dir}
           readOnly={readonly}
+          aria-invalid={Boolean(error) || undefined}
+          aria-describedby={error ? errorId : undefined}
         />
 
-        {rightIcon && (
-          <button
-            type="button"
-            className={styles.pass_icon}
-            onClick={onRightIconClick}
-            disabled={disabled}
-          >
-            {rightIcon}
-          </button>
-        )}
+        {rightIcon &&
+          (onRightIconClick ? (
+            <button
+              type="button"
+              className={styles.pass_icon}
+              onClick={onRightIconClick}
+              aria-label={rightIconLabel ?? label}
+              disabled={disabled}
+            >
+              {rightIcon}
+            </button>
+          ) : (
+            <span className={styles.pass_icon} aria-hidden>
+              {rightIcon}
+            </span>
+          ))}
       </div>
 
-      {error && <span className={styles.input_text_error}>{error}</span>}
+      {error && (
+        <span id={errorId} className={styles.input_text_error}>
+          {error}
+        </span>
+      )}
     </div>
   );
 };

@@ -1,6 +1,7 @@
 @use '@/shared/styles/tokens/colors' as *;
 @use '@/shared/styles/tokens/typography' as *;
 @use '@/shared/styles/tokens/themes' as *;
+@use '@/shared/styles/tokens/controls' as *;
 
 :root {
   --header-h: 72px;

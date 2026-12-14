@@ -57,6 +57,7 @@ export const Tab: React.FC<TabProps> = ({
 
   return (
     <button
+      type="button"
       id={id}
       role="tab"
       aria-selected={selected}
@@ -78,7 +79,7 @@ export const Tab: React.FC<TabProps> = ({
 
 export const TabsContainer: React.FC<TabsContainerProps> = ({ children, className = '' }) => {
   return (
-    <div className={`${styles.tabsContainer} ${className}`} role="tablist">
+    <div className={`${styles.tabs_container} ${className}`} role="tablist">
       {children}
     </div>
   );

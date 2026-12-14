@@ -1,0 +1,16 @@
+:root {
+  --web-control-height: 40px;
+  --web-control-radius: 8px;
+  --web-control-padding: 12px;
+  --web-button-padding: 16px;
+  --web-control-gap: 8px;
+  --web-icon-target: 36px;
+  --web-dialog-radius: 12px;
+}
+
+@media (pointer: coarse) {
+  :root {
+    --web-control-height: 44px;
+    --web-icon-target: 44px;
+  }
+}

@@ -1,14 +1,11 @@
-import { useEffect, useRef, useState } from 'react';
+'use client';
+
+import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { Icon } from '@/shared/ui/Icon';
 import clsx from 'clsx';
 import styles from './Select.module.scss';
 
-type SelectOption = {
-  title: string;
-  value: string;
-  icon?: React.ReactNode;
-};
-
+type SelectOption = { title: string; value: string; icon?: ReactNode };
 type SelectPropsType<TValue extends string = string> = {
   className?: string;
   options: Array<SelectOption & { value: TValue }>;
@@ -28,118 +25,165 @@ export const Select = <TValue extends string = string>({
   label,
   className,
 }: SelectPropsType<TValue>) => {
-  const rootRef = useRef<HTMLDivElement | null>(null);
-  const buttonRef = useRef<HTMLButtonElement | null>(null);
-
+  const id = useId();
+  const rootRef = useRef<HTMLDivElement>(null);
+  const buttonRef = useRef<HTMLButtonElement>(null);
+  const listRef = useRef<HTMLUListElement>(null);
   const [isOpen, setIsOpen] = useState(false);
   const [activeIndex, setActiveIndex] = useState(0);
+  const expanded = isOpen && !disabled && options.length > 0;
+  const currentIndex = Math.max(0, Math.min(activeIndex, options.length - 1));
+  const selectedOption = options.find((option) => option.value === value);
+  const selectedTitle = selectedOption?.title ?? placeholder;
+  const listId = `${id}-list`;
+  const labelId = `${id}-label`;
+  const valueId = `${id}-value`;
 
   useEffect(() => {
-    if (!isOpen) return;
-
-    const handler = (event: MouseEvent) => {
-      const target = event.target as Node;
-      const clickedInside = rootRef.current?.contains(target);
-      if (!clickedInside) setIsOpen(false);
+    if (!expanded) return;
+    listRef.current?.focus();
+    const outside = (event: MouseEvent) => {
+      if (!rootRef.current?.contains(event.target as Node)) setIsOpen(false);
     };
-
-    document.addEventListener('click', handler);
-
-    return () => document.removeEventListener('click', handler);
-  }, [isOpen]);
+    document.addEventListener('click', outside);
+    return () => document.removeEventListener('click', outside);
+  }, [expanded]);
 
   useEffect(() => {
-    if (!isOpen) return;
+    if (expanded) listRef.current?.children[currentIndex]?.scrollIntoView({ block: 'nearest' });
+  }, [expanded, currentIndex]);
 
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        setIsOpen(false);
-      }
-    };
-
-    document.addEventListener('keydown', onKeyDown);
-
-    return () => document.removeEventListener('keydown', onKeyDown);
-  }, [isOpen]);
-
-  const selectedOption = options.find((o) => o.value === value);
-
-  const selectedTitle = selectedOption ? selectedOption.title : placeholder;
-
-  const selectValue = (value: TValue) => {
-    if (disabled) return;
+  const close = () => {
     setIsOpen(false);
-    onChange?.(value);
     buttonRef.current?.focus();
   };
-
-  const handleKeyDown = (e: React.KeyboardEvent<HTMLButtonElement>) => {
+  const open = () => {
+    if (disabled || !options.length) return;
+    setActiveIndex(
+      Math.max(
+        0,
+        options.findIndex((option) => option.value === value),
+      ),
+    );
+    setIsOpen(true);
+  };
+  const selectValue = (nextValue: TValue) => {
     if (disabled) return;
-
-    switch (e.key) {
+    close();
+    onChange?.(nextValue);
+  };
+  const handleListKeyDown = (event: KeyboardEvent<HTMLUListElement>) => {
+    if (disabled) return;
+    switch (event.key) {
       case 'ArrowDown':
-        e.preventDefault();
-        setIsOpen(true);
-        setActiveIndex((i) => Math.min(i + 1, options.length - 1));
+        event.preventDefault();
+        setActiveIndex(Math.min(currentIndex + 1, options.length - 1));
         break;
-
       case 'ArrowUp':
-        e.preventDefault();
-        setActiveIndex((i) => Math.max(i - 1, 0));
+        event.preventDefault();
+        setActiveIndex(Math.max(currentIndex - 1, 0));
         break;
-
-      case 'Enter': {
-        if (!isOpen) return;
-        e.preventDefault();
-        const option = options[activeIndex];
-        if (option) selectValue(option.value);
+      case 'Enter':
+      case ' ':
+        event.preventDefault();
+        if (options[currentIndex]) selectValue(options[currentIndex].value);
         break;
-      }
-
       case 'Escape':
-        setIsOpen(false);
-        buttonRef.current?.focus();
+        event.preventDefault();
+        event.stopPropagation();
+        close();
+        break;
+      case 'Tab':
+        if (event.shiftKey) {
+          event.preventDefault();
+          close();
+        }
         break;
     }
   };
 
   return (
-    <div data-open={isOpen} className={clsx(styles.root, className)} ref={rootRef}>
-      {label && <span className={`regular_text_14 ${styles.label_title}`}>{label}</span>}
+    <div
+      data-open={expanded}
+      className={clsx(styles.root, className)}
+      ref={rootRef}
+      onBlur={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget)) setIsOpen(false);
+      }}
+    >
+      {label && (
+        <span id={labelId} className={styles.label_title}>
+          {label}
+        </span>
+      )}
       <button
+        type="button"
         className={styles.trigger}
         aria-haspopup="listbox"
-        aria-expanded={isOpen}
-        onClick={() => !disabled && setIsOpen(!isOpen)}
-        onKeyDown={(e) => handleKeyDown(e)}
+        aria-expanded={expanded}
+        aria-controls={expanded ? listId : undefined}
+        aria-labelledby={label ? `${labelId} ${valueId}` : valueId}
+        onClick={() => (expanded ? close() : open())}
+        onKeyDown={(event) => {
+          if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+            event.preventDefault();
+            open();
+          }
+        }}
         ref={buttonRef}
         disabled={disabled}
         title={selectedTitle}
       >
         <span className={styles.value_wrapper}>
-          {selectedOption?.icon && <span className={styles.icon}>{selectedOption.icon}</span>}
-          <span className={`regular_text_16 ${styles.label}`} title={selectedTitle}>
+          {selectedOption?.icon && (
+            <span className={styles.icon} aria-hidden>
+              {selectedOption.icon}
+            </span>
+          )}
+          <span id={valueId} className={styles.label}>
             {selectedTitle}
           </span>
         </span>
-        <Icon className={styles.arrow} iconId={'arrow-ios-Down-outline'} />
+        <span aria-hidden>
+          <Icon className={styles.arrow} iconId="arrow-ios-Down-outline" />
+        </span>
       </button>
-
-      {isOpen && (
-        <ul className={styles.list} role="listbox">
-          {options.map((o, i) => (
+      {expanded && (
+        <ul
+          id={listId}
+          ref={listRef}
+          className={styles.list}
+          role="listbox"
+          tabIndex={-1}
+          aria-labelledby={label ? labelId : valueId}
+          aria-activedescendant={`${id}-option-${currentIndex}`}
+          onKeyDown={handleListKeyDown}
+        >
+          {options.map((option, index) => (
             <li
-              className={`regular_text_16 ${styles.option}`}
-              data-active={i === activeIndex}
-              data-selected={o.value === value}
+              id={`${id}-option-${index}`}
+              className={styles.option}
+              data-active={index === currentIndex}
+              data-selected={option.value === value}
               role="option"
-              aria-selected={o.value === value}
-              key={o.value}
-              onClick={() => selectValue(o.value)}
-              title={o.title}
+              aria-selected={option.value === value}
+              key={option.value}
+              onMouseDown={(event) => event.preventDefault()}
+              onMouseMove={() => setActiveIndex(index)}
+              onClick={() => selectValue(option.value)}
+              title={option.title}
             >
-              {o.icon && <span className={styles.icon}>{o.icon}</span>}
-              {o.title}
+              {option.icon && (
+                <span className={styles.icon} aria-hidden>
+                  {option.icon}
+                </span>
+              )}
+              <span className={styles.option_label}>{option.title}</span>
+              <span className={styles.marker} aria-hidden>
+                {option.value === value && (
+                  <Icon iconId="checkmark-outline" width="20" height="20" />
+                )}
+              </span>
             </li>
           ))}
         </ul>

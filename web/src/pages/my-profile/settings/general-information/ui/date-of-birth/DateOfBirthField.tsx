@@ -2,6 +2,8 @@
 
 import { type ReactNode, useMemo, useState } from 'react';
 import { DatePicker } from '@/shared/ui/DatePicker';
+import { useDictionary } from 'next-intlayer';
+import calendarContent from '@/shared/ui/DatePicker/DatePicker.content';
 import { Icon } from '@/shared/ui/Icon';
 import { Input } from '@/shared/ui/Input';
 import { formatDateOfBirthInputValue, parseDateOfBirthInputValue } from '../../model/dateOfBirth';
@@ -24,6 +26,7 @@ export const DateOfBirthField = ({
   disabled = false,
   onChange,
 }: DateOfBirthFieldProps) => {
+  const calendarText = useDictionary(calendarContent);
   const [isDatePickerOpen, setIsDatePickerOpen] = useState(false);
   const selectedDate = useMemo(() => parseDateOfBirthInputValue(value), [value]);
 
@@ -41,6 +44,7 @@ export const DateOfBirthField = ({
         placeholder={placeholder}
         error={error}
         disabled={disabled}
+        rightIconLabel={`${label}: ${calendarText.calendar.value}`}
         rightIcon={<Icon iconId="calendar-outline" width="20" height="20" />}
         onRightIconClick={() => {
           if (!disabled) setIsDatePickerOpen(true);
