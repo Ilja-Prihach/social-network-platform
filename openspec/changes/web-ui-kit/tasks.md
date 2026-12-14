@@ -29,7 +29,7 @@
 
 ## 2. Input и встроенные icon actions — commit2
 
-- [ ] 2.1 Обновить shared/ui/Input/{Input.tsx,Input.module.scss}: геометрия, text/focus/error/disabled, уникальный generated id с приоритетом explicit id и связанные invalid/error attributes. Добавить только optional rightIconLabel. Обновить features/auth/input-password/ui/InputPassword.tsx и pages/my-profile/settings/general-information/ui/date-of-birth/DateOfBirthField.tsx: смысловые названия правых кнопок из6locales в соответствующих *.content.ts. Завершение: экспорт InputProps совместим, value/onChange/readonly/dir сохранены; repeated labels/ReactNode error/password toggle/calendar/disabled прописаны в manual matrix. Никаких левых icon props про запас.
+- [x] 2.1 Обновить shared/ui/Input/{Input.tsx,Input.module.scss}: геометрия, text/focus/error/disabled, уникальный generated id с приоритетом explicit id и связанные invalid/error attributes. Добавить только optional rightIconLabel. Обновить features/auth/input-password/ui/InputPassword.tsx и pages/my-profile/settings/general-information/ui/date-of-birth/DateOfBirthField.tsx: смысловые названия правых кнопок из6locales в соответствующих *.content.ts. Завершение: экспорт InputProps совместим, value/onChange/readonly/dir сохранены; repeated labels/ReactNode error/password toggle/calendar/disabled прописаны в manual matrix. Никаких левых icon props про запас.
 
 ## 3. Textarea — commit3
 

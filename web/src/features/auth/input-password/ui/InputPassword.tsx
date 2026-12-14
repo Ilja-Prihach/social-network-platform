@@ -1,12 +1,18 @@
 'use client';
 
 import { useState } from 'react';
+import { useDictionary } from 'next-intlayer';
+import content from './input-password.content';
 import { Input, InputProps } from '@/shared/ui/Input/Input';
 import { Icon } from '@/shared/ui/Icon/Icon';
 
-type InputPasswordProps = Omit<InputProps, 'type' | 'rightIcon' | 'onRightIconClick'>;
+type InputPasswordProps = Omit<
+  InputProps,
+  'type' | 'rightIcon' | 'onRightIconClick' | 'rightIconLabel'
+>;
 
 export const InputPassword = (props: InputPasswordProps) => {
+  const text = useDictionary(content);
   const [showPassword, setShowPassword] = useState(false);
 
   return (
@@ -20,6 +26,7 @@ export const InputPassword = (props: InputPasswordProps) => {
           height="20px"
         />
       }
+      rightIconLabel={showPassword ? text.hide.value : text.show.value}
       onRightIconClick={() => setShowPassword((prev) => !prev)}
     />
   );
