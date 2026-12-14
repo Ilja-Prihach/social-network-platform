@@ -46,7 +46,7 @@ const AppShellContent = ({ children, initialMe }: AppShellContentProps) => {
         <ModalWindow />
         <AppFrame
           header={<Header initialMe={initialMe} />}
-          sidebar={showSidebar ? <Sidebar /> : undefined}
+          sidebar={showSidebar ? <Sidebar profileId={resolvedMe?.profileId} /> : undefined}
           sidebarFallback={
             showSidebarSkeleton ? (
               <div className={styles.sidebar_skeleton} aria-hidden>

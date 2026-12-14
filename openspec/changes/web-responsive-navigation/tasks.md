@@ -39,7 +39,7 @@
 
 ## 5. Активный маршрут — commit5
 
-- [ ] 5.1 Добавить web/src/widgets/sidebar/model/navigation.ts; подключить в Sidebar.tsx useLocale/aria-current и optional profileId из resolvedMe AppShell. Сохранить href и Button localization. Добавить web/tests/navigation-state.test.mjs: locale/default/root feed/nested/boundaries/trailing slash/own-vs-other id. Завершение: pure helper покрывает эти случаи; новый API query/router не добавлен, свои/чужие профили не смешаны. Тест запускается в итоговом проходе.
+- [x] 5.1 Добавить web/src/widgets/sidebar/model/navigation.ts; подключить в Sidebar.tsx useLocale/aria-current и optional profileId из resolvedMe AppShell. Сохранить href и Button localization. Добавить web/tests/navigation-state.test.mjs: locale/default/root feed/nested/boundaries/trailing slash/own-vs-other id. Завершение: pure helper покрывает эти случаи; новый API query/router не добавлен, свои/чужие профили не смешаны. Тест запускается в итоговом проходе.
 
 ## 6. Skeleton — commit6
 
