@@ -31,7 +31,7 @@
 
 ## План и работа команды
 
-Текущая задача — UI-02: общие web-контролы по референсам. Код в ветке feat/ui-kit; итоговое review и согласованные исправления завершены, адресные проверки и production-сборка прошли. Локальная версия готова к ручной приёмке, ограничения — в журнале проверок. [OpenSpec план](../openspec/changes/web-ui-kit/tasks.md), [статус](project-status.md), [референсы](design/ui-backlog-v2/README.md). UI-01/PR46 вмержен по сообщению владельца.
+Текущая задача — UI-03: адаптивная шапка/сайдбар по референсам и согласованная нижняя панель5+3. Код в feat/ui-navigation; итоговое review/приёмка впереди. [План](../openspec/changes/web-responsive-navigation/tasks.md), [статус](project-status.md), [референсы](design/ui-backlog-v2/README.md). UI-02/PR47 merged по сообщению владельца.
 
 PR30 переходов из уведомлений вмержен по подтверждению владельца. Текущая задача — персональная лента: backend, SSR/client/cache и loading/empty/error/retry подключены; локальные проверки пройдены, ручная приёмка впереди. Сценарии — [персональная лента](features/personal-feed.md). План — [OpenSpec](../openspec/changes/restore-personal-feed/tasks.md), текущий результат — [project-status](project-status.md). Правила — [комментарии](features/comments.md), контракт — [BFF.md](../BFF.md), состояние — [project-status](project-status.md), результаты — [история](verification-history.md), задачи — [доска](https://github.com/users/Ilja-Prihach/projects/2).
 

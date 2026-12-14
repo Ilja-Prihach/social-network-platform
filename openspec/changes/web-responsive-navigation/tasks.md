@@ -47,7 +47,7 @@
 
 ## 7. Height consumers и документы — commit7
 
-- [ ] 7.1 Только mechanical occupied-height интеграция в web/src/widgets/messenger/ui/Messenger.module.scss, pages/profile-id/ui/ProfileDetailsPage.module.scss и pages/profile-follows/ui/ProfileFollowsPage.module.scss; Settings Save использует AppFrame bottom reserve. Завершение: composer/scrollers учитывают новую bottom height/safe один раз, короткая высота допускает vertical scroll; компоновка экранов UI-04/05/07 не менялась. Обновить docs/{architecture,project-status,README}.md по факту, план отделён от приёмки.
+- [x] 7.1 Только mechanical occupied-height интеграция в web/src/widgets/messenger/ui/Messenger.module.scss, pages/profile-id/ui/ProfileDetailsPage.module.scss и pages/profile-follows/ui/ProfileFollowsPage.module.scss; Settings Save использует AppFrame bottom reserve. Завершение: composer/scrollers учитывают новую bottom height/safe один раз, короткая высота допускает vertical scroll; компоновка экранов UI-04/05/07 не менялась. Обновить docs/{architecture,project-status,README}.md по факту, план отделён от приёмки.
 
 ## 8. Итоговый review и узкие проверки
 
