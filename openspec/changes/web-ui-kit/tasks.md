@@ -53,7 +53,7 @@
 
 ## 8. Alert и завершение интеграции — commit8
 
-- [ ] 8.1 Обновить shared/ui/Alert/{Alert.tsx,Alert.module.scss}; добавить colocated alert.content.ts для именованного закрытия6locales. Сохранить showAlert и4сек/variants; сделать текст/status marker/close доступными, ширину/перенос подходящими360px. Завершение: manual checklist для success/error/notification и AvatarUploadModal alertStyles consumer; нет новой очереди/timer framework. Обновить docs/project-status.md/docs/README.md по факту, отделяя готовый код от review/приёмки.
+- [x] 8.1 Обновить shared/ui/Alert/{Alert.tsx,Alert.module.scss}; добавить colocated alert.content.ts для именованного закрытия6locales. Сохранить showAlert и4сек/variants; сделать текст/status marker/close доступными, ширину/перенос подходящими360px. Завершение: manual checklist для success/error/notification и AvatarUploadModal alertStyles consumer; нет новой очереди/timer framework. Обновить docs/project-status.md/docs/README.md по факту, отделяя готовый код от review/приёмки.
 
 ## 9. Один итоговый проход
 
