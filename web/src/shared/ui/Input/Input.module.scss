@@ -37,10 +37,6 @@
     opacity: 1;
   }
 
-  &:hover:not(:disabled) {
-    border-color: var(--web-text);
-  }
-
   &:focus-visible {
     outline: 2px solid var(--web-accent-text);
     outline-offset: 2px;
@@ -51,6 +47,10 @@
     color: var(--web-text-disabled);
     background: var(--web-surface-raised);
   }
+
+  &:hover:not(:disabled, .error) {
+    border-color: var(--web-text);
+  }
 }
 
 .input_element_search {
@@ -59,6 +59,14 @@
 
 .input_element_pass {
   padding-right: calc(var(--web-icon-target) + 8px);
+}
+
+.search_icon {
+  inset-inline-start: 1px;
+}
+
+.pass_icon {
+  inset-inline-end: 1px;
 }
 
 .search_icon,
@@ -93,16 +101,8 @@ button.pass_icon {
   cursor: pointer;
 }
 
-.search_icon {
-  inset-inline-start: 1px;
-}
-
-.pass_icon {
-  inset-inline-end: 1px;
-}
-
 .error,
-.block_error .input_element {
+.block_error .input_element.error {
   border-color: var(--web-error-text);
 }
 

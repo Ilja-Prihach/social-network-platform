@@ -68,6 +68,14 @@
   }
 }
 
+.text {
+  color: var(--web-accent-text);
+}
+
+.sidebar {
+  color: var(--web-text);
+}
+
 .text,
 .sidebar {
   min-height: 0;
@@ -85,14 +93,6 @@
   &:active:not(:disabled, .disabled) {
     background: var(--web-pressed);
   }
-}
-
-.text {
-  color: var(--web-accent-text);
-}
-
-.sidebar {
-  color: var(--web-text);
 }
 
 .button.disabled,

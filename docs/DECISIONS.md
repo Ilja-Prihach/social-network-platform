@@ -376,3 +376,5 @@ UI-01 review corrections14.12 согласованы: light accent-text #1D4ED8 
 ## 2026-12-14 — UI-02: геометрия контролов
 
 Владелец согласовал UI-kit по профильным референсам: базовые controls40px/radius8px, dialog radius12px, coarse pointer44px. Web geometry vars дополняют цветовые роли UI-01; text/sidebar Button сохраняют компактное использование. Disabled href не вызывает consumer callback. Native dialog внутри showModal и optional Input.rightIconLabel согласованы в плане. Admin/shared language select и компоновка экранов остаются вне задачи.
+
+UI-02 review corrections согласованы: disabled Link заменяется anchor без href, чтобы блокировать auxclick/context-menu переходы; исчезающее меню перед global dialog переводит фокус на стабильный actions trigger. Ошибка button-календаря сообщается через aria-describedby, aria-invalid остаётся у текстового Input.

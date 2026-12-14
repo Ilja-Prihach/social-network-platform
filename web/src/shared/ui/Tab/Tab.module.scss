@@ -29,17 +29,17 @@
     background: transparent;
   }
 
+  &:focus-visible {
+    outline: 2px solid var(--web-accent-text);
+    outline-offset: -3px;
+  }
+
   &:hover:not(:disabled) {
     background: var(--web-hover);
   }
 
   &:active:not(:disabled) {
     background: var(--web-pressed);
-  }
-
-  &:focus-visible {
-    outline: 2px solid var(--web-accent-text);
-    outline-offset: -3px;
   }
 }
 

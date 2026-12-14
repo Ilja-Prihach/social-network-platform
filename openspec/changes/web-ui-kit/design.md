@@ -78,3 +78,7 @@ ModalWindow.module.scss использует surface, border и overlay из UI-
 
 Этот этап — только план. До кода согласовать design/геометрию, native dialog и один optional rightIconLabel. Нет миграций/резервных копий/runtime restart/проверок приложения на этапе планирования.
 При реализации: координатор сам, небольшие commits только при Git-разрешении; один итоговый review и единый findings packet владельцу до fixes. Один адресный ESLint/Stylelint по diff. Существующие relevant tests только если затронута их логика; не вводить DOM test infrastructure/зависимости и не писать зеркальные тесты ради формальности. Нетривиальную выделенную логику проверять existing node:test; DOM/keyboard/focus вручную владельцем. Один web production build после review/согласованных fixes; без дублирующего typecheck/full suites/admin build при web-only diff. PR отдельно после апрува. Подробные findings не копировать в карточку.
+
+## Owner Approval and Review Corrections
+
+14.12 владелец принял план командой «делай», затем разрешил пакет4 review fixes. Геометрия/native dialog/rightIconLabel реализованы; disabled anchor не содержит href, comment-menu trigger стабилизирует native focus return, selector order исправлен без изменения lint rules, DatePicker button не использует неподдержанный aria-invalid. Итоговые checks и ограничение sandbox build — docs/verification-history.md. Ручная приёмка/PR отдельно.
