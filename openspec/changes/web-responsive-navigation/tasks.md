@@ -35,7 +35,7 @@
 
 ## 4. Sidebar 5+3 — commit4
 
-- [ ] 4.1 Обновить packages/layout-ui/src/sidebar-shell/SidebarShell.module.scss только web branch и web/src/widgets/sidebar/ui/Sidebar/Sidebar.module.scss: desktop240/16px padding, selected/hover/focus; mobile semantic ul5+2+1 в grid areas5+3, height144+safe, wrapping labels/min-width0. Завершение: все8пунктов видны без horizontal scroll, unread99+ не толкает label, selected marker остаётся при focus, logout в прежней группе.
+- [x] 4.1 Обновить packages/layout-ui/src/sidebar-shell/SidebarShell.module.scss только web branch и web/src/widgets/sidebar/ui/Sidebar/Sidebar.module.scss: desktop240/16px padding, selected/hover/focus; mobile semantic ul5+2+1 в grid areas5+3, height144+safe, wrapping labels/min-width0. Завершение: все8пунктов видны без horizontal scroll, unread99+ не толкает label, selected marker остаётся при focus, logout в прежней группе.
 
 ## 5. Активный маршрут — commit5
 
