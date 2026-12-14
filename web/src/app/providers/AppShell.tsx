@@ -56,9 +56,12 @@ const AppShellContent = ({ children, initialMe }: AppShellContentProps) => {
                   ))}
                 </div>
                 <div className={styles.sidebar_skeleton_group}>
-                  {Array.from({ length: 3 }).map((_, index) => (
+                  {Array.from({ length: 2 }).map((_, index) => (
                     <div key={`sidebar-tools-${index}`} className={styles.sidebar_skeleton_item} />
                   ))}
+                </div>
+                <div className={styles.sidebar_skeleton_footer}>
+                  <div className={styles.sidebar_skeleton_item} />
                 </div>
               </div>
             ) : undefined

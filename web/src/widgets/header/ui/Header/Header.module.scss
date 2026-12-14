@@ -24,14 +24,14 @@
 }
 
 .header_skeleton_circle {
-  width: 24px;
-  height: 24px;
+  width: var(--web-header-control-size);
+  height: var(--web-header-control-size);
   border-radius: 50%;
 }
 
 .header_skeleton_button {
   width: 110px;
-  height: 32px;
+  height: var(--web-header-control-size);
   border-radius: 6px;
 }
 
@@ -67,7 +67,7 @@
   display: grid;
   place-items: center;
   flex: 0 0 32px;
-  height: 32px;
+  height: var(--web-header-control-size);
   border-radius: 8px;
   background: var(--web-accent-fill);
   color: var(--web-on-accent);
@@ -117,5 +117,12 @@
   .action_button {
     min-width: 0;
     white-space: normal;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .header_skeleton_circle::after,
+  .header_skeleton_button::after {
+    animation: none;
   }
 }

@@ -43,7 +43,7 @@
 
 ## 6. Skeleton — commit6
 
-- [ ] 6.1 Привести AppShell skeleton кdesktop240 и mobile5+3 с теми же metrics; Header skeleton к40/44px targets и auth row. Завершение: skeleton aria-hidden и не содержит реальные protected actions, смена loading state не вызывает независимых offsets/remount providers. Не трогать auth/cache logic.
+- [x] 6.1 Привести AppShell skeleton кdesktop240 и mobile5+3 с теми же metrics; Header skeleton к40/44px targets и auth row. Завершение: skeleton aria-hidden и не содержит реальные protected actions, смена loading state не вызывает независимых offsets/remount providers. Не трогать auth/cache logic.
 
 ## 7. Height consumers и документы — commit7
 
