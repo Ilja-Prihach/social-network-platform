@@ -30,37 +30,43 @@ const AppShellContent = ({ children, initialMe }: AppShellContentProps) => {
   const resolvedMe = me === undefined ? initialMe : me;
   const authResolved = initialMe !== undefined || !isPending;
   useSessionActivity(me);
-  usePushSessionSync(me===undefined?undefined:me?.userId??null);
+  usePushSessionSync(me === undefined ? undefined : (me?.userId ?? null));
   const showSidebar = Boolean(resolvedMe);
   const showSidebarSkeleton = !authResolved;
 
   return (
     <MessagingRealtimeProvider key={me?.userId ?? 'guest'} viewer={me ?? null}>
-      <Alert />
-      <SvgSprite />
-      <ModalWindow />
-      <AppFrame
-        header={<Header initialMe={initialMe} />}
-        sidebar={showSidebar ? <Sidebar /> : undefined}
-        sidebarFallback={
-          showSidebarSkeleton ? (
-            <div className={styles.sidebar_skeleton} aria-hidden>
-              <div className={styles.sidebar_skeleton_group}>
-                {Array.from({ length: 5 }).map((_, index) => (
-                  <div key={`sidebar-main-${index}`} className={styles.sidebar_skeleton_item} />
-                ))}
-              </div>
-              <div className={styles.sidebar_skeleton_group}>
-                {Array.from({ length: 3 }).map((_, index) => (
-                  <div key={`sidebar-tools-${index}`} className={styles.sidebar_skeleton_item} />
-                ))}
-              </div>
-            </div>
-          ) : undefined
-        }
+      <div
+        className={styles.shell}
+        data-web-shell
+        data-sidebar={showSidebar || showSidebarSkeleton}
       >
-        {children}
-      </AppFrame>
+        <Alert />
+        <SvgSprite />
+        <ModalWindow />
+        <AppFrame
+          header={<Header initialMe={initialMe} />}
+          sidebar={showSidebar ? <Sidebar /> : undefined}
+          sidebarFallback={
+            showSidebarSkeleton ? (
+              <div className={styles.sidebar_skeleton} aria-hidden>
+                <div className={styles.sidebar_skeleton_group}>
+                  {Array.from({ length: 5 }).map((_, index) => (
+                    <div key={`sidebar-main-${index}`} className={styles.sidebar_skeleton_item} />
+                  ))}
+                </div>
+                <div className={styles.sidebar_skeleton_group}>
+                  {Array.from({ length: 3 }).map((_, index) => (
+                    <div key={`sidebar-tools-${index}`} className={styles.sidebar_skeleton_item} />
+                  ))}
+                </div>
+              </div>
+            ) : undefined
+          }
+        >
+          {children}
+        </AppFrame>
+      </div>
     </MessagingRealtimeProvider>
   );
 };

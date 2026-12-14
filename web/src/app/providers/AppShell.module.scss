@@ -1,3 +1,31 @@
+.shell {
+  display: contents;
+
+  --header-h: 72px;
+  --web-sidebar-width: 240px;
+  --web-bottom-nav-height: 0px;
+  --web-safe-bottom: 0px;
+  --web-bottom-nav-occupied: calc(var(--web-bottom-nav-height) + var(--web-safe-bottom));
+  --web-header-control-size: 40px;
+}
+
+@media (pointer: coarse) {
+  .shell {
+    --web-header-control-size: 44px;
+  }
+}
+
+@media (width <= 760px) {
+  .shell[data-sidebar='true'] {
+    --web-bottom-nav-height: 144px;
+    --web-safe-bottom: env(safe-area-inset-bottom, 0px);
+  }
+
+  .shell:has([data-header-auth-layout='true']) {
+    --header-h: 124px;
+  }
+}
+
 .sidebar_skeleton {
   width: 280px;
   padding: 24px 20px;
