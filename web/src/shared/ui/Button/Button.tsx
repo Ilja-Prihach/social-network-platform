@@ -45,15 +45,23 @@ export const Button = ({
     const linkProps = props as AnchorHTMLAttributes<HTMLAnchorElement>;
 
     const handleClick = (e: React.MouseEvent<HTMLAnchorElement>) => {
-      if (disabled) e.preventDefault();
+      if (disabled) {
+        e.preventDefault();
+        return;
+      }
       linkProps.onClick?.(e);
     };
     const localizedHref = getLocalizedUrl(href, locale); // 👈 добавляем префикс
 
-    console.log('BTN', { locale, href, localizedHref });
-
     return (
-      <Link href={localizedHref} className={classes} {...linkProps} onClick={handleClick}>
+      <Link
+        href={localizedHref}
+        className={classes}
+        {...linkProps}
+        aria-disabled={disabled || linkProps['aria-disabled']}
+        tabIndex={disabled ? -1 : linkProps.tabIndex}
+        onClick={handleClick}
+      >
         {children}
       </Link>
     );
