@@ -41,7 +41,7 @@
 
 ## 5. DatePicker — commit5
 
-- [ ] 5.1 Обновить shared/ui/DatePicker/{DatePicker.tsx,DatePicker.module.scss,README.ru.md}: согласованная геометрия trigger/popup, viewport bounds, label/error binding и различимые today/range/selected/focus/disabled. Сохранить всю date arithmetic, locale/first weekday, range/single/presets/min/max и controlled open/renderTrigger=false. Завершение: DateOfBirthField с текстовым вводом и icon opening, а также существующий DatePickerPreview с trigger входят в manual matrix; исходная validation/model не менялась. README описывает актуальные клавиши/границы popup.
+- [x] 5.1 Обновить shared/ui/DatePicker/{DatePicker.tsx,DatePicker.module.scss,README.ru.md}: согласованная геометрия trigger/popup, viewport bounds, label/error binding и различимые today/range/selected/focus/disabled. Сохранить всю date arithmetic, locale/first weekday, range/single/presets/min/max и controlled open/renderTrigger=false. Завершение: DateOfBirthField с текстовым вводом и icon opening, а также существующий DatePickerPreview с trigger входят в manual matrix; исходная validation/model не менялась. README описывает актуальные клавиши/границы popup.
 
 ## 6. Tab — commit6
 

@@ -1,7 +1,7 @@
 'use client';
 
 import { useDictionary, useLocale } from 'next-intlayer';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import type { KeyboardEvent as ReactKeyboardEvent } from 'react';
 import datePickerContent from './DatePicker.content';
 import styles from './DatePicker.module.scss';
@@ -133,6 +133,12 @@ export const DatePicker = ({
   isDateDisabled,
 }: DatePickerProps) => {
   const content = useDictionary(datePickerContent);
+  const id = useId();
+  const triggerId = `${id}-trigger`;
+  const labelId = `${id}-label`;
+  const valueId = `${id}-value`;
+  const errorId = `${id}-error`;
+  const popupId = `${id}-popup`;
   const { locale } = useLocale();
 
   const locale_tag = useMemo(() => get_locale_tag(locale), [locale]);
@@ -429,9 +435,12 @@ export const DatePicker = ({
     >
       {renderTrigger && (
         <>
-          <label className={styles.label}>{label ?? fallback_label_text}</label>
+          <label id={labelId} htmlFor={triggerId} className={styles.label}>
+            {label ?? fallback_label_text}
+          </label>
           <button
             ref={trigger_ref}
+            id={triggerId}
             type="button"
             className={`${styles.trigger} ${error ? styles.trigger_error : ''} ${disabled ? styles.trigger_disabled : ''}`}
             onClick={toggle_open}
@@ -439,9 +448,12 @@ export const DatePicker = ({
             disabled={disabled}
             aria-expanded={is_open}
             aria-haspopup="dialog"
-            aria-label={label ?? fallback_label_text}
+            aria-labelledby={`${labelId} ${valueId}`}
+            aria-invalid={Boolean(error) || undefined}
+            aria-describedby={error ? errorId : undefined}
+            aria-controls={is_open ? popupId : undefined}
           >
-            <span className={styles.value}>
+            <span id={valueId} className={styles.value}>
               {to_input_value(value, date_formatter) || placeholder || fallback_placeholder_text}
             </span>
             <span className={styles.icon} aria-hidden>
@@ -457,7 +469,7 @@ export const DatePicker = ({
             </span>
           </button>
           {error && (
-            <span className={styles.error} role="alert">
+            <span id={errorId} className={styles.error} role="alert">
               {error}
             </span>
           )}
@@ -467,6 +479,7 @@ export const DatePicker = ({
       {is_open && (
         <div
           ref={popup_ref}
+          id={popupId}
           className={styles.popup}
           role="dialog"
           aria-modal="false"
