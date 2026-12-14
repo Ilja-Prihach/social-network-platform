@@ -1,8 +1,10 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
+import { useDictionary } from 'next-intlayer';
 import { Button } from '@/shared/ui/Button';
 import { Icon } from '@/shared/ui/Icon';
+import content from './modal.content';
 import styles from './ModalWindow.module.scss';
 
 type ModalOptions = {
@@ -16,77 +18,104 @@ type ModalOptions = {
   onCancel?: () => void;
 };
 
-// глобальная функция для вызова модалки из любого места
-let showModalFunc: (options: ModalOptions) => void;
-
-// функция для вызова модалки
-export const showModal = (options: ModalOptions) => {
-  showModalFunc?.(options);
-};
+let showModalFunc: ((options: ModalOptions) => void) | undefined;
+export const showModal = (options: ModalOptions) => showModalFunc?.(options);
 
 export const ModalWindow = () => {
   const [modalProps, setModalProps] = useState<ModalOptions | null>(null);
 
   useEffect(() => {
-    showModalFunc = (options: ModalOptions) => {
-      setModalProps(options);
+    const show = (options: ModalOptions) => setModalProps(options);
+    showModalFunc = show;
+    return () => {
+      if (showModalFunc === show) showModalFunc = undefined;
     };
   }, []);
 
-  if (!modalProps) return null;
+  return modalProps ? (
+    <GlobalModalDialog options={modalProps} onDismiss={() => setModalProps(null)} />
+  ) : null;
+};
 
-  const handleConfirm = () => {
-    modalProps.onConfirm?.();
-    setModalProps(null);
+function GlobalModalDialog({
+  options,
+  onDismiss,
+}: {
+  options: ModalOptions;
+  onDismiss: () => void;
+}) {
+  const text = useDictionary(content);
+  const id = useId();
+  const dialogRef = useRef<HTMLDialogElement>(null);
+
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (!dialog) return;
+    if (!dialog.open) dialog.showModal();
+    return () => {
+      if (dialog.open) dialog.close();
+    };
+  }, []);
+
+  const dismiss = () => {
+    dialogRef.current?.close();
+    onDismiss();
   };
-
-  const handleCancel = () => {
-    modalProps.onCancel?.();
-    setModalProps(null);
+  const confirm = () => {
+    options.onConfirm?.();
+    dismiss();
+  };
+  const cancel = () => {
+    options.onCancel?.();
+    dismiss();
   };
 
   return (
-    <div className={styles.overlay}>
-      <div className={styles.modal}>
-        <div className={styles.title_wrapper}>
-          {modalProps.title && <h2 className={styles.title}>{modalProps.title}</h2>}
-          <Button variant="text" onClick={() => setModalProps(null)}>
-            <Icon iconId="close-outline" style={{ color: 'var(--web-text)' }} />
-          </Button>
-        </div>
-
-        {modalProps.description && <p className={styles.description}>{modalProps.description}</p>}
-
-        <div className={styles.button_wrapper}>
-          <Button variant={modalProps.confirmVariant || 'primary'} onClick={handleConfirm}>
-            {modalProps.confirmText || 'OK'}
-          </Button>
-          {modalProps.cancelText && (
-            <Button variant={modalProps.cancelVariant || 'text'} onClick={handleCancel}>
-              {modalProps.cancelText}
-            </Button>
-          )}
-        </div>
+    <dialog
+      ref={dialogRef}
+      className={styles.modal}
+      aria-modal="true"
+      aria-labelledby={options.title ? `${id}-title` : undefined}
+      aria-label={options.title ? undefined : text.dialog.value}
+      aria-describedby={options.description ? `${id}-description` : undefined}
+      onCancel={(event) => {
+        event.preventDefault();
+        dismiss();
+      }}
+    >
+      <div className={styles.title_wrapper}>
+        {options.title && (
+          <h2 id={`${id}-title`} className={styles.title}>
+            {options.title}
+          </h2>
+        )}
+        <Button
+          type="button"
+          variant="text"
+          className={styles.close_button}
+          aria-label={text.close.value}
+          onClick={dismiss}
+        >
+          <span aria-hidden>
+            <Icon iconId="close-outline" />
+          </span>
+        </Button>
       </div>
-    </div>
+      {options.description && (
+        <p id={`${id}-description`} className={styles.description}>
+          {options.description}
+        </p>
+      )}
+      <div className={styles.button_wrapper}>
+        <Button type="button" variant={options.confirmVariant ?? 'primary'} onClick={confirm}>
+          {options.confirmText || text.confirm.value}
+        </Button>
+        {options.cancelText && (
+          <Button type="button" variant={options.cancelVariant ?? 'text'} onClick={cancel}>
+            {options.cancelText}
+          </Button>
+        )}
+      </div>
+    </dialog>
   );
-};
-//Пример из тестовой компоненты, где по клику на кнопку вызывается schowModal() и
-// отбражается модальное окно
-// <Button
-//   variant="primary"
-//   onClick={() =>
-//     showModal({
-//       title: 'Email sent',
-//       description: 'We have sent a link to confirm your email to epam@epam.com',
-//     })
-//   }
-// >
-//   open modal
-// </Button>
-
-// Отдельно функция вызова модального окна
-// showModal({
-//       title: 'Email sent',
-//        description: 'We have sent a link to confirm your email to epam@epam.com',
-//})
+}

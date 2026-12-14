@@ -49,7 +49,7 @@
 
 ## 7. Глобальный ModalWindow — commit7
 
-- [ ] 7.1 После согласования native dialog обновить shared/ui/ModalWindow/{ModalWindow.tsx,ModalWindow.module.scss}; создать colocated modal.content.ts для default/close accessible labels6locales. Сохранить showModal options/callbacks и AppShell mount. Native close до удаления DOM, cleanup binding, header/description/actions/backdrop/viewport. Завершение: ручные сценарии sign-out confirm/cancel, avatar delete/cancel, password reset dialog, cross/Escape/focus return; callback вызывается только своим действием и один раз. Не менять messenger MessageDialog и специальные overlays; фактическое архитектурное решение описать в docs/architecture.md.
+- [x] 7.1 После согласования native dialog обновить shared/ui/ModalWindow/{ModalWindow.tsx,ModalWindow.module.scss}; создать colocated modal.content.ts для default/close accessible labels6locales. Сохранить showModal options/callbacks и AppShell mount. Native close до удаления DOM, cleanup binding, header/description/actions/backdrop/viewport. Завершение: ручные сценарии sign-out confirm/cancel, avatar delete/cancel, password reset dialog, cross/Escape/focus return; callback вызывается только своим действием и один раз. Не менять messenger MessageDialog и специальные overlays; фактическое архитектурное решение описать в docs/architecture.md.
 
 ## 8. Alert и завершение интеграции — commit8
 
