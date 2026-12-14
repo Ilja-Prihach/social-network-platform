@@ -31,7 +31,7 @@
 
 ## 3. Compact utilities и панели — commit3
 
-- [ ] 3.1 В packages/i18n-ui/src/{language-select/LanguageSelect.module.scss,select/Select.module.scss} добавить только web/header scoped compact≤1024: visible flag, accessible clipped label, full menu180px/logical end. ThemeSwitcher.module.scss принимает shell control-size с fallback. HeaderNotifications.module.scss заменяет magic right offsets логическими/viewport bounds, без изменения query/mutations/events. Завершение: на360/768 и RTL язык/тема/notification targets доступны; admin baseline не затронут, public props неизменны.
+- [x] 3.1 В packages/i18n-ui/src/{language-select/LanguageSelect.module.scss,select/Select.module.scss} добавить только web/header scoped compact≤1024: visible flag, accessible clipped label, full menu180px/logical end. ThemeSwitcher.module.scss принимает shell control-size с fallback. HeaderNotifications.module.scss заменяет magic right offsets логическими/viewport bounds, без изменения query/mutations/events. Завершение: на360/768 и RTL язык/тема/notification targets доступны; admin baseline не затронут, public props неизменны.
 
 ## 4. Sidebar 5+3 — commit4
 

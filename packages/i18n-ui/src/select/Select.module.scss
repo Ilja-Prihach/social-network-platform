@@ -124,3 +124,46 @@
 .option_active {
   background: var(--web-surface-raised, var(--dark-300-color, #333));
 }
+
+[data-web-shell] [data-header-language] {
+  .trigger {
+    height: var(--web-header-control-size);
+    border-radius: var(--web-control-radius);
+    background: var(--web-input-bg);
+  }
+
+  .list {
+    border-radius: var(--web-control-radius);
+    box-shadow: 0 8px 24px var(--web-shadow);
+  }
+
+  @media (width <= 1024px) {
+    .trigger {
+      padding: 7px;
+      justify-content: center;
+    }
+
+    .label {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      margin: -1px;
+      padding: 0;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+
+    .arrow {
+      display: none;
+    }
+
+    .list {
+      left: auto;
+      right: auto;
+      inset-inline-end: 0;
+      width: 180px;
+      max-width: calc(100vw - 32px);
+    }
+  }
+}
