@@ -1,7 +1,7 @@
 .controls {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 16px;
 }
 
 .actions {
@@ -45,9 +45,6 @@
   animation: header-skeleton-shimmer 1.4s infinite;
 }
 
-:dir(rtl) .actions {
-  direction: ltr;
-}
 
 @keyframes header-skeleton-shimmer {
   0% {
@@ -56,5 +53,69 @@
 
   100% {
     transform: translateX(100%);
+  }
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.brand_icon {
+  display: grid;
+  place-items: center;
+  flex: 0 0 32px;
+  height: 32px;
+  border-radius: 8px;
+  background: var(--web-accent-fill);
+  color: var(--web-on-accent);
+}
+
+.brand_name {
+  overflow: hidden;
+  font-size: 20px;
+  font-weight: 800;
+  line-height: 28px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.utilities {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+@media (width <= 760px) {
+  .controls {
+    display: contents;
+  }
+
+  .brand {
+    gap: 8px;
+  }
+
+  .brand_name {
+    font-size: 14px;
+    line-height: 20px;
+  }
+
+  .utilities {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .actions {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    justify-content: flex-end;
+    min-width: 0;
+  }
+
+  .action_button {
+    min-width: 0;
+    white-space: normal;
   }
 }

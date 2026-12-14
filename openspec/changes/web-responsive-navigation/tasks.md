@@ -27,7 +27,7 @@
 
 ## 2. Header — commit2
 
-- [ ] 2.1 Обновить web/src/widgets/header/ui/Header/{Header.tsx,Header.module.scss} и только scoped CSS в packages/layout-ui/src/header-shell/HeaderShell.module.scss: brand existing icon/text, utility group, mobile grid и guest auth row/skeleton. Header выставляет presentation marker для общего header-h без новой auth policy. Завершение: guest/auth/loading branches и все прежние controls сохранены, нет новых search/account actions, длинные labels не переполняют шапку.
+- [x] 2.1 Обновить web/src/widgets/header/ui/Header/{Header.tsx,Header.module.scss} и только scoped CSS в packages/layout-ui/src/header-shell/HeaderShell.module.scss: brand existing icon/text, utility group, mobile grid и guest auth row/skeleton. Header выставляет presentation marker для общего header-h без новой auth policy. Завершение: guest/auth/loading branches и все прежние controls сохранены, нет новых search/account actions, длинные labels не переполняют шапку.
 
 ## 3. Compact utilities и панели — commit3
 
