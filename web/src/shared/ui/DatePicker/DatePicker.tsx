@@ -449,7 +449,6 @@ export const DatePicker = ({
             aria-expanded={is_open}
             aria-haspopup="dialog"
             aria-labelledby={`${labelId} ${valueId}`}
-            aria-invalid={Boolean(error) || undefined}
             aria-describedby={error ? errorId : undefined}
             aria-controls={is_open ? popupId : undefined}
           >

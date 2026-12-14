@@ -53,6 +53,21 @@ export const Button = ({
     };
     const localizedHref = getLocalizedUrl(href, locale); // 👈 добавляем префикс
 
+    if (disabled) {
+      return (
+        <a
+          className={classes}
+          {...linkProps}
+          role="link"
+          aria-disabled="true"
+          tabIndex={-1}
+          onClick={handleClick}
+        >
+          {children}
+        </a>
+      );
+    }
+
     return (
       <Link
         href={localizedHref}
