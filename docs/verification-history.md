@@ -811,3 +811,17 @@ SSE причина доказана одним paired35sec probe: backend200 о�
 ### PR10 — owner local acceptance
 
 После пояснения о раздельном разрешении сайту/Chrome в системе и исправлений tabs/SSE владелец подтвердил: «да, все работает открывай пр». Это подтверждение реальной текущей локальной Chrome/macOS приёмки; не распространять его на непроверенные Firefox/Edge/Android/Safari/iOS сценарии. Открытие PR разрешено. Успешные проверки/review/build/runtime не повторялись ради публикации; generated snapshots/секреты/чужой webAGENT в пакет review не добавляются.
+
+## 2026-12-13 — UI-01, первый итоговый проход
+
+Ветка feat/ui-themes, код b0e9f30. Новые theme-preference/theme-colors tests: 6/6 PASS (`node --experimental-strip-types --test web/tests/theme-preference.test.mjs web/tests/theme-colors.test.mjs`). Адресный ESLint15 TS/TSX/MJS PASS, только прежние deprecation warnings boundaries. Адресный Stylelint71SCSS FAIL: новая no-descending-specificity в CheckBox/styles.module.scss:111; также прежние unknown :global в shared CredentialsForm:26/39/40. Правила/конфигурация не ослаблялись. git diff --check PASS.
+
+Один независимый read-only review всего diff (reviewer, gpt-6.1-sol/medium) выявил5 P2: PeopleCounter white-on-white; selected peer reaction тёмный текст/синий фон; own bubble стирает различия receipt/wave/reaction states; light accent-text/accent-soft4.24:1; checkbox selector order из Stylelint. Доказанных ошибок bootstrap/hydration/store и admin fallback не найдено. Все находки переданы владельцу до правок. Исправления ждут согласования; production build и ручная приёмка ещё не выполнялись. Успешные проверки не повторять без непосредственно затронувшего их изменения.
+
+## 2026-12-14 — UI-01, согласованные исправления review
+
+По команде владельца исправлены все5 P2: PeopleCounter использует text role; selected reaction — on-accent text и inset outline; own bubble имеет отдельные reaction/wave/receipt indicator roles; light accent-text #1D4ED8 читаем на accent-soft; focus checkbox расположен до checked/disabled rules. Contrast fixture дополнен accent-soft, selected reactions и non-text indicators (3:1); muted indicator не используется как мелкий текст.
+
+Повторены только затронутые проверки: theme-colors2/2 PASS; ESLint изменённого fixture PASS; Stylelint4 изменённых SCSS PASS после исправления двух отступов перед комментариями (повтор только themes.scss). Один промежуточный запуск Stylelint не получил правку из-за ошибочного cwd; затем использован абсолютный patch, успешные checks не повторялись. Прежние theme-preference4/4 и ESLint остальных TS/TSX переиспользованы. Три прежних :global замечания shared CredentialsForm остаются ограничением полного scoped Stylelint и не скрыты изменением правил.
+
+Один запланированный npm run build PASS, включая TypeScript и prerender178/178. Без отдельного typecheck, повторного reviewer и full suites. Текущий dev процесс на3000 сохранён: один успешный HTTP GET /ru →200 с data-web-theme, bootstrap key и доступным theme control (локальный доступ потребовал sandbox escalation); это не browser acceptance. Ручная приёмка владельца впереди. Подробные находки не дублировались в карточке.

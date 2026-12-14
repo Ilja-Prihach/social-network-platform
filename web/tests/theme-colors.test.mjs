@@ -33,6 +33,23 @@ for (const theme of ['dark', 'light']) {
       }
       assert.ok(contrast(roles['control-border'], roles[bg]) >= 3, `control/${bg}`);
     }
+    for (const fg of ['text', 'text-secondary', 'accent-text']) {
+      assert.ok(contrast(roles[fg], roles['accent-soft']) >= 4.5, `${fg}/accent-soft`);
+    }
+    for (const bg of ['accent-fill', 'accent-active']) {
+      assert.ok(contrast(roles['on-accent'], roles[bg]) >= 4.5, `reaction text/${bg}`);
+      assert.ok(contrast(roles['on-accent-muted'], roles[bg]) >= 3, `message indicator/${bg}`);
+    }
+    assert.notEqual(
+      roles['on-accent'],
+      roles['on-accent-muted'],
+      'message indicators remain distinct',
+    );
+    assert.notEqual(
+      roles['accent-fill'],
+      roles['accent-active'],
+      'reaction states remain distinct',
+    );
     assert.ok(contrast(roles['on-accent'], roles['accent-fill']) >= 4.5);
     assert.ok(contrast(roles['on-inverse'], roles['inverse-bg']) >= 4.5);
     assert.equal(roles['media-bg'], '#000');

@@ -84,3 +84,5 @@ HTML marker data-web-theme живёт на document.documentElement, распр�
 План, root marker/static prepaint script и html-only suppressHydrationWarning согласованы владельцем. Разрешены focused commits по мере выполнения, push/PR отдельно. Согласованы две точечные коррекции: accent-fill #2563EB при белом тексте, light secondary #526177 для читаемости на raised surface. Исходные primary/status цвета референса сохраняются как сигнальные роли.
 
 Дополнительно согласованы читаемые text-status роли при сохранении исходных signal colors: error-text #F87171/#B91C1C, success-text #4ADE80/#15803D (dark/light).
+
+14.12 владелец разрешил пакет исправлений пяти находок review. Light accent-text #1D4ED8 исправляет пару accent-soft; отдельный on-accent-muted #BFDBFE предназначен только для non-text receipt/wave indicators, не мелкого текста. Выбранная реакция получает on-accent text/inset outline; checkbox focus rule переставлен без изменения правил lint.

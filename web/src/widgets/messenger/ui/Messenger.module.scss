@@ -316,6 +316,10 @@
   --web-input-bg: var(--web-accent-active);
   --web-accent-soft: var(--web-accent-active);
   --web-hover: rgb(0 0 0 / 8%);
+  --web-reaction-bg: var(--web-accent-fill);
+  --web-reaction-selected-bg: var(--web-accent-active);
+  --web-wave-pending: var(--web-on-accent-muted);
+  --web-wave-played: var(--web-on-accent);
 }
 
 .bubble p {
@@ -615,6 +619,14 @@
 
 .receipt_read {
   color: var(--web-accent-text);
+}
+
+.own .receipt {
+  color: var(--web-on-accent-muted);
+}
+
+.own .receipt_read {
+  color: var(--web-on-accent);
 }
 
 .peer_heading .typing {
@@ -1019,11 +1031,13 @@
     color: var(--web-text);
     font: inherit;
     font-size: 13px;
-    background: var(--web-surface-raised);
+    background: var(--web-reaction-bg, var(--web-surface-raised));
     border: 0;
 
     &[aria-pressed='true'] {
-      background: var(--web-accent-active);
+      color: var(--web-on-accent);
+      background: var(--web-reaction-selected-bg, var(--web-accent-active));
+      box-shadow: inset 0 0 0 1px var(--web-on-accent);
     }
 
     &:focus-visible {
@@ -1756,15 +1770,15 @@
 }
 
 .voice_wave_pending {
-  fill: var(--web-text-secondary);
+  fill: var(--web-wave-pending, var(--web-text-secondary));
 }
 
 .voice_wave_played {
-  fill: var(--web-accent-text);
+  fill: var(--web-wave-played, var(--web-accent-text));
 }
 
 .voice_wave_empty {
-  stroke: var(--web-text-secondary);
+  stroke: var(--web-wave-pending, var(--web-text-secondary));
   stroke-width: 2px;
 }
 

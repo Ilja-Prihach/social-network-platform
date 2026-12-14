@@ -11,7 +11,7 @@
   font-size: 18px;
   line-height: 24px;
   letter-spacing: 0;
-  color: white;
+  color: var(--web-text);
   border: 1px solid var(--web-border);
   border-radius: 2px;
   background-color: var(--web-surface);
@@ -20,7 +20,7 @@
 }
 
 .label {
-  color: white;
+  color: var(--web-text);
 }
 
 .loading {

@@ -18,6 +18,9 @@
   --web-accent-active: #1d4ed8;
   --web-accent-soft: #1d3354;
   --web-on-accent: #fff;
+
+  // Non-text message status/waveform indicators (minimum contrast 3:1).
+  --web-on-accent-muted: #bfdbfe;
   --web-success: #22c55e;
   --web-success-text: #4ade80;
   --web-success-bg: #123025;
@@ -52,12 +55,15 @@
   --web-border: #e2e8f0;
   --web-control-border: #64748b;
   --web-accent: #2563eb;
-  --web-accent-text: #2563eb;
+  --web-accent-text: #1d4ed8;
   --web-accent-fill: #2563eb;
   --web-accent-hover: #1d4ed8;
   --web-accent-active: #1e40af;
   --web-accent-soft: #dbeafe;
   --web-on-accent: #fff;
+
+  // Non-text message status/waveform indicators (minimum contrast 3:1).
+  --web-on-accent-muted: #bfdbfe;
   --web-success: #16a34a;
   --web-success-text: #15803d;
   --web-success-bg: #dcfce7;

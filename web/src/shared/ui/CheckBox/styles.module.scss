@@ -58,6 +58,11 @@
   z-index: 2;
 }
 
+.input:focus-visible + .box {
+  outline: 2px solid var(--web-accent-text);
+  outline-offset: 3px;
+}
+
 /* CHECKED */
 .input:checked + .box {
   background: var(--web-accent-fill);
@@ -106,9 +111,4 @@
 
 .error {
   border-color: var(--web-error) !important;
-}
-
-.input:focus-visible + .box {
-  outline: 2px solid var(--web-accent-text);
-  outline-offset: 3px;
 }
