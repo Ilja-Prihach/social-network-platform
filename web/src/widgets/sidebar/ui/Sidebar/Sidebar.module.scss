@@ -17,25 +17,25 @@
   min-width: 16px;
   padding: 1px 4px;
   border-radius: 10px;
-  background: var(--accent-700-color);
-  color: var(--light-100-color);
+  background: var(--web-accent-fill);
+  color: var(--web-on-accent);
   font-size: 9px;
   line-height: 1.4;
   text-align: center;
 }
 
 .sidebar_button {
-  color: var(--light-100-color);
+  color: var(--web-text);
 }
 
 .sidebar_button.active {
-  color: var(--accent-700-color);
+  color: var(--web-accent-text);
 }
 
 .sidebar_button:focus-visible,
 .sidebar_button.active:focus-visible {
-  color: var(--light-100-color) !important;
-  outline: 1px solid var(--accent-700-color);
+  color: var(--web-text) !important;
+  outline: 1px solid var(--web-accent-text);
 }
 
 :dir(rtl) .sidebar_button span {

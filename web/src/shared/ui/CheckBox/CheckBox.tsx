@@ -26,7 +26,7 @@ export const CheckBox = ({ checked, onChange, disabled, label, error }: Props) =
           <Icon
             iconId={'checkmark-outline'}
             style={{
-              color: disabled ? 'var(--light-100-color)' : 'var(--dark-900-color)',
+              color: disabled ? 'var(--web-text-disabled)' : 'var(--web-on-accent)',
               transform: 'scale(1.2)',
             }}
             width={'24px'}

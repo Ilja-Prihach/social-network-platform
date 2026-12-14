@@ -10,6 +10,7 @@ import EmojiPicker, {
 import { useDictionary, useLocale } from 'next-intlayer';
 import content from './emoji-picker.content';
 import { QUICK_REACTIONS } from './emojis';
+import { useTheme } from '@/shared/lib/theme/useTheme';
 const datasets = {
   ru: () => import('emoji-picker-react/data/emojis-ru'),
   en: () => import('emoji-picker-react/data/emojis-en'),
@@ -19,6 +20,7 @@ const datasets = {
 };
 export default function FullEmojiPickerClient({ onSelect }: { onSelect: (emoji: string) => void }) {
   const text = useDictionary(content);
+  const { resolvedTheme } = useTheme();
   const { locale } = useLocale();
   const [skinTone, setSkinTone] = useState<SkinTones>(SkinTones.NEUTRAL);
   const labels: PickerLabels = {
@@ -57,15 +59,15 @@ export default function FullEmojiPickerClient({ onSelect }: { onSelect: (emoji: 
     <EmojiPicker
       key={locale}
       emojiStyle={EmojiStyle.NATIVE}
-      theme={Theme.DARK}
+      theme={resolvedTheme === 'dark' ? Theme.DARK : Theme.LIGHT}
       style={
         {
-          '--epr-bg-color': 'var(--dark-500-color)',
-          '--epr-category-label-bg-color': 'var(--dark-500-color)',
-          '--epr-search-input-bg-color': 'var(--dark-700-color)',
-          '--epr-search-input-text-color': 'var(--light-100-color)',
-          '--epr-text-color': 'var(--light-100-color)',
-          '--epr-highlight-color': 'var(--accent-100-color)',
+          '--epr-bg-color': 'var(--web-surface)',
+          '--epr-category-label-bg-color': 'var(--web-surface)',
+          '--epr-search-input-bg-color': 'var(--web-input-bg)',
+          '--epr-search-input-text-color': 'var(--web-text)',
+          '--epr-text-color': 'var(--web-text)',
+          '--epr-highlight-color': 'var(--web-accent-text)',
           '--epr-picker-border-color': 'transparent',
           '--epr-emoji-size': '28px',
         } as CSSProperties

@@ -13,16 +13,16 @@
 
 .description {
   margin: 0;
-  color: #4b5563;
+  color: var(--web-text-secondary);
 }
 
 .accent {
   font-weight: 600;
-  color: #0f172a;
+  color: var(--web-text);
 }
 
 .hint {
   margin: 0;
-  color: #475569;
+  color: var(--web-text-secondary);
   line-height: 1.5;
 }

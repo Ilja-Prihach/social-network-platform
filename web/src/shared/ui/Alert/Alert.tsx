@@ -55,7 +55,7 @@ export const Alert = () => {
             className={styles.close_button}
             onClick={() => setAlerts((prev) => prev.filter((a) => a.id !== alert.id))}
           >
-            <Icon iconId="close-outline" style={{ color: 'var(--light-100-color)' }} />
+            <Icon iconId="close-outline" style={{ color: 'var(--web-text)' }} />
           </Button>
         </div>
       ))}

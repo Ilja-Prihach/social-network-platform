@@ -2,10 +2,10 @@
   max-width: 380px;
   margin-block: 8px;
   overflow: hidden;
-  border: 1px solid rgb(128 128 128 / 20%);
-  border-inline-start: 3px solid #7189df;
+  border: 1px solid var(--web-border);
+  border-inline-start: 3px solid var(--web-accent-text);
   border-radius: 12px;
-  background: rgb(128 128 128 / 6%);
+  background: var(--web-surface-raised);
 
   a {
     display: grid;
@@ -33,7 +33,7 @@
 
 .domain {
   overflow: hidden;
-  opacity: 0.65;
+  color: var(--web-text-secondary);
   font-size: 11px;
   text-overflow: ellipsis;
   white-space: nowrap;

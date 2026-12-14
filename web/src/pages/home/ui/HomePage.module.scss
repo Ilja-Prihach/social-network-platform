@@ -48,7 +48,7 @@
   height: 391px;
   border-radius: 0;
   overflow: hidden;
-  background: rgb(255 255 255 / 8%);
+  background: var(--web-shimmer);
 }
 
 .post_skeleton_feed {
@@ -61,14 +61,14 @@
   position: absolute;
   inset: 0;
   transform: translateX(-100%);
-  background: linear-gradient(90deg, transparent, rgb(255 255 255 / 14%), transparent);
+  background: linear-gradient(90deg, transparent, var(--web-shimmer), transparent);
   animation: post-skeleton-shimmer 1.2s infinite;
 }
 
 .load_more {
   padding: 16px 0 8px;
   text-align: center;
-  color: #8d9094;
+  color: var(--web-text-secondary);
   font-size: 14px;
   line-height: 1.4;
 }

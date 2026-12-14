@@ -3,7 +3,7 @@
   min-height: 0;
   max-height: min(360px, 40dvh);
   padding: 16px 24px;
-  border-bottom: 1px solid var(--dark-100-color);
+  border-bottom: 1px solid var(--web-border);
 }
 
 .comment_row {
@@ -29,7 +29,7 @@
   width: 100%;
   font-size: 14px;
   line-height: 20px;
-  color: var(--light-100-color);
+  color: var(--web-text);
   overflow-wrap: anywhere;
 }
 
@@ -44,12 +44,12 @@
 .edit_description_input {
   width: 100%;
   min-height: 96px;
-  border: 1px solid var(--dark-300-color);
+  border: 1px solid var(--web-border);
   border-radius: 2px;
   outline: none;
   resize: none;
-  background: var(--dark-500-color);
-  color: var(--light-100-color);
+  background: var(--web-surface);
+  color: var(--web-text);
   font-size: 14px;
   line-height: 24px;
   padding: 8px 12px;
@@ -57,11 +57,11 @@
 }
 
 .edit_description_input::placeholder {
-  color: var(--light-900-color);
+  color: var(--web-text-secondary);
 }
 
 .edit_description_input:focus {
-  border-color: var(--accent-500-color);
+  border-color: var(--web-accent-text);
 }
 
 @media (width <= 640px) {

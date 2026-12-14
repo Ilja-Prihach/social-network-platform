@@ -1,6 +1,6 @@
 .card {
   width: 100%;
-  color: var(--light-100-color);
+  color: var(--web-text);
 }
 
 .header {
@@ -20,7 +20,7 @@
   padding: 0;
   border: none;
   background: transparent;
-  color: var(--light-100-color);
+  color: var(--web-text);
   cursor: pointer;
 }
 
@@ -32,7 +32,7 @@
   width: 24px;
   height: 24px;
   border-radius: 50%;
-  background: var(--dark-300-color);
+  background: var(--web-surface-raised);
   position: relative;
   overflow: hidden;
 }
@@ -41,7 +41,7 @@
   content: '';
   position: absolute;
   inset: 0;
-  background: linear-gradient(90deg, transparent, rgb(255 255 255 / 8%), transparent);
+  background: linear-gradient(90deg, transparent, var(--web-shimmer), transparent);
   transform: translateX(-100%);
   animation: post-actions-skeleton-shimmer 1.4s infinite;
 }
@@ -52,8 +52,8 @@
   right: 0;
   width: 204px;
   padding: 12px 0;
-  border: 1px solid var(--dark-100-color);
-  background: var(--dark-500-color);
+  border: 1px solid var(--web-border);
+  background: var(--web-surface);
   z-index: 2;
 }
 
@@ -64,7 +64,7 @@
   width: 100%;
   border: none;
   background: transparent;
-  color: var(--light-100-color);
+  color: var(--web-text);
   text-align: left;
   padding: 10px 16px;
   font-size: 14px;
@@ -73,7 +73,7 @@
 }
 
 .post_menu_item:hover {
-  background: var(--dark-300-color);
+  background: var(--web-surface-raised);
 }
 
 .post_menu_icon {
@@ -110,12 +110,12 @@
   padding: 0;
   border: none;
   background: transparent;
-  color: var(--light-100-color);
+  color: var(--web-text);
   cursor: pointer;
 }
 
 .icon_button[aria-pressed='true'] {
-  color: var(--danger-300-color);
+  color: var(--web-error-text);
 }
 
 .body {
@@ -126,14 +126,14 @@
   margin: 0;
   font-size: 14px;
   line-height: 24px;
-  color: var(--light-100-color);
+  color: var(--web-text);
 }
 
 .likes {
   margin: 12px 0 0;
   font-size: 14px;
   line-height: 24px;
-  color: var(--light-100-color);
+  color: var(--web-text);
 }
 
 .likes_label {
@@ -149,7 +149,7 @@
   font-size: 14px;
   line-height: 24px;
   font-weight: 700;
-  color: var(--light-900-color);
+  color: var(--web-text-secondary);
   cursor: pointer;
 }
 
@@ -166,7 +166,7 @@
   margin-top: 10px;
   padding-top: 12px;
   padding-bottom: 4px;
-  border-top: 1px solid var(--dark-100-color);
+  border-top: 1px solid var(--web-border);
 }
 
 .comment_box_edit {
@@ -182,12 +182,12 @@
   background: transparent;
   font-size: 14px;
   line-height: 24px;
-  color: var(--light-100-color);
+  color: var(--web-text);
   outline: none;
 }
 
 .comment_input::placeholder {
-  color: var(--light-900-color);
+  color: var(--web-text-secondary);
 }
 
 .publish_button {
@@ -197,16 +197,16 @@
   font-size: 16px;
   line-height: 24px;
   font-weight: 600;
-  color: var(--accent-500-color);
+  color: var(--web-accent-text);
   cursor: pointer;
 }
 
 .save_button {
   min-width: 132px;
   padding: 6px 24px;
-  border: 1px solid var(--accent-500-color);
+  border: 1px solid var(--web-accent-text);
   background: transparent;
-  color: var(--accent-500-color);
+  color: var(--web-accent-text);
   font-size: 14px;
   line-height: 24px;
   font-weight: 600;
@@ -226,14 +226,14 @@
   border: none;
   resize: vertical;
   background: transparent;
-  color: var(--light-100-color);
+  color: var(--web-text);
   font-size: 14px;
   line-height: 24px;
   outline: none;
 }
 
 .edit_description_input::placeholder {
-  color: var(--light-900-color);
+  color: var(--web-text-secondary);
 }
 
 @media (width <= 560px) {
@@ -270,7 +270,7 @@
 
 .comment_error {
   flex-basis: 100%;
-  color: var(--danger-500-color);
+  color: var(--web-error-text);
   font-size: 13px;
 }
 

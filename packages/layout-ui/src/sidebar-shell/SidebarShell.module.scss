@@ -4,7 +4,7 @@
   width: 220px;
   height: 734px;
   padding: 72px 0 36px 60px;
-  color: var(--light-100-color);
+  color: var(--web-text, var(--light-100-color));
 }
 
 .sidebar_nav {
@@ -57,6 +57,6 @@
   .sidebar_tools,
   .sidebar_logout {
     padding-inline-start: 12px;
-    border-inline-start: 1px solid var(--dark-300-color);
+    border-inline-start: 1px solid var(--web-border, var(--dark-300-color));
   }
 }

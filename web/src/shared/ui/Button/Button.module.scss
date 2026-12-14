@@ -8,8 +8,13 @@
   padding: 6px 24px;
   width: fit-content;
   font-size: 16px;
-  color: var(--light-100-color);
+  color: var(--web-text);
   cursor: pointer;
+
+  &:focus-visible {
+    outline: 2px solid var(--web-accent-text);
+    outline-offset: 3px;
+  }
 
   &:disabled {
     cursor: not-allowed;
@@ -18,73 +23,74 @@
 
 /* PRIMARY */
 .primary {
-  background-color: var(--accent-500-color);
+  color: var(--web-on-accent);
+  background-color: var(--web-accent-fill);
 
   &:disabled {
-    background-color: var(--accent-900-color);
-    color: var(--light-900-color);
+    background-color: var(--web-accent-soft);
+    color: var(--web-text-secondary);
   }
 
   &:hover:not(:disabled) {
-    background-color: var(--accent-100-color);
+    background-color: var(--web-accent-hover);
   }
 
   &:focus:not(:disabled) {
-    background-color: var(--accent-500-color);
+    background-color: var(--web-accent-fill);
   }
 
   &:active:not(:disabled) {
-    background-color: var(--accent-700-color);
+    background-color: var(--web-accent-active);
   }
 }
 
 /* SECONDARY */
 .secondary {
-  background-color: var(--dark-300-color);
-  color: var(--light-100-color);
+  background-color: var(--web-surface-raised);
+  color: var(--web-text);
 
   &:disabled {
-    background-color: var(--dark-500-color);
-    color: #737373;
+    background-color: var(--web-surface);
+    color: var(--web-text-disabled);
   }
 
   &:hover:not(:disabled) {
-    background-color: var(--dark-100-color);
+    background-color: var(--web-hover);
   }
 
   &:focus:not(:disabled) {
-    background-color: var(--dark-300-color);
+    background-color: var(--web-surface-raised);
   }
 
   &:active:not(:disabled) {
-    background-color: var(--dark-700-color);
+    background-color: var(--web-input-bg);
   }
 }
 
 /* OUTLINE */
 .outline {
   background: none;
-  border: 1px solid var(--accent-500-color);
-  color: var(--accent-500-color);
+  border: 1px solid var(--web-accent-text);
+  color: var(--web-accent-text);
 
   &:disabled {
-    border-color: var(--accent-900-color);
-    color: var(--accent-900-color);
+    border-color: var(--web-accent-text);
+    color: var(--web-accent-text);
   }
 
   &:hover:not(:disabled) {
-    border-color: var(--accent-100-color);
-    color: var(--accent-100-color);
+    border-color: var(--web-accent-text);
+    color: var(--web-accent-text);
   }
 
   &:focus:not(:disabled) {
-    border-color: var(--accent-700-color);
-    color: var(--accent-700-color);
+    border-color: var(--web-accent-text);
+    color: var(--web-accent-text);
   }
 
   &:active:not(:disabled) {
-    border-color: var(--accent-700-color);
-    color: var(--accent-700-color);
+    border-color: var(--web-accent-text);
+    color: var(--web-accent-text);
   }
 }
 
@@ -92,25 +98,25 @@
 .text {
   width: fit-content;
   background-color: transparent;
-  color: var(--accent-500-color);
+  color: var(--web-accent-text);
   padding: 0;
   height: fit-content;
 
   &:disabled {
-    color: var(--accent-900-color);
+    color: var(--web-accent-text);
   }
 
   &:hover:not(:disabled) {
-    color: var(--accent-100-color);
+    color: var(--web-accent-text);
   }
 
   &:focus:not(:disabled) {
-    border: 1px solid var(--accent-700-color);
-    color: var(--accent-700-color);
+    border: 1px solid var(--web-accent-text);
+    color: var(--web-accent-text);
   }
 
   &:active:not(:disabled) {
-    color: var(--accent-700-color);
+    color: var(--web-accent-text);
   }
 }
 
@@ -118,25 +124,25 @@
 .sidebar {
   width: fit-content;
   background-color: transparent;
-  color: var(--light-100-color);
+  color: var(--web-text);
   padding: 0;
   height: fit-content;
 
   &:disabled {
-    color: var(--light-900-color);
+    color: var(--web-text-secondary);
   }
 
   &:hover:not(:disabled) {
-    color: var(--accent-100-color);
+    color: var(--web-accent-text);
   }
 
   &:focus:not(:disabled) {
-    border: 1px solid var(--accent-700-color);
-    color: var(--accent-700-color);
+    border: 1px solid var(--web-accent-text);
+    color: var(--web-accent-text);
   }
 
   &:active:not(:disabled) {
-    color: var(--accent-700-color);
+    color: var(--web-accent-text);
   }
 }
 

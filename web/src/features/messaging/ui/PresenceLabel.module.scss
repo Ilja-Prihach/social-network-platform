@@ -2,7 +2,7 @@
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  color: var(--light-900-color);
+  color: var(--web-text-secondary);
   font-size: 11px;
 
   &::before {
@@ -15,5 +15,5 @@
 }
 
 .presence.online {
-  color: var(--success-100-color);
+  color: var(--web-success-text);
 }

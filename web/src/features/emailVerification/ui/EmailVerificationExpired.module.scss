@@ -10,11 +10,11 @@
 .image_placeholder {
   width: 473px;
   height: 352px;
-  background: #333;
+  background: var(--web-surface-raised);
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #ccc;
+  color: var(--web-text-secondary);
 }
 
 .title {
@@ -26,7 +26,7 @@
 .text {
   width: 294px;
   font-size: 14px;
-  color: var(--light-900-color);
+  color: var(--web-text-secondary);
 }
 
 .button {
