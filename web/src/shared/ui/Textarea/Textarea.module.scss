@@ -1,17 +1,16 @@
 .textarea_wrapper {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: var(--web-control-gap);
   width: 100%;
+  min-width: 0;
 }
 
 .textarea_label {
-  font-family: Inter, sans-serif;
-  font-size: 14px;
-  font-weight: 500;
   color: var(--web-text-secondary);
+  font-size: 14px;
   line-height: 20px;
-  letter-spacing: 0.2px;
+  overflow-wrap: anywhere;
 }
 
 .textarea_container {
@@ -20,77 +19,49 @@
 }
 
 .textarea_field {
+  box-sizing: border-box;
+  display: block;
   width: 100%;
-  padding: 12px 14px;
+  min-height: 120px;
+  padding: 12px var(--web-control-padding);
   border: 1px solid var(--web-control-border);
-  border-radius: 8px;
-  font-family: Inter, sans-serif;
-  font-size: 15px;
+  border-radius: var(--web-control-radius);
+  font: inherit;
+  font-size: 16px;
   line-height: 24px;
   color: var(--web-text);
-  background-color: var(--web-input-bg);
-  outline: none;
-  transition: all 0.15s ease;
+  background: var(--web-input-bg);
   resize: vertical;
-  min-height: 120px;
 
-  /* Placeholder цвет */
   &::placeholder {
     color: var(--web-text-secondary);
     opacity: 1;
-    font-style: italic;
   }
 
-  /* ACTIVE - ДОЛЖЕН БЫТЬ ПЕРВЫМ */
-  &:active:not(:disabled, .textarea_field_error) {
-    border-color: var(--web-control-border) !important;
-    border-width: 1px;
-    box-shadow: 0 0 0 1px var(--web-pressed) !important;
+  &:hover:not(:disabled, .textarea_field_error) {
+    border-color: var(--web-text);
   }
 
-  /* FOCUS - ДОЛЖЕН БЫТЬ ПОСЛЕ ACTIVE */
-  &:focus:not(:disabled, .textarea_field_error) {
-    border-color: var(--web-accent-text);
-    border-width: 1px;
-    box-shadow: 0 0 0 2px var(--web-accent-soft);
+  &:focus-visible {
+    outline: 2px solid var(--web-accent-text);
+    outline-offset: 2px;
   }
 
   &_disabled {
-    background-color: var(--web-surface-raised);
-    border-color: var(--web-border);
-    color: var(--web-text-secondary);
     cursor: not-allowed;
-
-    &::placeholder {
-      color: var(--web-text-secondary);
-    }
+    color: var(--web-text-disabled);
+    background: var(--web-surface-raised);
   }
 
   &_error {
-    border-color: var(--web-error);
-    border-width: 1px;
-
-    /* Error: активное состояние */
-    &:active {
-      border-color: var(--web-error) !important;
-      border-width: 1px;
-      box-shadow: 0 0 0 1px var(--web-error-bg) !important;
-    }
-
-    /* Error: focus state */
-    &:focus {
-      border-color: var(--web-accent-text) !important;
-      border-width: 1px;
-      box-shadow: 0 0 0 2px var(--web-accent-soft) !important;
-    }
+    border-color: var(--web-error-text);
   }
 }
 
 .textarea_helper {
-  font-family: Inter, sans-serif;
-  font-size: 13px;
-  line-height: 18px;
-  margin-top: 6px;
+  font-size: 14px;
+  line-height: 20px;
+  overflow-wrap: anywhere;
 
   &_default {
     color: var(--web-text-secondary);
@@ -98,14 +69,5 @@
 
   &_error {
     color: var(--web-error-text);
-    display: flex;
-    align-items: center;
-    gap: 4px;
-
-    &::before {
-      content: 'Error:';
-      font-weight: 500;
-      color: var(--web-error-text);
-    }
   }
 }

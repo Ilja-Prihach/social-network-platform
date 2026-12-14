@@ -33,7 +33,7 @@
 
 ## 3. Textarea — commit3
 
-- [ ] 3.1 Обновить shared/ui/Textarea/{Textarea.tsx,Textarea.module.scss,README.md}: единая поверхность/радиус/состояния, сохранённые useId/helper/aria/native attrs; error выражен текстом и локализованным либо невербальным marker без CSS English Error:. Завершение: длинный helper/error переносится на360px, focus остаётся видимым при invalid, min-height/resizing/value сохраняются; README соответствует контракту.
+- [x] 3.1 Обновить shared/ui/Textarea/{Textarea.tsx,Textarea.module.scss,README.md}: единая поверхность/радиус/состояния, сохранённые useId/helper/aria/native attrs; error выражен текстом и локализованным либо невербальным marker без CSS English Error:. Завершение: длинный helper/error переносится на360px, focus остаётся видимым при invalid, min-height/resizing/value сохраняются; README соответствует контракту.
 
 ## 4. Web Select — commit4
 
