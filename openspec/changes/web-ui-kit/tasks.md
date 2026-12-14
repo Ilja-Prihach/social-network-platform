@@ -37,7 +37,7 @@
 
 ## 4. Web Select — commit4
 
-- [ ] 4.1 Обновить только shared/ui/Select/{Select.tsx,Select.module.scss}: размеры, selected marker, active state, label/listbox ids и keyboard/focus. Сохранить props/options/onChange. Не менять packages/i18n-ui/select или LanguageSelect. Завершение: продуман/зафиксирован manual checklist initial selection/first option/empty/dynamic options/disabled/ArrowUp/Down/Enter/Space/Escape/Tab/click-outside; onChange только при выборе. Если для нетривиального keyboard transition нужен самостоятельный pure helper, добавить узкий node:test с empty/bounds/selected cases в этом же commit; не создавать DOM infrastructure или helper только ради теста.
+- [x] 4.1 Обновить только shared/ui/Select/{Select.tsx,Select.module.scss}: размеры, selected marker, active state, label/listbox ids и keyboard/focus. Сохранить props/options/onChange. Не менять packages/i18n-ui/select или LanguageSelect. Завершение: продуман/зафиксирован manual checklist initial selection/first option/empty/dynamic options/disabled/ArrowUp/Down/Enter/Space/Escape/Tab/click-outside; onChange только при выборе. Если для нетривиального keyboard transition нужен самостоятельный pure helper, добавить узкий node:test с empty/bounds/selected cases в этом же commit; не создавать DOM infrastructure или helper только ради теста.
 
 ## 5. DatePicker — commit5
 
