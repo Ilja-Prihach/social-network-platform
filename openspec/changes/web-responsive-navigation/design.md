@@ -62,3 +62,5 @@ AppShell desktop skeleton и mobile5+3 skeleton используют те же �
 ## Verification
 
 План7focused commits, реализация разрешена владельцем сразу после плана. Координатор сам; один final read-only reviewer для common layout isolation/auth presentation/geometry. Единый findings packet до fixes. Один финальный scoped ESLint/Stylelint и новый route suite; успешные UI-01/02 проверки не дублировать. После review/согласованных fixes — один web и один admin build из-за общих CSS, сразу с разрешённой эскалацией по уроку UI-02. Без full suites/typecheck/browser automation/screenshots/DB/backup. Проверить локальный runtime перед owner manual acceptance, актуальный dev не перезапускать. PR отдельно после апрува.
+
+15.12 владелец согласовал пакет5 Stylelint corrections. Shorthand/not syntax исправлены без изменения geometry; route/ESLint/другие успешные checks переиспользованы. Web build PASS; admin compile/TypeScript PASS, prerender blocked legacy API env. Владелец указал будущий REST для admin, временный GraphQL URL не устанавливался. Это ограничение текущей приёмки, не успешный полный admin build и не изменение API scope UI-03.

@@ -51,8 +51,8 @@
 
 ## 8. Итоговый review и узкие проверки
 
-- [ ] 8.1 Один полный final review, при необходимости один независимый read-only reviewer для common CSS/admin isolation/auth presentation/geometry. Завершение: все findings одним списком владельцу с priority/source/proposal ДО fixes, без дублирования в карточке и review/fix циклов.
-- [ ] 8.2 Один итоговый route suite + scoped ESLint/Stylelint по diff. После review/согласованных fixes один web build и один admin build из-за общих CSS, сразу вне sandbox по UI-02 lesson. Завершение: результаты/ограничения в существующем docs/verification-history.md; ни отдельного typecheck/full suites/browser automation, ни повторов successful checks неизменённого кода.
+- [x] 8.1 Один полный final review, при необходимости один независимый read-only reviewer для common CSS/admin isolation/auth presentation/geometry. Завершение: все findings одним списком владельцу с priority/source/proposal ДО fixes, без дублирования в карточке и review/fix циклов.
+- [x] 8.2 Один итоговый route suite + scoped ESLint/Stylelint по diff. После review/согласованных fixes один web build и один admin build из-за общих CSS, сразу вне sandbox по UI-02 lesson. Завершение: результаты/ограничения в существующем docs/verification-history.md; ни отдельного typecheck/full suites/browser automation, ни повторов successful checks неизменённого кода.
 
 ## 9. Ручная приёмка, PR, merge
 
@@ -63,3 +63,5 @@
 ## Workflow follow-up
 
 - OpenSpec archive только после приёмки/merge и явного разрешения; UI-01/02 автоматически не архивировать. Следующая реализация — профиль UI-04 по согласованному порядку.
+
+15.12: согласованные Stylelint fixes завершены, web runtime подготовлен. Полный admin build не прошёл из-за отсутствующего legacy API env; compile/TypeScript прошли. Владелец указал будущий REST; fake/temp GraphQL config не добавлять. Шаг9.1 остаётся открытым до ручного подтверждения, admin limitation явно передана владельцу.

@@ -64,7 +64,7 @@ nav .sidebar_button:focus-visible {
   outline-offset: -2px;
 }
 
-.sidebar_button:hover:not(:disabled):not([aria-disabled='true']) {
+nav .sidebar_button:hover:not(:disabled, [aria-disabled='true']) {
   background: var(--web-hover);
   text-decoration: none;
 }
