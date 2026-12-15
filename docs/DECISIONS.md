@@ -378,3 +378,11 @@ UI-01 review corrections14.12 согласованы: light accent-text #1D4ED8 
 Владелец согласовал UI-kit по профильным референсам: базовые controls40px/radius8px, dialog radius12px, coarse pointer44px. Web geometry vars дополняют цветовые роли UI-01; text/sidebar Button сохраняют компактное использование. Disabled href не вызывает consumer callback. Native dialog внутри showModal и optional Input.rightIconLabel согласованы в плане. Admin/shared language select и компоновка экранов остаются вне задачи.
 
 UI-02 review corrections согласованы: disabled Link заменяется anchor без href, чтобы блокировать auxclick/context-menu переходы; исчезающее меню перед global dialog переводит фокус на стабильный actions trigger. Ошибка button-календаря сообщается через aria-describedby, aria-invalid остаётся у текстового Input.
+
+## 2026-12-15 — UI-03: web-scoped shell metrics
+
+Владелец согласовал bottom nav5+3 и выполнение после плана. Нейтральный data-web-shell/display:contents находится внутри прежних providers; shared styles ветвятся только под этим marker, без новых public props. Header72/guest mobile124, sidebar240, mobile nav144+safe имеют один источник в AppShell styles. Admin остаётся на прежних rules без marker. Source/custom metrics не означают ручную приёмку.
+
+## 2026-12-15 — направление admin: REST
+
+Владелец обозначил будущую миграцию admin на REST. В UI-03 legacy GraphQL не расширяется и временный NEXT_PUBLIC_API_URL не подставляется ради зелёной сборки. Текущий admin build скомпилировал общие CSS и TypeScript, но завершение блокируется отсутствующей API env; это явно отражено в проверках. REST endpoints/auth/consumers будут отдельной согласованной задачей, не частью UI-03.

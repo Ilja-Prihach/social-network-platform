@@ -11,6 +11,7 @@ import { usePathname } from 'next/navigation';
 import type { MeResponse } from '@/entities/user/api/me';
 import { HeaderNotifications } from '../HeaderNotifications/HeaderNotifications';
 import { ThemeSwitcher } from '@/features/theme/ui/ThemeSwitcher';
+import { Icon } from '@/shared/ui/Icon';
 
 type HeaderProps = {
   initialMe?: MeResponse | null;
@@ -31,12 +32,25 @@ export const Header = ({ initialMe }: HeaderProps) => {
 
   return (
     <HeaderShell
-      logo={<p>SocialNetwork-AI</p>}
+      logo={
+        <div className={styles.brand} title="SocialNetwork-AI">
+          <span className={styles.brand_icon} aria-hidden>
+            <Icon iconId="message-circle-outline" width="20" height="20" />
+          </span>
+          <span className={styles.brand_name}>SocialNetwork-AI</span>
+        </div>
+      }
       controls={
-        <div className={styles.controls}>
-          {resolvedMe && <HeaderNotifications key={resolvedMe.userId} userId={resolvedMe.userId} />}
-          <ThemeSwitcher />
-          <LanguageSelect />
+        <div className={styles.controls} data-header-auth-layout={!resolvedMe && !hideAuthActions}>
+          <div className={styles.utilities}>
+            {resolvedMe && (
+              <HeaderNotifications key={resolvedMe.userId} userId={resolvedMe.userId} />
+            )}
+            <ThemeSwitcher />
+            <div data-header-language>
+              <LanguageSelect />
+            </div>
+          </div>
           {showAuthSkeleton && (
             <div className={styles.actions} aria-hidden>
               <div className={styles.header_skeleton_circle} />

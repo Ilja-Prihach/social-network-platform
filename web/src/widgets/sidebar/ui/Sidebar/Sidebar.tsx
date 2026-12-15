@@ -5,12 +5,14 @@ import styles from './Sidebar.module.scss';
 import { Button } from '@/shared/ui/Button';
 import { Icon } from '@/shared/ui/Icon';
 import { usePathname } from 'next/navigation';
-import { useDictionary } from 'next-intlayer';
+import { useDictionary, useLocale } from 'next-intlayer';
+import { isNavigationItemActive } from '../../model/navigation';
 import sidebarContent from '../../sidebar.content';
 import { SignOutButton } from '@/features/auth/sign-out';
 import { useMessagingRealtime } from '@/features/messaging';
 
-export const Sidebar = () => {
+export const Sidebar = ({ profileId }: { profileId?: number }) => {
+  const { locale } = useLocale();
   const pathname = usePathname();
   const content = useDictionary(sidebarContent);
   const realtime = useMessagingRealtime();
@@ -59,12 +61,12 @@ export const Sidebar = () => {
   ];
 
   const renderNavItem = (href: string, label: string, icon: string, iconActive: string) => {
-    const isActive = pathname === href;
-    // const isActive = true;
+    const isActive = isNavigationItemActive(pathname, href, locale, profileId);
     return (
       <li key={href}>
         <Button
           href={href}
+          aria-current={isActive ? 'page' : undefined}
           variant="sidebar"
           className={`${styles.sidebar_button} ${isActive ? styles.active : ''}`}
         >

@@ -841,3 +841,19 @@ SSE причина доказана одним paired35sec probe: backend200 о�
 Первый npm run build в sandbox более4мин стоял на Creating an optimized production build, процесс6692 имел0%CPU и не имел сетевых соединений. Остановлен только этот процесс (SIGINT/exit130), затем та же команда один раз запущена вне sandbox: PASS, compile1.6сек, TypeScript7.5сек, prerender178/178. Точная внутренняя причина первого зависания не доказана; успешный запуск отличается разрешениями среды. Финальный лог /private/tmp/ui02-build.log. Успешная сборка не повторялась.
 
 Локальный dev3000 (PID78733) сохранён без restart/backup; один HTTP GET /ru/sign-in →200, в SSR есть новая доступная кнопка пароля и уникальные id полей. Это проверка актуальности runtime, не browser acceptance. Ручной checklist передан владельцу; PR/push не выполнялись, подробные findings в карточку не дублировались.
+
+## 2026-12-15 — UI-03, первый итоговый review
+
+Ветка feat/ui-navigation,7 implementation commits, HEADf821da5. Один независимый read-only review всего diff28файлов (reviewer gpt-6.1-sol/medium) не выявил доказанных функциональных регрессий. Auth/provider hooks/keys, callbacks/href/notifications сохранены; shared CSS ограничен web marker. Это source review, не browser acceptance.
+
+Route helper suite17/17 PASS; один scoped ESLint5 TS/TSX/MJS PASS (только прежние boundaries deprecations); diff check PASS. Stylelint13 SCSS FAIL5: shared AppFrame:58 inset-inline shorthand,:73 padding-inline shorthand; shared SidebarShell:93 и AppShell styles:81 grid-template shorthand; Sidebar styles:67 complex :not notation. Все5 замечаний сведены в один пакет владельцу до правок. При слиянии :not сохранить превосходство над общим Button hover через nav .sidebar_button:hover:not(:disabled,[aria-disabled='true']). Логи /private/tmp/ui03-{eslint,stylelint}.log. Web/admin builds впереди после согласованного пакета исправлений; успешные UI-01/02 проверки не повторялись.
+
+Ручная проверка впереди:759/760/761,360/768/1440, обе темы/RTL/keyboard, guest/auth/loading, safe-area/короткий viewport/composer/Save, language/notifications bounds и admin header/menu. Поддержка :has/display:contents и фактическое соответствие runtime референсам браузером не проверялись. Никаких full suites/browser automation/backup/runtime restart. Подробные findings в карточку не дублировались.
+
+## UI-03 — согласованные Stylelint fixes и сборки15.12
+
+Пять замечаний исправлены одним узким пакетом: inset-inline/padding-inline, эквивалентный grid-template для панели/skeleton, combined :not с сохранённым nav specificity над Button hover. Повторён только Stylelint4 изменённых SCSS — PASS. Route17/17, ESLint5 и остальные успешные SCSS результаты переиспользованы; нового reviewer/full suites/typecheck не было.
+
+По одному build каждого приложения, сразу вне sandbox: web PASS (compile2.5сек, TypeScript2.6сек, prerender178/178); admin CSS/JS compile и TypeScript PASS, полный build FAIL при сборе /[locale]/sign-in из-за отсутствующего NEXT_PUBLIC_API_URL в прежнем shared/config/graphql.ts. Логи /private/tmp/ui03-{web,admin}-build.log. Повтор admin build не выполнялся. Владелец сообщил, что admin будет переписан на REST; временный GraphQL URL не подставлялся, файлы .env не изменялись, успешная полная admin-сборка не заявляется.
+
+Dev3000/PID78733 сохранён без restart/backup. Один HTTP GET /ru →200: присутствуют web shell/language markers и reserve guest row, protected sidebar не выдан гостю. Это SSR/runtime readiness, не браузерная проверка. Web передан на manual acceptance; admin visual/runtime остаётся ограничением текущего legacy окружения. Подробные findings не переносились в карточку, PR/push не выполнялись.

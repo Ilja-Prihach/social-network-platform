@@ -5,6 +5,8 @@
 }
 
 .trigger_button {
+  min-width: var(--web-header-control-size, 40px);
+  min-height: var(--web-header-control-size, 40px);
   position: relative;
   display: inline-flex;
   align-items: center;
@@ -49,10 +51,10 @@
 .panel {
   position: absolute;
   top: calc(100% + 12px);
-  right: -6px;
+  inset-inline-end: -6px;
   width: min(351px, calc(100vw - 24px));
   border: 1px solid var(--web-border);
-  border-radius: 4px;
+  border-radius: var(--web-control-radius);
   background: var(--web-surface);
   box-shadow: 0 16px 40px var(--web-shadow);
   z-index: 1010;
@@ -62,7 +64,7 @@
   content: '';
   position: absolute;
   top: -7px;
-  right: 28px;
+  inset-inline-end: 19px;
   width: 14px;
   height: 14px;
   border-top: 1px solid var(--web-border);
@@ -85,7 +87,7 @@
 }
 
 .panel_body {
-  max-height: min(356px, calc(100vh - 140px));
+  max-height: min(356px, calc(100dvh - var(--header-h) - 100px));
   overflow-y: auto;
   scrollbar-width: thin;
   scrollbar-color: var(--web-text-secondary) transparent;
@@ -172,32 +174,25 @@
   line-height: 1.5;
 }
 
-@media (width <= 1024px) {
+@media (width <= 760px) {
   .panel {
-    right: -10px;
-    width: min(343px, calc(100vw - 24px));
-  }
-}
-
-@media (width <= 768px) {
-  .panel {
-    right: -54px;
-    width: min(343px, calc(100vw - 20px));
+    position: fixed;
+    inset-inline: 12px;
+    top: calc(var(--header-h) + 8px);
+    width: auto;
+    max-height: max(100px, calc(100dvh - var(--header-h) - var(--web-bottom-nav-occupied) - 24px));
+    overflow: auto;
   }
 
   .panel::before {
-    right: 74px;
-  }
-}
-
-@media (width <= 480px) {
-  .panel {
-    right: -74px;
-    width: min(331px, calc(100vw - 16px));
+    display: none;
   }
 
-  .panel::before {
-    right: 94px;
+  .panel_body {
+    max-height: min(
+      356px,
+      max(80px, calc(100dvh - var(--header-h) - var(--web-bottom-nav-occupied) - 100px))
+    );
   }
 
   .panel_header,

@@ -740,8 +740,11 @@
   }
 
   .shell {
-    height: calc(100dvh - var(--header-h) - 220px);
-    min-height: 360px;
+    height: max(
+      240px,
+      calc(100dvh - var(--header-h) - var(--web-bottom-nav-occupied, 0px) - 134px)
+    );
+    min-height: 240px;
     border-radius: 12px;
   }
 }
@@ -1573,7 +1576,6 @@
   }
 }
 
-
 .voice_player_body {
   min-width: 0;
 
@@ -1642,7 +1644,9 @@
     color: var(--web-text-secondary);
     touch-action: none;
     user-select: none;
-    transition: background 150ms ease, color 150ms ease;
+    transition:
+      background 150ms ease,
+      color 150ms ease;
   }
 
   .voice_main_active {
@@ -1760,7 +1764,6 @@
     accent-color: var(--web-accent-text);
   }
 }
-
 
 .voice_waveform {
   display: block;

@@ -1,5 +1,5 @@
 .page {
-  height: calc(100dvh - var(--header-h));
+  height: calc(100dvh - var(--header-h) - var(--web-bottom-nav-occupied, 0px));
   overflow-y: auto;
   padding: 36px 32px 48px;
 }
