@@ -46,7 +46,7 @@
 
 **Files:** Messenger.module.scss; ConversationPanel.tsx/AttachmentComposer.tsx только для neutral wrappers. VoiceRecorder.tsx/VoicePlayer.tsx/MessageAttachments.tsx и hooks — read-only compatibility consumers.
 
-- [ ] 4.1 Применить Decisions3 к composer/queue/media/player bounds и краткому viewport: queue max min(180px,25dvh), textarea max120, controls min40, available width/min-width0; сохранить recorder layout/gestures/tooltips. Критерий: input/send/attach/record/cancel/retry доступны, нет overflow-auto на composer, обрезающего сообщения recorder; history ref не переносится. Enter/IME/submit/caption/reply/attempt/upload/voice handlers и private URLs не меняются.
+- [x] 4.1 Применить Decisions3 к composer/queue/media/player bounds и краткому viewport: queue max min(180px,25dvh), textarea max120, controls min40, available width/min-width0; сохранить recorder layout/gestures/tooltips. Критерий: input/send/attach/record/cancel/retry доступны, нет overflow-auto на composer, обрезающего сообщения recorder; history ref не переносится. Enter/IME/submit/caption/reply/attempt/upload/voice handlers и private URLs не меняются.
 
 ## 5. Commit: States and current-state documentation
 
