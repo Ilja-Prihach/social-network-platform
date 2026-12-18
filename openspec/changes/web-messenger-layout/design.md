@@ -1,0 +1,60 @@
+# Design
+
+## Context
+
+База `b94327a`, ветка `feat/ui-messenger`, UI-04/PR49 merged по сообщению владельца. Motivation и границы — proposal.md; требования — specs/web-messenger-presentation/spec.md. Просмотрен `messenger-desktop-light-dark.png`, адресно сверены task05/AUDIT/DEPENDENCIES и актуальная карточка. Изображения — моки, не доказательства runtime.
+
+`MessengerPage` → Suspense → `Messenger` → me/realtime gate → `AuthenticatedMessenger`, keyed по actor. Он владеет conversationId/folder/search/creating и передаёт `ConversationPanel key={actor:id}`. В заголовке уже есть создание группы/папки/обновление, список содержит direct/group, settings, unread и даты. `ConversationPanel` связывает историю/ref, локальный поиск, jump, pins, composer, uploads, replies и VoiceRecorder. Player/menu/dialog components — смежные consumers общего SCSS. API/cache/controllers/providers не цель изменений.
+
+Наблюдения исходников:
+- Messenger.module.scss:1–55 — page с padding28/32 и shell min-height480/max980, sidebar30%/min240, высота с фиксированным вычитанием138px. :725–750 уже учитывает occupied-bottom на mobile, но с другим фиксированным вычитанием134px и min240.
+- :66–80 и Messenger.tsx — один nowrap heading с четырьмя элементами, хотя минимальная ширина списка240px; длинные локализованные controls требуют wrapping.
+- :676–723 уже переключает список/диалог при container≤720, `onBack` сохраняет hidden folder. Переключение нужно адаптировать к выбранной ширине панелей, а не создавать заново.
+- :292–344 уже использует тему и вложенные overrides исходящей bubble после UI-01; :1190 `color-scheme: inherit`. Дублировать color migration или менять reference palette не требуется.
+- MessageSearch имеет max-height48vh, метаданные с opacity; attachment_queue уже scrollable/max260. Voice errors располагаются абсолютно над recorder. Глобальный overflow на composer может их обрезать.
+
+## Goals / Non-Goals
+
+Предлагается presentation-only реализация на существующем дереве: без новых props/hooks/keys/providers и разделения большого SCSS по файлам ради этого этапа. Сохраняются текущие labels/handlers/refs, group/voice/media actions. Root/app layouts, shared packages/admin, API/auth/DTO/state/cache, новые зависимости/env/infra исключены. Caller-логика и recorder/player TSX остаются read-only. Любая необходимая функциональная правка сначала пересогласуется.
+
+## Decisions
+
+### 1. Available space and panel geometry
+
+Предлагаемый baseline по референсу: page max1440px, padding24 desktop/12 compact, shell radius12, desktop sidebar minmax(280px,320px) и minmax(0,1fr) для диалога. Контейнер≤800px показывает одну панель прежними selected/sidebar/back rules. CSS container query предпочтительнее viewport: sidebar UI-03 уже уменьшает доступную ширину.
+
+Page получает доступную высоту через `100dvh - header-h - web-bottom-nav-occupied`, flex-column/min-height0; heading и connection-state занимают свою реальную высоту, shell — оставшееся место, без вычитаний138/134 и max980. Длинный title/banner не перекрывает содержимое. В коротком viewport внешняя page допускает вертикальную прокрутку минимально доступного shell; ориентир min-height320px. Значения — предложение геометрии, не измерения браузером. Не дублировать reserve нижней навигации и не менять её переменные.
+
+Список сохраняет nav scroller; search/list heading не сжимаются до обрезанных controls. Thread сохраняет flex-column и history ref. Минимальный доступный участок истории96px; если header/search/composer больше панели, thread допускает вертикальную прокрутку содержимого как fallback. В обычной высоте прокручивается история, composer остаётся под ней в пределах панели. Не переносить history listener на window/thread и не делать composer fixed относительно viewport. Альтернатива с overflow-auto на всём composer отвергнута: она обрезает абсолютные recorder messages.
+
+### 2. List, actions and search
+
+Заголовок и существующие create/folder/refresh controls получают нейтральную flex-wrap обёртку; все labels и disabled/callbacks сохраняются. Ряды списка min-height72px, avatar44px, gap12, title14px и metadata12px; название/preview используют нынешний ellipsis с min-width0, unread/time не вытесняют actions. Selected использует web-accent-soft и видимую границу, unread — текущие accent/on-accent, focus — web-accent-text. Не превращать поисковик сообщений в поиск контактов и не добавлять фильтры из mock.
+
+MessageSearch сохраняет props, query и callbacks. Отступы12px, поле min-height40px, результаты занимают доступную часть панели с собственной прокруткой; длинные heading/snippet переносятся или используют существующее preview truncation. Secondary metadata используют semantic text-secondary без дополнительного opacity, focus виден. Локальный поиск и список результатов проверяются как два consumers одного компонента.
+
+### 3. Messages and composer
+
+Входящие surface/secondary, исходящие accent/on-accent и уже согласованные nested overrides UI-01 сохраняются. Bubble radius14, padding12, max-width min(80%,540px)/90% compact, text14/line-height1.5, metadata12; logical углы/выравнивание сохраняют визуальное направление RTL. Не заменять текущую палитру вычисленными новыми оттенками. Не терять различие pending/read receipts, selected reactions и voice progress.
+
+Composer в нормальной высоте остаётся последним flex-child, controls min40px; текст, attach/record/send и caption/error/reply обёртки имеют min-width0 и wrapping там, где он не ломает recorder gestures. Textarea сохраняет Enter/IME/resize/submit behavior. Queue сохраняет собственную прокрутку с ограничением max-height min(180px,25dvh), textarea max-height120px; небольшие экраны используют thread fallback, не скрытие controls. Voice controls остаются единым существующим компонентом, touch-action/handler order/active/locked state не меняются.
+
+Message attachments, filenames, player320px и link preview380px ограничены available width100%/min-width0. Картинки/видео сохраняют пропорции и callbacks; preview URL/media loading/privacy не меняются. Portals, fixed message menus, dialog focus и recorder tooltips не оборачиваются в новые containing blocks/overflow clips.
+
+### 4. States and documentation
+
+Существующие welcome, gate, list/thread loading/error/empty, search и reconnect сообщения остаются в прежних условиях. Только выравнивание, spacing, surface/border и focus; не добавлять fake contacts/messages или новые lifecycle actions. Ненужных новых строк не вводить; если название существующего icon action требует доступного имени, использовать текущий dictionary, расширение в6языках отдельно показать до правки.
+
+В реализации current-state документы обновляются в соответствующих шагах: architecture — рамка/scroll; DECISIONS — preservation; features/messaging, project-status и docs/README — итог и manual acceptance. BFF/API docs не переписываются без API изменений.
+
+## Risks / Trade-offs
+
+- 800px breakpoint/320px sidebar и высокий composer → ручная360/768/1440/короткий viewport, ограничение очереди и scroll fallback вместо обрезания.
+- Большой общий SCSS → точечные hunks в существующих selectors, без форматирования/перемещения остального файла; review всех reverse consumers вложений/voice/group/dialog.
+- History min-height/fallback scroll → не менять ref/handlers/keys; проверить раннюю историю, jump вне страницы и position после подгрузки.
+- Исходящая bubble и вложенные роли → переиспользовать UI-01 corrections; проверить file/link/reaction/voice/error в обеих темах, RTL и фокус.
+- Тема/reconnect/actor change → provider и cache read-only; ручная регрессия не заменяется успешным build.
+
+## Migration Plan
+
+Миграций/новых API/зависимостей нет. Пять focused commits после согласования, один итоговый review/findings packet до fixes, один scoped lint и один web build после review. Runtime не перезапускать без доказанной необходимости; сохранить API_URL и прежние локальные mail/VAPID/storage. Откат — возврат узких presentation hunks в рамках Git-разрешений, без удаления данных. Ручная приёмка/PR/merge отдельно.

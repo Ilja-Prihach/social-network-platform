@@ -247,6 +247,10 @@ PR10 web lifecycle: entities/push-notification владеет DTO/API, features/
 
 Web shared controls используют controls.scss поверх цветовых ролей UI-01, сохраняя прежние props и controllers. Input.rightIconLabel — единственное optional расширение для двух существующих icon actions; web Select не объединяется с общим language select/admin. ModalWindow сохраняет singleton showModal(options), но показывает native dialog: showModal/close управляют top layer/inert/focus, callback confirm/cancel остаётся за прежним действием; крестик/Escape только закрывают. Binding очищается при unmount, close вызывается до удаления DOM. React effect cleanup не вызывает consumer callbacks. Меню удаления комментария перед showModal фокусирует остающийся actions trigger, чтобы native focus restore не ссылался на размонтированный menuitem. Специальные messenger/avatar/editor/viewer overlays не мигрируются. UI-02 прошёл итоговое review/согласованные исправления и готов к ручной приёмке; результаты и ограничения — в журнале проверок.
 
+## UI-05: messenger presentation
+
+Мессенджер сохраняет прежнюю цепочку `MessengerPage` → `Messenger` → actor-keyed `AuthenticatedMessenger` → `ConversationPanel`. Локальная flex-рамка использует доступную высоту после header/bottom occupied UI-03; shell имеет список280–320px и область диалога, при ширине контейнера≤800px показывается одна панель с прежним возвратом. Nav списка и history сохраняют свои scroll elements; минимальные размеры shell320px/history96px и fallback-прокрутка page/thread оставляют controls достижимыми при коротком экране. Hooks/refs/providers/keys/API не меняются; browser acceptance ещё впереди.
+
 ## UI-04: profile presentation
 
 Собственный и чужой профиль используют общую карточку `ProfileHeader` → `ProfileAvatar`/`ProfileMeta` внутри `ProfileDetailsPageClient`. Фото и placeholder резервируют одинаковый круг 176px (88px в компактном контейнере); поверхность и границы используют роли существующей темы. Источники данных, SSR-проверки и actor-scoped queries сохраняются; новых API или прав эта раскладка не вводит.
