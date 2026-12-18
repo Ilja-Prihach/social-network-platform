@@ -82,3 +82,7 @@
 #### Scenario: Reactions overlap the message edge
 - **WHEN** у сообщения есть одна или несколько реакций
 - **THEN** реакции располагаются компактной полосой с нахлёстом на нижний край пузыря, без отдельной строки в теле, не закрывают metadata/menu и не пересекаются со следующим сообщением; toggle/details сохраняются и доступны при переполнении полосы
+
+#### Scenario: Telegram-inspired dialogue styling without underlines
+- **WHEN** пользователь просматривает диалог после согласованной редакции
+- **THEN** messages/composer имеют общую центральную ширину до760px, мягкие bubbles и компактные metadata; у реакций нет подчёркивания, сохранены заданный edge/no-background/no-single1 и прежние действия

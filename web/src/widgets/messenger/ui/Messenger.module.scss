@@ -16,8 +16,8 @@
   flex-shrink: 0;
   align-items: center;
   gap: 10px;
-  min-height: 48px;
-  padding: 8px 16px;
+  min-height: 40px;
+  padding: 6px 16px;
   margin: 0;
   border-bottom: 1px solid var(--web-border);
   overflow-wrap: anywhere;
@@ -32,7 +32,7 @@
 
   h1 {
     margin: 0;
-    font-size: 18px;
+    font-size: 16px;
     font-weight: 650;
     letter-spacing: normal;
   }
@@ -59,8 +59,8 @@
 }
 
 .heading_icon {
-  width: 28px;
-  height: 28px;
+  width: 24px;
+  height: 24px;
   border-radius: 8px;
 }
 
@@ -252,8 +252,8 @@
   flex-shrink: 0;
   align-items: center;
   gap: 12px;
-  min-height: 76px;
-  padding: 16px 26px;
+  min-height: 64px;
+  padding: 10px 20px;
   border-bottom: 1px solid var(--web-border);
   background: var(--web-surface);
 }
@@ -275,7 +275,7 @@
 
 .peer_heading span {
   color: var(--web-text-secondary);
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .refresh {
@@ -309,7 +309,8 @@
 .history {
   flex: 1 0 96px;
   min-height: 96px;
-  padding: 16px 30px 24px;
+  padding: 16px 24px 24px;
+  background: var(--web-input-bg);
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-width: thin;
@@ -352,18 +353,21 @@
 }
 
 .day span {
-  padding: 5px 12px;
-  border: 1px solid var(--web-border);
+  padding: 4px 10px;
+  border: 0;
   border-radius: 20px;
   color: var(--web-text-secondary);
   font-size: 12px;
-  background: var(--web-surface);
+  background: var(--web-surface-raised);
 }
 
 .message_row {
   display: flex;
   justify-content: flex-start;
-  margin-block: 8px;
+  width: 100%;
+  max-width: 760px;
+  margin-block: 6px;
+  margin-inline: auto;
 }
 
 .message_row.own {
@@ -377,18 +381,18 @@
 .bubble {
   position: relative;
   min-width: 0;
-  max-width: min(80%, 540px, calc(100% - 40px));
+  max-width: min(80%, 520px, calc(100% - 40px));
   padding: 8px 12px;
   border: 1px solid transparent;
-  border-radius: 14px;
+  border-radius: 16px;
   border-end-start-radius: 4px;
   background: var(--web-surface-raised);
+  box-shadow: 0 1px 2px var(--web-shadow);
   overflow-wrap: anywhere;
 }
 
 .own .bubble {
-  border-color: color-mix(in srgb, var(--web-accent-text) 30%, transparent);
-  border-end-start-radius: 14px;
+  border-end-start-radius: 16px;
   border-end-end-radius: 4px;
   background: var(--web-accent-fill);
   color: var(--web-on-accent);
@@ -413,8 +417,8 @@
 }
 
 .bubble p {
-  font-size: 14px;
-  line-height: 1.5;
+  font-size: 15px;
+  line-height: 1.45;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
   unicode-bidi: plaintext;
@@ -433,21 +437,21 @@
   display: block;
   margin-block-start: 5px;
   color: var(--web-text-secondary);
-  font-size: 12px;
+  font-size: 11px;
   line-height: 1.5;
   text-align: end;
 }
 
 .own .bubble time {
-  color: var(--web-text-secondary);
+  color: var(--web-on-accent-muted);
 }
 
 .composer {
   flex-shrink: 0;
   min-width: 0;
-  padding: 10px 16px 8px;
-  border-top: 1px solid var(--web-border);
-  background: var(--web-surface);
+  padding: 10px 24px 8px;
+  border: 0;
+  background: var(--web-input-bg);
 }
 
 .composer_input {
@@ -457,9 +461,13 @@
   align-items: flex-end;
   gap: 0 8px;
   padding: 6px;
-  border: 1px solid var(--web-border);
-  border-radius: 12px;
-  background: var(--web-input-bg);
+  width: 100%;
+  max-width: 760px;
+  margin-inline: auto;
+  border: 1px solid var(--web-control-border);
+  border-radius: 18px;
+  background: var(--web-surface);
+  box-shadow: 0 1px 2px var(--web-shadow);
   transition: border-color 150ms ease;
 }
 
@@ -481,8 +489,8 @@
   background: transparent;
   color: var(--web-text);
   font: inherit;
-  font-size: 14px;
-  line-height: 1.6;
+  font-size: 15px;
+  line-height: 1.45;
 }
 
 .composer_input textarea::placeholder {
@@ -499,7 +507,7 @@
   height: 40px;
   margin-bottom: 1px;
   border: 0;
-  border-radius: 10px;
+  border-radius: 50%;
   background: var(--web-accent-fill);
   color: var(--web-on-accent);
   transition: background 150ms ease;
@@ -519,6 +527,9 @@
   flex-wrap: wrap;
   justify-content: space-between;
   gap: 4px 12px;
+  width: 100%;
+  max-width: 760px;
+  margin-inline: auto;
   margin-top: 6px;
   color: var(--web-text-secondary);
   font-size: 11px;
@@ -723,9 +734,9 @@
   align-items: center;
   justify-content: flex-end;
   gap: 4px;
-  min-height: 18px;
-  margin-inline-start: 8px;
-  vertical-align: baseline;
+  min-height: 16px;
+  margin-inline-start: 6px;
+  vertical-align: sub;
 }
 
 .bubble .bubble_meta time {
@@ -857,7 +868,7 @@
   }
 
   .page_heading h1 {
-    font-size: 18px;
+    font-size: 16px;
   }
 
   .page_heading p {
@@ -1098,6 +1109,13 @@
   }
 }
 
+.composer > .reply_selection,
+.composer > .send_error {
+  width: 100%;
+  max-width: 760px;
+  margin-inline: auto;
+}
+
 .highlighted .bubble {
   outline: 2px solid var(--web-accent-text);
   outline-offset: 3px;
@@ -1270,8 +1288,10 @@
 .reaction_badge:has(> .reaction_badge_button[aria-pressed='true']) .reaction_emoji,
 .reaction_badge:has(> .reaction_badge_button[aria-pressed='true']) .reaction_count {
   font-weight: 700;
-  text-decoration: underline;
-  text-underline-offset: 3px;
+}
+
+.reaction_badge:has(> .reaction_badge_button[aria-pressed='true']) .reaction_emoji {
+  transform: scale(1.1);
 }
 
 .reaction_badge .reaction_details {
@@ -1509,12 +1529,17 @@
   justify-content: center;
   padding: 0;
   border: 0;
-  color: var(--web-accent-text);
+  color: var(--web-text-secondary);
   font: inherit;
   font-size: 20px;
   background: transparent;
   cursor: pointer;
   overflow-wrap: anywhere;
+
+  &:disabled {
+    cursor: default;
+    opacity: 0.45;
+  }
 }
 
 .attachment_queue {
@@ -1714,6 +1739,10 @@
 .attach_button:focus-visible {
   outline: 2px solid var(--web-accent-text);
   outline-offset: 2px;
+}
+
+.attach_button:hover:not(:disabled) {
+  color: var(--web-accent-text);
 }
 
 @media (width <= 520px) {

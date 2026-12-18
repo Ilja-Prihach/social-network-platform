@@ -81,6 +81,11 @@
 - [x] 8.2 Внести точечные UX улучшения: monochrome paperclip, компактный native group read counter, menu hover и эквивалентный inset-inline shorthand. Критерий: действия и handlers сохранены, без новых API/features; прежние source lint results переиспользуются только для неизменённых файлов.
 - [x] 8.3 Один scoped ESLint ConversationPanel/AttachmentComposer и Stylelint Messenger.module.scss, source diff review/check и один build после проверок; после последнего мелкого owner-уточнения положения/подложки/count повторяются только затронутые ESLint/Stylelint, без rebuild loop и без заявления актуальности production артефакта. Причина: новые2TSX/SCSS не покрыты прежними результатами. Новые findings — единым пакетом до fixes; новый full review/reviewer, full suites и screenshots не запускать. Обновить affected current-state/verification документы и короткий task index; manual acceptance остаётся владельцу.
 
+## 9. Owner-requested Telegram dialogue styling
+
+- [x] 9.1 Полностью убрать reaction underline; сохранить edge/no-background/no-single1 и aria-pressed, обозначить selected только accent/weight/subtle scale. Привести весь диалог к общей CSS композиции: центральные message/composer760, bubble520/radius16 без рамок, peer header64, timestamps11, compact page heading40, circular send и mono attach states; сохранить existing controls/handlers/API и UI03globalheader.
+- [x] 9.2 Один scoped Stylelint изменённого Messenger.module.scss и diff review/check. CSS-only: прежние TSX ESLint/build переиспользуются, без нового reviewer/rebuild/screenshots. Обновить affected документы; реальное визуальное сходство и keyboard/touch — ручная приёмка владельца.
+
 ## Workflow follow-up
 
 - Ручная приёмка и критерии подтверждаются владельцем, после этого — отдельный апрув push/PR; merge владельцем, карточка «Проверка» при PR и «Завершено» только по правилам приёмки/merge.
