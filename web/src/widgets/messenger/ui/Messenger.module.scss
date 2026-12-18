@@ -248,10 +248,6 @@
   cursor: default;
 }
 
-.refresh:hover:not(:disabled) {
-  color: var(--web-accent-text);
-}
-
 .list_actions .refresh {
   min-height: 32px;
   max-width: 100%;
@@ -259,6 +255,10 @@
   font-size: 12px;
   text-align: start;
   overflow-wrap: anywhere;
+}
+
+.refresh:hover:not(:disabled) {
+  color: var(--web-accent-text);
 }
 
 .history {
