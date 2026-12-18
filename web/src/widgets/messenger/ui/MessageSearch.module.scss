@@ -1,5 +1,10 @@
 .search {
+  display: flex;
+  flex: 0 1 auto;
+  flex-direction: column;
   min-width: 0;
+  min-height: 0;
+  max-height: 60%;
   padding: 12px;
   color: inherit;
   border-bottom: 1px solid var(--web-border);
@@ -7,6 +12,8 @@
 
 .field {
   display: flex;
+  flex-shrink: 0;
+  min-height: 40px;
   gap: 8px;
   align-items: center;
   padding: 8px 10px;
@@ -25,6 +32,7 @@
   }
 
   button {
+    flex-shrink: 0;
     border: 0;
     color: inherit;
     background: transparent;
@@ -32,18 +40,23 @@
     font-size: 24px;
     cursor: pointer;
   }
+
+  &:focus-within {
+    outline: 2px solid var(--web-accent-text);
+    outline-offset: -2px;
+  }
 }
 
 .results {
   display: grid;
   gap: 6px;
-  max-height: 48vh;
-  margin-top: 10px;
+  min-height: 0;
+  margin-block-start: 10px;
   overflow: auto;
 
   p {
     padding: 10px;
-    opacity: 0.7;
+    color: var(--web-text-secondary);
     font-size: 13px;
   }
 }
@@ -52,6 +65,7 @@
   display: grid;
   gap: 4px;
   width: 100%;
+  min-width: 0;
   padding: 12px;
   border: 0;
   border-radius: 10px;
@@ -66,6 +80,11 @@
     background: var(--web-accent-soft);
   }
 
+  &:focus-visible {
+    outline: 2px solid var(--web-accent-text);
+    outline-offset: -2px;
+  }
+
   mark {
     border-radius: 3px;
     color: var(--web-text);
@@ -75,19 +94,26 @@
 
 .heading {
   display: flex;
+  flex-wrap: wrap;
   gap: 10px;
   align-items: baseline;
   justify-content: space-between;
 
+  strong {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
   time {
     flex-shrink: 0;
-    opacity: 0.6;
-    font-size: 11px;
+    color: var(--web-text-secondary);
+    font-size: 12px;
   }
 }
 
 .author {
-  opacity: 0.65;
+  color: var(--web-text-secondary);
+  overflow-wrap: anywhere;
   font-size: 12px;
 }
 

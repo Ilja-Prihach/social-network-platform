@@ -35,11 +35,15 @@ export function AttachmentComposer({
       <button
         type="button"
         className={styles.attach_button}
+        aria-label={text.attachFiles.value}
+        title={text.attachFiles.value}
         disabled={queue.items.length >= 10}
         onClick={() => input.current?.click()}
       >
-        <span aria-hidden="true">📎</span>
-        {text.attachFiles.value}
+        <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+          <path d="m21 11.5-8.3 8.3a6 6 0 0 1-8.5-8.5l8.5-8.5a4 4 0 0 1 5.7 5.7l-8.5 8.4a2 2 0 0 1-2.8-2.8l7.8-7.8" />
+        </svg>
+        <span className={styles.sr_only}>{text.attachFiles.value}</span>
       </button>
       {!!queue.items.length && (
         <ol className={styles.attachment_queue}>
@@ -137,7 +141,7 @@ export function AttachmentComposer({
           })}
         </ol>
       )}
-      {queue.error && <p role="alert">{text.attachmentLimit.value}</p>}
+      {queue.error && <p role="alert" className={styles.attachment_error}>{text.attachmentLimit.value}</p>}
     </div>
   );
 }

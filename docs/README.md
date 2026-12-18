@@ -31,7 +31,7 @@
 
 ## План и работа команды
 
-Текущая задача — UI-04: карточка профиля и адаптивная сетка публикаций по профильным референсам. Код в `feat/ui-profile`; итоговое review без доказанных findings, адресные проверки и web build прошли. Dev3000 готов к ручной приёмке, которая ещё не подтверждена. [План](../openspec/changes/web-profile-layout/tasks.md), [статус](project-status.md), [референсы](design/ui-backlog-v2/README.md). UI-03/PR48 merged по сообщению владельца; admin REST остаётся отдельной задачей.
+Текущая задача — UI-05: мессенджер. В `feat/ui-messenger` внесён согласованный CSS-стиль всего диалога по ориентиру Telegram, без подчёркивания реакций. Stylelint прошёл после согласованной перестановки правил; TSX/сборка не повторялись для CSS-only редакции. Контрольный screenshot отложен владельцем, ручная приёмка впереди. [План](../openspec/changes/web-messenger-layout/tasks.md), [статус](project-status.md), [референсы](design/ui-backlog-v2/README.md). UI-04/PR49 merged по сообщению владельца.
 
 PR30 переходов из уведомлений вмержен по подтверждению владельца. Текущая задача — персональная лента: backend, SSR/client/cache и loading/empty/error/retry подключены; локальные проверки пройдены, ручная приёмка впереди. Сценарии — [персональная лента](features/personal-feed.md). План — [OpenSpec](../openspec/changes/restore-personal-feed/tasks.md), текущий результат — [project-status](project-status.md). Правила — [комментарии](features/comments.md), контракт — [BFF.md](../BFF.md), состояние — [project-status](project-status.md), результаты — [история](verification-history.md), задачи — [доска](https://github.com/users/Ilja-Prihach/projects/2).
 

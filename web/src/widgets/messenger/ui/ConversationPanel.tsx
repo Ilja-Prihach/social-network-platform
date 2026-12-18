@@ -576,53 +576,6 @@ export function ConversationPanel({
                             </div>
                           )}
                           {!message.deletedAt && /https?:\/\//i.test(message.text ?? '') && <MessageLinkPreview key={`${actor}:${message.id}:${message.version}`} actor={actor} conversation={id} message={message.id} version={message.version} />}
-                          {!message.deletedAt && (message.reactions ?? []).length > 0 && (
-                            <div
-                              className={styles.message_reactions}
-                              role="group"
-                              aria-label={text.reactionsLabel.value}
-                            >
-                              {(message.reactions ?? []).map((item) => (
-                                <span className={styles.reaction_badge} key={item.emoji}>
-                                  <button
-                                    className={styles.reaction_badge_button}
-                                    type="button"
-                                    disabled={reaction.pendingId !== null}
-                                    aria-pressed={message.myReaction === item.emoji}
-                                    aria-label={`${item.emoji} ${item.count}`}
-                                    onClick={() => {
-                                      void reaction
-                                        .set(
-                                          message.id,
-                                          message.myReaction === item.emoji
-                                            ? undefined
-                                            : item.emoji,
-                                        )
-                                        .then((ok) => {
-                                          if (!ok) showAlert(text.reactionFailed.value, 'error');
-                                        });
-                                    }}
-                                  >
-                                    {item.emoji} <span>{item.count}</span>
-                                  </button>
-                                  <button
-                                    className={styles.reaction_badge_button}
-                                    type="button"
-                                    aria-label={`${text.reactors.value} ${item.emoji}`}
-                                    title={text.reactors.value}
-                                    onClick={() =>
-                                      setReactorsTarget({
-                                        messageId: message.id,
-                                        emoji: item.emoji,
-                                      })
-                                    }
-                                  >
-                                    ⋯
-                                  </button>
-                                </span>
-                              ))}
-                            </div>
-                          )}
                           <div className={styles.bubble_meta}>
                             {message.editedAt && !message.deletedAt && (
                               <span title={date(message.editedAt).toLocaleString(locale)}>
@@ -657,6 +610,55 @@ export function ConversationPanel({
                               >
                                 {message.deliveredAt ? '✓✓' : '✓'}
                               </span>
+                            )}
+                          </div>
+                          <div className={styles.message_edge}>
+                            {!message.deletedAt && (message.reactions ?? []).length > 0 && (
+                              <div
+                                className={styles.message_reactions}
+                                role="group"
+                                aria-label={text.reactionsLabel.value}
+                              >
+                                {(message.reactions ?? []).map((item) => (
+                                  <span className={styles.reaction_badge} key={item.emoji}>
+                                    <button
+                                      className={styles.reaction_badge_button}
+                                      type="button"
+                                      disabled={reaction.pendingId !== null}
+                                      aria-pressed={message.myReaction === item.emoji}
+                                      aria-label={`${item.emoji} ${item.count}`}
+                                      onClick={() => {
+                                        void reaction
+                                          .set(
+                                            message.id,
+                                            message.myReaction === item.emoji
+                                              ? undefined
+                                              : item.emoji,
+                                          )
+                                          .then((ok) => {
+                                            if (!ok) showAlert(text.reactionFailed.value, 'error');
+                                          });
+                                      }}
+                                    >
+                                      <span className={styles.reaction_emoji}>{item.emoji}</span>
+                                    </button>
+                                    {item.count > 1 && <button
+                                      className={`${styles.reaction_badge_button} ${styles.reaction_details}`}
+                                      type="button"
+                                      aria-label={`${text.reactors.value} ${item.emoji}`}
+                                      title={text.reactors.value}
+                                      onClick={() =>
+                                        setReactorsTarget({
+                                          messageId: message.id,
+                                          emoji: item.emoji,
+                                        })
+                                      }
+                                    >
+                                      <span className={styles.reaction_count}>{item.count}</span>
+                                    </button>}
+                                  </span>
+                                ))}
+                              </div>
                             )}
                             <MessageMenu
                               label={text.messageActions.value}
@@ -857,11 +859,6 @@ export function ConversationPanel({
               if(!voiceActive)void submit();
             }}
           >
-            <AttachmentComposer
-              queue={uploads}
-              lockedIds={draft.attempt?.attachmentIds}
-              attempt={!!draft.attempt}
-            />
             {draft.replyTo && (
               <div className={styles.reply_selection}>
                 <div>
@@ -908,6 +905,11 @@ export function ConversationPanel({
               </div>
             )}
             <div className={styles.composer_input}>
+              <AttachmentComposer
+                queue={uploads}
+                lockedIds={draft.attempt?.attachmentIds}
+                attempt={!!draft.attempt}
+              />
               <label className={styles.sr_only} htmlFor={`message-${id}`}>
                 {text.placeholder.value}
               </label>
@@ -915,7 +917,7 @@ export function ConversationPanel({
                 id={`message-${id}`}
                 hidden={voiceActive}
                 disabled={voiceActive}
-                rows={2}
+                rows={1}
                 placeholder={text.placeholder.value}
                 value={draft.text}
                 onChange={(event) => changeText(event.target.value)}
