@@ -38,10 +38,15 @@ function AuthenticatedMessenger({ actor, profileId }: { actor: string; profileId
   return (
     <div className={`${styles.shell} ${id ? styles.selected : ''}`}>
       <aside className={styles.sidebar} aria-label={text.title.value}>
+        <div className={styles.list_toolbar}>
+          <button type="button" className={styles.create_button} aria-label={groups.create.value} title={groups.create.value} onClick={()=>setCreating(true)}>
+            <Icon iconId="edit-2-outline" width="20" height="20" />
+          </button>
+          <MessageSearch actor={actor} value={search} onChange={setSearch} onSelect={hit => router.push(getLocalizedUrl(`/messenger?conversationId=${hit.conversationId}&messageId=${hit.messageId}&jump=${crypto.randomUUID()}`, locale))} />
+        </div>
         <div className={styles.list_heading}>
           <h2>{folder === 'hidden' ? text.hiddenChats.value : text.direct.value}</h2>
           <div className={styles.list_actions}>
-            <button type="button" className={styles.refresh} onClick={()=>setCreating(true)}>{groups.create.value}</button>
             <button
               type="button"
               className={styles.refresh}
@@ -64,7 +69,6 @@ function AuthenticatedMessenger({ actor, profileId }: { actor: string; profileId
             </button>
           </div>
         </div>
-        <MessageSearch actor={actor} value={search} onChange={setSearch} onSelect={hit => router.push(getLocalizedUrl(`/messenger?conversationId=${hit.conversationId}&messageId=${hit.messageId}&jump=${crypto.randomUUID()}`, locale))} />
         {!search.trim() && <nav className={styles.list} aria-label={text.direct.value}>
           {!list.validated && list.isFetching && (
             <div className={styles.skeletons} role="status" aria-label={text.loading.value}>

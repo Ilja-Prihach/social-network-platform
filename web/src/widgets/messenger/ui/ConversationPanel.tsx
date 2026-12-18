@@ -603,10 +603,11 @@ export function ConversationPanel({
                                         });
                                     }}
                                   >
-                                    {item.emoji} <span>{item.count}</span>
+                                    <span className={styles.reaction_emoji}>{item.emoji}</span>
+                                    <span className={styles.reaction_count}>{item.count}</span>
                                   </button>
                                   <button
-                                    className={styles.reaction_badge_button}
+                                    className={`${styles.reaction_badge_button} ${styles.reaction_details}`}
                                     type="button"
                                     aria-label={`${text.reactors.value} ${item.emoji}`}
                                     title={text.reactors.value}
@@ -857,11 +858,6 @@ export function ConversationPanel({
               if(!voiceActive)void submit();
             }}
           >
-            <AttachmentComposer
-              queue={uploads}
-              lockedIds={draft.attempt?.attachmentIds}
-              attempt={!!draft.attempt}
-            />
             {draft.replyTo && (
               <div className={styles.reply_selection}>
                 <div>
@@ -908,6 +904,11 @@ export function ConversationPanel({
               </div>
             )}
             <div className={styles.composer_input}>
+              <AttachmentComposer
+                queue={uploads}
+                lockedIds={draft.attempt?.attachmentIds}
+                attempt={!!draft.attempt}
+              />
               <label className={styles.sr_only} htmlFor={`message-${id}`}>
                 {text.placeholder.value}
               </label>
@@ -915,7 +916,7 @@ export function ConversationPanel({
                 id={`message-${id}`}
                 hidden={voiceActive}
                 disabled={voiceActive}
-                rows={2}
+                rows={1}
                 placeholder={text.placeholder.value}
                 value={draft.text}
                 onChange={(event) => changeText(event.target.value)}

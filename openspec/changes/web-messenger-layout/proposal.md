@@ -11,6 +11,8 @@
 - Уточнить размеры сообщений, времени/receipts, поля ввода и поиска, отступы вложений, link preview и voice controls. Использовать текущие semantic roles; не повторять миграцию палитры UI-01.
 - Сохранить auth/actor gates, папки, поиск с повторным jump, раннюю историю, draft/retry, группы, вложения/voice/reactions/replies/forward/pins, Socket.IO и отдельный SSE уведомлений.
 
+18.12 после разрешённого скриншота владелец согласовал уточнение композиции: компактная page-heading строка, flush shell, toolbar create/search, inline metadata и меню рядом с bubble, однострочный ввод с inline attach и сохранением rich/queue/voice states. Это корректировка этого change в текущей ветке; новые функции и глобальный header UI-03 не добавляются.
+
 ## Capabilities
 
 ### New Capabilities

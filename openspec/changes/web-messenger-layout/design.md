@@ -21,7 +21,7 @@
 
 ### 1. Available space and panel geometry
 
-Предлагаемый baseline по референсу: page max1440px, padding24 desktop/12 compact, shell radius12, desktop sidebar minmax(280px,320px) и minmax(0,1fr) для диалога. Контейнер≤800px показывает одну панель прежними selected/sidebar/back rules. CSS container query предпочтительнее viewport: sidebar UI-03 уже уменьшает доступную ширину.
+Предлагаемый baseline по референсу: page на всю ширину доступного slot без внешних полей и отдельной внешней карточки, shell без внешнего radius/shadow, desktop sidebar minmax(280px,320px) и minmax(0,1fr) для диалога. Контейнер≤800px показывает одну панель прежними selected/sidebar/back rules. CSS container query предпочтительнее viewport: sidebar UI-03 уже уменьшает доступную ширину.
 
 Page получает доступную высоту через `100dvh - header-h - web-bottom-nav-occupied`, flex-column/min-height0; heading и connection-state занимают свою реальную высоту, shell — оставшееся место, без вычитаний138/134 и max980. Длинный title/banner не перекрывает содержимое. В коротком viewport внешняя page допускает вертикальную прокрутку минимально доступного shell; ориентир min-height320px. Значения — предложение геометрии, не измерения браузером. Не дублировать reserve нижней навигации и не менять её переменные.
 
@@ -29,19 +29,29 @@ Page получает доступную высоту через `100dvh - heade
 
 ### 2. List, actions and search
 
-Заголовок и существующие create/folder/refresh controls получают нейтральную flex-wrap обёртку; все labels и disabled/callbacks сохраняются. Ряды списка min-height72px, avatar44px, gap12, title14px и metadata12px; название/preview используют нынешний ellipsis с min-width0, unread/time не вытесняют actions. Selected использует web-accent-soft и видимую границу, unread — текущие accent/on-accent, focus — web-accent-text. Не превращать поисковик сообщений в поиск контактов и не добавлять фильтры из mock.
+Верх списка — компактный toolbar: существующее создание группы как icon button с прежними aria-label/title и MessageSearch в одной строке; ниже прежние heading/folder/refresh с wrapping. Все labels, disabled и callbacks сохраняются; новых фильтров нет. Ряды списка min-height72px, avatar44px, gap12, title14px и metadata12px; название/preview используют нынешний ellipsis с min-width0, unread/time не вытесняют actions. Selected использует web-accent-soft и видимую границу, unread — текущие accent/on-accent, focus — web-accent-text. Не превращать поисковик сообщений в поиск контактов и не добавлять фильтры из mock.
 
 MessageSearch сохраняет props, query и callbacks. Отступы12px, поле min-height40px, результаты занимают доступную часть панели с собственной прокруткой; длинные heading/snippet переносятся или используют существующее preview truncation. Secondary metadata используют semantic text-secondary без дополнительного opacity, focus виден. Локальный поиск и список результатов проверяются как два consumers одного компонента.
 
 ### 3. Messages and composer
 
-Входящие surface/secondary, исходящие accent/on-accent и уже согласованные nested overrides UI-01 сохраняются. Bubble radius14, padding12, max-width min(80%,540px)/90% compact, text14/line-height1.5, metadata12; logical углы/выравнивание сохраняют визуальное направление RTL. Не заменять текущую палитру вычисленными новыми оттенками. Не терять различие pending/read receipts, selected reactions и voice progress.
+Входящие surface-raised/secondary без подчёркнутой рамки, исходящие accent/on-accent и уже согласованные nested overrides UI-01 сохраняются. Bubble radius14, padding8px12px, max-width min(80%,540px) с резервом40px для menu / calc(100% - 40px) compact, text14/line-height1.5, metadata12 inline после обычного текста; logical углы/выравнивание сохраняют визуальное направление RTL. Не заменять текущую палитру вычисленными новыми оттенками. Не терять различие pending/read receipts, selected reactions и voice progress.
 
-Composer в нормальной высоте остаётся последним flex-child, controls min40px; текст, attach/record/send и caption/error/reply обёртки имеют min-width0 и wrapping там, где он не ломает recorder gestures. Textarea сохраняет Enter/IME/resize/submit behavior. Queue сохраняет собственную прокрутку с ограничением max-height min(180px,25dvh), textarea max-height120px; небольшие экраны используют thread fallback, не скрытие controls. Voice controls остаются единым существующим компонентом, touch-action/handler order/active/locked state не меняются.
+Composer в нормальной высоте остаётся последним flex-child, controls min40px; базовый ввод однострочный (textarea rows1, ручной resize до120px сохранён), attach icon расположен рядом с textarea/record/send, очередь и ошибка файла занимают полную строку выше ввода; текст, attach/record/send и caption/error/reply обёртки имеют min-width0 и wrapping там, где он не ломает recorder gestures. Textarea сохраняет Enter/IME/resize/submit behavior. Queue сохраняет собственную прокрутку с ограничением max-height min(180px,25dvh), textarea max-height120px; небольшие экраны используют thread fallback, не скрытие controls. Voice controls остаются единым существующим компонентом, touch-action/handler order/active/locked state не меняются.
 
 Message attachments, filenames, player320px и link preview380px ограничены available width100%/min-width0. Картинки/видео сохраняют пропорции и callbacks; preview URL/media loading/privacy не меняются. Portals, fixed message menus, dialog focus и recorder tooltips не оборачиваются в новые containing blocks/overflow clips.
 
-### 4. States and documentation
+### 4. Visual correction approved after screenshot
+
+18.12 владелец явно разрешил screenshot/compare и затем согласовал пакет визуальных правок. Снимок `/private/tmp/ui05-current-messenger.png` содержит реальные локальные данные и в Git/доску не публикуется. Исходная реализация оставила прежнюю композицию: hero-like page heading, наружные поля, высокий list heading, metadata/menu отдельной строкой и attach над двухстрочной textarea. Lint/build/source review не подтверждали визуальное сходство.
+
+Согласованное уточнение: сохранить title/subtitle/icon в компактной строке высотой около40–48px, без изменения глобального header UI-03; shell занимает всю ширину slot без внешних полей/карточки. Toolbar/list actions размещаются по предыдущему пункту. У входящих используется уже существующий surface-raised. Обычный текст bubble и metadata располагаются inline, rich content сохраняет свои блоки. Trigger меню32×32 без переноса символов выводится рядом с bubble у её нижнего края (bottom0), появляется при hover/focus-within/aria-expanded, а при hover:none остаётся видимым; резерв40px оставляет его внутри history. Menu portal и callbacks не меняются.
+
+AttachmentComposer переносится внутрь composer_input как прежний компонент с теми же props/ref; его нейтральная div-обёртка display:contents, очередь и ошибка размещаются полными строками CSS grid. File input/button остаются прежними. Текст attach становится доступным именем/title и sr-only подписью при видимой paperclip icon. voice_mode скрывает attach/textarea/send теми же условиями, активный recorder занимает всю строку. Нет новых props или контролов. Pointer gestures/keyboard/send/queue/attempt/refs сохраняются.
+
+Дополнение владельца18.12: реакции в компактных округлых плашках. Emoji17px, count12px/tabular, общий pill background/selected border вместо квадратного selected inset первого button. Оба действия — toggle reaction и просмотр участников — остаются отдельными нативными кнопками с прежними aria-label/callbacks; details24px с горизонтальным ⋯. Selected оформление применяется ко всей плашке через aria-pressed дочерней кнопки и существующие roles/reaction overrides, без изменения reaction state/API.
+
+### 5. States and documentation
 
 Существующие welcome, gate, list/thread loading/error/empty, search и reconnect сообщения остаются в прежних условиях. Только выравнивание, spacing, surface/border и focus; не добавлять fake contacts/messages или новые lifecycle actions. Ненужных новых строк не вводить; если название существующего icon action требует доступного имени, использовать текущий dictionary, расширение в6языках отдельно показать до правки.
 

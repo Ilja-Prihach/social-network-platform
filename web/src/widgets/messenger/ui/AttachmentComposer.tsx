@@ -35,11 +35,13 @@ export function AttachmentComposer({
       <button
         type="button"
         className={styles.attach_button}
+        aria-label={text.attachFiles.value}
+        title={text.attachFiles.value}
         disabled={queue.items.length >= 10}
         onClick={() => input.current?.click()}
       >
         <span aria-hidden="true">📎</span>
-        {text.attachFiles.value}
+        <span className={styles.sr_only}>{text.attachFiles.value}</span>
       </button>
       {!!queue.items.length && (
         <ol className={styles.attachment_queue}>
@@ -137,7 +139,7 @@ export function AttachmentComposer({
           })}
         </ol>
       )}
-      {queue.error && <p role="alert">{text.attachmentLimit.value}</p>}
+      {queue.error && <p role="alert" className={styles.attachment_error}>{text.attachmentLimit.value}</p>}
     </div>
   );
 }

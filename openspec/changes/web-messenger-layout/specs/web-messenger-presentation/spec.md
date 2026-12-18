@@ -67,3 +67,14 @@
 #### Scenario: Empty or failed conversation
 - **WHEN** нет выбранного диалога, список/история пусты либо запрос завершился ошибкой
 - **THEN** отображается соответствующее существующее состояние и разрешённые прежние действия, без fake content
+
+### Requirement: Reference composition and compact controls
+Оформление SHALL использовать компактную строку title/subtitle вместо высокого отдельного блока, общую раскладку панелей без внешних полей/карточки, toolbar создания группы и поиска и компактный базовый ввод с inline attach/record/send. Обычные текстовые сообщения SHALL показывать metadata компактно, а menu trigger SHALL оставаться доступным при hover, клавиатурном фокусе и touch. Очередь файлов, ошибки, rich content и активный voice flow SHALL сохранять все прежние controls.
+
+#### Scenario: Compact desktop composition
+- **WHEN** открыт существующий диалог без очереди файлов и активной записи
+- **THEN** title, список/поиск, сообщения и ввод образуют компактную композицию; textarea имеет одну исходную строку и сохраняет расширение, все прежние действия доступны
+
+#### Scenario: Menu and expanded composer access
+- **WHEN** пользователь переходит Tab к меню, использует touch либо открывает очередь/ошибку/voice preview
+- **THEN** меню и все действия доступны, rich states занимают необходимые строки без потери callback/ref/keyboard behavior

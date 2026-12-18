@@ -63,6 +63,16 @@
 - [x] 6.4 Проверить готовность runtime перед ручной приёмкой: существующий backend /ready200 и web /api/v1/auth/me401 без cookie; при новой SSR-проблеме адресный dummy-session redirect probe. Не считать HTTP200 гостевого экрана проверкой auth. Сохранить API_URL, прежние mail/VAPID и storage; актуальные процессы не перезапускать. Обновлять runtime только при доказанной необходимости, без копий/миграций ради UI.
 - [x] 6.5 Передать владельцу checklist на `/ru/messenger`, `?folder=hidden`, реальные `conversationId/messageId/jump`: обе темы/RTL/keyboard,360/768/1440/короткий viewport; пустой/selected/unread/group/loading/error/search; hidden return, один hit дважды/вне первой страницы/ранняя история; текст/retry/reply/reaction/forward/pin, media/upload/cancel/voice hold-lock-pause-preview, reconnect/theme switch/account change. Критерий: всё непроверенное перечислено, manual acceptance не заявлена.
 
+## 7. Approved visual correction after screenshot
+
+18.12 владелец согласовал пакет по фактическому screenshot/reference comparison. Первоначальные результаты выше относятся к прежнему source; после коррекции проверяется только новый diff. Это продолжение единственного плана, не второй change и не повторный полный аудит.
+
+- [x] 7.1 Сделать компактные page heading/flush shell и toolbar create/search + heading/folder/refresh в Messenger.tsx/Messenger.module.scss. Критерий: title/subtitle и все прежние controls сохранены, без новых фильтров и изменения global header.
+- [x] 7.2 Уплотнить обычные bubbles/inline metadata и доступное menu рядом с bubble; собрать inline attach/textarea rows1/record/send и full-row queue/error в ConversationPanel.tsx/AttachmentComposer.tsx/Messenger.module.scss. Критерий: props/ref/handlers/gestures/queue/voice states не меняются, клавиатурный/touch доступ к menu сохранён; только существующие роли палитры.
+- [ ] 7.3 Проверить новый diff: один scoped ESLint изменённых3TSX и Stylelint изменённыхSCSS, один diff check; один ограниченный read-only review нового риска DOM move AttachmentComposer/file ref + keyboard/touch menu, без повторного полного review messaging. Все findings владельцу до fixes. Затем один web build: прежний build обесценен изменёнными3TSX/SCSS, остальные успешные checks неизменённых файлов сохраняются.
+- [ ] 7.4 **Отложено по просьбе владельца18.12; до нового указания не выполнять.** По явному screenshot-разрешению получить один контрольный снимок того же локального диалога и сравнить с тем же референсом. Не публиковать реальные данные, не подменять их mock-сообщениями; приёмка владельцем. Runtime с API_URL/ключами/storage сохранить без restart актуального процесса.
+- [x] 7.5 Обновить affected current-state/verification документы и короткий индекс задачи. Критерий: visual complaint и результат коррекции отражены, ручная приёмка не объявлена, push/PR отдельно.
+
 ## Workflow follow-up
 
 - Ручная приёмка и критерии подтверждаются владельцем, после этого — отдельный апрув push/PR; merge владельцем, карточка «Проверка» при PR и «Завершено» только по правилам приёмки/merge.
