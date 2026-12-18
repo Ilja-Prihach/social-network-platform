@@ -10,7 +10,7 @@ PR01/PR02 вмержены по сообщению владельца (PR35/36).
 
 Ручная проверка владельцем ещё впереди: `/ru/messenger`, `?folder=hidden` и реальные conversationId/messageId/jump; обе темы/RTL/keyboard,360/768/1440 и короткий экран; empty/selected/unread/group/loading/error/search; hidden return, один hit дважды и вне первой страницы, ранняя история/scroll; текст/retry/reply/reaction/forward/pin, media/upload/cancel/voice hold-lock-pause-preview, reconnect/theme switch/account change. Источник требований и плана — [web-messenger-layout](../../openspec/changes/web-messenger-layout/tasks.md); фактические автоматические результаты фиксируются в [журнале](../verification-history.md). Это не приёмка текущих сценариев.
 
-Последняя визуальная редакция по поручению владельца — диалог в стиле Telegram: центральная колонка сообщений/ввода760px, bubble до520px/radius16 без рамки, шапка собеседника64px, timestamps11, полеradius18 и круглая send button. Подчёркивания реакций полностью удалены; сохраняются edge/no-background/no-single1 и прежние действия. Это собственная адаптация текущего UI, не обещание функциональной или пиксельной копии Telegram.
+Последняя визуальная редакция по поручению владельца — диалог в стиле Telegram: сообщения у левого/правого края панели и центральное поле ввода760px, bubble до520px/radius16 без рамки, шапка собеседника64px, timestamps11, полеradius18 и круглая send button. Подчёркивания реакций полностью удалены; сохраняются edge/no-background/no-single1 и прежние действия. Это собственная адаптация текущего UI, не обещание функциональной или пиксельной копии Telegram.
 
 ### Действующий поток переписки
 

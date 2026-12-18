@@ -83,7 +83,7 @@
 
 ## 9. Owner-requested Telegram dialogue styling
 
-- [x] 9.1 Полностью убрать reaction underline; сохранить edge/no-background/no-single1 и aria-pressed, обозначить selected только accent/weight/subtle scale. Привести весь диалог к общей CSS композиции: центральные message/composer760, bubble520/radius16 без рамок, peer header64, timestamps11, compact page heading40, circular send и mono attach states; сохранить existing controls/handlers/API и UI03globalheader.
+- [x] 9.1 Полностью убрать reaction underline; сохранить edge/no-background/no-single1 и aria-pressed, обозначить selected только accent/weight/subtle scale. Привести весь диалог к общей CSS композиции: message rows full-width по краям и центральный composer760, bubble520/radius16 без рамок, peer header64, timestamps11, compact page heading40, circular send и mono attach states; сохранить existing controls/handlers/API и UI03globalheader.
 - [x] 9.2 Один scoped Stylelint изменённого Messenger.module.scss и diff review/check. CSS-only: прежние TSX ESLint/build переиспользуются, без нового reviewer/rebuild/screenshots. Обновить affected документы; реальное визуальное сходство и keyboard/touch — ручная приёмка владельца.
 
 ## Workflow follow-up
