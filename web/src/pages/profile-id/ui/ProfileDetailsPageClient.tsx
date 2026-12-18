@@ -236,16 +236,24 @@ export function ProfileDetailsPageClient({
                       router.replace(`${safePathname}?${next.toString()}`);
                     }}
                     onKeyDown={(event) => {
-                      if (event.key === 'Enter' || event.key === ' ') {
-                        pendingOpenRef.current = post.id;
-                        pendingCloseRef.current = false;
-                        viewer.openPost(post.id);
-                        const next = new URLSearchParams(searchParams?.toString());
-                        next.set('postId', post.id);
-                        router.replace(`${safePathname}?${next.toString()}`);
-                      }
+                      if (
+                        event.target !== event.currentTarget ||
+                        (event.key !== 'Enter' && event.key !== ' ')
+                      )
+                        return;
+                      event.preventDefault();
+                      if (event.repeat) return;
+                      pendingOpenRef.current = post.id;
+                      pendingCloseRef.current = false;
+                      viewer.openPost(post.id);
+                      const next = new URLSearchParams(searchParams?.toString());
+                      next.set('postId', post.id);
+                      router.replace(`${safePathname}?${next.toString()}`);
                     }}
-                    aria-label={`Open ${post.userName} post`}
+                    aria-label={content.openPostLabel.value.replace(
+                      '{userName}',
+                      () => post.userName,
+                    )}
                   >
                     <div className={styles.post_media}>
                       <PostMediaCarousel media={post.media} />

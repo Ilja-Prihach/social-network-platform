@@ -3,6 +3,14 @@ import { t, type Dictionary } from 'intlayer';
 export default {
   key: 'profile-details',
   content: {
+    openPostLabel: t({
+      en: 'Open publication by {userName}',
+      ru: 'Открыть публикацию {userName}',
+      fr: 'Ouvrir la publication de {userName}',
+      es: 'Abrir la publicación de {userName}',
+      it: 'Apri la pubblicazione di {userName}',
+      he: 'פתיחת הפרסום של {userName}',
+    }),
     profileLoading: t({
       en: 'Loading profile…',
       ru: 'Загружаем профиль…',
