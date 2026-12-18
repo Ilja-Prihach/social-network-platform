@@ -15,13 +15,13 @@ export function ProfileAvatar({ avatarUrl, userName }: ProfileAvatarProps) {
           unoptimized={avatarUrl.startsWith('/api/v1/users/profile/avatar/')}
           src={avatarUrl}
           alt={userName}
-          width={192}
-          height={192}
+          width={176}
+          height={176}
           className={styles.avatar}
         />
       ) : (
-        <span role="img" aria-label={userName}>
-          <Icon iconId="image-outline" width="192" height="192" className={styles.avatar} />
+        <span role="img" aria-label={userName} className={styles.placeholder}>
+          <Icon iconId="person-outline" width="176" height="176" className={styles.avatar} />
         </span>
       )}
     </div>

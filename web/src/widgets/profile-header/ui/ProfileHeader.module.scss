@@ -1,12 +1,19 @@
 .profile_header {
-  display: flex;
-  gap: 38px;
+  display: grid;
+  grid-template-columns: 176px minmax(0, 1fr);
+  gap: 24px;
   align-items: flex-start;
-  margin-bottom: 48px;
+  padding: 24px;
+  margin-block-end: 28px;
+  border: 1px solid var(--web-border);
+  border-radius: 12px;
+  background: var(--web-surface);
 }
 
-@media (width <= 760px) {
+@container profile (width <= 640px) {
   .profile_header {
-    flex-direction: column;
+    grid-template-columns: 88px minmax(0, 1fr);
+    gap: 12px;
+    padding: 16px;
   }
 }
