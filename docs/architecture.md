@@ -247,6 +247,10 @@ PR10 web lifecycle: entities/push-notification владеет DTO/API, features/
 
 Web shared controls используют controls.scss поверх цветовых ролей UI-01, сохраняя прежние props и controllers. Input.rightIconLabel — единственное optional расширение для двух существующих icon actions; web Select не объединяется с общим language select/admin. ModalWindow сохраняет singleton showModal(options), но показывает native dialog: showModal/close управляют top layer/inert/focus, callback confirm/cancel остаётся за прежним действием; крестик/Escape только закрывают. Binding очищается при unmount, close вызывается до удаления DOM. React effect cleanup не вызывает consumer callbacks. Меню удаления комментария перед showModal фокусирует остающийся actions trigger, чтобы native focus restore не ссылался на размонтированный menuitem. Специальные messenger/avatar/editor/viewer overlays не мигрируются. UI-02 прошёл итоговое review/согласованные исправления и готов к ручной приёмке; результаты и ограничения — в журнале проверок.
 
+## UI-04: profile presentation
+
+Собственный и чужой профиль используют общую карточку `ProfileHeader` → `ProfileAvatar`/`ProfileMeta` внутри `ProfileDetailsPageClient`. Фото и placeholder резервируют одинаковый круг 176px (88px в компактном контейнере); поверхность и границы используют роли существующей темы. Источники данных, SSR-проверки и actor-scoped queries сохраняются; новых API или прав эта раскладка не вводит.
+
 ## UI-03: responsive web shell
 
 AppShell presentation wrapper data-web-shell/display:contents находится внутри прежнего MessagingRealtimeProvider, не меняет hooks/provider keys/auth/cache. AppShell styles — единственный источник header-h72/guest mobile124, sidebar240, mobile bottom144+safe. Header presentation marker сообщает о резерве guest row; data-sidebar определяет bottom occupied. Shared AppFrame/HeaderShell/SidebarShell и language/select CSS содержат web-scoped branches; прежние rules/DOM/public APIs для admin сохранены.

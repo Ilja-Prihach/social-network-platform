@@ -36,30 +36,34 @@ export function ProfileMeta({ profile, isOwner, viewer }: ProfileMetaProps) {
     <div className={styles.profile_meta}>
       <div className={styles.profile_row}>
         <h1 className={styles.title}>{profile.userName}</h1>
-        {isOwner ? (
-          <Button
-            href="/my-profile/settings"
-            variant="secondary"
-            className={styles.settings_button}
-          >
-            {content.profileSettings.value}
-          </Button>
-        ) : (
-          <div className={styles.profile_actions}>
-            <StartConversationButton actor={viewer.userId} profileId={profile.id} />
+        <div className={styles.profile_actions}>
+          {isOwner ? (
             <Button
-              variant={profile.isFollowing ? 'secondary' : 'primary'}
+              href="/my-profile/settings"
+              variant="secondary"
               className={styles.settings_button}
-              disabled={follow.isPending || profile.isFollowing === undefined}
-              onClick={follow.onToggle}
             >
-              {profile.isFollowing ? followText.unfollow.value : followText.follow.value}
+              {content.profileSettings.value}
             </Button>
-          </div>
-        )}
+          ) : (
+            <>
+              <StartConversationButton actor={viewer.userId} profileId={profile.id} />
+              <Button
+                variant={profile.isFollowing ? 'secondary' : 'primary'}
+                className={styles.settings_button}
+                disabled={follow.isPending || profile.isFollowing === undefined}
+                onClick={follow.onToggle}
+              >
+                {profile.isFollowing ? followText.unfollow.value : followText.follow.value}
+              </Button>
+            </>
+          )}
+        </div>
       </div>
 
-      <PresenceLabel profileId={profile.id} />
+      <div className={styles.presence}>
+        <PresenceLabel profileId={profile.id} />
+      </div>
 
       <ul className={styles.stats}>
         <li className={styles.stat_item}>

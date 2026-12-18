@@ -18,7 +18,7 @@ import type { MeResponse } from '@/entities/user/api/me';
 import { ProfileLoadError } from '@/entities/user/ui/ProfileUnavailable';
 import { usePostViewer } from '@/features/post/open-post-viewer';
 import { mapProfilePostToViewerPost } from '../model/mapProfilePostToViewerPost';
-import { ProfileHeader } from '@/widgets/profile-header';
+import { ProfileHeader, ProfileHeaderSkeleton } from '@/widgets/profile-header';
 import { PostMediaCarousel } from '@/entities/post';
 import { PostViewerModal } from '@/widgets/post-viewer-modal';
 import type { PostViewerPost } from '@/entities/post';
@@ -191,12 +191,24 @@ export function ProfileDetailsPageClient({
     if (!isOwnView && profileQuery.error?.status === 404) router.refresh();
   }, [isOwnView, profileQuery.error?.status, router]);
 
-  if (!isOwnView && profileQuery.isError) return <ProfileLoadError />;
+  if (!isOwnView && profileQuery.isError) {
+    return (
+      <section className={styles.page}>
+        <div className={styles.main}>
+          <div className={styles.content}>
+            <div className={styles.state}>
+              <ProfileLoadError />
+            </div>
+          </div>
+        </div>
+      </section>
+    );
+  }
 
   return (
     <section className={styles.page}>
       <div className={styles.layout}>
-        <main ref={scrollContainerRef} className={`${styles.main} ${styles.main_with_sidebar}`}>
+        <main ref={scrollContainerRef} className={styles.main}>
           <div className={styles.content}>
             {(ownProfile?.status === 'error' || (!ownProfile && profileQuery.isError)) &&
               !profile && (
@@ -206,9 +218,12 @@ export function ProfileDetailsPageClient({
               )}
 
             {(ownProfile?.status === 'pending' || (!ownProfile && profileQuery.isPending)) && (
-              <div role="status" className={styles.state}>
-                {content.profileLoading}
-              </div>
+              <>
+                <ProfileHeaderSkeleton />
+                <div role="status" className={styles.state}>
+                  {content.profileLoading}
+                </div>
+              </>
             )}
 
             {profile && (
@@ -236,16 +251,24 @@ export function ProfileDetailsPageClient({
                       router.replace(`${safePathname}?${next.toString()}`);
                     }}
                     onKeyDown={(event) => {
-                      if (event.key === 'Enter' || event.key === ' ') {
-                        pendingOpenRef.current = post.id;
-                        pendingCloseRef.current = false;
-                        viewer.openPost(post.id);
-                        const next = new URLSearchParams(searchParams?.toString());
-                        next.set('postId', post.id);
-                        router.replace(`${safePathname}?${next.toString()}`);
-                      }
+                      if (
+                        event.target !== event.currentTarget ||
+                        (event.key !== 'Enter' && event.key !== ' ')
+                      )
+                        return;
+                      event.preventDefault();
+                      if (event.repeat) return;
+                      pendingOpenRef.current = post.id;
+                      pendingCloseRef.current = false;
+                      viewer.openPost(post.id);
+                      const next = new URLSearchParams(searchParams?.toString());
+                      next.set('postId', post.id);
+                      router.replace(`${safePathname}?${next.toString()}`);
                     }}
-                    aria-label={`Open ${post.userName} post`}
+                    aria-label={content.openPostLabel.value.replace(
+                      '{userName}',
+                      () => post.userName,
+                    )}
                   >
                     <div className={styles.post_media}>
                       <PostMediaCarousel media={post.media} />
@@ -276,7 +299,7 @@ export function ProfileDetailsPageClient({
               <div className={styles.state}>{content.postsEmpty}</div>
             )}
             {postsQuery.isFetchingNextPage && (
-              <div role="status" className={styles.state}>
+              <div role="status" className={styles.loading_more}>
                 {content.postsLoadingMore}
               </div>
             )}
