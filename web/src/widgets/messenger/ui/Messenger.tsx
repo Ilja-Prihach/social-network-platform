@@ -41,27 +41,27 @@ function AuthenticatedMessenger({ actor, profileId }: { actor: string; profileId
         <div className={styles.list_heading}>
           <h2>{folder === 'hidden' ? text.hiddenChats.value : text.direct.value}</h2>
           <div className={styles.list_actions}>
-          <button type="button" className={styles.refresh} onClick={()=>setCreating(true)}>{groups.create.value}</button>
-          <button
-            type="button"
-            className={styles.refresh}
-            onClick={() => {
-              const next = new URLSearchParams(params?.toString());
-              if (folder === 'main') next.set('folder', 'hidden');
-              else next.delete('folder');
-              router.replace(getLocalizedUrl(`/messenger?${next.toString()}`, locale));
-            }}
-          >
-            {folder === 'hidden' ? text.mainChats.value : text.hiddenChats.value}
-          </button>
-          <button
-            className={styles.refresh}
-            type="button"
-            onClick={() => void list.refetch()}
-            disabled={list.isFetching}
-          >
-            {text.refresh.value}
-          </button>
+            <button type="button" className={styles.refresh} onClick={()=>setCreating(true)}>{groups.create.value}</button>
+            <button
+              type="button"
+              className={styles.refresh}
+              onClick={() => {
+                const next = new URLSearchParams(params?.toString());
+                if (folder === 'main') next.set('folder', 'hidden');
+                else next.delete('folder');
+                router.replace(getLocalizedUrl(`/messenger?${next.toString()}`, locale));
+              }}
+            >
+              {folder === 'hidden' ? text.mainChats.value : text.hiddenChats.value}
+            </button>
+            <button
+              className={styles.refresh}
+              type="button"
+              onClick={() => void list.refetch()}
+              disabled={list.isFetching}
+            >
+              {text.refresh.value}
+            </button>
           </div>
         </div>
         <MessageSearch actor={actor} value={search} onChange={setSearch} onSelect={hit => router.push(getLocalizedUrl(`/messenger?conversationId=${hit.conversationId}&messageId=${hit.messageId}&jump=${crypto.randomUUID()}`, locale))} />

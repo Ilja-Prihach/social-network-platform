@@ -52,8 +52,8 @@
 
 **Files:** Messenger.module.scss, MessageSearch.module.scss; Messenger.tsx/ConversationPanel.tsx только presentation при необходимости; `docs/features/messaging.md`, `docs/project-status.md`, `docs/README.md`.
 
-- [ ] 5.1 Оформить прежние welcome/gate/loading/error/empty/retry/reconnect/search состояния без изменения условий/hooks/actor keys. Критерий: тексты и действия сохраняются, нет fake данных, без remount из-за темы; любые необходимые новые labels сначала показать владельцу и локализовать в текущих словарях6языков.
-- [ ] 5.2 Обновить current-state и messaging presentation/manual checklist, сверить архитектуру/решения. Критерий: реализованное отделено от планов, source checks и ручная приёмка различаются; API/BFF docs не меняются без API diff.
+- [x] 5.1 Оформить прежние welcome/gate/loading/error/empty/retry/reconnect/search состояния без изменения условий/hooks/actor keys. Критерий: тексты и действия сохраняются, нет fake данных, без remount из-за темы; любые необходимые новые labels сначала показать владельцу и локализовать в текущих словарях6языков.
+- [x] 5.2 Обновить current-state и messaging presentation/manual checklist, сверить архитектуру/решения. Критерий: реализованное отделено от планов, source checks и ручная приёмка различаются; API/BFF docs не меняются без API diff.
 
 ## 6. Final review and verification
 
