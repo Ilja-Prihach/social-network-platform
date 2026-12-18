@@ -40,6 +40,7 @@ function AuthenticatedMessenger({ actor, profileId }: { actor: string; profileId
       <aside className={styles.sidebar} aria-label={text.title.value}>
         <div className={styles.list_heading}>
           <h2>{folder === 'hidden' ? text.hiddenChats.value : text.direct.value}</h2>
+          <div className={styles.list_actions}>
           <button type="button" className={styles.refresh} onClick={()=>setCreating(true)}>{groups.create.value}</button>
           <button
             type="button"
@@ -61,6 +62,7 @@ function AuthenticatedMessenger({ actor, profileId }: { actor: string; profileId
           >
             {text.refresh.value}
           </button>
+          </div>
         </div>
         <MessageSearch actor={actor} value={search} onChange={setSearch} onSelect={hit => router.push(getLocalizedUrl(`/messenger?conversationId=${hit.conversationId}&messageId=${hit.messageId}&jump=${crypto.randomUUID()}`, locale))} />
         {!search.trim() && <nav className={styles.list} aria-label={text.direct.value}>

@@ -33,8 +33,8 @@
 
 **Files:** Messenger.tsx, Messenger.module.scss, MessageSearch.module.scss; MessageSearch.tsx только для presentation wrappers; `docs/DECISIONS.md`.
 
-- [ ] 2.1 Перестроить heading/actions, rows/selected/unread/settings и доступный поиск по Decisions2. Критерий: все существующие controls и props/callbacks/disabled/aria-current сохранены, нет новых filters, длинные labels не перекрываются. Проверить оба consumers MessageSearch — sidebar и локальный поиск; query/onSelect/messageId/jump/crypto.randomUUID не менять.
-- [ ] 2.2 Зафиксировать preservation decision и границу mock vs существующие группы в docs/DECISIONS.md. Критерий: UI-05 не подменяет messaging changes и не сообщает приёмку.
+- [x] 2.1 Перестроить heading/actions, rows/selected/unread/settings и доступный поиск по Decisions2. Критерий: все существующие controls и props/callbacks/disabled/aria-current сохранены, нет новых filters, длинные labels не перекрываются. Проверить оба consumers MessageSearch — sidebar и локальный поиск; query/onSelect/messageId/jump/crypto.randomUUID не менять.
+- [x] 2.2 Зафиксировать preservation decision и границу mock vs существующие группы в docs/DECISIONS.md. Критерий: UI-05 не подменяет messaging changes и не сообщает приёмку.
 
 ## 3. Commit: Message hierarchy and metadata
 
