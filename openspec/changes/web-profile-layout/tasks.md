@@ -25,8 +25,8 @@
 
 ## 5. Commit: Profile states and compatibility documentation
 
-- [ ] 5.1 Оформить существующие initial loading/error/empty/loading-more состояния; при необходимости добавить небольшой ProfileHeaderSkeleton с presentation-only export. OwnProfile и server page менять только для необходимой локальной обёртки. Критерий: сообщения/роли сохранены, skeleton не имитирует данные и действия, подгрузка не заменяет уже показанные посты.
-- [ ] 5.2 Обновить `docs/project-status.md` по реально выполненному UI-04 и сверить ранее обновлённые документы. Критерий: реализация отделена от непроведённой приёмки; известный отсутствующий handler Copy link не объявлен реализованным и не расширяет scope.
+- [x] 5.1 Оформить существующие initial loading/error/empty/loading-more состояния; при необходимости добавить небольшой ProfileHeaderSkeleton с presentation-only export. OwnProfile и server page менять только для необходимой локальной обёртки. Критерий: сообщения/роли сохранены, skeleton не имитирует данные и действия, подгрузка не заменяет уже показанные посты.
+- [x] 5.2 Обновить `docs/project-status.md` по реально выполненному UI-04 и сверить ранее обновлённые документы. Критерий: реализация отделена от непроведённой приёмки; известный отсутствующий handler Copy link не объявлен реализованным и не расширяет scope.
 
 ## 6. Final review and verification
 

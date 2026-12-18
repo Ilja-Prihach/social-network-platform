@@ -117,7 +117,18 @@
 }
 
 .state {
-  padding: 20px 0;
+  padding: 24px;
+  margin-block: 16px;
+  border: 1px solid var(--web-border);
+  border-radius: 12px;
+  background: var(--web-surface);
+  color: var(--web-text-secondary);
+  overflow-wrap: anywhere;
+}
+
+.loading_more {
+  padding-block: 16px;
+  text-align: center;
   color: var(--web-text-secondary);
 }
 
@@ -141,6 +152,10 @@
 
 @media (width <= 760px) {
   .main {
+    padding: 16px;
+  }
+
+  .state {
     padding: 16px;
   }
 }

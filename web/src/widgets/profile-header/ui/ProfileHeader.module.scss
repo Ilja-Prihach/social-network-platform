@@ -10,10 +10,45 @@
   background: var(--web-surface);
 }
 
+.skeleton_avatar {
+  width: 176px;
+  height: 176px;
+  border-radius: 50%;
+  background: var(--web-skeleton);
+}
+
+.skeleton_meta {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  min-width: 0;
+}
+
+.skeleton_title,
+.skeleton_line {
+  height: 20px;
+  border-radius: 4px;
+  background: var(--web-skeleton);
+}
+
+.skeleton_title {
+  width: 65%;
+  height: 32px;
+}
+
 @container profile (width <= 640px) {
   .profile_header {
     grid-template-columns: 88px minmax(0, 1fr);
     gap: 12px;
     padding: 16px;
+  }
+
+  .skeleton_avatar {
+    width: 88px;
+    height: 88px;
+  }
+
+  .skeleton_meta {
+    gap: 12px;
   }
 }

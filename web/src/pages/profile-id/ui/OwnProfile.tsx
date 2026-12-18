@@ -76,7 +76,9 @@ export function OwnProfile({
   return (
     <section className={styles.page}>
       <div className={styles.main}>
-        <div className={styles.content}>{body}</div>
+        <div className={styles.content}>
+          <div className={styles.state}>{body}</div>
+        </div>
       </div>
     </section>
   );

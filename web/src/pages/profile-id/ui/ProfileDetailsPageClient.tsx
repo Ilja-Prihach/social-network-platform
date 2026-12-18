@@ -18,7 +18,7 @@ import type { MeResponse } from '@/entities/user/api/me';
 import { ProfileLoadError } from '@/entities/user/ui/ProfileUnavailable';
 import { usePostViewer } from '@/features/post/open-post-viewer';
 import { mapProfilePostToViewerPost } from '../model/mapProfilePostToViewerPost';
-import { ProfileHeader } from '@/widgets/profile-header';
+import { ProfileHeader, ProfileHeaderSkeleton } from '@/widgets/profile-header';
 import { PostMediaCarousel } from '@/entities/post';
 import { PostViewerModal } from '@/widgets/post-viewer-modal';
 import type { PostViewerPost } from '@/entities/post';
@@ -191,7 +191,19 @@ export function ProfileDetailsPageClient({
     if (!isOwnView && profileQuery.error?.status === 404) router.refresh();
   }, [isOwnView, profileQuery.error?.status, router]);
 
-  if (!isOwnView && profileQuery.isError) return <ProfileLoadError />;
+  if (!isOwnView && profileQuery.isError) {
+    return (
+      <section className={styles.page}>
+        <div className={styles.main}>
+          <div className={styles.content}>
+            <div className={styles.state}>
+              <ProfileLoadError />
+            </div>
+          </div>
+        </div>
+      </section>
+    );
+  }
 
   return (
     <section className={styles.page}>
@@ -206,9 +218,12 @@ export function ProfileDetailsPageClient({
               )}
 
             {(ownProfile?.status === 'pending' || (!ownProfile && profileQuery.isPending)) && (
-              <div role="status" className={styles.state}>
-                {content.profileLoading}
-              </div>
+              <>
+                <ProfileHeaderSkeleton />
+                <div role="status" className={styles.state}>
+                  {content.profileLoading}
+                </div>
+              </>
             )}
 
             {profile && (
@@ -284,7 +299,7 @@ export function ProfileDetailsPageClient({
               <div className={styles.state}>{content.postsEmpty}</div>
             )}
             {postsQuery.isFetchingNextPage && (
-              <div role="status" className={styles.state}>
+              <div role="status" className={styles.loading_more}>
                 {content.postsLoadingMore}
               </div>
             )}

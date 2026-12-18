@@ -8,6 +8,21 @@ import { isApiError } from '@/shared/api/types';
 import { OwnProfile } from './OwnProfile';
 import { getPublicPostServer } from '@/entities/post/api/postApi.server';
 import type { PostViewerPost } from '@/entities/post';
+import styles from './ProfileDetailsPage.module.scss';
+
+function ProfilePageLoadError() {
+  return (
+    <section className={styles.page}>
+      <div className={styles.main}>
+        <div className={styles.content}>
+          <div className={styles.state}>
+            <ProfileLoadError />
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
 
 type ProfileDetailsPageProps = {
   params: Promise<{ id: string }>;
@@ -23,7 +38,7 @@ export async function ProfileDetailsPage({ params, searchParams }: ProfileDetail
   try {
     me = await getMeServerSafe();
   } catch {
-    return <ProfileLoadError />;
+    return <ProfilePageLoadError />;
   }
 
   let initialProfile: PublicProfile | undefined;
@@ -34,7 +49,7 @@ export async function ProfileDetailsPage({ params, searchParams }: ProfileDetail
     } catch (error) {
       if (isApiError(error) && error.status === 404) missing = true;
       else if (isApiError(error) && error.status === 401) me = null;
-      else return <ProfileLoadError />;
+      else return <ProfilePageLoadError />;
     }
     if (missing) notFound();
   }
