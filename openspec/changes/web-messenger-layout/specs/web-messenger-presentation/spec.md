@@ -78,3 +78,7 @@
 #### Scenario: Menu and expanded composer access
 - **WHEN** пользователь переходит Tab к меню, использует touch либо открывает очередь/ошибку/voice preview
 - **THEN** меню и все действия доступны, rich states занимают необходимые строки без потери callback/ref/keyboard behavior
+
+#### Scenario: Reactions overlap the message edge
+- **WHEN** у сообщения есть одна или несколько реакций
+- **THEN** реакции располагаются компактной полосой с нахлёстом на нижний край пузыря, без отдельной строки в теле, не закрывают metadata/menu и не пересекаются со следующим сообщением; toggle/details сохраняются и доступны при переполнении полосы

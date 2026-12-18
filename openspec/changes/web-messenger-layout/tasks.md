@@ -69,9 +69,17 @@
 
 - [x] 7.1 Сделать компактные page heading/flush shell и toolbar create/search + heading/folder/refresh в Messenger.tsx/Messenger.module.scss. Критерий: title/subtitle и все прежние controls сохранены, без новых фильтров и изменения global header.
 - [x] 7.2 Уплотнить обычные bubbles/inline metadata и доступное menu рядом с bubble; собрать inline attach/textarea rows1/record/send и full-row queue/error в ConversationPanel.tsx/AttachmentComposer.tsx/Messenger.module.scss. Критерий: props/ref/handlers/gestures/queue/voice states не меняются, клавиатурный/touch доступ к menu сохранён; только существующие роли палитры.
-- [ ] 7.3 Проверить новый diff: один scoped ESLint изменённых3TSX и Stylelint изменённыхSCSS, один diff check; один ограниченный read-only review нового риска DOM move AttachmentComposer/file ref + keyboard/touch menu, без повторного полного review messaging. Все findings владельцу до fixes. Затем один web build: прежний build обесценен изменёнными3TSX/SCSS, остальные успешные checks неизменённых файлов сохраняются.
+- [x] 7.3 Проверить новый diff: один scoped ESLint изменённых3TSX и Stylelint изменённыхSCSS, один diff check; один ограниченный read-only review нового риска DOM move AttachmentComposer/file ref + keyboard/touch menu, без повторного полного review messaging. Все findings владельцу до fixes. Затем один web build: прежний build обесценен изменёнными3TSX/SCSS, остальные успешные checks неизменённых файлов сохраняются.
 - [ ] 7.4 **Отложено по просьбе владельца18.12; до нового указания не выполнять.** По явному screenshot-разрешению получить один контрольный снимок того же локального диалога и сравнить с тем же референсом. Не публиковать реальные данные, не подменять их mock-сообщениями; приёмка владельцем. Runtime с API_URL/ключами/storage сохранить без restart актуального процесса.
 - [x] 7.5 Обновить affected current-state/verification документы и короткий индекс задачи. Критерий: visual complaint и результат коррекции отражены, ручная приёмка не объявлена, push/PR отдельно.
+
+## 8. Owner-requested dialogue UX refinement
+
+Владелец18.12 попросил реакцию сбоку с нахлёстом по аналогии с Telegram и явно поручил пересмотреть/внести собственные UI/UX замечания. Это согласованный пакет в той же ветке, включая ранее показанный CSS shorthand; screenshot по-прежнему отложен.
+
+- [x] 8.1 Вынести прежние reaction controls и MessageMenu в message_edge, mirror incoming/own, ограничить strip размером пузыря с резервом внешнего menu, сохранить scroll/ref/callbacks и keyboard/touch access. Критерий: strip вне потока bubble, padding/margin не дают пересечь metadata/следующий bubble, множество реакций доступно горизонтально.
+- [x] 8.2 Внести точечные UX улучшения: monochrome paperclip, компактный native group read counter, menu hover и эквивалентный inset-inline shorthand. Критерий: действия и handlers сохранены, без новых API/features; прежние source lint results переиспользуются только для неизменённых файлов.
+- [x] 8.3 Один scoped ESLint ConversationPanel/AttachmentComposer и Stylelint Messenger.module.scss, source diff review/check и один build после проверок; после последнего мелкого owner-уточнения положения/подложки/count повторяются только затронутые ESLint/Stylelint, без rebuild loop и без заявления актуальности production артефакта. Причина: новые2TSX/SCSS не покрыты прежними результатами. Новые findings — единым пакетом до fixes; новый full review/reviewer, full suites и screenshots не запускать. Обновить affected current-state/verification документы и короткий task index; manual acceptance остаётся владельцу.
 
 ## Workflow follow-up
 
