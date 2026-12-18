@@ -31,7 +31,7 @@
 
 ## План и работа команды
 
-Текущая задача — UI-05: адаптивный мессенджер по профильному desktop-референсу с сохранением групп, voice flow и realtime. Код в `feat/ui-messenger`; итоговое review, адресные lint, сборка и ручная приёмка впереди. [План](../openspec/changes/web-messenger-layout/tasks.md), [статус](project-status.md), [референсы](design/ui-backlog-v2/README.md). UI-04/PR49 merged по сообщению владельца.
+Текущая задача — UI-05: адаптивный мессенджер по профильному desktop-референсу с сохранением групп, voice flow и realtime. Код в `feat/ui-messenger`; итоговое review завершено, одно замечание Stylelint ждёт согласования исправления. Сборка и ручная приёмка впереди. [План](../openspec/changes/web-messenger-layout/tasks.md), [статус](project-status.md), [референсы](design/ui-backlog-v2/README.md). UI-04/PR49 merged по сообщению владельца.
 
 PR30 переходов из уведомлений вмержен по подтверждению владельца. Текущая задача — персональная лента: backend, SSR/client/cache и loading/empty/error/retry подключены; локальные проверки пройдены, ручная приёмка впереди. Сценарии — [персональная лента](features/personal-feed.md). План — [OpenSpec](../openspec/changes/restore-personal-feed/tasks.md), текущий результат — [project-status](project-status.md). Правила — [комментарии](features/comments.md), контракт — [BFF.md](../BFF.md), состояние — [project-status](project-status.md), результаты — [история](verification-history.md), задачи — [доска](https://github.com/users/Ilja-Prihach/projects/2).
 
