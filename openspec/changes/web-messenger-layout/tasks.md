@@ -40,7 +40,7 @@
 
 **Files:** Messenger.module.scss, MessageLinkPreview.module.scss; ConversationPanel.tsx только для необходимой presentation-обёртки.
 
-- [ ] 3.1 Применить Decisions3 к bubble/text/time/receipts/day/reply/reaction/forward/pin и link preview; logical direction, переносы, accessible focus. Критерий: все актуальные nested overrides UI-01 и состояния pending/read/selected/voice progress сохраняются, длинные URL/filename в available width, menus/dialog portals не получают новый clipping ancestor. Существующие обработчики, message keys и menu semantics не менять.
+- [x] 3.1 Применить Decisions3 к bubble/text/time/receipts/day/reply/reaction/forward/pin и link preview; logical direction, переносы, accessible focus. Критерий: все актуальные nested overrides UI-01 и состояния pending/read/selected/voice progress сохраняются, длинные URL/filename в available width, menus/dialog portals не получают новый clipping ancestor. Существующие обработчики, message keys и menu semantics не менять.
 
 ## 4. Commit: Composer and media bounds
 

@@ -91,15 +91,6 @@
   gap: 8px 12px;
 }
 
-.list_actions .refresh {
-  min-height: 32px;
-  max-width: 100%;
-  padding: 4px 0;
-  font-size: 12px;
-  text-align: start;
-  overflow-wrap: anywhere;
-}
-
 .list {
   flex: 1;
   min-height: 0;
@@ -256,6 +247,15 @@
   color: var(--web-accent-text);
 }
 
+.list_actions .refresh {
+  min-height: 32px;
+  max-width: 100%;
+  padding: 4px 0;
+  font-size: 12px;
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+
 .history {
   flex: 1 0 96px;
   min-height: 96px;
@@ -306,14 +306,14 @@
   border: 1px solid var(--web-border);
   border-radius: 20px;
   color: var(--web-text-secondary);
-  font-size: 10px;
+  font-size: 12px;
   background: var(--web-surface);
 }
 
 .message_row {
   display: flex;
   justify-content: flex-start;
-  margin: 5px 0;
+  margin-block: 8px;
 }
 
 .message_row.own {
@@ -321,16 +321,20 @@
 }
 
 .bubble {
+  min-width: 0;
   max-width: min(80%, 540px);
-  padding: 11px 14px 7px;
+  padding: 12px;
   border: 1px solid var(--web-border);
-  border-radius: 14px 14px 14px 4px;
+  border-radius: 14px;
+  border-end-start-radius: 4px;
   background: var(--web-surface);
+  overflow-wrap: anywhere;
 }
 
 .own .bubble {
   border-color: color-mix(in srgb, var(--web-accent-text) 30%, transparent);
-  border-radius: 14px 14px 4px;
+  border-end-start-radius: 14px;
+  border-end-end-radius: 4px;
   background: var(--web-accent-fill);
   color: var(--web-on-accent);
 
@@ -355,7 +359,7 @@
 
 .bubble p {
   font-size: 14px;
-  line-height: 1.65;
+  line-height: 1.5;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
   unicode-bidi: plaintext;
@@ -363,9 +367,9 @@
 
 .bubble time {
   display: block;
-  margin-top: 5px;
+  margin-block-start: 5px;
   color: var(--web-text-secondary);
-  font-size: 10px;
+  font-size: 12px;
   line-height: 1.5;
   text-align: end;
 }
@@ -631,19 +635,20 @@
 
 .bubble_meta {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: flex-end;
   gap: 6px;
-  margin-top: 5px;
+  margin-block-start: 5px;
 }
 
 .bubble .bubble_meta time {
-  margin-top: 0;
+  margin-block-start: 0;
 }
 
 .receipt {
   color: var(--web-text-secondary);
-  font-size: 11px;
+  font-size: 12px;
   letter-spacing: -2px;
   padding-inline-end: 2px;
 }
@@ -885,6 +890,7 @@
   display: grid;
   gap: 3px;
   width: 100%;
+  min-width: 0;
   max-width: 100%;
   margin-bottom: 8px;
   padding: 8px 10px;
@@ -1221,6 +1227,9 @@
 
 .pinned_bar {
   display: flex;
+  flex-shrink: 0;
+  flex-wrap: wrap;
+  min-width: 0;
   align-items: center;
   gap: 8px;
   padding: 8px 18px;
