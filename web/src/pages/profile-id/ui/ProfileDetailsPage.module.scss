@@ -10,7 +10,7 @@
 .main {
   height: 100%;
   overflow-y: auto;
-  padding: 36px 64px 40px 24px;
+  padding: 24px 24px 40px;
   -ms-overflow-style: none;
   scrollbar-width: none;
 }
@@ -21,27 +21,38 @@
 }
 
 .content {
-  width: 972px;
-  max-width: 100%;
+  container: profile / inline-size;
+  width: 100%;
+  max-width: 1160px;
+  margin-inline: auto;
 }
 
 .posts_grid {
   display: grid;
-  gap: 12px;
-  grid-template-columns: repeat(4, 234px);
-  grid-auto-rows: 228px;
+  gap: 16px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
 }
 
 .post_item {
-  background: transparent;
+  min-width: 0;
+  aspect-ratio: 1;
+  overflow: hidden;
+  border: 1px solid var(--web-border);
+  border-radius: 12px;
+  background: var(--web-media-bg);
   width: 100%;
-  height: 100%;
 }
 
 .post_open {
   width: 100%;
   height: 100%;
   cursor: pointer;
+
+  &:focus-visible {
+    outline: 3px solid var(--web-accent-text);
+    outline-offset: -3px;
+    border-radius: 12px;
+  }
 }
 
 .post_media {
@@ -115,38 +126,21 @@
   height: 1px;
 }
 
-@media (width > 1280px) {
-  .content {
-    margin-inline: auto;
-  }
-}
-
-@media (width <= 1300px) {
-  .content {
-    width: 100%;
-  }
-
+@container profile (600px < width <= 960px) {
   .posts_grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 
-@media (width <= 1024px) {
-  .main_with_sidebar {
-    margin-left: 0;
-  }
-
+@container profile (width <= 600px) {
   .posts_grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
   }
 }
 
 @media (width <= 760px) {
   .main {
     padding: 16px;
-  }
-
-  .posts_grid {
-    grid-template-columns: 1fr;
   }
 }

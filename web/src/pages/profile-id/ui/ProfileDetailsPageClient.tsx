@@ -196,7 +196,7 @@ export function ProfileDetailsPageClient({
   return (
     <section className={styles.page}>
       <div className={styles.layout}>
-        <main ref={scrollContainerRef} className={`${styles.main} ${styles.main_with_sidebar}`}>
+        <main ref={scrollContainerRef} className={styles.main}>
           <div className={styles.content}>
             {(ownProfile?.status === 'error' || (!ownProfile && profileQuery.isError)) &&
               !profile && (
