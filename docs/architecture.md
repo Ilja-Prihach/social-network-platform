@@ -2,6 +2,12 @@
 
 Обновлено: 2026-11-30. Реализованный сервер и сохранённые клиентские интеграции различаются ниже. Результаты запусков — в [истории проверок](verification-history.md), развитие — в [целевой архитектуре](backend-design.md).
 
+## Создание публикации: рамка UI-06
+
+`/create` сохраняет CreatePage → CreatePostFlowWidget и шаги upload/crop/filters/publish. Локальная карточка учитывает `--header-h` и нижнюю навигацию UI-03; sticky header и естественная прокрутка страницы сохраняют доступ к действиям на коротком экране. Upload/crop ограничены компактной шириной, filters/publish используют более широкий контейнер. Article inert/aria-busy, backdrop close confirmation и прежние обработчики переходов сохранены. Это presentation редактора, без изменения API и маршрутов. Загрузка использует прежний file picker и account-scoped draft; обработчиков drop нет, UI не обещает перетаскивание. Filters/publish переключаются локальным container query760px; фото сохраняет size container и inline frameRatio/cqw/cqh, crop overlays остаются в своём relative parent.
+
+Геопоиск сохраняет провайдера, параметры и debounce350ms/min2. `useLocationSuggestions` привязывает результат к текущему enabled/query поколению; отменённые ответы не меняют UI, ожидание debounce считается загрузкой. `isLocationError` передаётся Widget → EditorContent → ControlsColumn → PublishPanel; network/non2xx/parse failure отличается от пустого успеха. Ошибка подсказок не блокирует ручной ввод и canPublish; pin фокусирует поле и открывает подсказки, без GPS. Реальный avatar/query keys сохраняются, отсутствующий avatar заменён нейтральной иконкой. Close/validation dialogs сохраняют прежний engine и callbacks.
+
 ## Реализованные сценарии
 
 ```mermaid
