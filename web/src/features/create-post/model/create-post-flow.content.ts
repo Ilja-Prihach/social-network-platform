@@ -379,6 +379,14 @@ const createPostFlowContent = {
       it: 'Ricerca...',
       he: 'מחפש...',
     }),
+    locationSearchError: t({
+      en: 'Could not load suggestions. Enter a location manually.',
+      fr: 'Impossible de charger les suggestions. Saisissez un lieu manuellement.',
+      es: 'No se pudieron cargar las sugerencias. Introduce un lugar manualmente.',
+      ru: 'Не удалось загрузить подсказки. Укажите место вручную.',
+      it: 'Impossibile caricare i suggerimenti. Inserisci un luogo manualmente.',
+      he: 'לא ניתן לטעון הצעות. אפשר להזין מיקום ידנית.',
+    }),
     noLocationsFound: t({
       en: 'No locations found',
       fr: 'Aucun lieu trouvé',

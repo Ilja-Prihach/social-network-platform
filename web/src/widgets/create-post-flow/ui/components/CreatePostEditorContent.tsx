@@ -27,6 +27,7 @@ type Props = {
   filterId: FilterId;
   goToPhoto: (index: number) => void;
   isLocationLoading: boolean;
+  isLocationError: boolean;
   isUploading: boolean;
   location: string;
   locationSuggestions: LocationSuggestion[];
@@ -71,6 +72,7 @@ export function CreatePostEditorContent({
   filterId,
   goToPhoto,
   isLocationLoading,
+  isLocationError,
   isUploading,
   location,
   locationSuggestions,
@@ -144,6 +146,7 @@ export function CreatePostEditorContent({
         description={description}
         filterId={filterId}
         isLocationLoading={isLocationLoading}
+        isLocationError={isLocationError}
         isUploading={isUploading}
         location={location}
         locationSuggestions={locationSuggestions}

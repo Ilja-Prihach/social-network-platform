@@ -123,11 +123,14 @@ export function CreatePostFlowWidget() {
     () => photos.find((photo) => photo.id === active_photo_id) ?? photos[0] ?? null,
     [active_photo_id, photos],
   );
-  const { suggestions: location_suggestions, isLoading: is_location_loading } =
-    useLocationSuggestions({
-      enabled: step === 'publish',
-      query: location,
-    });
+  const {
+    suggestions: location_suggestions,
+    isLoading: is_location_loading,
+    isError: is_location_error,
+  } = useLocationSuggestions({
+    enabled: step === 'publish',
+    query: location,
+  });
   const active_filter = filters.find((item) => item.id === filter_id)?.css ?? 'none';
   const crop_ratio = aspect_ratio === 'original' ? null : ratio_to_value[aspect_ratio];
   const myProfileQuery = useQuery<MyProfile, ApiError>({
@@ -741,6 +744,7 @@ export function CreatePostFlowWidget() {
             filterId={filter_id}
             goToPhoto={go_to_photo}
             isLocationLoading={is_location_loading}
+            isLocationError={is_location_error}
             isUploading={is_uploading}
             location={location}
             locationSuggestions={location_suggestions}

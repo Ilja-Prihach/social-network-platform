@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 
 type NominatimResult = {
   place_id: number;
@@ -30,24 +30,31 @@ type UseLocationSuggestionsArgs = {
 export function useLocationSuggestions({ enabled, query }: UseLocationSuggestionsArgs): {
   suggestions: LocationSuggestion[];
   isLoading: boolean;
+  isError: boolean;
 } {
-  const [suggestions, setSuggestions] = useState<LocationSuggestion[]>([]);
-  const [isLoading, setIsLoading] = useState(false);
   const normalizedQuery = query.trim();
   const canSearch = enabled && normalizedQuery.length >= 2;
+  // Each enabled/query generation owns its result, including after leaving and returning.
+  const search = useMemo(
+    () => ({ query: normalizedQuery, enabled: canSearch }),
+    [normalizedQuery, canSearch],
+  );
+  const [result, setResult] = useState<{
+    search: typeof search;
+    suggestions: LocationSuggestion[];
+    isError: boolean;
+  } | null>(null);
 
   useEffect(() => {
-    if (!canSearch) {
+    if (!search.enabled) {
       return;
     }
 
     const controller = new AbortController();
     const timer = setTimeout(async () => {
-      setIsLoading(true);
-
       try {
         const params = new URLSearchParams({
-          q: normalizedQuery,
+          q: search.query,
           format: 'jsonv2',
           addressdetails: '1',
           limit: '10',
@@ -87,13 +94,13 @@ export function useLocationSuggestions({ enabled, query }: UseLocationSuggestion
           };
         });
 
-        setSuggestions(mapped);
-      } catch (error) {
-        if ((error as Error).name !== 'AbortError') {
-          setSuggestions([]);
+        if (!controller.signal.aborted) {
+          setResult({ search, suggestions: mapped, isError: false });
         }
-      } finally {
-        setIsLoading(false);
+      } catch (error) {
+        if (!controller.signal.aborted && (error as Error).name !== 'AbortError') {
+          setResult({ search, suggestions: [], isError: true });
+        }
       }
     }, 350);
 
@@ -101,10 +108,12 @@ export function useLocationSuggestions({ enabled, query }: UseLocationSuggestion
       clearTimeout(timer);
       controller.abort();
     };
-  }, [canSearch, normalizedQuery]);
+  }, [search]);
 
+  const currentResult = result?.search === search ? result : null;
   return {
-    suggestions: canSearch ? suggestions : [],
-    isLoading: canSearch && isLoading,
+    suggestions: canSearch ? (currentResult?.suggestions ?? []) : [],
+    isLoading: canSearch && !currentResult,
+    isError: canSearch && Boolean(currentResult?.isError),
   };
 }

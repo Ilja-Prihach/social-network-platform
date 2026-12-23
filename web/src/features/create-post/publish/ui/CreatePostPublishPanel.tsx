@@ -9,6 +9,7 @@ import createPostFlowContent from '@/features/create-post/model/create-post-flow
 type Props = {
   description: string;
   isLocationLoading: boolean;
+  isLocationError: boolean;
   location: string;
   locationSuggestions: LocationSuggestion[];
   locationWrapRef: RefObject<HTMLDivElement | null>;
@@ -24,6 +25,7 @@ type Props = {
 export function CreatePostPublishPanel({
   description,
   isLocationLoading,
+  isLocationError,
   location,
   locationSuggestions,
   locationWrapRef,
@@ -41,13 +43,17 @@ export function CreatePostPublishPanel({
     <div className={styles.publish_panel}>
       <div className={styles.publish_profile}>
         <span className={styles.publish_avatar}>
-          <Image
-            unoptimized
-            width={36}
-            height={36}
-            src={profileAvatar || '/mock/Avatar1.jpg'}
-            alt={`${profileUsername} ${dictionary.avatar.value}`}
-          />
+          {profileAvatar ? (
+            <Image
+              unoptimized
+              width={36}
+              height={36}
+              src={profileAvatar}
+              alt={`${profileUsername} ${dictionary.avatar.value}`}
+            />
+          ) : (
+            <Icon iconId="person-outline" width="24" height="24" />
+          )}
         </span>
         <span className={styles.publish_username}>{profileUsername}</span>
       </div>
@@ -76,6 +82,7 @@ export function CreatePostPublishPanel({
             id="publish_location"
             className={styles.publish_location_input}
             value={location}
+            aria-describedby={showLocationSuggestions ? 'publish_location_status' : undefined}
             placeholder={dictionary.locationPlaceholder.value}
             onFocus={() => setShowLocationSuggestions(true)}
             onChange={(event) => {
@@ -87,6 +94,10 @@ export function CreatePostPublishPanel({
             type="button"
             className={styles.publish_location_pin}
             aria-label={dictionary.pickLocation.value}
+            onClick={() => {
+              locationWrapRef.current?.querySelector('input')?.focus();
+              setShowLocationSuggestions(true);
+            }}
           >
             <Icon iconId="pin-outline" />
           </button>
@@ -94,11 +105,19 @@ export function CreatePostPublishPanel({
 
         {showLocationSuggestions && (
           <div className={styles.publish_location_suggestions}>
-            {isLocationLoading && (
-              <div className={styles.publish_location_empty}>{dictionary.searching}</div>
-            )}
+            <div id="publish_location_status" role="status">
+              {isLocationError && (
+                <div className={styles.publish_location_empty}>
+                  {dictionary.locationSearchError}
+                </div>
+              )}
+              {isLocationLoading && (
+                <div className={styles.publish_location_empty}>{dictionary.searching}</div>
+              )}
+            </div>
 
             {!isLocationLoading &&
+              !isLocationError &&
               locationSuggestions.map((item) => (
                 <button
                   type="button"
@@ -115,6 +134,7 @@ export function CreatePostPublishPanel({
               ))}
 
             {!isLocationLoading &&
+              !isLocationError &&
               location.trim().length >= 2 &&
               locationSuggestions.length === 0 && (
                 <div className={styles.publish_location_empty}>{dictionary.noLocationsFound}</div>
