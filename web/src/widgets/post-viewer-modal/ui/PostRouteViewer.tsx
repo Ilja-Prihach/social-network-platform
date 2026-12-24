@@ -45,7 +45,13 @@ export function PostRouteViewer({ source, viewerId, mode, onViewingChange }: Pro
     queryKey: ['home-post', postId, viewerId],
     queryFn: async ({ signal }): Promise<PostViewerPost> => {
       if (!postId || !sameActor()) throw { status: 409, data: null };
-      const dto = await getPublicPost(postId, signal);
+      const dto = await getPublicPost(postId, signal, viewerId).catch((error: unknown) => {
+        if (sameActor() && isApiError(error) && (error.status === 401 || error.status === 409)) {
+          client.removeQueries({ queryKey: ['home-post', postId, viewerId], exact: true });
+          void client.resetQueries({ queryKey: ['me'], exact: true });
+        }
+        throw error;
+      });
       if (!sameActor()) throw { status: 409, data: null };
       return mapPublicPostToViewer(dto);
     },

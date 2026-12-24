@@ -3,6 +3,7 @@
 import { useInfiniteQuery, useQueryClient } from '@tanstack/react-query';
 import { getPublicProfilePostsPage, PROFILE_POSTS_PAGE_SIZE } from '@/entities/profile';
 import type { ProfilePostsPage } from './types';
+import { isApiError } from '@/shared/api/types';
 import type { ApiError } from '@/shared/api/types';
 import type { InfiniteData } from '@tanstack/react-query';
 
@@ -21,15 +22,25 @@ export const useProfilePostsInfiniteQuery = (
     number | null
   >({
     queryKey: ['profile-posts', profileId, viewerId],
-    queryFn: ({ pageParam }) => {
-      const current = queryClient.getQueryData<{ userId: string } | null>(['me']);
-      if (current !== undefined && (current?.userId ?? null) !== viewerId)
-        throw { status: 409, data: null };
-      return getPublicProfilePostsPage({
-        profileId: profileId as number,
-        endCursorPostId: pageParam,
-        pageSize: PROFILE_POSTS_PAGE_SIZE,
-      });
+    queryFn: async ({ pageParam, signal }) => {
+      const sameActor = () => {
+        const current = queryClient.getQueryData<{ userId: string } | null>(['me']);
+        return current !== undefined && (current?.userId ?? null) === viewerId;
+      };
+      if (viewerId === undefined || !sameActor()) throw { status: 409, data: null };
+      try {
+        const response = await getPublicProfilePostsPage({
+          profileId: profileId as number, endCursorPostId: pageParam, pageSize: PROFILE_POSTS_PAGE_SIZE,
+        }, signal, viewerId);
+        if (!sameActor()) throw { status: 409, data: null };
+        return response;
+      } catch (error) {
+        if (sameActor() && isApiError(error) && (error.status === 401 || error.status === 409)) {
+          queryClient.setQueryData<InfiniteData<ProfilePostsPage>>(['profile-posts', profileId, viewerId], { pages: [], pageParams: [] });
+          void queryClient.resetQueries({ queryKey: ['me'], exact: true });
+        }
+        throw error;
+      }
     },
     initialPageParam: null as number | null,
     ...(initialPage

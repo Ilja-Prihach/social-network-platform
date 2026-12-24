@@ -252,11 +252,9 @@ export class PostsController {
     @Param('cursor') cursor: string | undefined,
     @Query() query: Record<string, unknown>,
   ): ReturnType<PostsService['page']> {
-    return this.posts.page(
-      postPage(query, 8, cursor),
-      postInteger(profileId),
-      await this.viewer(request.headers),
-    );
+    const viewerId = await this.viewer(request.headers);
+    this.assertExpectedViewer(request.headers, viewerId);
+    return this.posts.page(postPage(query, 8, cursor), postInteger(profileId), viewerId);
   }
 
   @Get(':postId/images/:uploadId')
@@ -281,7 +279,9 @@ export class PostsController {
     @Req() request: { headers: IncomingHttpHeaders },
     @Param('postId') postId: string,
   ): ReturnType<PostsService['read']> {
-    return this.posts.read(postInteger(postId), await this.viewer(request.headers));
+    const viewerId = await this.viewer(request.headers);
+    this.assertExpectedViewer(request.headers, viewerId);
+    return this.posts.read(postInteger(postId), viewerId);
   }
   private assertExpectedViewer(headers: IncomingHttpHeaders, viewerId?: string): void {
     const expected = headers['x-expected-viewer'];

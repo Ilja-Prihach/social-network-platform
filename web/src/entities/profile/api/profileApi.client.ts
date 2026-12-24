@@ -98,9 +98,10 @@ export async function getPublicProfilePostsPage({
   profileId,
   endCursorPostId,
   pageSize = PROFILE_POSTS_PAGE_SIZE,
-}: GetPublicProfilePostsParams): Promise<ProfilePostsPage> {
+}: GetPublicProfilePostsParams, signal?: AbortSignal, expectedViewerId?: string | null): Promise<ProfilePostsPage> {
   const data = await baseApi<RawProfilePostsResponse>(
     buildProfilePostsPath({ profileId, endCursorPostId, pageSize }),
+    { signal, headers: expectedViewerId === undefined ? undefined : { 'X-Expected-Viewer': expectedViewerId ?? 'guest' } },
   );
 
   return mapProfilePostsPage(data, pageSize);

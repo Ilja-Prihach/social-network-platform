@@ -131,6 +131,8 @@ function harness({
     ...load('entities/post/api/getPublicPosts.ts'),
     ...load('entities/post/api/getPersonalPosts.ts'),
     ...load('entities/post/api/discovery.ts'),
+    ...load('entities/post/api/postComments.ts'),
+    ...load('entities/post/model/mapPublicPostToViewer.ts'),
   };
   mocks['@/widgets/post-card'] = load('widgets/post-card/model/mapPublicPostsToPostCardVM.ts');
   return { client, calls, mocks, load };
@@ -794,5 +796,33 @@ test('search query keys and requests bind kind, literal text, actor and AbortSig
   assert.notDeepEqual(options.queryKey, useResults('100%_', 'profiles', 'A', true).queryKey);
   assert.notDeepEqual(options.queryKey, useResults('100%_', 'posts', 'B', true).queryKey);
   assert.equal(useResults('a', 'posts', 'A', true).enabled, false);
+  h.client.clear();
+});
+
+
+test('route viewer binds detail read to expected actor and clears stale identity on mismatch', async () => {
+  const h = harness({ request: async () => { throw { status: 409, data: { error: { code: 'VIEWER_CHANGED' } } }; } });
+  let captured;
+  h.mocks['@tanstack/react-query'].useQuery = (options) => { captured = options; return { isPending: true }; };
+  h.mocks['next/navigation'].useSearchParams = () => new URLSearchParams('postId=4');
+  h.mocks['./PostViewerModal'] = { PostViewerModal: () => null };
+  h.load('widgets/post-viewer-modal/ui/PostRouteViewer.tsx').PostRouteViewer({ viewerId: 'A', mode: 'feed', onViewingChange() {} });
+  h.client.setQueryData(['home-post', '4', 'A'], { id: '4', isSaved: true });
+  await assert.rejects(captured.queryFn({ signal: new AbortController().signal }), (error) => error.status === 409);
+  assert.equal(h.calls[0].options.headers?.['X-Expected-Viewer'], 'A');
+  assert.equal(h.client.getQueryData(['home-post', '4', 'A']), undefined);
+  assert.equal(h.client.getQueryData(['me']), undefined);
+  h.client.clear();
+});
+
+
+test('profile post reader binds Expected-Viewer and clears pages on cookie mismatch', async () => {
+  const h = harness({ request: async () => { throw { status: 409, data: null }; } });
+  h.mocks['@/entities/profile'] = h.load('entities/profile/api/profileApi.client.ts');
+  const options = h.load('entities/profile/model/useProfilePostsInfiniteQuery.ts').useProfilePostsInfiniteQuery(7, true, undefined, 'A');
+  await assert.rejects(options.queryFn({ pageParam: null, signal: new AbortController().signal }), (error) => error.status === 409);
+  assert.equal(h.calls[0].options.headers['X-Expected-Viewer'], 'A');
+  assert.equal(h.client.getQueryData(['profile-posts', 7, 'A']).pages.length, 0);
+  assert.equal(h.client.getQueryData(['me']), undefined);
   h.client.clear();
 });

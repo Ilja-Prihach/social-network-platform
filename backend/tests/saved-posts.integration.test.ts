@@ -41,5 +41,12 @@ test('saved posts: persistent owner-only membership and protected idempotent mut
       await f.db.query('DELETE FROM posts WHERE id=$1', [f.own]);
       assert.equal((await f.db.query('SELECT count(*)::int AS n FROM user_saved_posts WHERE post_id=$1', [f.own])).rows[0].n, 0);
     });
+    await t.test('detail/profile readers reject a different cookie actor before returning saved state', async () => {
+      for (const path of [`/posts/${f.popular}`, `/posts/user/${f.other.profileId}`]) {
+        const response = await f.get(path, { ...f.other.headers, 'X-Expected-Viewer': f.owner.id });
+        assert.equal(response.status, 409);
+        assert.equal((await response.json()).error.code, 'VIEWER_CHANGED');
+      }
+    });
   } finally { await f.close(); }
 });

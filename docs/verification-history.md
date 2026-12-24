@@ -1073,3 +1073,10 @@ UI09 frontend composition: реализованы HomePage header/search/URLtabs
 UI09 actions/shared viewer этап: API-backed save/share, actor-scoped cache updates и расширение follow/like invalidation; общая URL viewer implementation для нескольких страниц. Functional/frontend regression и итоговый review/lint/build запланированы после завершения всех согласованных frontend шагов; browser acceptance пока не заявляется.
 
 UI09 Search/Favorites frontend: реальный API, typedkindqueries, debounce и actor/query guards, profile/post/tag links, saved cards/retry/more и shared route viewer. Проверки этого кода входят в один финальный проход; до него готовность/визуальное совпадение не заявляются.
+
+
+## UI09 final review and approved correction package
+
+Один independent read-only review нового7015263..ca24326 завершён, generated snapshots исключены. Единый пакет владельцу до правок: P1 `PostRouteViewer.tsx:48`/PostsController.read+user — unbound cookieactor мог положить privateisSavedB в cacheA; P2 `discovery-search.service.ts:28` NULtagcursor→SQL500; P2 `discovery.validation.ts:27` year0000 и popularwindowunderflow→SQL500; P2 Stylelint56formaterrors4SCSS. Предложены Expected-Viewer+cacheclear/me recheck, cursorformat/range checks и форматирование. Владелец ответил «да» на весь пакет; только после этого начаты fixes.
+
+До fixes: backendESLint16PASS/webESLint38PASS (только прежние deprecationwarnings boundaries), frontend26/26PASS, posts+extendedfeed24/24PASS, OpenSpec/diffcheckPASS; Stylelint4of5FAIL. После добавления regressions RED: backend17PASS/7FAIL включаяparents по четырём новым причинам, frontend detail guardFAIL. После исправления: backend42/42PASS (affectedposts/feed/search/saved/validation), frontend28/28PASS; touched backendESLint8/webESLint4PASS; четыре ранее упавших SCSS после prettier+stylelintfix PASS. Успешные неизменённых файлов не повторялись. Полная сборка/runtime/migration/visual ещё впереди; повторного reviewer нет.
