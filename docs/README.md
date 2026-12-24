@@ -6,6 +6,8 @@
 
 UI-07: [план настроек профиля](../openspec/changes/web-profile-settings-layout/tasks.md), фактический этап в [статусе](project-status.md).
 
+UI-08: [план устройств и сессий](../openspec/changes/web-devices-settings-layout/tasks.md).
+
 ## Что работает и как проверить
 
 | Вопрос                                        | Документ                                       |
