@@ -5,6 +5,7 @@ import { getLocalizedUrl } from 'intlayer';
 import { useLocale } from 'next-intlayer';
 import { Button } from '@/shared/ui/Button';
 import { Input } from '@/shared/ui/Input';
+import { Icon } from '@/shared/ui/Icon';
 import { Select } from '@/shared/ui/Select/Select';
 import { Textarea } from '@/shared/ui/Textarea';
 import { useDictionary } from 'next-intlayer';
@@ -71,30 +72,42 @@ function GeneralInformationForm({ user, authError }: { user: MeResponse; authErr
         />
 
         <div className={styles.form_grid}>
+          <header className={styles.form_heading}>
+            <h1>{content.personalDataTitle}</h1>
+            <p>{content.personalDataIntro}</p>
+          </header>
           <Input
             label={toText(content.usernameLabel)}
+            dir={locale === 'he' ? 'rtl' : 'ltr'}
+            leftIcon={<Icon iconId="person-outline" width="18" height="18" />}
             value={controller.userNameValue}
             disabled={controller.isUpdatePending}
             error={controller.fieldErrors.userName}
             onChange={controller.formState.setUserName}
             placeholder={toText(content.usernameValue)}
           />
-          <Input
-            label={toText(content.firstNameLabel)}
-            value={controller.firstNameValue}
-            disabled={controller.isUpdatePending}
-            error={controller.fieldErrors.firstName}
-            onChange={controller.formState.setFirstName}
-            placeholder={toText(content.firstNamePlaceholder)}
-          />
-          <Input
-            label={toText(content.lastNameLabel)}
-            value={controller.lastNameValue}
-            disabled={controller.isUpdatePending}
-            error={controller.fieldErrors.lastName}
-            onChange={controller.formState.setLastName}
-            placeholder={toText(content.lastNamePlaceholder)}
-          />
+          <div className={styles.names_row}>
+            <Input
+              label={toText(content.firstNameLabel)}
+              dir={locale === 'he' ? 'rtl' : 'ltr'}
+              leftIcon={<Icon iconId="person-outline" width="18" height="18" />}
+              value={controller.firstNameValue}
+              disabled={controller.isUpdatePending}
+              error={controller.fieldErrors.firstName}
+              onChange={controller.formState.setFirstName}
+              placeholder={toText(content.firstNamePlaceholder)}
+            />
+            <Input
+              label={toText(content.lastNameLabel)}
+              dir={locale === 'he' ? 'rtl' : 'ltr'}
+              leftIcon={<Icon iconId="person-outline" width="18" height="18" />}
+              value={controller.lastNameValue}
+              disabled={controller.isUpdatePending}
+              error={controller.fieldErrors.lastName}
+              onChange={controller.formState.setLastName}
+              placeholder={toText(content.lastNamePlaceholder)}
+            />
+          </div>
           <DateOfBirthField
             label={toText(content.dateOfBirthLabel)}
             value={controller.dateOfBirthValue}
@@ -105,46 +118,77 @@ function GeneralInformationForm({ user, authError }: { user: MeResponse; authErr
           />
 
           <div className={styles.selects_row}>
-            <Select<CountryValue | ''>
-              className={styles.select_field}
-              label={toText(content.countryLabel)}
-              placeholder={toText(content.countryPlaceholder)}
-              options={[
-                { value: '', title: toText(content.countryPlaceholder) },
-                ...controller.country_options,
-              ]}
-              value={controller.selectedCountryValue}
-              onChange={(value) => controller.formState.onCountryChange(value || null)}
-              disabled={controller.isUpdatePending}
-            />
-            <Select<CityValue | ''>
-              className={styles.select_field}
-              label={toText(content.cityLabel)}
-              placeholder={
-                controller.selectedCountryValue
-                  ? toText(content.cityPlaceholder)
-                  : toText(content.cityPlaceholderSelectCountryFirst)
-              }
-              options={[
-                { value: '', title: toText(content.cityPlaceholder) },
-                ...controller.city_options,
-              ]}
-              value={controller.selectedCityValue}
-              onChange={(value) => controller.formState.onCityChange(value || null)}
-              disabled={controller.isUpdatePending || !controller.selectedCountryValue}
-            />
+            <div
+              className={styles.location_field}
+              role="group"
+              aria-label={toText(content.countryLabel)}
+              aria-describedby={controller.fieldErrors.country ? 'country_error' : undefined}
+            >
+              <span className={styles.location_icon} aria-hidden="true">
+                <svg
+                  width="18"
+                  height="18"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.7"
+                  aria-hidden="true"
+                >
+                  <circle cx="12" cy="12" r="9" />
+                  <ellipse cx="12" cy="12" rx="4" ry="9" />
+                  <path d="M3 12h18" />
+                </svg>
+              </span>
+              <Select<CountryValue | ''>
+                className={styles.select_field}
+                label={toText(content.countryLabel)}
+                placeholder={toText(content.countryPlaceholder)}
+                options={[
+                  { value: '', title: toText(content.countryPlaceholder) },
+                  ...controller.country_options,
+                ]}
+                value={controller.selectedCountryValue}
+                onChange={(value) => controller.formState.onCountryChange(value || null)}
+                disabled={controller.isUpdatePending}
+              />
+              {controller.fieldErrors.country && (
+                <p id="country_error" className={styles.field_error} role="alert">
+                  {controller.fieldErrors.country}
+                </p>
+              )}
+            </div>
+            <div
+              className={styles.location_field}
+              role="group"
+              aria-label={toText(content.cityLabel)}
+              aria-describedby={controller.fieldErrors.city ? 'city_error' : undefined}
+            >
+              <span className={styles.location_icon} aria-hidden="true">
+                <Icon iconId="pin-outline" width="18" height="18" />
+              </span>
+              <Select<CityValue | ''>
+                className={styles.select_field}
+                label={toText(content.cityLabel)}
+                placeholder={
+                  controller.selectedCountryValue
+                    ? toText(content.cityPlaceholder)
+                    : toText(content.cityPlaceholderSelectCountryFirst)
+                }
+                options={[
+                  { value: '', title: toText(content.cityPlaceholder) },
+                  ...controller.city_options,
+                ]}
+                value={controller.selectedCityValue}
+                onChange={(value) => controller.formState.onCityChange(value || null)}
+                disabled={controller.isUpdatePending || !controller.selectedCountryValue}
+              />
+              {controller.fieldErrors.city && (
+                <p id="city_error" className={styles.field_error} role="alert">
+                  {controller.fieldErrors.city}
+                </p>
+              )}
+            </div>
           </div>
-
-          {controller.fieldErrors.country && (
-            <p role="alert">
-              {content.countryLabel}: {controller.fieldErrors.country}
-            </p>
-          )}
-          {controller.fieldErrors.city && (
-            <p role="alert">
-              {content.cityLabel}: {controller.fieldErrors.city}
-            </p>
-          )}
 
           <Textarea
             id="about_me"
@@ -187,6 +231,7 @@ function GeneralInformationForm({ user, authError }: { user: MeResponse; authErr
             controller.isSaveDisabledByValidation
           }
         >
+          <Icon iconId="checkmark-outline" width="20" height="20" />
           {toText(content.saveChanges)}
         </Button>
       </div>

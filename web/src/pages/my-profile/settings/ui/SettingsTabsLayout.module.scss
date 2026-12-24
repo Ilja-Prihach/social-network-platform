@@ -1,11 +1,12 @@
 .page {
   width: 100%;
-  max-width: 972px;
+  max-width: 1040px;
   min-width: 0;
   display: flex;
   flex-direction: column;
   gap: 24px;
-  padding: 36px 0 40px;
+  margin-inline: auto;
+  padding: 24px;
 }
 
 .tabs_row {
@@ -19,19 +20,17 @@
 }
 
 .tab {
-  height: 36px;
-  padding-inline: 12px;
+  min-height: 44px;
+  padding: 10px 12px;
   border-bottom: 2px solid transparent;
   display: flex;
   align-items: center;
   justify-content: center;
   color: var(--web-text-secondary);
-  font-size: 16px;
+  font-size: 14px;
   font-weight: 600;
   line-height: 1.5;
   white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
   text-decoration: none;
 }
 
@@ -45,10 +44,9 @@
   border-bottom-color: var(--web-accent-text);
 }
 
-@media (width <= 1024px) {
+@media (width <= 760px) {
   .page {
-    padding: 24px 16px;
+    gap: 24px;
+    padding: 16px;
   }
-
-
 }

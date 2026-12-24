@@ -3,6 +3,15 @@ import { t, type Dictionary } from 'intlayer';
 const settingsTabsContent = {
   key: 'settings-tabs',
   content: {
+    navigationLabel: t({
+      en: 'Profile settings',
+      ru: 'Настройки профиля',
+      fr: 'Paramètres du profil',
+      es: 'Ajustes del perfil',
+      it: 'Impostazioni del profilo',
+      he: 'הגדרות פרופיל',
+    }),
+
     generalInformation: t({
       en: 'General information',
       he: 'מידע כללי',
@@ -11,7 +20,14 @@ const settingsTabsContent = {
       ru: 'Общая информация',
       it: 'Informazioni generali',
     }),
-    notifications: t({ru:'Уведомления',en:'Notifications',fr:'Notifications',es:'Notificaciones',it:'Notifiche',he:'התראות'}),
+    notifications: t({
+      ru: 'Уведомления',
+      en: 'Notifications',
+      fr: 'Notifications',
+      es: 'Notificaciones',
+      it: 'Notifiche',
+      he: 'התראות',
+    }),
     device: t({
       en: 'Device',
       he: 'מכשיר',

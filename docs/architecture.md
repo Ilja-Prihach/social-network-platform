@@ -10,6 +10,13 @@
 
 Уточнение композиции23.12: новый diff объединяет upload/publish в один composer; crop/filters открываются из миниатюры, filters «Готово» возвращает к composer. Это заменяет прежнюю раздельную presentation, сохраняя Step/draft storage и API; итоговые review fixes и ручная проверка ещё не завершены.
 
+
+## UI-07 — настройки профиля
+
+SettingsTabsLayout сохраняет5 локализованных route links, включая notifications; nav/aria-current описывают текущий маршрут. Account-management/payments сохраняют ProfileUnavailable. General-information показывает avatar слева, heading/intro и paired name/geo справа; на≤760px одна колонка. Ошибки country/city находятся в именованных группах рядом с соответствующим Select, shared API не менялся. Avatar160 и delete/select доступны, JPEG/PNG≤10MiB hint/labels локализованы. Модалка получает safe scroll/radius/targets, исходные stage332/crop316/output512 и pointer handlers сохранены.
+
+Model/API/server owner gate не менялись: keyed me.userId form → controller/query/save → profile PUT; avatar POST/DELETE инвалидирует profile/home-posts/profile-posts/my-profile-create-post и router.refresh. Результаты review/checks/manual отмечаются отдельно.
+
 ## Реализованные сценарии
 
 ```mermaid
@@ -270,3 +277,5 @@ AppShell presentation wrapper data-web-shell/display:contents находится
 На≤760px semantic primary5/tools2/logout1 остаются в нижней grid5+3; slot/content/scroller offsets используют один occupied metric. Только mechanical height integration затрагивает Messenger/ProfileDetails/ProfileFollows, без их редизайна. Compact language визуально скрывает полную подпись, сохраняя accessible name, menu и callbacks. Notifications меняют только positioning CSS. Sidebar pure route helper учитывает locale/segment boundaries и собственный profileId из уже resolvedMe, aria-current не меняет href. UI-03 прошёл review и согласованные fixes, web передан на ручную приёмку. CSS и TypeScript admin скомпилированы; полный build/visual/runtime admin ограничены отсутствующей legacy GraphQL env. Будущий переход admin на REST обозначен владельцем и здесь не реализуется; safe-area/RTL/viewport требуют owner acceptance.
 
 UI-06 correction24.12: PublishPanel media children помещены между description и location в DOM. Composer сохраняет исходные model/draft API; замена заполненного состояния через open_draft проходит через локальное actor-bound подтверждение. Все4findings нового review исправлены после согласования, scoped checks/build PASS; screenshot/manual остаются открытыми.
+
+UI-07 latest presentation: широкая frame1040/avatar-column192, одноколоночная форма≤1024 для календаря. Поля используют локальные control tokens/icons/gradient, общий UI-kit API не менялся. Camera shortcut вызывает существующий onSelectPhotoClick; удаление — нейтральная текстовая кнопка под аватаром. Model/cache/API не менялись.
