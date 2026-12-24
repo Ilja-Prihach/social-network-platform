@@ -49,5 +49,18 @@ test('feed discovery: SQL tabs, pagination, tags and public recommendations', as
       assert.equal(page.nextCursor, null);
       assert.equal((await f.get('/feed/recommendations', { 'X-Expected-Viewer': f.other.id })).status, 409);
     });
+    await t.test('chronological cursor retains microsecond boundaries and real recommendation pages', async () => {
+      const a = await f.post(f.owner.id, 'Tie first');
+      const b = await f.post(f.owner.id, 'Tie second');
+      await f.db.query("UPDATE posts SET created_at=date_trunc('second',now())-interval '1 minute'+ CASE WHEN id=$1 THEN interval '1 microsecond' ELSE interval '2 microseconds' END WHERE id IN ($1,$2)", [a,b]);
+      const first = await (await f.get('/feed?limit=1', f.owner.headers)).json();
+      assert.equal(first.items[0].id, b);
+      const second = await (await f.get(`/feed?limit=1&cursor=${first.nextCursor}`, f.owner.headers)).json();
+      assert.equal(second.items[0].id, a);
+      const candidates = await (await f.get('/feed/recommendations?limit=1')).json();
+      assert.ok(candidates.nextCursor);
+      const next = await (await f.get(`/feed/recommendations?limit=1&cursor=${candidates.nextCursor}`)).json();
+      assert.notEqual(candidates.items[0].profileId, next.items[0].profileId);
+    });
   } finally { await f.close(); }
 });
