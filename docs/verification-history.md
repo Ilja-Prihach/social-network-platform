@@ -1002,3 +1002,8 @@ Reload screenshot /private/tmp/ui06-unified-reloaded.png захватил IDE в
 После build владелец отклонил сужение всей frame680: просил именно внешний вид полей и отсутствие красного avatar-cross. Frame1040/avatarcolumn192 возвращены; delete сохранён нейтральным текстовым действием. После этого только AvatarSection ESLint и3затронутых SCSS Stylelint PASS; production build последнего удаления/ширины не повторялся, прежний результат не объявляется сборкой последнего diff. Никаких API/model/deps/infra/runtime изменений.
 
 Dark screenshot прежней версии получен точным capture окна; refined screenshot /private/tmp/ui07-settings-refined-dark.png не используется как доказательство последнего указания владельца. Снимки содержат реальные profile data, в Git не публикуются. Новые обе темы/compact/RTL/modal/keyboard и ручная приёмка save/refetch/avatarcrosscache/account switch ещё впереди. Полное визуальное совпадение не заявляется.
+
+
+## UI-07 — приёмка и разрешение PR24.12
+
+Владелец ответил «отлично открывай пр» после d6113ac/a33acfb: итог текущего UI принят, публикация разрешена. Детальных отдельных результатов edge cases владелец не предоставлял; обе-theme/compact/modal/RTL screenshot comparison агентом не завершён. Последний production build предшествует небольшим width/delete уточнениям, их scoped lint PASS; полный build final HEAD не заявляется. Успешные проверки не повторялись.
