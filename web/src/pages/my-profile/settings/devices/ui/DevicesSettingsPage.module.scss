@@ -1,18 +1,50 @@
 .page {
+  min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 20px;
 }
 
 .section_header {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: 16px;
-  min-height: 36px;
+  gap: 24px;
+}
+
+.heading_copy {
+  min-width: 0;
+  flex: 1;
 }
 
 .section_title {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1.4;
+  color: var(--web-text);
+}
+
+.section_intro {
+  margin: 8px 0 0;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--web-text-secondary);
+}
+
+.session_groups {
+  display: grid;
+  gap: 28px;
+}
+
+.session_group,
+.sessions_list {
+  min-width: 0;
+  display: grid;
+  gap: 12px;
+}
+
+.group_title {
   margin: 0;
   font-size: 16px;
   font-weight: 600;
@@ -20,83 +52,168 @@
   color: var(--web-text);
 }
 
-.sessions_list {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
 .state_text {
   margin: 0;
-  font-size: 14px;
-  line-height: 1.4;
+  font-size: 13px;
+  line-height: 1.5;
   color: var(--web-text-secondary);
+  overflow-wrap: anywhere;
+}
+
+.state_text[role='alert'] {
+  color: var(--web-error-text);
 }
 
 .session_card {
   display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  gap: 24px;
-  padding: 12px;
+  align-items: center;
+  gap: 16px;
+  min-width: 0;
+  padding: 14px 16px;
   border: 1px solid var(--web-border);
-  border-radius: 2px;
-  background: var(--web-surface);
+  border-radius: 12px;
+  background: linear-gradient(135deg, var(--web-surface-raised), var(--web-surface));
+}
+
+.session_card_current {
+  border-color: var(--web-accent-soft);
 }
 
 .session_main {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
+  min-width: 0;
+  flex: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) repeat(2, minmax(0, 1fr));
+  align-items: center;
+  gap: 16px;
 }
 
 .session_title_row {
+  min-width: 0;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
 }
 
 .session_device {
+  min-width: 0;
   margin: 0;
-  font-size: 16px;
+  font-size: 14px;
   font-weight: 600;
   line-height: 1.5;
   color: var(--web-text);
+  overflow-wrap: anywhere;
 }
 
 .current_badge {
   display: inline-flex;
   align-items: center;
-  height: 20px;
-  padding: 0 8px;
+  min-height: 24px;
+  padding: 4px 8px;
   border-radius: 999px;
   background: var(--web-accent-soft);
   color: var(--web-accent-text);
   font-size: 12px;
   font-weight: 600;
-  line-height: 1;
+  line-height: 1.4;
 }
 
 .session_meta {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  min-width: 0;
   margin: 0;
-  font-size: 14px;
-  line-height: 1.4;
+  padding-inline-start: 12px;
+  border-inline-start: 1px solid var(--web-border);
+  font-size: 13px;
+  line-height: 1.5;
   color: var(--web-text-secondary);
+  overflow-wrap: anywhere;
 }
 
 .terminate_button,
 .terminate_all_button {
-  white-space: nowrap;
+  min-height: 40px;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
-@media (width <= 768px) {
-  .section_header {
-    flex-direction: column;
-    align-items: flex-start;
+.terminate_all_button {
+  flex: 0 1 240px;
+}
+
+.terminate_button {
+  flex: 0 1 110px;
+}
+
+.empty_state {
+  margin: 0;
+  padding: 20px;
+  border: 1px dashed var(--web-border);
+  border-radius: 12px;
+  color: var(--web-text-secondary);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+@media (width <= 1024px) {
+  .session_main {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
   }
 
+  .session_meta {
+    padding-inline-start: 0;
+    border-inline-start: 0;
+  }
+}
+
+@media (width <= 640px) {
+  .section_header,
   .session_card {
     flex-direction: column;
-    gap: 10px;
+    align-items: stretch;
   }
+
+  .terminate_all_button,
+  .terminate_button {
+    flex: auto;
+    width: 100%;
+  }
+}
+
+.session_identity {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.device_icon {
+  flex: 0 0 42px;
+  width: 42px;
+  height: 42px;
+  display: grid;
+  place-items: center;
+  border-radius: 10px;
+  background: var(--web-hover);
+  color: var(--web-text-secondary);
+}
+
+.identity_text {
+  min-width: 0;
+}
+
+.session_os {
+  margin: 4px 0 0;
+  color: var(--web-text-secondary);
+  font-size: 12px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.session_meta svg {
+  flex-shrink: 0;
 }

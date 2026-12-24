@@ -3,6 +3,39 @@ import { t, type Dictionary } from 'intlayer';
 const devicesSettingsContent = {
   key: 'devices-settings',
   content: {
+    sessionsIntro: t({
+      en: 'Here are the devices and browsers signed in to your account. You can end sessions you no longer need.',
+      ru: 'Здесь показаны устройства и браузеры, с которых выполнен вход в ваш аккаунт. Ненужные сессии можно завершить.',
+      fr: 'Voici les appareils et navigateurs connectés à votre compte. Vous pouvez fermer les sessions inutiles.',
+      es: 'Estos son los dispositivos y navegadores con acceso a tu cuenta. Puedes cerrar las sesiones que no necesites.',
+      it: 'Qui trovi dispositivi e browser connessi al tuo account. Puoi terminare le sessioni non necessarie.',
+      he: 'כאן מוצגים המכשירים והדפדפנים המחוברים לחשבון שלך. אפשר לסיים הפעלות שאינן נחוצות.',
+    }),
+    currentSessionTitle: t({
+      en: 'Current session',
+      ru: 'Текущая сессия',
+      fr: 'Session actuelle',
+      es: 'Sesión actual',
+      it: 'Sessione corrente',
+      he: 'ההפעלה הנוכחית',
+    }),
+    otherSessionsTitle: t({
+      en: 'Other active sessions',
+      ru: 'Другие активные сессии',
+      fr: 'Autres sessions actives',
+      es: 'Otras sesiones activas',
+      it: 'Altre sessioni attive',
+      he: 'הפעלות פעילות אחרות',
+    }),
+    noOtherSessions: t({
+      en: 'No other active sessions.',
+      ru: 'Других активных сессий нет.',
+      fr: 'Aucune autre session active.',
+      es: 'No hay otras sesiones activas.',
+      it: 'Nessun’altra sessione attiva.',
+      he: 'אין הפעלות פעילות אחרות.',
+    }),
+
     na: t({
       en: 'n/a',
       he: 'לא זמין',

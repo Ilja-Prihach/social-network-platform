@@ -1007,3 +1007,21 @@ Dark screenshot прежней версии получен точным capture 
 ## UI-07 — приёмка и разрешение PR24.12
 
 Владелец ответил «отлично открывай пр» после d6113ac/a33acfb: итог текущего UI принят, публикация разрешена. Детальных отдельных результатов edge cases владелец не предоставлял; обе-theme/compact/modal/RTL screenshot comparison агентом не завершён. Последний production build предшествует небольшим width/delete уточнениям, их scoped lint PASS; полный build final HEAD не заявляется. Успешные проверки не повторялись.
+
+
+## UI-08 — реализация и проверки24.12
+
+feat/ui-settings-devices отf221f51. Реализованы header/intro/primary bulk с прежним callback/disabled, sections current/otherscount, card realtitle/IP/lastActive, success-only empty, status/alert и6локалей. Только3webpresentationfiles; hook/viewmodel/API/auth/backend/sharedframe read-only. Source review полного diff /private/tmp/ui08-review.diff один Sol/medium без доказанных findings: keyed userId/current-filter/no-current-terminate/pending/account/error gates сохранены.
+
+Scoped ESLint2TSX/content и Stylelint1SCSS PASS, strict OpenSpec/git diff --check PASS. Один production web build PASS, /private/tmp/ui08-web-build.log exit0. Полные/backend/admin suites/отдельный typecheck/new tests не запускались: нет logic/API diff. Начальная JSX authoring опечатка закрывающего h3 исправлена по formatter до review/checks; успешные проверки не дублировались.
+
+Точный локальный screenshot Chrome /private/tmp/ui08-devices-dark-private.png фактически показывает LIGHT theme (имя файла не определяет тему), текущую сессию и0others, disabled bulk. Композиция title/action/current/others/meta просмотрена против reference; geo/logos/menu mock не добавлялись по design. Снимок содержит реальные локальные session metadata, в Git/карточку не публикуется. Тёмная тема, compact/RTL/keyboard, multiple/unknown/error/pending/401/409/accountswitch и реальное one/bulk termination владельцем ещё не подтверждены. Нет заявления о полном визуальном совпадении. Актуальный dev58066 обслуживает исходники без перезапуска, backend/env/storage/keys не менялись; backup/миграций нет.
+
+Ручной checklist владельцу: load/error/empty/several/long IPv6/title/date fallbacks; current безterminate; terminate выбранной другой и bulk сохраняют current; pending/retry/error401409/account switch; light/dark360/768/1440/short/RTL/keyboard. Это открытая приёмка, не автоматический тест. Commit/push/PR и merge различаются; push/PR отдельно.
+
+
+## UI-08 — замечание владельца и удаление accuracy24.12
+
+Владелец отклонил первоначальное визуальное сходство и явно потребовал убрать суточную погрешность. activityAccuracy JSX удалён; dictionary/backend accounting и lastActive не менялись. Identity теперь содержит иконку по уже существующему formatter title, имя/OS двумя строками, дата отдельным блоком с calendar, bulk logout icon. Unknown не обозначается Desktop. Shared frame/handlers/gates/API прежние. Затронутые TSX/SCSS lint PASS; production build предыдущей версии не объявляется проверкой нового JSX. Full screenshot/multi-state/обе темы и ручная приёмка текущей коррекции ещё не подтверждены.
+
+UI-08 публикация: владелец «окей открывай пр» после последних поправок. Итоговый scoped TSX ESLint PASS, Stylelint последнего SCSS PASS, diffcheck PASS. Старый production build не выдаётся за final HEAD; новый full review/build/screenshots не запускались. Отдельных результатов всех manual edge cases владелец не предоставлял; публикация не подменяет их проверку.

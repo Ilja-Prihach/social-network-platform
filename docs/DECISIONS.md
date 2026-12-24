@@ -414,3 +414,8 @@ UI-02 review corrections согласованы: disabled Link заменяет�
 Использован профильный light/dark reference: avatarleft/formright и paired name/geo, на compact одна колонка. Пятая действующая вкладка notifications сохранена, референс не ограничивает продукт четырьмя ссылками. Навигация остаётся URL links с aria-current, не Tab engine. Shared Select не имеет error/aria-describedby props: ошибки сгруппированы локально с role=group/aria-describedby, shared API не расширяется. Crop316→512/stage332 сохранены, modal outerpadding8 даёт stage место при360. Нет backend/model/cache изменений; визуальная/ручная приёмка отдельно.
 
 UI-07 owner correction: max680/form440 отклонены владельцем как мешающие полям. Frame1040/avatar-column192 восстановлены; radius10/field icons/local gradient остаются. Красный delete-cross заменён нейтральной текстовой кнопкой под фото; функция удаления сохранена. One-column≤1024 устраняет согласованный P2 календаря.
+
+
+## UI-08 — честные карточки сессий
+
+Reference задаёт header/current/others/meta layout, но не расширяет данные API. Гео/расстояния/logos/menu mock не добавлены. One/bulk действия остаются явными с прежними gates/моментом запроса. Cards wrap title/IP/date, compact складывает metadata. Shared frame1040 и5tabs UI07 не меняются.

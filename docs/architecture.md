@@ -17,6 +17,11 @@ SettingsTabsLayout сохраняет5 локализованных route links,
 
 Model/API/server owner gate не менялись: keyed me.userId form → controller/query/save → profile PUT; avatar POST/DELETE инвалидирует profile/home-posts/profile-posts/my-profile-create-post и router.refresh. Результаты review/checks/manual отмечаются отдельно.
 
+
+## UI-08 — устройства и активные сессии
+
+DevicesSettingsPage сохраняет useMe/keyed userId/DevicesList/useDevicesSessions. Представление разделяет current и filtered others, показывает others.length и success-only empty. Header содержит пояснение и прежний bulk callback, current без terminate. Карточки используют только title/IP/lastActive, без геолокации/online/mock меню. Hook/view-model/authApi и X-Session-Id не меняются; sameAccount/401/409/query refresh/pending gates сохранены.
+
 ## Реализованные сценарии
 
 ```mermaid

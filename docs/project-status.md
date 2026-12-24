@@ -1,6 +1,6 @@
 # Состояние проекта
 
-Обновлено: 2026-12-24. UI-06/PR51 merged по сообщению владельца. Текущая UI-07, feat/ui-settings-profile отa3d8812: реализованы новый settings frame5links, reference form/avatar/modal presentation и6локалей. Controllers/API/auth/cache read-only. Итоговый review завершён одним P2 календаря на769px; исправление согласовано и выполнено (one-column≤1024). Scoped ESLint5/Stylelint5/OpenSpec/diffcheck PASS. Web build PASS до последнего уточнения ширины/удаления; затронутые ESLint/Stylelint после уточнения PASS. Ручная приёмка ещё впереди. [План](../openspec/changes/web-profile-settings-layout/tasks.md).
+Обновлено: 2026-12-24. UI-07/PR52 merged по сообщению владельца. Текущая UI-08, feat/ui-settings-devices отf221f51: реализованы header/current/others-count/empty и responsive cards. Hook/API/auth/cache read-only. Один итоговый review без находок, scoped ESLint2/Stylelint1/OpenSpec/diffcheck и web production build PASS. Светлый desktop/current+empty просмотрен по screenshot; остальные состояния/темы/размеры и ручная приёмка впереди. [План](../openspec/changes/web-devices-settings-layout/tasks.md).
 
 Уточнение UI-06: владелец согласовал единый composer по референсу. Новый незакоммиченный diff реализует основной экран и вход в photo editor; ESLint3 PASS. Все4findings исправлены после согласования24.12: подтверждение замены черновиком, DOM/tab order, CSS specificity и token. Адресные ESLint/Stylelint/OpenSpec и новая web build PASS; визуальное сравнение нового композера и ручная приёмка ещё не подтверждены. Подробности — verification-history.
 
@@ -81,3 +81,5 @@ UI-06 приёмка24.12: владелец подтвердил «да, все 
 UI-07 последнее указание: широкая форма восстановлена, reference appearance применяется к полям; красный avatar delete-cross заменён нейтральной текстовой кнопкой. Сходство после последней коррекции и обе темы ещё не приняты владельцем.
 
 UI-07 приёмка24.12: владелец ответил «отлично открывай пр» после последней коррекции ширины/полей/удаления. Текущий результат принят владельцем, push/PR разрешены. Агент не заявляет полного screenshot сравнения обеих тем/всех размеров.
+
+UI-08 latest: после замечания владельца identity/OS/иконки карточек переработаны; служебная accuracy подсказка удалена по запросу. Владелец сообщил «окей открывай пр» — публикация разрешена. Адресные lint нового diff PASS, предыдущая production build предшествует последнему JSX уточнению; обе темы/все состояния агентом не подтверждены.
