@@ -69,7 +69,7 @@
   align-items: center;
   gap: 16px;
   min-width: 0;
-  padding: 16px;
+  padding: 14px 16px;
   border: 1px solid var(--web-border);
   border-radius: 12px;
   background: linear-gradient(135deg, var(--web-surface-raised), var(--web-surface));
@@ -120,6 +120,9 @@
 }
 
 .session_meta {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
   min-width: 0;
   margin: 0;
   padding-inline-start: 12px;
@@ -179,4 +182,38 @@
     flex: auto;
     width: 100%;
   }
+}
+
+.session_identity {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.device_icon {
+  flex: 0 0 42px;
+  width: 42px;
+  height: 42px;
+  display: grid;
+  place-items: center;
+  border-radius: 10px;
+  background: var(--web-hover);
+  color: var(--web-text-secondary);
+}
+
+.identity_text {
+  min-width: 0;
+}
+
+.session_os {
+  margin: 4px 0 0;
+  color: var(--web-text-secondary);
+  font-size: 12px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.session_meta svg {
+  flex-shrink: 0;
 }

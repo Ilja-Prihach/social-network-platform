@@ -29,3 +29,5 @@
 - OpenSpec archive только после явной приёмки/merge/критериев и разрешения; частично проверенные критерии не отмечать выполненными.
 
 Результат24.12: один review без находок, ESLint2/Stylelint1/OpenSpec/diffcheck и один web build PASS. Светлый desktop/current+empty screenshot сопоставлен по композиции;3.4manual и3.5safeboth-theme screenshots ещё не подтверждены. Результаты/ограничения в docs/verification-history.md.
+
+Owner steering24.12: initial visual rejected, identity/OS/card icons refined; по явному запросу activityAccuracy удалён. Финальный TSX/SCSS lint PASS. «Окей открывай пр» разрешает публикацию текущей версии;3.4 детальные edge cases/3.5both-theme обезличенные screenshots не отмечаются без подтверждения.

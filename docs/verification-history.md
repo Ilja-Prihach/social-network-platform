@@ -1018,3 +1018,10 @@ Scoped ESLint2TSX/content и Stylelint1SCSS PASS, strict OpenSpec/git diff --che
 Точный локальный screenshot Chrome /private/tmp/ui08-devices-dark-private.png фактически показывает LIGHT theme (имя файла не определяет тему), текущую сессию и0others, disabled bulk. Композиция title/action/current/others/meta просмотрена против reference; geo/logos/menu mock не добавлялись по design. Снимок содержит реальные локальные session metadata, в Git/карточку не публикуется. Тёмная тема, compact/RTL/keyboard, multiple/unknown/error/pending/401/409/accountswitch и реальное one/bulk termination владельцем ещё не подтверждены. Нет заявления о полном визуальном совпадении. Актуальный dev58066 обслуживает исходники без перезапуска, backend/env/storage/keys не менялись; backup/миграций нет.
 
 Ручной checklist владельцу: load/error/empty/several/long IPv6/title/date fallbacks; current безterminate; terminate выбранной другой и bulk сохраняют current; pending/retry/error401409/account switch; light/dark360/768/1440/short/RTL/keyboard. Это открытая приёмка, не автоматический тест. Commit/push/PR и merge различаются; push/PR отдельно.
+
+
+## UI-08 — замечание владельца и удаление accuracy24.12
+
+Владелец отклонил первоначальное визуальное сходство и явно потребовал убрать суточную погрешность. activityAccuracy JSX удалён; dictionary/backend accounting и lastActive не менялись. Identity теперь содержит иконку по уже существующему formatter title, имя/OS двумя строками, дата отдельным блоком с calendar, bulk logout icon. Unknown не обозначается Desktop. Shared frame/handlers/gates/API прежние. Затронутые TSX/SCSS lint PASS; production build предыдущей версии не объявляется проверкой нового JSX. Full screenshot/multi-state/обе темы и ручная приёмка текущей коррекции ещё не подтверждены.
+
+UI-08 публикация: владелец «окей открывай пр» после последних поправок. Итоговый scoped TSX ESLint PASS, Stylelint последнего SCSS PASS, diffcheck PASS. Старый production build не выдаётся за final HEAD; новый full review/build/screenshots не запускались. Отдельных результатов всех manual edge cases владелец не предоставлял; публикация не подменяет их проверку.
