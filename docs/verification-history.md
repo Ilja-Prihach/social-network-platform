@@ -935,3 +935,49 @@ Production build ещё не запускался: ждём апрув fixes-п�
 ESLint/TSX и build не повторялись для CSS-only редакции, успешные предыдущие результаты сохранены с прежними ограничениями production artifact. Нет screenshots/browser/full suites/reviewer/restart/backup/миграций/push/PR. Реальное визуальное сходство и keyboard/touch остаются ручной приёмкой владельца. Существующий OpenSpec дополнен группой9, нового change/плана нет.
 
 UI-05 уточнение18.12: владелец попросил вернуть сообщения к краям. У message_row убраны только max-width760 и margin-inline:auto; width100%, incoming left/own right, bubble bounds и остальные стили сохранены. Composer остаётся760px. Scoped Stylelint Messenger.module.scss PASS; diff check PASS. Новых build/reviewer/screenshots не было, ручная приёмка впереди.
+
+
+## UI-06 — реализация и единый review18.12
+
+Ветка feat/ui-create-post от3fde77d. Владелец разрешил весь согласованный план, focused commits и screenshot comparison. Реализованы рамка/header/UI03 metrics, upload/draft entry, definite preview с исходными cqw/cqh/frameRatio, crop overlays, filters/publish composition и thumbnails, формы/диалоги. Geo hook возвращает isError с query-generation/abort guards и loading во время debounce; props проведены через три UI consumers,6переводов, manual input/canPublish сохранены; pin focus/open, neutral avatar fallback. Controllers/API/draft/operation/navigation/invalidation не менялись.
+
+Один independent Sol/medium read-only review текущих source и полного diff /private/tmp/social-ui06-review.diff подтвердил сохранность controllers/draft/privacy/guards/навигации. Дополнительных функциональных findings нет. Проверки: scoped ESLint7TS/TSX PASS (существующие boundaries deprecation notices), strict OpenSpec PASS4/4, git diff --check PASS. Stylelint единственного SCSS FAIL: один no-descending-specificity. Production build пока не запускался: ждёт согласования finding и исправления; успешные проверки не повторять.
+
+Единый пакет владельцу до правок:
+- P2, источник Stylelint: web/src/widgets/create-post-flow/ui/CreatePostFlowWidget.module.scss:1081; publish_location_input:focus-visible следует после более специфичного autofill:hover875. Предлагается перенести focus-visible блок перед autofill, не меняя декларации; затем только Stylelint1 и один web build. До согласования код по finding не исправлен.
+
+Разрешённый OS screenshot начального /ru/create: /private/tmp/ui06-create-current.png; актуальный authenticated UI, карточка/радиусы/отступы видны. Сопоставлен с create частями theme-screens.png: локальная поверхность/иерархия приняты по design, существующий отдельный шаг upload намеренно сохраняется вместо объединённого mock-композера. Полное визуальное совпадение не заявляется. Browser translation popup виден вне карточки. JavaScript через Apple Events в Chrome выключен; настройка не менялась. Попытка обычного file picker через System Events потеряла целевое окно и ввела путь в чат; keyboard automation остановлена, фото не загружено. Второй screenshot не редактора и не служит доказательством UI-06.
+
+Dev web41840/backend41772 уже актуальны для прежнего backend и HMR UI; перезапуска, backup и миграций не было. Backend/admin/full suites/typecheck/browser test runner не запускались. Ручная приёмка владельцем впереди: upload1/many/invalid; original/portrait/landscape/crop/filter против published render;500символов/publish→feed/profile; draft/reload/expired/account switch; save/discard/continue/busy/errors; geo loading/empty/network/non2xx/abort/pin/manual; avatar; light/dark/RTL/360/768/1440/shortscreen/keyboard. Пока не проверены screenshots crop/filter/publish и узкий экран, геосетевые cases и опубликованный render. Commit/push/PR не выполнены, карточка остаётся «В работе».
+
+
+## UI-06 — согласованное исправление и сборка23.12
+
+После yes владельца focus-visible блок перенесён перед autofill без изменения деклараций. Stylelint единственного SCSS PASS; git diff --check PASS. Прерванный сервером запрос сборки18.12 не создал лог/процесс; после восстановления выполнен один фактический npm run build23.12 вне sandbox, exit0 (лог /private/tmp/ui06-web-build.log). Предыдущие ESLint7/OpenSpec/review результаты неизменённого кода переиспользованы; нового reviewer/full suites/browser прогонов нет. Ручная приёмка и screenshots фото-шагов остаются открытыми; runtime после перезапуска среды не объявляется проверенным. Изменения сгруппированы в presentation, geo props/hook/locales и docs/OpenSpec: число файлов обусловлено существующей цепочкой компонентов и обязательными current-state документами. Чужие AGENTS.md/web/AGENTS.md не включаются. Push/PR отдельно.
+
+
+## UI-06 — единый композер, согласованная смена композиции23.12
+
+Владелец одобрил общий экран по референсу вместо раздельных upload/publish. Новый diff не закоммичен: описание/profile, photo picker/thumbs/edit/remove/add, geo и footer; upload возвращает в композер, crop back возвращает туда, filters next показывает «Готово». Старые draft Step сохранены, pipeline не меняется. ESLint3 PASS, Stylelint1 FAIL; diff check PASS. Узкий review нового перехода/черновика выполнен прежним Sol/medium reviewer; прошлый review не повторялся.
+
+Единый пакет перед fixes:
+- P2: CreatePostFlowWidget.tsx785 open_draft теперь доступен в заполненном composer и может затереть несохранённый текст/фото. Предлагается подтверждать замену перед вызовом open_draft при заполненных полях/фото, сохранив действие.
+- P2: CreatePostFlowWidget.module.scss1195 composer_footer>button нарушает no-descending-specificity после close_actions>button:last-child. Перенести правило выше без изменения деклараций.
+- P3: PublishPanel DOM содержит geo перед picker/photos, CSS order переносит его вниз. Разделить description/location presentation секции и выстроить DOM в визуальном порядке, не вводить положительный tabindex.
+- P3: CreatePostFlowWidget.module.scss1092 --web-bg не определён; заменить на существующий --web-page-bg.
+
+Код по findings не исправлен до согласования владельца. Screenshot /private/tmp/ui06-unified-composer.png показал старую вкладку, не подтверждает новый UI; запрошен reload-снимок. Build нового diff не запускался. API/backend/deps/infra не затронуты. Приёмка, commit/push/PR впереди.
+
+Reload screenshot /private/tmp/ui06-unified-reloaded.png захватил IDE вместо Chrome, не подтверждает UI. OS capture больше не повторялся. Визуальное сравнение нового композера остаётся открытым.
+
+
+## UI-06 — исправления согласованного пакета24.12
+
+Владелец одобрил4findings. Реализованы подтверждение замены заполненного composer черновиком (cancel сохраняет, confirm вызывает прежний loader; actor/busy guards), media children PublishPanel между description/location без CSS order, --web-page-bg и перестановка footer selector. ESLint3 непосредственно изменённых TS/TSX, Stylelint1, strict OpenSpec и diff check PASS; Header ESLint PASS предыдущего прохода переиспользован. Единственный новый production npm run build PASS, /private/tmp/ui06-composer-build.log exit0. Повторный reviewer/full suites не запускались: новый независимый риск не возник.
+
+Старый dev41840 остановлен по постоянному разрешению, web запущен с прежним API_URL=http://127.0.0.1:4000. Первый старт столкнулся с завершающимся старым процессом/lock, повтор после его завершения успешен; env-файлы/backend/storage/keys не изменялись. Точный системный screenshot через CoreGraphics/JXA не получен (ошибка преобразования window list), дальнейшие попытки прекращены. Полное визуальное совпадение нового композера не заявляется; снимки старого экрана/IDE не доказательство. Ручная приёмка photo/draft/keyboard/themes/responsive и пункт7.3 остаются открытыми.
+
+
+## UI-06 — приёмка владельцем24.12
+
+После коммита a00f237 владелец сообщил «да, все окей»: ручная приёмка подтверждена. Отдельных результатов по каждому edge case он не предоставлял; агент не заявляет автоматическую/визуальную проверку всех сценариев. Screenshot comparison агентом остаётся незавершённым. Локальный runtime next40453 слушает3000, разрешённый HTTP GET /ru/create200; предыдущее sandbox-подключение000 не означало падение сервера. Push/PR и merge не разрешены этим подтверждением.

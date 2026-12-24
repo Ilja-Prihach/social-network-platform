@@ -34,7 +34,7 @@ export function CreatePostHeader({
   if (step === 'upload') {
     return (
       <header className={clsx(styles.header, styles.header_upload)}>
-        <h1 className={styles.title}>{dictionary.addPhoto}</h1>
+        <h1 className={styles.title}>{dictionary.createPost}</h1>
         <Button
           variant="text"
           className={styles.icon_btn}
@@ -86,7 +86,7 @@ export function CreatePostHeader({
         </Button>
       ) : (
         <Button variant="text" className={styles.action_btn} onClick={onNext} disabled={!canGoNext}>
-          {dictionary.next}
+          {step === 'filters' ? dictionary.done : dictionary.next}
         </Button>
       )}
     </header>

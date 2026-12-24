@@ -110,13 +110,7 @@ export function CreatePostPreviewColumn({
         </div>
       </div>
 
-      <div
-        className={clsx(
-          styles.thumbs,
-          (step === 'crop' || step === 'filters' || step === 'publish') &&
-            styles.thumbs_crop_mobile,
-        )}
-      >
+      <div className={clsx(styles.thumbs, step === 'crop' && styles.thumbs_crop_mobile)}>
         {photos.map((photo) => (
           <button
             type="button"

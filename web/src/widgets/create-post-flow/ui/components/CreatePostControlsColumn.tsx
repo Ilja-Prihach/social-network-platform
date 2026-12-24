@@ -18,6 +18,7 @@ type Props = {
   description: string;
   filterId: FilterId;
   isLocationLoading: boolean;
+  isLocationError: boolean;
   isUploading: boolean;
   location: string;
   locationSuggestions: LocationSuggestion[];
@@ -43,6 +44,7 @@ export function CreatePostControlsColumn({
   description,
   filterId,
   isLocationLoading,
+  isLocationError,
   isUploading,
   location,
   locationSuggestions,
@@ -89,6 +91,7 @@ export function CreatePostControlsColumn({
         <CreatePostPublishPanel
           description={description}
           isLocationLoading={isLocationLoading}
+          isLocationError={isLocationError}
           location={location}
           locationSuggestions={locationSuggestions}
           locationWrapRef={locationWrapRef}
