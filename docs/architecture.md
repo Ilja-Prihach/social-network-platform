@@ -294,3 +294,5 @@ UI-09 viewer presentation: общий PostViewerModal для HomePostViewer и P
 UI-09 backend step24.12: `modules/posts/feed.validation.ts` изолирует проверку будущего feed query/cursor (tab/tag/asOf/score/microsecond boundary), покрыт `tests/feed.validation.test.ts`. Контроллер/SQL нового feed ещё не подключены; public/personal legacy endpoints, Post DTO, schema и session access неизменны. Approved full design — `openspec/changes/web-feed-viewer-layout/design.md`.
 
 UI09 feed read layer: `FeedController/FeedService` зарегистрированы в AppModule; server-side tab/tag filters и ranking, Unicode tags/recommendations используют существующие PostgreSQL таблицы. Карточки собирает прежний PostsService через byIds с повторной видимостью и существующими media/likes. Schema пока прежняя.
+
+UI09 DiscoverySearchController/Service подключены в AppModule; поиск posts/profiles/tags выполняется сервером. Общий DiscoveryAccess используется двумя новыми readers для сессии/Expected-Viewer; существующие auth/messaging readers не менялись.
