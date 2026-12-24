@@ -976,3 +976,8 @@ Reload screenshot /private/tmp/ui06-unified-reloaded.png захватил IDE в
 Владелец одобрил4findings. Реализованы подтверждение замены заполненного composer черновиком (cancel сохраняет, confirm вызывает прежний loader; actor/busy guards), media children PublishPanel между description/location без CSS order, --web-page-bg и перестановка footer selector. ESLint3 непосредственно изменённых TS/TSX, Stylelint1, strict OpenSpec и diff check PASS; Header ESLint PASS предыдущего прохода переиспользован. Единственный новый production npm run build PASS, /private/tmp/ui06-composer-build.log exit0. Повторный reviewer/full suites не запускались: новый независимый риск не возник.
 
 Старый dev41840 остановлен по постоянному разрешению, web запущен с прежним API_URL=http://127.0.0.1:4000. Первый старт столкнулся с завершающимся старым процессом/lock, повтор после его завершения успешен; env-файлы/backend/storage/keys не изменялись. Точный системный screenshot через CoreGraphics/JXA не получен (ошибка преобразования window list), дальнейшие попытки прекращены. Полное визуальное совпадение нового композера не заявляется; снимки старого экрана/IDE не доказательство. Ручная приёмка photo/draft/keyboard/themes/responsive и пункт7.3 остаются открытыми.
+
+
+## UI-06 — приёмка владельцем24.12
+
+После коммита a00f237 владелец сообщил «да, все окей»: ручная приёмка подтверждена. Отдельных результатов по каждому edge case он не предоставлял; агент не заявляет автоматическую/визуальную проверку всех сценариев. Screenshot comparison агентом остаётся незавершённым. Локальный runtime next40453 слушает3000, разрешённый HTTP GET /ru/create200; предыдущее sandbox-подключение000 не означало падение сервера. Push/PR и merge не разрешены этим подтверждением.

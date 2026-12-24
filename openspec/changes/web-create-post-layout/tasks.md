@@ -36,7 +36,7 @@
 - [x] 6.2 Один раз выполнить scoped ESLint изменённых TS/TSX и Stylelint изменённых SCSS, git diff --check и strict OpenSpec validate; сохранить фактические результаты в docs/verification-history.md. Проверка: команды ограничены UI-06; без full suites, отдельного typecheck, browser automation или зеркальных CSS tests.
 - [x] 6.3 После согласования пакета findings внести только разрешённые fixes, повторить только обесцененные проверки и выполнить один web production build после review. Проверка: зафиксированы результат и ограничения; успешные проверки неизменённого кода не дублируются.
 - [x] 6.4 Перед ручной приёмкой сверить актуальность локального runtime и при необходимости обновить по постоянному разрешению с сохранением API_URL/mail/VAPID/storage. Проверка: актуальный процесс не перезапускается, без миграций резервная копия не создаётся; backend/admin не перестраиваются ради UI.
-- [ ] 6.5 Передать владельцу ручной checklist: upload одного/нескольких/невалидных фото; original/portrait/landscape/crop/filter против опубликованного render; описание500 и publish→feed/profile; draft/reload/expired media/account switch; save/discard/continue и busy/errors; geo loading/empty/network/non2xx/abort/pin/manual input; avatar; light/dark/RTL/360/768/1440/короткий viewport/keyboard. Проверка: фактический ответ владельца записан отдельно от source review/build; без подтверждения приёмку не отмечать.
+- [x] 6.5 Передать владельцу ручной checklist: upload одного/нескольких/невалидных фото; original/portrait/landscape/crop/filter против опубликованного render; описание500 и publish→feed/profile; draft/reload/expired media/account switch; save/discard/continue и busy/errors; geo loading/empty/network/non2xx/abort/pin/manual input; avatar; light/dark/RTL/360/768/1440/короткий viewport/keyboard. Проверка: фактический ответ владельца записан отдельно от source review/build; без подтверждения приёмку не отмечать.
 
 Результат18.12: один review без функциональных findings; ESLint7/OpenSpec/diff check PASS, Stylelint1 FAIL одним P2 specificity (см. docs/verification-history.md). Код по finding не исправлен до апрува. Screenshot comparison подтверждён только для upload; photo steps/compact/theme/RTL/manual cases впереди. Build/commits/push/PR пока не выполнены.
 
@@ -55,3 +55,5 @@
 - [ ] 7.3 Сравнить разрешённый screenshot именно композера с референсом; отметить непроверенные размеры/состояния. Не использовать blind OS keystrokes.
 
 Результат24.12: согласованные4findings исправлены, адресные ESLint/Stylelint/OpenSpec/diffcheck и один новый web build PASS. Актуальный dev запущен. 7.3/ручная приёмка остаются открытыми из-за ненадёжного OS screenshot; визуальное совпадение не заявляется.
+
+Приёмка24.12: владелец сообщил «да, все окей» после a00f237 — ручная приёмка UI-06 подтверждена. Пункт7.3 про сравнение агентом screenshot остаётся невыполненным: приёмка владельца не подменяет этот результат. Push/PR/merge отдельно, archive не выполнялся.
