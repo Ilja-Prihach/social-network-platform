@@ -424,3 +424,8 @@ Reference задаёт header/current/others/meta layout, но не расшир
 ## UI-09 — карточка по референсу
 
 Согласована одна колонка и иерархия author/menu→description→media→прежние actions/summary/comments/input. Public PostCard остаётся readonly preview, не подменяется authenticated FeedPostCard. Feed media variant получает current/total от existing index и responsive landscape viewport; compact profile variant не меняется. Carousel controls stopPropagation сохраняются, card keyboard activation ограничена самим wrapper. Existing share/save buttons пока безhandlers, новый backend и новые fake controls не добавлены.
+
+
+### UI-09: feed request validation and cursor boundary (24.12)
+
+Полная feed architecture одобрена владельцем. Первый backend шаг реализует только `feed.validation.ts`, не новый endpoint: allowlist query,1–50limit, NFC/lowercase Unicode tag и отдельный cursorversion1(tab/tag/asOf/lastscore/time/id). Cursor сохраняет timestamp до6fractiondigits, не переводит boundary через JS Date; окно7×24h фиксировано от asOf первой страницы, lowerbound inclusive дляpopular. Cursor ограничен4096ASCIIchars, принимает только canonical base64url/валидные даты и не является credential. Session/Expected-Viewer/visibility остаются обязанностью будущего handler/query; подписания/шифрования cursor нет и оно не требуется для предоставления прав. Numeric legacy endpoints/DTO не меняются. Теги SQL/ru/he normalization и ranking ещё требуют integration шага; unit validation не доказывает их реализацию.

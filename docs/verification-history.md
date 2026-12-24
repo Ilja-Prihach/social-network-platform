@@ -1052,3 +1052,12 @@ UI-08 публикация: владелец «окей открывай пр» 
 Фактическая SQL проверка:15accounts/15profiles/45posts, все45в7days/60postimages/285likes/135comments и15following+15followers сprofile3. Публичный GET posts/all/0?pageSize12 HTTP200 возвращает12demo items; первое imageGET200 image/jpeg. Avatars15 также указывают реальные local media files. Другой active account6 не менялся, исходные данные/пароли целевого аккаунта сохранены. Файлы только в existing backend/var/post-images/images, no external protected media. Seed не обещает готовности ещё не реализованных рекомендаций/tabs.
 
 Владелец также запросил cover profile: создана отдельная карточка PVTI_lAHOBX6bH84BtX3zzhUybiI. Полный feed scope перепланирован в существующем web-feed-viewer-layout; старые UI-only ограничения отменены, новые backend contracts/schema требуют архитектурного согласования до кода.
+
+
+## UI-09 — first backend teaching step24.12
+
+Owner approved full design and detailed small commits. Plan8569683 records approval and prior demo-data evidence. Implemented only feed input/cursor validation; no HTTP handler, SQL, schema or UI changes in this step. Minimal TDD: targeted TypeScript compilation of `backend/tests/feed.validation.test.ts` and its imports (not production/full build); RED7/7 failed on explicit unimplemented stubs, first implementation6/7 PASS with repeated-cursor error classification failure, fixed non-string cursor validation, final7/7 PASS. Covered defaults/limit/allowlist/repeated query, Russian/Hebrew/NFC tag input, tab/tag cursor scope, invalid dates/future/out-of-window positions, fixed asOf, microseconds and inclusive7-day/year-boundary. Scoped ESLint production module+test PASS. Test registered in existing backend test command without dependency/lockfile changes. Full suite/build/integration/browser/runtime/migration not run: handlers/DB/UI unchanged. General final review remains pending for the complete implementation; no new per-step independent review.
+
+Проверка diff этого шага: P3 `backend/src/modules/posts/feed.validation.ts:98` — new blank line at EOF, `git diff --cached --check` exit2. Предлагается убрать только последнюю пустую строку; владелец уведомлён до исправления, async approval ожидается. Тесты/ESLint не затронуты; общий independent review полной реализации ещё впереди.
+
+Владелец ответил «да исправить и закомитить»: согласованная P3 пустая EOF строка удалена. Повторная проверка ограничена diff; ранее успешные7тестов/ESLint не повторяются, runtime не менялся.

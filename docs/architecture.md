@@ -290,3 +290,5 @@ UI-06 correction24.12: PublishPanel media children помещены между d
 UI-07 latest presentation: широкая frame1040/avatar-column192, одноколоночная форма≤1024 для календаря. Поля используют локальные control tokens/icons/gradient, общий UI-kit API не менялся. Camera shortcut вызывает существующий onSelectPhotoClick; удаление — нейтральная текстовая кнопка под аватаром. Model/cache/API не менялись.
 
 UI-09 viewer presentation: общий PostViewerModal для HomePostViewer и ProfileDetailsPageClient получает desktop media/sidebar360 и compactstack≤900 с доступным scroll/close40. Изображение contain, footer/comments остаются исходными компонентами, callbacks/effects/URL/actor guards не менялись. Композиция согласована владельцем отдельно, собственного reference mock у viewer нет.
+
+UI-09 backend step24.12: `modules/posts/feed.validation.ts` изолирует проверку будущего feed query/cursor (tab/tag/asOf/score/microsecond boundary), покрыт `tests/feed.validation.test.ts`. Контроллер/SQL нового feed ещё не подключены; public/personal legacy endpoints, Post DTO, schema и session access неизменны. Approved full design — `openspec/changes/web-feed-viewer-layout/design.md`.

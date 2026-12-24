@@ -7,7 +7,7 @@
 ## 1. Data and contracts
 
 - [x] 1.1 По запросу владельца подготовить local demo data и проверить целостность/доступность:15users/45posts в7днях/60images/285likes/135comments/mutualfollows сprofile3. Проверка: SQL фактическиеcounts15/45/60/285/135,15following/15followers; existing public API200/12demoitems и imageGET200JPEG. P1 rollback-risk seed исправлен после отдельного ownerapproval до выполнения; чужие данные не менялись.
-- [ ] 1.2 Согласовать architecture/design contracts feed/recommendations/tags/search/save и смысл tabs до backend/schema/API кода; адресно найти DTO consumers/exact-shape/nested/privacy assertions. Проверка: конкретные paths/contracts утверждены владельцем, inventory отражён в существующих docs без копии плана; новыеdeps/env/infra не добавлены.
+- [x] 1.2 Согласовать architecture/design contracts feed/recommendations/tags/search/save и смысл tabs до backend/schema/API кода; адресно найти DTO consumers/exact-shape/nested/privacy assertions. Проверка: конкретные paths/contracts утверждены владельцем, inventory отражён в существующих docs без копии плана; новыеdeps/env/infra не добавлены.
 
 ## 2. Feed, recommendations and tags backend
 
@@ -40,3 +40,5 @@
 - Текущий шаг2.1a: validation вкладки/tag/limit и scope-bound cursor с точностью timestamp до microseconds; целевой feed.validation.test.ts (TDD), без schema/DTO/API handler изменений. Общий2.1 остаётся открытым до SQL/HTTP/visibility/ranking integration.
 - Push/PR отдельно; карточка «Проверка» после связанного PR, merge только владельцем и без перепроверки его сообщения.
 - «Завершено»/archive после merge и подтверждения критериев, archive только отдельным разрешённым действием.
+
+Текущий результат24.12:2.1a validation/cursor реализован, RED7→GREEN7, scoped ESLint2PASS; inventory в BFF.md. Handler/SQL/integration ещё отсутствуют,2.1 не закрывается. Тест зарегистрирован в backend test script; schema/DTO/runtime не менялись.
