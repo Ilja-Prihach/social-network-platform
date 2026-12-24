@@ -1,4 +1,24 @@
-.page { max-width: 688px; min-width: 0; margin-inline: auto; padding: 24px; color: var(--web-text); }
-.page h1 { font-size: 24px; margin-bottom: 20px; }
-.list { display: grid; gap: 20px; margin-bottom: 16px; }
-@media (width <= 640px) { .page { padding: 16px 12px; } }
+.page {
+  max-width: 688px;
+  min-width: 0;
+  margin-inline: auto;
+  padding: 24px;
+  color: var(--web-text);
+}
+
+.page h1 {
+  font-size: 24px;
+  margin-bottom: 20px;
+}
+
+.list {
+  display: grid;
+  gap: 20px;
+  margin-bottom: 16px;
+}
+
+@media (width <= 640px) {
+  .page {
+    padding: 16px 12px;
+  }
+}
