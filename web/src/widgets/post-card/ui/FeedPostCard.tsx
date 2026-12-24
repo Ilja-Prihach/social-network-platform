@@ -132,6 +132,21 @@ export function FeedPostCard({ vm, onOpen, onHover, profileHref }: Props) {
         </div>
       </header>
 
+      <div className={s.description}>
+        {isEditMode ? (
+          <textarea
+            className={s.edit_description_input}
+            value={descriptionDraft}
+            onChange={(event) => setDescriptionDraft(event.target.value)}
+            placeholder={dictionary.editDescriptionPlaceholder.value}
+            aria-label={dictionary.editDescriptionPlaceholder.value}
+            rows={4}
+          />
+        ) : descriptionForView ? (
+          <PostText text={descriptionForView} />
+        ) : null}
+      </div>
+
       <div
         role={onOpen ? 'button' : undefined}
         tabIndex={onOpen ? 0 : undefined}
@@ -140,8 +155,9 @@ export function FeedPostCard({ vm, onOpen, onHover, profileHref }: Props) {
         onMouseEnter={onHover}
         onFocus={onHover}
         onKeyDown={(event) => {
-          if (!onOpen) return;
+          if (!onOpen || event.target !== event.currentTarget) return;
           if (event.key === 'Enter' || event.key === ' ') {
+            event.preventDefault();
             onOpen();
           }
         }}
@@ -151,19 +167,6 @@ export function FeedPostCard({ vm, onOpen, onHover, profileHref }: Props) {
 
       {isEditMode ? (
         <>
-          <div className={s.body}>
-            <p className={s.text}>
-              <span className={s.username}>{author.username}</span>
-            </p>
-            <textarea
-              className={s.edit_description_input}
-              value={descriptionDraft}
-              onChange={(event) => setDescriptionDraft(event.target.value)}
-              placeholder={dictionary.editDescriptionPlaceholder.value}
-              rows={4}
-            />
-          </div>
-
           <div className={`${s.comment_box} ${s.comment_box_edit}`}>
             <button
               type="button"
@@ -212,12 +215,6 @@ export function FeedPostCard({ vm, onOpen, onHover, profileHref }: Props) {
           </div>
 
           <div className={s.body}>
-            <p className={s.text}>
-              <span className={s.username}>{author.username}</span>
-            </p>
-
-            {descriptionForView && <PostText text={descriptionForView} />}
-
             {typeof like.likesCount === 'number' && like.likesCount > 0 && (
               <p className={s.likes}>
                 <PostLikesSummary count={like.likesCount} userName={like.likesUserName} />

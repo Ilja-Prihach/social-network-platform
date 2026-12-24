@@ -16,6 +16,14 @@ export function PostCard({ vm, onOpen, onHover, profileHref }: Props) {
 
   return (
     <article className={s.card}>
+      <header className={s.header}>
+        <UserBadge user={author} createdAt={post.createdAt} profileHref={profileHref} />
+      </header>
+
+      <div className={s.body}>
+        <PostText text={post.text} />
+      </div>
+
       <div
         role={onOpen ? 'button' : undefined}
         tabIndex={onOpen ? 0 : undefined}
@@ -24,21 +32,14 @@ export function PostCard({ vm, onOpen, onHover, profileHref }: Props) {
         onMouseEnter={onHover}
         onFocus={onHover}
         onKeyDown={(event) => {
-          if (!onOpen) return;
+          if (!onOpen || event.target !== event.currentTarget) return;
           if (event.key === 'Enter' || event.key === ' ') {
+            event.preventDefault();
             onOpen();
           }
         }}
       >
-        <PostMediaCarousel media={post.media} />
-      </div>
-
-      <header className={s.header}>
-        <UserBadge user={author} createdAt={post.createdAt} profileHref={profileHref} />
-      </header>
-
-      <div className={s.body}>
-        <PostText text={post.text} />
+        <PostMediaCarousel media={post.media} variant="feed" />
       </div>
     </article>
   );

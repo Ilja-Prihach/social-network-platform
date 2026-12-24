@@ -419,3 +419,8 @@ UI-07 owner correction: max680/form440 отклонены владельцем �
 ## UI-08 — честные карточки сессий
 
 Reference задаёт header/current/others/meta layout, но не расширяет данные API. Гео/расстояния/logos/menu mock не добавлены. One/bulk действия остаются явными с прежними gates/моментом запроса. Cards wrap title/IP/date, compact складывает metadata. Shared frame1040 и5tabs UI07 не меняются.
+
+
+## UI-09 — карточка по референсу
+
+Согласована одна колонка и иерархия author/menu→description→media→прежние actions/summary/comments/input. Public PostCard остаётся readonly preview, не подменяется authenticated FeedPostCard. Feed media variant получает current/total от existing index и responsive landscape viewport; compact profile variant не меняется. Carousel controls stopPropagation сохраняются, card keyboard activation ограничена самим wrapper. Existing share/save buttons пока безhandlers, новый backend и новые fake controls не добавлены.
