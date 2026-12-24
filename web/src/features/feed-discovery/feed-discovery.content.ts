@@ -1,5 +1,6 @@
 import { t, type Dictionary } from 'intlayer';
 export default { key: 'feed-discovery', content: {
+  all: t({ en: 'All', ru: 'Все', fr: 'Tout', es: 'Todo', it: 'Tutti', he: 'הכול' }),
   forYou: t({"en": "For you", "ru": "Для вас", "fr": "Pour vous", "es": "Para ti", "it": "Per te", "he": "בשבילך"}),
   following: t({"en": "Following", "ru": "Подписки", "fr": "Abonnements", "es": "Siguiendo", "it": "Seguiti", "he": "במעקב"}),
   popular: t({"en": "Popular", "ru": "Популярное", "fr": "Populaires", "es": "Popular", "it": "Popolari", "he": "פופולרי"}),

@@ -85,3 +85,5 @@ UI-07 приёмка24.12: владелец ответил «отлично от
 UI-08 latest: после замечания владельца identity/OS/иконки карточек переработаны; служебная accuracy подсказка удалена по запросу. Владелец сообщил «окей открывай пр» — публикация разрешена. Адресные lint нового diff PASS, предыдущая production build предшествует последнему JSX уточнению; обе темы/все состояния агентом не подтверждены.
 
 UI-09:24.12 владелец согласовал полный design feed/search/recommendations/tags/saved и реализацию подробными небольшими коммитами. Реализация backend начинается с validation/cursor; новые endpoints, schema и UI ещё не реализованы. Обложка — отдельная зарегистрированная задача после текущего PR.
+
+UI09 полная реализация в ветке: Nest feed tabs/tags/recommendations/search/saved API, additive0027 и actor-bound isSavedDTO; web composition/search/favorites/save/share/commonviewer подключены. Локальная0027 и перезапуск backend пока впереди; finalreview/checks/build/screenshots/manual ещё не завершены. Не считать текущий код ручной приёмкой.

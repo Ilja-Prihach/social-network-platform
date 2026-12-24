@@ -1071,3 +1071,5 @@ UI09 saved TDD RED (routes404)→GREEN4/4 (3cases+parent): idempotent PUT/DELETE
 UI09 frontend composition: реализованы HomePage header/search/URLtabs/sidebar, scoped keyset hook и API client/6локалей. Финальные lint/stylelint/personal-feed regression/build и visual/manual ещё не выполнялись; этот этап не объявляется визуально принятым.
 
 UI09 actions/shared viewer этап: API-backed save/share, actor-scoped cache updates и расширение follow/like invalidation; общая URL viewer implementation для нескольких страниц. Functional/frontend regression и итоговый review/lint/build запланированы после завершения всех согласованных frontend шагов; browser acceptance пока не заявляется.
+
+UI09 Search/Favorites frontend: реальный API, typedkindqueries, debounce и actor/query guards, profile/post/tag links, saved cards/retry/more и shared route viewer. Проверки этого кода входят в один финальный проход; до него готовность/визуальное совпадение не заявляются.
