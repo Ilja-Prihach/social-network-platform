@@ -33,5 +33,14 @@ test('public search: literal queries, kind cursor scopes and privacy', async (t)
       assert.equal((await f.get('/search?q=feed&kind=messages')).status, 400);
       assert.equal((await f.get('/search?q=feed', { 'X-Expected-Viewer': f.other.id })).status, 409);
     });
+    await t.test('malformed tag cursor never reaches PostgreSQL', async () => {
+      for (const after of ['\\u0000', '', 'bad tag', 'МИНСК']) {
+        const value = after === '\\u0000' ? String.fromCharCode(0) : after;
+        const cursor = Buffer.from(JSON.stringify({ version: 1, scope: JSON.stringify(['tags', 'ми']), after: value })).toString('base64url');
+        const response = await f.get('/search?kind=tags&q=' + encodeURIComponent('ми') + '&cursor=' + cursor);
+        assert.equal(response.status, 400);
+        assert.equal((await response.json()).error.code, 'INVALID_CURSOR');
+      }
+    });
   } finally { await f.close(); }
 });

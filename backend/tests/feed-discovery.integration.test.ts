@@ -62,5 +62,11 @@ test('feed discovery: SQL tabs, pagination, tags and public recommendations', as
       const next = await (await f.get(`/feed/recommendations?limit=1&cursor=${candidates.nextCursor}`)).json();
       assert.notEqual(candidates.items[0].profileId, next.items[0].profileId);
     });
+    await t.test('unsupported cursor year is rejected before SQL', async () => {
+      const cursor = Buffer.from(JSON.stringify({ version: 1, scope: 'recommendations', id: 1, time: '0000-01-01T00:00:00.000000Z' })).toString('base64url');
+      const response = await f.get('/feed/recommendations?cursor=' + cursor);
+      assert.equal(response.status, 400);
+      assert.equal((await response.json()).error.code, 'INVALID_CURSOR');
+    });
   } finally { await f.close(); }
 });

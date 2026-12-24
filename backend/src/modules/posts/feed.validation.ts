@@ -69,7 +69,8 @@ export function feedPage(query: Record<string, unknown>, now = new Date()): Feed
   if (!record(decoded) || Object.keys(decoded).length !== 5 ||
     decoded.version !== 1 || decoded.tab !== tab || decoded.tag !== tag ||
     !timestamp(decoded.asOf) || decoded.asOf.length !== 24 ||
-    decoded.asOf > now.toISOString() || !record(decoded.before)) throw invalidCursor();
+    decoded.asOf > now.toISOString() ||
+    (tab === 'popular' && !timestamp(feedWindowStart(decoded.asOf))) || !record(decoded.before)) throw invalidCursor();
   const before = decoded.before;
   if (Object.keys(before).length !== 3 || !integer(before.id, 1) ||
     !integer(before.likesCount, 0) || !timestamp(before.createdAt) ||

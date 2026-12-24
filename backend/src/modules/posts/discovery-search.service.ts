@@ -25,7 +25,7 @@ export class DiscoverySearchService {
         if (bytes.toString('base64url') !== query.cursor) throw invalidDiscoveryCursor();
         const c = JSON.parse(bytes.toString('utf8'));
         if (!c || Object.keys(c).length !== 3 || c.version !== 1 || c.scope !== scope ||
-          (kind === 'tags' ? typeof c.after !== 'string' || c.after.length > 500 : !Number.isInteger(c.after) || c.after < 1 || c.after > 2147483647)) throw invalidDiscoveryCursor();
+          (kind === 'tags' ? typeof c.after !== 'string' || !c.after || c.after.length > 500 || !/^[\p{L}\p{N}_]+$/u.test(c.after) || c.after !== c.after.normalize('NFC').toLowerCase() : !Number.isInteger(c.after) || c.after < 1 || c.after > 2147483647)) throw invalidDiscoveryCursor();
         after = c.after;
       } catch { throw invalidDiscoveryCursor(); }
     }

@@ -66,6 +66,7 @@ test('malformed, future and impossible cursor positions fail with a public curso
     '', 'not-json', ' '.repeat(2), cursor() + '=', 'x'.repeat(4097),
     Buffer.from('null').toString('base64url'), cursor({ version: 2 }), cursor({ extra: true }),
     cursor({ asOf: '2026-12-25T12:00:00.000Z' }), cursor({ asOf: '2026-02-30T12:00:00.000Z' }),
+    cursor({ asOf: '0001-01-03T00:00:00.000Z', before: { id: 1, createdAt: '0001-01-02T00:00:00.000Z', likesCount: 0 } }),
     cursor({ before: { id: 0, createdAt: '2026-12-23T12:00:00.000Z', likesCount: 1 } }),
     cursor({ before: { id: 1, createdAt: '2026-12-24T12:00:00.000001Z', likesCount: 1 } }),
     cursor({ before: { id: 1, createdAt: '2026-12-17T11:59:59.999999Z', likesCount: 1 } }),

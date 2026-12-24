@@ -24,7 +24,7 @@ export function readPositionCursor(value: unknown, scope: string): { id: number;
     const p = JSON.parse(bytes.toString('utf8'));
     if (!p || Object.keys(p).length !== 4 || p.version !== 1 || p.scope !== scope ||
       !Number.isInteger(p.id) || p.id < 1 || p.id > 2147483647 || typeof p.time !== 'string' ||
-      !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{6}Z$/.test(p.time) ||
+      !/^(?!0000)\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{6}Z$/.test(p.time) ||
       new Date(p.time).toISOString() !== p.time.slice(0, 23) + 'Z') throw invalidDiscoveryCursor();
     return { id: p.id, time: p.time };
   } catch { throw invalidDiscoveryCursor(); }
