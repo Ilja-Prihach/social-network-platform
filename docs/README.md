@@ -4,6 +4,8 @@
 
 Текущая UI-06: [единственный план редактора публикаций](../openspec/changes/web-create-post-layout/tasks.md), фактическое состояние — в [статусе проекта](project-status.md). Backend upload/render/publish и черновик сохраняются; визуальная и ручная приёмка описываются отдельно от source review.
 
+UI-07: [план настроек профиля](../openspec/changes/web-profile-settings-layout/tasks.md), фактический этап в [статусе](project-status.md).
+
 ## Что работает и как проверить
 
 | Вопрос                                        | Документ                                       |

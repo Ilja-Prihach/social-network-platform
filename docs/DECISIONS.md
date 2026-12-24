@@ -407,3 +407,10 @@ UI-02 review corrections согласованы: disabled Link заменяет�
 ## UI-06: единый композер по уточнению владельца24.12
 
 Основной upload/publish экран объединён: описание/profile, file picker, edit/remove/add thumbnails, место и footer. Crop/filters открываются из выбранного фото, «Готово» возвращает в composer. Прежние draft Step и render pipeline сохранены. PublishPanel принимает media children между описанием и местом: DOM соответствует visual/tab order без CSS order. Открытие черновика поверх заполненного composer требует явного подтверждения; cancel сохраняет текущие данные, confirm вызывает прежний open_draft. Подтверждение привязано к текущему actor, busy блокирует действия. Визуальная приёмка остаётся отдельной от source/build.
+
+
+## UI-07 — композиция настроек24.12
+
+Использован профильный light/dark reference: avatarleft/formright и paired name/geo, на compact одна колонка. Пятая действующая вкладка notifications сохранена, референс не ограничивает продукт четырьмя ссылками. Навигация остаётся URL links с aria-current, не Tab engine. Shared Select не имеет error/aria-describedby props: ошибки сгруппированы локально с role=group/aria-describedby, shared API не расширяется. Crop316→512/stage332 сохранены, modal outerpadding8 даёт stage место при360. Нет backend/model/cache изменений; визуальная/ручная приёмка отдельно.
+
+UI-07 owner correction: max680/form440 отклонены владельцем как мешающие полям. Frame1040/avatar-column192 восстановлены; radius10/field icons/local gradient остаются. Красный delete-cross заменён нейтральной текстовой кнопкой под фото; функция удаления сохранена. One-column≤1024 устраняет согласованный P2 календаря.

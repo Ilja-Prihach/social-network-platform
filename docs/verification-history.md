@@ -981,3 +981,24 @@ Reload screenshot /private/tmp/ui06-unified-reloaded.png захватил IDE в
 ## UI-06 — приёмка владельцем24.12
 
 После коммита a00f237 владелец сообщил «да, все окей»: ручная приёмка подтверждена. Отдельных результатов по каждому edge case он не предоставлял; агент не заявляет автоматическую/визуальную проверку всех сценариев. Screenshot comparison агентом остаётся незавершённым. Локальный runtime next40453 слушает3000, разрешённый HTTP GET /ru/create200; предыдущее sandbox-подключение000 не означало падение сервера. Push/PR и merge не разрешены этим подтверждением.
+
+
+## UI-07 — реализация и единый review24.12
+
+Ветка feat/ui-settings-profile отa3d8812. Реализованы nav5links/aria-current, avatarleft/formright heading/intro/namepair/geopair, ошибки около полей, localized avatar labels/hint, safe modal/targets. Controllers/API/auth/cache read-only. Scoped ESLint5TS/TSX и Stylelint5SCSS PASS, strict OpenSpec/diffcheck PASS. Один independent read-only Sol/medium review полного diff /private/tmp/ui07-review.diff: один доказанный P2. Build ещё не запускался до согласованного исправления.
+
+Единый пакет владельцу до правок:
+- P2, источник reviewer: MyProfileSettingsPage.module.scss:66 breakpoint760 заменил1024. При769 LTR/auth sidebar форма257px, DatePicker popup320 (344coarse) выходит за viewport39/63px. DateOfBirthField max-width ограничивает wrapper, не внутренний popup. Предлагается вернуть breakpoint1024 для локальной one-column композиции; shared DatePicker не менять. До согласования код по finding не исправлен.
+
+Других доказанных регрессий review не выявил:5routes/gates/keyedactorform/callbacks/validation/crop316→512/6locales сохранены. Manual save/refetch/avatarcrosscache/account-switch/RTL/shortscreen/keyboard ещё не проверены. Для screenshot впервые получен точный CGWindowID через Swift (без blind keys), выполняется один capture текущего Chrome; screenshot не равен ручной приёмке. Новых тестов/зависимостей/runtime restart/backup/миграций/full suites нет.
+
+Точный capture Chrome получен: /private/tmp/ui07-settings-current.png. На текущем authenticated dark desktop видны новые heading/intro/namepair/avatar и5tabs. Композиция сопоставлена с профильным референсом: сохраняются реальная delete-кнопка и пятая вкладка; mock camera shortcut не добавлен. Снимок содержит реальные данные локального профиля, поэтому не публикуется в Git/карточке как обезличенный. Light/compact/modal/RTL screenshot ещё не получены; полное визуальное соответствие не объявляется.
+
+
+## UI-07 — согласованная коррекция полей и аватара24.12
+
+Владелец одобрил visual correction и календарный P2. Выполнены input person/calendar icons, local geo icon, save check, radius10/local semantic gradient, camera shortcut к прежнему picker, change-photo label6локалей и one-column≤1024. Scoped ESLint4/Stylelint3/OpenSpec/diffcheck PASS; один production web build PASS, /private/tmp/ui07-web-build.log exit0. Предыдущие неизменённые SettingsTabs/content/Modal/DateSCSS checks и review переиспользованы; нового независимого риска нет.
+
+После build владелец отклонил сужение всей frame680: просил именно внешний вид полей и отсутствие красного avatar-cross. Frame1040/avatarcolumn192 возвращены; delete сохранён нейтральным текстовым действием. После этого только AvatarSection ESLint и3затронутых SCSS Stylelint PASS; production build последнего удаления/ширины не повторялся, прежний результат не объявляется сборкой последнего diff. Никаких API/model/deps/infra/runtime изменений.
+
+Dark screenshot прежней версии получен точным capture окна; refined screenshot /private/tmp/ui07-settings-refined-dark.png не используется как доказательство последнего указания владельца. Снимки содержат реальные profile data, в Git не публикуются. Новые обе темы/compact/RTL/modal/keyboard и ручная приёмка save/refetch/avatarcrosscache/account switch ещё впереди. Полное визуальное совпадение не заявляется.
