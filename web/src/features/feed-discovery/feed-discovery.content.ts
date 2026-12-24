@@ -1,0 +1,23 @@
+import { t, type Dictionary } from 'intlayer';
+export default { key: 'feed-discovery', content: {
+  forYou: t({"en": "For you", "ru": "Для вас", "fr": "Pour vous", "es": "Para ti", "it": "Per te", "he": "בשבילך"}),
+  following: t({"en": "Following", "ru": "Подписки", "fr": "Abonnements", "es": "Siguiendo", "it": "Seguiti", "he": "במעקב"}),
+  popular: t({"en": "Popular", "ru": "Популярное", "fr": "Populaires", "es": "Popular", "it": "Popolari", "he": "פופולרי"}),
+  search: t({"en": "Search people, posts, tags…", "ru": "Поиск по людям, постам, тегам…", "fr": "Personnes, publications, tags…", "es": "Personas, publicaciones, etiquetas…", "it": "Persone, post, tag…", "he": "חיפוש אנשים, פוסטים ותגיות…"}),
+  searchTitle: t({"en": "Search", "ru": "Поиск", "fr": "Recherche", "es": "Buscar", "it": "Cerca", "he": "חיפוש"}),
+  recommendations: t({"en": "Recommendations", "ru": "Рекомендации", "fr": "Suggestions", "es": "Recomendaciones", "it": "Suggerimenti", "he": "המלצות"}),
+  follow: t({"en": "Follow", "ru": "Подписаться", "fr": "Suivre", "es": "Seguir", "it": "Segui", "he": "מעקב"}),
+  unfollow: t({"en": "Unfollow", "ru": "Отписаться", "fr": "Ne plus suivre", "es": "Dejar de seguir", "it": "Non seguire", "he": "ביטול מעקב"}),
+  more: t({"en": "Show more", "ru": "Показать ещё", "fr": "Afficher plus", "es": "Mostrar más", "it": "Mostra altro", "he": "הצג עוד"}),
+  retry: t({"en": "Try again", "ru": "Повторить", "fr": "Réessayer", "es": "Reintentar", "it": "Riprova", "he": "נסה שוב"}),
+  failed: t({"en": "Could not load.", "ru": "Не удалось загрузить.", "fr": "Chargement impossible.", "es": "No se pudo cargar.", "it": "Caricamento non riuscito.", "he": "הטעינה נכשלה."}),
+  empty: t({"en": "Nothing here yet.", "ru": "Пока ничего нет.", "fr": "Aucun résultat.", "es": "Sin resultados.", "it": "Nessun risultato.", "he": "אין תוצאות."}),
+  loading: t({"en": "Loading…", "ru": "Загрузка…", "fr": "Chargement…", "es": "Cargando…", "it": "Caricamento…", "he": "טוען…"}),
+  tags: t({"en": "Trending tags", "ru": "Актуальные теги", "fr": "Tags populaires", "es": "Etiquetas populares", "it": "Tag popolari", "he": "תגיות פופולריות"}),
+  clearTag: t({"en": "Clear tag", "ru": "Сбросить тег", "fr": "Effacer le tag", "es": "Quitar etiqueta", "it": "Rimuovi tag", "he": "ניקוי תגית"}),
+  posts: t({"en": "Posts", "ru": "Публикации", "fr": "Publications", "es": "Publicaciones", "it": "Post", "he": "פוסטים"}),
+  profiles: t({"en": "People", "ru": "Люди", "fr": "Personnes", "es": "Personas", "it": "Persone", "he": "אנשים"}),
+  favorites: t({"en": "Saved posts", "ru": "Избранное", "fr": "Publications enregistrées", "es": "Guardados", "it": "Post salvati", "he": "פוסטים שמורים"}),
+  signIn: t({"en": "Sign in", "ru": "Войти", "fr": "Se connecter", "es": "Iniciar sesión", "it": "Accedi", "he": "כניסה"}),
+  minQuery: t({"en": "Enter at least 2 characters.", "ru": "Введите минимум 2 символа.", "fr": "Saisissez au moins 2 caractères.", "es": "Escribe al menos 2 caracteres.", "it": "Inserisci almeno 2 caratteri.", "he": "יש להזין לפחות 2 תווים."}),
+} } satisfies Dictionary;

@@ -298,3 +298,5 @@ UI09 feed read layer: `FeedController/FeedService` зарегистрирова�
 UI09 DiscoverySearchController/Service подключены в AppModule; поиск posts/profiles/tags выполняется сервером. Общий DiscoveryAccess используется двумя новыми readers для сессии/Expected-Viewer; существующие auth/messaging readers не менялись.
 
 UI09 saved storage: user_saved_posts(account_id,post_id,created_at), compositePK/FKsCASCADE/index(account,time,post). SavedPostsController/Service в AppModule, защищённые mutations и private reader; Post DTO actor-bound isSaved. Additive0027 schema готова, локальная runtime миграция отдельно перед приёмкой с backup.
+
+UI09 web feed подключается к новым Nest read API: HomePage query state tab/tag, feed mode использует own actor-scoped cursor chain, preview сохраняет legacy readonly snapshot. FeedDiscoverySidebar выдаёт действующие рекомендации/follow и реальные теги; compact blocks перед infinite list, рекомендации horizontal. Новый discovery API client использует same-origin/Expected-Viewer/AbortSignal, новые query results проверяют actor до/после HTTP.

@@ -1067,3 +1067,5 @@ UI09 feed SQL/controller TDD: новый feed-discovery.integration.test.ts RED 
 UI09 search TDD: discovery-search.integration.test.ts RED на отсутствующих routes404 →GREEN4/4 (3cases+parent). Проверены literal100%_, Unicode, blocked exclusion, public DTO exactkeys, multipage/profile scope, changedkind/query cursor400, boundedquery и expectedviewer409. Изолированная БД, рабочая БД/runtime неизменны; lint/review/build финальные впереди.
 
 UI09 saved TDD RED (routes404)→GREEN4/4 (3cases+parent): idempotent PUT/DELETE, private crossactor/guestfalseDTO, savedcursorpages, guest401/viewer409/CSRF403, каскад postdelete. Schema migration0027 сгенерирована штатным Drizzle без чтения generated snapshot, SQL только additive table/FKs/index. Проверки в isolatedDB; localruntime не migrated. Изменены backend+frontend DTO consumers вместе, полная затронутая posts contract suite запланирована в финальной проверке.
+
+UI09 frontend composition: реализованы HomePage header/search/URLtabs/sidebar, scoped keyset hook и API client/6локалей. Финальные lint/stylelint/personal-feed regression/build и visual/manual ещё не выполнялись; этот этап не объявляется визуально принятым.
