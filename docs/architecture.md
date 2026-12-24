@@ -292,3 +292,5 @@ UI-07 latest presentation: широкая frame1040/avatar-column192, однок
 UI-09 viewer presentation: общий PostViewerModal для HomePostViewer и ProfileDetailsPageClient получает desktop media/sidebar360 и compactstack≤900 с доступным scroll/close40. Изображение contain, footer/comments остаются исходными компонентами, callbacks/effects/URL/actor guards не менялись. Композиция согласована владельцем отдельно, собственного reference mock у viewer нет.
 
 UI-09 backend step24.12: `modules/posts/feed.validation.ts` изолирует проверку будущего feed query/cursor (tab/tag/asOf/score/microsecond boundary), покрыт `tests/feed.validation.test.ts`. Контроллер/SQL нового feed ещё не подключены; public/personal legacy endpoints, Post DTO, schema и session access неизменны. Approved full design — `openspec/changes/web-feed-viewer-layout/design.md`.
+
+UI09 feed read layer: `FeedController/FeedService` зарегистрированы в AppModule; server-side tab/tag filters и ranking, Unicode tags/recommendations используют существующие PostgreSQL таблицы. Карточки собирает прежний PostsService через byIds с повторной видимостью и существующими media/likes. Schema пока прежняя.

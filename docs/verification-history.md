@@ -1061,3 +1061,5 @@ Owner approved full design and detailed small commits. Plan8569683 records appro
 Проверка diff этого шага: P3 `backend/src/modules/posts/feed.validation.ts:98` — new blank line at EOF, `git diff --cached --check` exit2. Предлагается убрать только последнюю пустую строку; владелец уведомлён до исправления, async approval ожидается. Тесты/ESLint не затронуты; общий independent review полной реализации ещё впереди.
 
 Владелец ответил «да исправить и закомитить»: согласованная P3 пустая EOF строка удалена. Повторная проверка ограничена diff; ранее успешные7тестов/ESLint не повторяются, runtime не менялся.
+
+UI09 feed SQL/controller TDD: новый feed-discovery.integration.test.ts RED (отсутствующие handlers404), после реализации3/4casesPASS и tag SQL alias500; read-only SQL доказал ORDER BY alias COLLATE issue, исправлено outerquery; итог5/5testsPASS (4cases+parent). Реальная isolatedPostgreSQL с migrations и HTTP, fixturesvisible/blocked/unverified; own/following/public/ranking/window/cursor/expectedviewer, ru/he/NFC/distinct tags и privacy рекомендации. Ни рабочая БД, ниruntime не менялись. Финальный lint/review/build впереди.

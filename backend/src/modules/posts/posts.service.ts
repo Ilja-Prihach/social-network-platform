@@ -221,6 +221,14 @@ export class PostsService {
     return (await this.views(rows, viewerId))[0];
   }
 
+  async byIds(ids: number[], viewerId?: string): Promise<PublicPost[]> {
+    if (!ids.length) return [];
+    const rows = await this.query(viewerId).where(and(this.visible(), inArray(posts.id, ids)));
+    const order = new Map(ids.map((id, index) => [id, index]));
+    rows.sort((a, b) => order.get(a.id)! - order.get(b.id)!);
+    return this.views(rows, viewerId);
+  }
+
   async page(page: PostPage, profileId?: number, viewerId?: string): Promise<PostsPage> {
     if (profileId !== undefined)
       await this.profilesService.requireVisibleProfile(String(profileId));
