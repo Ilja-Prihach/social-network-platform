@@ -13,7 +13,13 @@
   flex-direction: column;
   align-items: center;
   gap: 20px;
-  padding: 32px;
+  padding: 24px;
+  width: min(420px, 100%);
+  max-height: calc(100dvh - 48px);
+  overflow-y: auto;
+  border: 1px solid var(--web-border);
+  border-radius: 16px;
+  overflow-wrap: anywhere;
   background: var(--web-surface-raised);
   color: var(--web-text);
 }

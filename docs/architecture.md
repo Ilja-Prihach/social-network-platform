@@ -288,3 +288,5 @@ AppShell presentation wrapper data-web-shell/display:contents находится
 UI-06 correction24.12: PublishPanel media children помещены между description и location в DOM. Composer сохраняет исходные model/draft API; замена заполненного состояния через open_draft проходит через локальное actor-bound подтверждение. Все4findings нового review исправлены после согласования, scoped checks/build PASS; screenshot/manual остаются открытыми.
 
 UI-07 latest presentation: широкая frame1040/avatar-column192, одноколоночная форма≤1024 для календаря. Поля используют локальные control tokens/icons/gradient, общий UI-kit API не менялся. Camera shortcut вызывает существующий onSelectPhotoClick; удаление — нейтральная текстовая кнопка под аватаром. Model/cache/API не менялись.
+
+UI-09 viewer presentation: общий PostViewerModal для HomePostViewer и ProfileDetailsPageClient получает desktop media/sidebar360 и compactstack≤900 с доступным scroll/close40. Изображение contain, footer/comments остаются исходными компонентами, callbacks/effects/URL/actor guards не менялись. Композиция согласована владельцем отдельно, собственного reference mock у viewer нет.
