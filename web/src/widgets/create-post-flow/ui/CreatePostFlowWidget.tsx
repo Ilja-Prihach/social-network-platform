@@ -1,6 +1,6 @@
 'use client';
 
-import { ChangeEvent, useCallback, useEffect, useMemo, useRef } from 'react';
+import { ChangeEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useDictionary, useLocale } from 'next-intlayer';
 import { getLocalizedUrl } from 'intlayer';
@@ -24,7 +24,10 @@ import {
   type CreateDraft,
   type PhotoItem,
 } from '@/features/create-post';
-import { CreatePostUploadStep } from '@/features/create-post/upload';
+import Image from 'next/image';
+import { CreatePostPublishPanel } from '@/features/create-post/publish';
+import { Button } from '@/shared/ui/Button';
+import { Icon } from '@/shared/ui/Icon';
 import {
   createPost,
   renderPostPhoto,
@@ -57,6 +60,7 @@ const isAllowedImageFile = (file: File) => {
 
 export function CreatePostFlowWidget() {
   const router = useRouter();
+  const [draftReplacementAccount, setDraftReplacementAccount] = useState<string | null>(null);
   const { locale } = useLocale();
   const file_input_ref = useRef<HTMLInputElement>(null);
   const photos_ref = useRef<PhotoItem[]>([]);
@@ -128,7 +132,7 @@ export function CreatePostFlowWidget() {
     isLoading: is_location_loading,
     isError: is_location_error,
   } = useLocationSuggestions({
-    enabled: step === 'publish',
+    enabled: step === 'publish' || step === 'upload',
     query: location,
   });
   const active_filter = filters.find((item) => item.id === filter_id)?.css ?? 'none';
@@ -353,7 +357,7 @@ export function CreatePostFlowWidget() {
 
       setPhotos((prev) => [...prev, ...mapped]);
       setActivePhotoId(active_photo_id ?? mapped[0]?.id ?? null);
-      setStep('crop');
+      setStep('publish');
     } catch (error) {
       if (operation === operation_ref.current)
         setValidationMessage(
@@ -377,8 +381,7 @@ export function CreatePostFlowWidget() {
 
   const handle_back = () => {
     if (step === 'crop') {
-      pending_navigation_ref.current = getLocalizedUrl('/', locale);
-      setShowCloseConfirm(true);
+      setStep(photos.length ? 'publish' : 'upload');
       return;
     }
 
@@ -696,10 +699,9 @@ export function CreatePostFlowWidget() {
         aria-busy={is_uploading || is_publishing}
         className={clsx(
           styles.modal,
-          step === 'upload' && styles.modal_upload,
+          (step === 'upload' || step === 'publish') && styles.modal_composer,
           step === 'crop' && styles.modal_crop_mobile,
           step === 'filters' && styles.modal_filters,
-          step === 'publish' && styles.modal_publish,
         )}
       >
         <CreatePostHeader
@@ -714,20 +716,104 @@ export function CreatePostFlowWidget() {
           }}
           onNext={handle_next}
           onPublish={() => void publish_post()}
-          step={step}
+          step={step === 'publish' ? 'upload' : step}
         />
 
-        {step === 'upload' && (
-          <CreatePostUploadStep
-            hasDraft={has_draft}
-            isUploading={is_uploading}
-            onOpenDraft={open_draft}
-            onOpenPicker={handle_open_picker}
-            styles={styles}
-          />
+        {(step === 'upload' || step === 'publish') && (
+          <div className={styles.composer}>
+            <CreatePostPublishPanel
+              description={description}
+              isLocationLoading={is_location_loading}
+              isLocationError={is_location_error}
+              location={location}
+              locationSuggestions={location_suggestions}
+              locationWrapRef={location_wrap_ref}
+              profileAvatar={profile_avatar}
+              profileUsername={profile?.userName ?? ''}
+              setDescription={setDescription}
+              setLocation={setLocation}
+              setShowLocationSuggestions={setShowLocationSuggestions}
+              showLocationSuggestions={show_location_suggestions}
+              styles={styles}
+            >
+              <button type="button" className={styles.composer_picker} onClick={handle_open_picker}>
+                <Icon iconId="image-outline" width="32" height="32" />
+                <span>{is_uploading ? dictionary.uploading : dictionary.selectFromComputer}</span>
+              </button>
+              <div className={styles.composer_photos}>
+                {photos.map((photo) => (
+                  <div key={photo.id} className={styles.composer_photo}>
+                    <button
+                      type="button"
+                      className={styles.composer_edit}
+                      onClick={() => {
+                        setActivePhotoId(photo.id);
+                        setStep('crop');
+                      }}
+                      aria-label={`${dictionary.cropping.value}: ${photo.name}`}
+                    >
+                      <Image
+                        unoptimized
+                        src={photo.preview_url}
+                        alt={photo.name}
+                        width={80}
+                        height={80}
+                      />
+                    </button>
+                    <button
+                      type="button"
+                      className={styles.composer_remove}
+                      onClick={() => void remove_photo(photo.id)}
+                      aria-label={`${dictionary.removePhoto.value}: ${photo.name}`}
+                    >
+                      <Icon iconId="close-outline" width="16" height="16" />
+                    </button>
+                  </div>
+                ))}
+                {photos.length > 0 && (
+                  <button
+                    type="button"
+                    className={styles.composer_add}
+                    onClick={handle_open_picker}
+                    disabled={photos.length >= MAX_FILES_COUNT}
+                    aria-label={dictionary.addPhoto.value}
+                  >
+                    +
+                  </button>
+                )}
+              </div>
+            </CreatePostPublishPanel>
+            <div className={styles.composer_footer}>
+              <Button
+                variant="text"
+                onClick={() => {
+                  if (photos.length || description.trim() || location.trim()) {
+                    setDraftReplacementAccount(accountId);
+                  } else {
+                    open_draft();
+                  }
+                }}
+                disabled={!has_draft}
+              >
+                {dictionary.openDraft}
+              </Button>
+              <Button
+                variant="outline"
+                onClick={() => {
+                  pending_navigation_ref.current = getLocalizedUrl('/', locale);
+                  setShowCloseConfirm(true);
+                }}
+              >
+                {dictionary.close}
+              </Button>
+              <Button variant="primary" disabled={!can_publish} onClick={() => void publish_post()}>
+                {is_publishing ? dictionary.publishing : dictionary.publish}
+              </Button>
+            </div>
+          </div>
         )}
 
-        {step !== 'upload' && active_photo && (
+        {(step === 'crop' || step === 'filters') && active_photo && (
           <CreatePostEditorContent
             activeFilter={active_filter}
             activePhoto={active_photo}
@@ -774,6 +860,39 @@ export function CreatePostFlowWidget() {
           />
         )}
       </article>
+
+      {draftReplacementAccount === accountId && (
+        <div className={styles.dialog_overlay}>
+          <div
+            className={styles.dialog}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="replace_draft_title"
+          >
+            <h2 id="replace_draft_title">{dictionary.openDraft}</h2>
+            <p>{dictionary.replaceDraftConfirmation}</p>
+            <div className={styles.dialog_actions}>
+              <Button
+                variant="outline"
+                disabled={is_uploading || is_publishing}
+                onClick={() => setDraftReplacementAccount(null)}
+              >
+                {dictionary.continueEditing}
+              </Button>
+              <Button
+                variant="primary"
+                disabled={is_uploading || is_publishing}
+                onClick={() => {
+                  setDraftReplacementAccount(null);
+                  if (accountId === draftReplacementAccount) open_draft();
+                }}
+              >
+                {dictionary.openDraft}
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
 
       <CreatePostDialogs
         onContinueEditing={() => {

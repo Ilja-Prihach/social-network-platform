@@ -8,6 +8,8 @@
 
 Геопоиск сохраняет провайдера, параметры и debounce350ms/min2. `useLocationSuggestions` привязывает результат к текущему enabled/query поколению; отменённые ответы не меняют UI, ожидание debounce считается загрузкой. `isLocationError` передаётся Widget → EditorContent → ControlsColumn → PublishPanel; network/non2xx/parse failure отличается от пустого успеха. Ошибка подсказок не блокирует ручной ввод и canPublish; pin фокусирует поле и открывает подсказки, без GPS. Реальный avatar/query keys сохраняются, отсутствующий avatar заменён нейтральной иконкой. Close/validation dialogs сохраняют прежний engine и callbacks.
 
+Уточнение композиции23.12: новый diff объединяет upload/publish в один composer; crop/filters открываются из миниатюры, filters «Готово» возвращает к composer. Это заменяет прежнюю раздельную presentation, сохраняя Step/draft storage и API; итоговые review fixes и ручная проверка ещё не завершены.
+
 ## Реализованные сценарии
 
 ```mermaid
@@ -266,3 +268,5 @@ Web shared controls используют controls.scss поверх цветов
 AppShell presentation wrapper data-web-shell/display:contents находится внутри прежнего MessagingRealtimeProvider, не меняет hooks/provider keys/auth/cache. AppShell styles — единственный источник header-h72/guest mobile124, sidebar240, mobile bottom144+safe. Header presentation marker сообщает о резерве guest row; data-sidebar определяет bottom occupied. Shared AppFrame/HeaderShell/SidebarShell и language/select CSS содержат web-scoped branches; прежние rules/DOM/public APIs для admin сохранены.
 
 На≤760px semantic primary5/tools2/logout1 остаются в нижней grid5+3; slot/content/scroller offsets используют один occupied metric. Только mechanical height integration затрагивает Messenger/ProfileDetails/ProfileFollows, без их редизайна. Compact language визуально скрывает полную подпись, сохраняя accessible name, menu и callbacks. Notifications меняют только positioning CSS. Sidebar pure route helper учитывает locale/segment boundaries и собственный profileId из уже resolvedMe, aria-current не меняет href. UI-03 прошёл review и согласованные fixes, web передан на ручную приёмку. CSS и TypeScript admin скомпилированы; полный build/visual/runtime admin ограничены отсутствующей legacy GraphQL env. Будущий переход admin на REST обозначен владельцем и здесь не реализуется; safe-area/RTL/viewport требуют owner acceptance.
+
+UI-06 correction24.12: PublishPanel media children помещены между description и location в DOM. Composer сохраняет исходные model/draft API; замена заполненного состояния через open_draft проходит через локальное actor-bound подтверждение. Все4findings нового review исправлены после согласования, scoped checks/build PASS; screenshot/manual остаются открытыми.

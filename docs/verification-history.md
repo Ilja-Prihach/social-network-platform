@@ -954,3 +954,25 @@ Dev web41840/backend41772 уже актуальны для прежнего back
 ## UI-06 — согласованное исправление и сборка23.12
 
 После yes владельца focus-visible блок перенесён перед autofill без изменения деклараций. Stylelint единственного SCSS PASS; git diff --check PASS. Прерванный сервером запрос сборки18.12 не создал лог/процесс; после восстановления выполнен один фактический npm run build23.12 вне sandbox, exit0 (лог /private/tmp/ui06-web-build.log). Предыдущие ESLint7/OpenSpec/review результаты неизменённого кода переиспользованы; нового reviewer/full suites/browser прогонов нет. Ручная приёмка и screenshots фото-шагов остаются открытыми; runtime после перезапуска среды не объявляется проверенным. Изменения сгруппированы в presentation, geo props/hook/locales и docs/OpenSpec: число файлов обусловлено существующей цепочкой компонентов и обязательными current-state документами. Чужие AGENTS.md/web/AGENTS.md не включаются. Push/PR отдельно.
+
+
+## UI-06 — единый композер, согласованная смена композиции23.12
+
+Владелец одобрил общий экран по референсу вместо раздельных upload/publish. Новый diff не закоммичен: описание/profile, photo picker/thumbs/edit/remove/add, geo и footer; upload возвращает в композер, crop back возвращает туда, filters next показывает «Готово». Старые draft Step сохранены, pipeline не меняется. ESLint3 PASS, Stylelint1 FAIL; diff check PASS. Узкий review нового перехода/черновика выполнен прежним Sol/medium reviewer; прошлый review не повторялся.
+
+Единый пакет перед fixes:
+- P2: CreatePostFlowWidget.tsx785 open_draft теперь доступен в заполненном composer и может затереть несохранённый текст/фото. Предлагается подтверждать замену перед вызовом open_draft при заполненных полях/фото, сохранив действие.
+- P2: CreatePostFlowWidget.module.scss1195 composer_footer>button нарушает no-descending-specificity после close_actions>button:last-child. Перенести правило выше без изменения деклараций.
+- P3: PublishPanel DOM содержит geo перед picker/photos, CSS order переносит его вниз. Разделить description/location presentation секции и выстроить DOM в визуальном порядке, не вводить положительный tabindex.
+- P3: CreatePostFlowWidget.module.scss1092 --web-bg не определён; заменить на существующий --web-page-bg.
+
+Код по findings не исправлен до согласования владельца. Screenshot /private/tmp/ui06-unified-composer.png показал старую вкладку, не подтверждает новый UI; запрошен reload-снимок. Build нового diff не запускался. API/backend/deps/infra не затронуты. Приёмка, commit/push/PR впереди.
+
+Reload screenshot /private/tmp/ui06-unified-reloaded.png захватил IDE вместо Chrome, не подтверждает UI. OS capture больше не повторялся. Визуальное сравнение нового композера остаётся открытым.
+
+
+## UI-06 — исправления согласованного пакета24.12
+
+Владелец одобрил4findings. Реализованы подтверждение замены заполненного composer черновиком (cancel сохраняет, confirm вызывает прежний loader; actor/busy guards), media children PublishPanel между description/location без CSS order, --web-page-bg и перестановка footer selector. ESLint3 непосредственно изменённых TS/TSX, Stylelint1, strict OpenSpec и diff check PASS; Header ESLint PASS предыдущего прохода переиспользован. Единственный новый production npm run build PASS, /private/tmp/ui06-composer-build.log exit0. Повторный reviewer/full suites не запускались: новый независимый риск не возник.
+
+Старый dev41840 остановлен по постоянному разрешению, web запущен с прежним API_URL=http://127.0.0.1:4000. Первый старт столкнулся с завершающимся старым процессом/lock, повтор после его завершения успешен; env-файлы/backend/storage/keys не изменялись. Точный системный screenshot через CoreGraphics/JXA не получен (ошибка преобразования window list), дальнейшие попытки прекращены. Полное визуальное совпадение нового композера не заявляется; снимки старого экрана/IDE не доказательство. Ручная приёмка photo/draft/keyboard/themes/responsive и пункт7.3 остаются открытыми.

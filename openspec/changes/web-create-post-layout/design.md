@@ -66,3 +66,7 @@ Current-state документы в тех же шагах: architecture — р�
 - Geo async/abort/stale query → query-bound result и signal guard во всех completion paths, source review + owner network error/empty/abort проверка; автоматический поведенческий тест отсутствует.
 - Store/draft/operation refs → read-only boundaries и независимый итоговый review compatibility; наличие UI не доказывает manual acceptance.
 - Декоративные данные макета → без video/audience/drag hints/fake avatar; реальное состояние и действия имеют приоритет.
+
+## Approved composition correction23.12
+
+Владелец подтвердил единый композер по референсу: title/close, профиль и описание, выбор фото, миниатюры с edit/remove/add, место и нижние cancel/publish действия. Upload/publish — состояния одного основного экрана; crop/filters — редактор выбранного фото, crop back возвращает в композер, filters next («Готово») возвращает туда же. Выбор файлов не открывает crop автоматически. Старые Step значения/черновики совместимы: crop/filters восстанавливают редактор, upload/publish — композер. Сохраняются существующие общие crop/filter настройки и render pipeline, без обещания индивидуальных параметров каждого фото. Композер max560px, padding16, gap16, radius12; нет overlay-затемнения основного route. Геопоиск/описание доступны до выбора фото, publish gate прежний. Ранее описанная двухколоночная publish композиция заменена этим решением; две колонки допустимы только внутри filters editor.

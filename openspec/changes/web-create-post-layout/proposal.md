@@ -27,3 +27,5 @@ UI-06 следует после UI-05/PR50, вмерженного по сооб
 `widgets/create-post-flow/ui` и используемые `features/create-post/{upload,crop,filters,publish}/ui`, основной SCSS и текущий словарь6языков. Единственное согласованное изменение асинхронного поведения — ошибка геопоиска в `useLocationSuggestions` с передачей `isLocationError` через прежнюю цепочку props. Store/draft storage/upload/render/publish controllers, API/DTO/backend, root/locale/auth/config, admin/packages, env/infra/deps вне scope.
 
 Карточка [UI-06](https://github.com/users/Ilja-Prihach/projects/2?pane=issue&itemId=339807922) — «В работе» (подготовка). Ветка `feat/ui-create-post` от `3fde77d`; local main обновлён fast-forward. Разрешены ветка, реализация плана, focused commits и screenshot comparison; push/PR отдельно. Чужие AGENTS.md/web/AGENTS.md сохраняются.
+
+Уточнение23.12 согласовано владельцем: основной экран — единый композер по референсу, crop/filters открываются из миниатюры. Это заменяет прежнюю раздельную presentation upload/publish, сохраняя функции, API и draft.

@@ -2,11 +2,12 @@ import Image from 'next/image';
 import type { LocationSuggestion } from '@/features/create-post';
 import type { CreatePostStyles } from '@/features/create-post/model/uiTypes';
 import { Icon } from '@/shared/ui/Icon';
-import type { RefObject } from 'react';
+import type { ReactNode, RefObject } from 'react';
 import { useDictionary } from 'next-intlayer';
 import createPostFlowContent from '@/features/create-post/model/create-post-flow.content';
 
 type Props = {
+  children?: ReactNode;
   description: string;
   isLocationLoading: boolean;
   isLocationError: boolean;
@@ -23,6 +24,7 @@ type Props = {
 };
 
 export function CreatePostPublishPanel({
+  children,
   description,
   isLocationLoading,
   isLocationError,
@@ -72,6 +74,8 @@ export function CreatePostPublishPanel({
         />
         <span className={styles.publish_counter}>{description.length}/500</span>
       </div>
+
+      {children}
 
       <div className={styles.publish_location_block} ref={locationWrapRef}>
         <label className={styles.publish_label} htmlFor="publish_location">

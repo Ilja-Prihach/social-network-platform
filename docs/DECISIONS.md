@@ -402,3 +402,8 @@ UI-02 review corrections согласованы: disabled Link заменяет�
 ## 2026-12-15 — направление admin: REST
 
 Владелец обозначил будущую миграцию admin на REST. В UI-03 legacy GraphQL не расширяется и временный NEXT_PUBLIC_API_URL не подставляется ради зелёной сборки. Текущий admin build скомпилировал общие CSS и TypeScript, но завершение блокируется отсутствующей API env; это явно отражено в проверках. REST endpoints/auth/consumers будут отдельной согласованной задачей, не частью UI-03.
+
+
+## UI-06: единый композер по уточнению владельца24.12
+
+Основной upload/publish экран объединён: описание/profile, file picker, edit/remove/add thumbnails, место и footer. Crop/filters открываются из выбранного фото, «Готово» возвращает в composer. Прежние draft Step и render pipeline сохранены. PublishPanel принимает media children между описанием и местом: DOM соответствует visual/tab order без CSS order. Открытие черновика поверх заполненного composer требует явного подтверждения; cancel сохраняет текущие данные, confirm вызывает прежний open_draft. Подтверждение привязано к текущему actor, busy блокирует действия. Визуальная приёмка остаётся отдельной от source/build.

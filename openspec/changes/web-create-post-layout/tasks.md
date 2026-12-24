@@ -47,3 +47,11 @@
 - OpenSpec archive — после явной приёмки, merge и подтверждения критериев, отдельным разрешённым действием.
 
 Результат23.12: владелец согласовал P2; порядок селекторов исправлен, Stylelint1 и один фактический production web build PASS. Screenshot/manual ограничения сохраняются; push/PR отдельно.
+
+## 7. Approved reference composition correction23.12
+
+- [x] 7.1 Собрать единый composer и переходы photo→crop→filters→composer, сохранить legacy draft steps и busy guards; проверить source diff/callers.
+- [x] 7.2 Обновить локальный SCSS/6локалей и current-state docs; выполнить адресный ESLint/Stylelint и один review нового перехода/черновика, findings показать до fixes.
+- [ ] 7.3 Сравнить разрешённый screenshot именно композера с референсом; отметить непроверенные размеры/состояния. Не использовать blind OS keystrokes.
+
+Результат24.12: согласованные4findings исправлены, адресные ESLint/Stylelint/OpenSpec/diffcheck и один новый web build PASS. Актуальный dev запущен. 7.3/ручная приёмка остаются открытыми из-за ненадёжного OS screenshot; визуальное совпадение не заявляется.

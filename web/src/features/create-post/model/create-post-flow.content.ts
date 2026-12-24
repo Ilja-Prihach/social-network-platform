@@ -3,6 +3,23 @@ import { t, type Dictionary } from 'intlayer';
 const createPostFlowContent = {
   key: 'create-post-flow',
   content: {
+    removePhoto: t({
+      en: 'Remove photo',
+      fr: 'Supprimer la photo',
+      es: 'Eliminar foto',
+      ru: 'Удалить фото',
+      it: 'Rimuovi foto',
+      he: 'הסרת תמונה',
+    }),
+    replaceDraftConfirmation: t({
+      en: 'Open the saved draft and replace your current changes?',
+      fr: 'Ouvrir le brouillon enregistré et remplacer vos modifications actuelles ?',
+      es: '¿Abrir el borrador guardado y reemplazar los cambios actuales?',
+      ru: 'Открыть сохранённый черновик и заменить текущие изменения?',
+      it: 'Aprire la bozza salvata e sostituire le modifiche attuali?',
+      he: 'לפתוח את הטיוטה השמורה ולהחליף את השינויים הנוכחיים?',
+    }),
+    done: t({ en: 'Done', fr: 'Terminé', es: 'Listo', ru: 'Готово', it: 'Fine', he: 'סיום' }),
     addPhoto: t({
       en: 'Add Photo',
       fr: 'Ajouter une photo',
