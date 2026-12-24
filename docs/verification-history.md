@@ -1041,3 +1041,14 @@ UI-08 публикация: владелец «окей открывай пр» 
 ## UI-09 — локальный runtime24.12
 
 Владелец сообщил зависание всех переходов и попросил restart. Backend41772 readiness200, web40453 отвечал на HTTP, но работа клиентской навигации этим не подтверждалась; старые HMR errors в логах не доказывают причину текущего зависания. Apple Events JavaScript выключен, настройка не менялась. Web40453 остановлен, первый restart столкнулся с блокировкой завершающегося процесса; после exit143 старой session58066 повторный старт успешен: PID47693/session74360/API_URL4000. Feed/messenger HTTP200, settings безсессии307expected. Backend/env/keys/storage не менялись, backup/миграций нет. Владельцу предложен Cmd+Shift+R для нового клиента; пользовательская навигация после обновления ещё не подтверждена.
+
+
+## UI-09 — запрошенные локальные demo data24.12
+
+Владелец выбрал7days для popular/tags и явно запросил10–20mockusers с постами/лайками/комментариями и связями текущему аккаунту. По authenticated profile evidence выбран publicprofile3/profile_check_1796066360; username/ID дополнительно assert вseed. Созданы15 verified demo users с уникальным ui09_demo_*@example.invalid prefix, неизвестными random passwords через штатный PasswordHasher, существующими local mock photos и действительными FK. Никаких mail/session/notifications/runtime/env/infra/prod изменений, schema migration не выполнялась.
+
+Перед выполнением один узкий database read-only review ephemeral /private/tmp/ui09-seed.cjs нашёл P1: FScleanup при неизвестном результате COMMIT мог удалить references. Finding показан владельцу, получено отдельное «да». Исправлено: verification ждёт тот же advisory lock, после завершения transaction проверяет uploadUUID; удаление только при подтверждённом0 references, при неясности files сохраняются. После этого node --check PASS и одно seed выполнение exit0. Повторный reviewer не запускался: исправлен конкретный риск, новые риски не добавлены.
+
+Фактическая SQL проверка:15accounts/15profiles/45posts, все45в7days/60postimages/285likes/135comments и15following+15followers сprofile3. Публичный GET posts/all/0?pageSize12 HTTP200 возвращает12demo items; первое imageGET200 image/jpeg. Avatars15 также указывают реальные local media files. Другой active account6 не менялся, исходные данные/пароли целевого аккаунта сохранены. Файлы только в existing backend/var/post-images/images, no external protected media. Seed не обещает готовности ещё не реализованных рекомендаций/tabs.
+
+Владелец также запросил cover profile: создана отдельная карточка PVTI_lAHOBX6bH84BtX3zzhUybiI. Полный feed scope перепланирован в существующем web-feed-viewer-layout; старые UI-only ограничения отменены, новые backend contracts/schema требуют архитектурного согласования до кода.

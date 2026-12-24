@@ -1,6 +1,6 @@
 # Состояние проекта
 
-Обновлено: 2026-12-24. UI-08/PR53 merged по сообщению владельца. Текущая UI-09, feat/ui-feed-viewer от4666d69: три focused commits — колонка ленты, карточки/media hierarchy, responsive viewer. SSR/query/URL/actor/mutations/API read-only; публичный preview сохраняет свой набор действий. Адресные проверки и personal-feed21/21 PASS; итоговый review завершён одним P2 RTL-menu clipping; исправление ждёт согласования, build ещё не запускался. Screenshot/manual остаются открытыми. [План](../openspec/changes/web-feed-viewer-layout/tasks.md).
+Обновлено: 2026-12-24. UI-09 перепланирован по уточнению владельца: полная reference feed с tabs/search/recommendations/tags7days и реальными действиями. Предварительные UI-only commits — основа, результат не принят. Новый backend/schema/API design ожидает архитектурного согласования до кода. По отдельному запросу в local DB уже созданы и проверены15demo profiles/45posts/60images/285likes/135comments и взаимные подписки сprofile3. Cover profile заведён отдельной карточкой. [Единственный план](../openspec/changes/web-feed-viewer-layout/tasks.md).
 
 Уточнение UI-06: владелец согласовал единый composer по референсу. Новый незакоммиченный diff реализует основной экран и вход в photo editor; ESLint3 PASS. Все4findings исправлены после согласования24.12: подтверждение замены черновиком, DOM/tab order, CSS specificity и token. Адресные ESLint/Stylelint/OpenSpec и новая web build PASS; визуальное сравнение нового композера и ручная приёмка ещё не подтверждены. Подробности — verification-history.
 
@@ -83,3 +83,5 @@ UI-07 последнее указание: широкая форма восст�
 UI-07 приёмка24.12: владелец ответил «отлично открывай пр» после последней коррекции ширины/полей/удаления. Текущий результат принят владельцем, push/PR разрешены. Агент не заявляет полного screenshot сравнения обеих тем/всех размеров.
 
 UI-08 latest: после замечания владельца identity/OS/иконки карточек переработаны; служебная accuracy подсказка удалена по запросу. Владелец сообщил «окей открывай пр» — публикация разрешена. Адресные lint нового diff PASS, предыдущая production build предшествует последнему JSX уточнению; обе темы/все состояния агентом не подтверждены.
+
+UI-09:24.12 владелец согласовал полный design feed/search/recommendations/tags/saved и реализацию подробными небольшими коммитами. Реализация backend начинается с validation/cursor; новые endpoints, schema и UI ещё не реализованы. Обложка — отдельная зарегистрированная задача после текущего PR.

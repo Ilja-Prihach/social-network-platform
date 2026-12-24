@@ -2,25 +2,27 @@
 
 ## Why
 
-После merge PR53, сообщённого владельцем, UI09 продолжает оформление реальной ленты и общего viewer. Сейчас публичный экран — fixed234px grid, персональный —491px вертикальные карточки без общей поверхности, viewer имеет fixed min-width/height и вынесенную наружу close кнопку. Владелец требует конкретную композицию по reference до кода, без самодеятельности.
+Владелец уточнил UI09: требуется полная композиция ленты из design-overview-mobile-desktop.png, а не только карточки/viewer. Предыдущие исключения вкладок/поиска/рекомендаций/тегов отменены. Подготовленные UI-коммиты сохраняются как основа; результат пока не принят.
 
 ## What Changes
 
-- Предлагается одна колонка для публичных превью и персональной ленты: автор/меню, описание перед фото, media counter/navigation, существующие действия и ввод комментария в своей группе снизу. Источники данных и набор доступных действий каждого режима сохраняются.
-- Локальные surface/border/radius/spacing, responsive skeleton/empty/error/retry/load-more и header с существующим PeopleCounter, без фальшивых tabs/search/recommendations/tags/reposts.
-- Отдельно предлагается viewer: desktop media слева/обсуждение справа; compact — вертикально. Общий modal для feed/profile сохраняет URL/Back/close/comment-focus/media/owner actions.
-- Подтверждение композиции и последующая screenshot/manual проверка требуются до заявления о визуальном совпадении.
+- Desktop: header «Лента»/поиск, три действующие вкладки «Для вас», «Подписки», «Популярное»; карточки слева, рекомендации и актуальные теги справа. На compact все блоки доступны в перестроенной композиции, без скрытых действий.
+- Рабочие новые NestJS read contracts: варианты feed, public search по username/posts/tags, рекомендации с существующим follow,7-day tags. Фильтры и pagination выполняются на сервере, не поверх одной клиентской страницы.
+- «Популярное»: посты за последние7дней по лайкам; теги — число различных видимых постов за7дней. Период явно выбран владельцем.
+- Довести существующие share/save controls: share системным действием/ссылкой, save persistent и реальная страница «Избранное»; точные contracts/migration ниже предложены для архитектурного согласования до кода.
+- Viewer и карточки остаются в scope, их owner/guest/URL/Back/comment/media сценарии сохраняются. Неработающие новые blocks/mocked API не выдаются за результат.
+- По запросу владельца локально созданы15 demo users/45posts/60images/285likes/135comments и взаимные подписки сprofile3; все45постов в7днях, реальные таблицы/API, без production/env изменений.
 
 ## Capabilities
 
 ### New Capabilities
 
-- `web-feed-viewer-presentation`: оформление действующих публичной/персональной лент и общего просмотра поста с сохранением навигации и прав.
+- `web-feed-viewer-presentation`: полный согласованный экран feed/discovery/search/saved и общий viewer, с серверными данными и сохранённой приватностью.
 
 ### Modified Capabilities
 
-Опубликованных specs пока нет; функциональные changes ленты/комментариев не заменяются и не архивируются.
+Опубликованных specs пока нет. Обложка профиля заведена отдельной карточкой PVTI_lAHOBX6bH84BtX3zzhUybiI и не теряется; её UI/API/schema реализуются отдельным согласованным сценарием после текущего PR.
 
 ## Impact
 
-Карточка UI09 PVTI_lAHOBX6bH84BtX3zzhRB1pM, feat/ui-feed-viewer от4666d69. Разрешены подготовка и Git setup; реализация/commits/push/PR/screenshots отдельно. Targets: HomePage presentation, PostCard/FeedPostCard, feed variant PostMediaCarousel, PostViewerModal/HomePostViewer styles, существующие dictionaries6локалей и current-state docs. Routes/SSR/HomeQueryBridge/queries/mappers/controllers/actor caches/API/backend/auth/infra/deps read-only. Чужие AGENTS.md/web/AGENTS.md сохраняются.
+feat/ui-feed-viewer от4666d69. Владелец подтвердил полный scope и7-day period; 24.12 владелец одобрил предложенную архитектуру и подтвердил «делаем ленту, все с подробными небольшими комитами». Новые backend/schema/API изменения выполняются небольшими учебными шагами. Ранее разрешённые focused commits сохраняются. Read queries/DTO/SSR/client теперь меняются только для согласованных новых сценариев; auth/сессии/CSRF/privacy не ослабляются. Backend posts/identity/follows/storage primitives и shared libraries переиспользуются; новых зависимостей/env/infra не предполагается. BFF/current-state docs и все затронутые contracts/assertions обновляются вместе с реализацией. Push/PR/merge отдельно.

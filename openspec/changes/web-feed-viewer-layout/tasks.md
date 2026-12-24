@@ -1,36 +1,42 @@
 # Tasks
 
-Карточка UI09 PVTI_lAHOBX6bH84BtX3zzhRB1pM на [Social Network Delivery](https://github.com/users/Ilja-Prihach/projects/2), ветка feat/ui-feed-viewer от4666d69. tasks/todo.md — краткий индекс; единственный detailed план здесь. Владелец24.12 согласовал composition/design, реализацию, screenshots и focused commits по группам. Push/PR отдельно. Владелец требует concrete composition/reference-first. До кода согласовать весь design, включая preview grid→column и viewer без собственного mock.
+Единственный план UI09, карточка PVTI_lAHOBX6bH84BtX3zzhRB1pM/[доска](https://github.com/users/Ilja-Prihach/projects/2), feat/ui-feed-viewer от4666d69. Последний запрос владельца заменяет CSS-only ограничения: полный reference feed + real data. Период popular/tags7days согласован. Архитектурные contracts/schema из design ещё требуют согласования до backend кода. Cover заведён отдельной карточкой PVTI_lAHOBX6bH84BtX3zzhUybiI, без параллельной реализации. tasks/todo.md — краткий индекс, без второго подробного плана.
 
-## 1. Feed composition
+Предварительные source commits ea80d84/a776553/9acef60/f867027 сохраняются как основа; их review/checks не подтверждают ещё не написанные discovery/search/saved сценарии. Работа поэтапно с объяснением request/data flow до кода и focused commit только при разрешении; «продолжай» разрешает согласованный шаг.
 
-- [x] 1.1 Оформить HomePage presentation/SCSS: header с существующим PeopleCounter, колонка max640/compactpadding12, responsive skeleton/states и публичные превью одной колонкой. Новые labels только в существующем dictionary6локалей. Проверка: mode/data/query/SSR/observer/pagination/retry/session/URL handlers не изменены, preview не подменён FeedPostCard.
-- [x] 1.2 Обновить раздел feed в docs/architecture.md по фактическим consumers/modes. Проверка: описаны различия источников и доступных действий, нет новых tabs/search/recommendations.
+## 1. Data and contracts
 
-## 2. Card and media hierarchy
+- [x] 1.1 По запросу владельца подготовить local demo data и проверить целостность/доступность:15users/45posts в7днях/60images/285likes/135comments/mutualfollows сprofile3. Проверка: SQL фактическиеcounts15/45/60/285/135,15following/15followers; existing public API200/12demoitems и imageGET200JPEG. P1 rollback-risk seed исправлен после отдельного ownerapproval до выполнения; чужие данные не менялись.
+- [ ] 1.2 Согласовать architecture/design contracts feed/recommendations/tags/search/save и смысл tabs до backend/schema/API кода; адресно найти DTO consumers/exact-shape/nested/privacy assertions. Проверка: конкретные paths/contracts утверждены владельцем, inventory отражён в существующих docs без копии плана; новыеdeps/env/infra не добавлены.
 
-- [x] 2.1 Перестроить PostCard/FeedPostCard TSX/SCSS: author/menu→description→media→прежние actions/summary/comments/input, edit/save состояния сохранены. Проверка: значения/callbacks/owner/guest/pending/error guards те же, DOM order совпадает с visual, новые fake controls не добавлены.
-- [x] 2.2 Обновить только feed variant PostMediaCarousel TSX/SCSS: responsive viewport/current-total отsafeIndex, arrows/dots без нового state; использовать этот variant в публичном PostCard. Проверка: stopPropagation/keyboard не ломают viewer open, compact consumer ProfileDetailsPageClient не изменён.
-- [x] 2.3 Обновить docs/DECISIONS.md по reference hierarchy и docs/project-status.md по существующим непокрытым share/save handlers. Проверка: оформление не выдано за реализацию нового backend, прежние controls не скрыты без разрешения.
+## 2. Feed, recommendations and tags backend
 
-## 3. Shared viewer
+- [ ] 2.1 TDD новых tab/7-day ranking/tag/visibility/cursor сценариев: падение → reuse существующих posts/follows/session primitives → успех. Проверка: for-you legacy behaviour/guest, following excludesown, popular sort/ties/window, ru/he duplicate tags, blocked/unverified visibility и invalid/changed cursor покрыты в целевом suite; не фильтровать клиентскую страницу.
+- [ ] 2.2 Добавить recommendations public DTO/cursor/self-follow exclusion и совместимость follow; обновить BFF.md/architecture/DECISIONS в этом этапе. Проверка: целевые cases actor/privatefields/follow refresh/pagination PASS, legacy endpoints не сломаны и новые routes толькоsame-origin Nest.
 
-- [x] 3.1 Оформить PostViewerModal TSX/SCSS и HomePostViewer state SCSS по согласованному design: desktop media+sidebar360, compactstack/scroll/close40/media contain. Проверка: переданные props/actions/handlers/effects не меняются, media/description/comments/footer доступны на коротком viewport, profile consumer routing не затронут.
-- [x] 3.2 Обновить architecture/DECISIONS и current docs/README по фактическому viewer. Проверка: предложенная композиция отмечена как согласованное решение, не как отсутствующий mock; планы/реализация/приёмка различены.
+## 3. Search and saved backend
 
-## 4. Review and integration
+- [ ] 3.1 TDD server search по public username/posts/tags с bounded q/limit/cursors и visibility. Проверка: literal query escaping, Unicode, guest/actor, no private fields, zero/error и multi-page cases проходят; обновлены API docs данного этапа.
+- [ ] 3.2 После согласования schema создать saved membership migration/API/actor-bound DTO и updated consumers. Перед реальной local migration одна verified backup; сейчас копии не создавать. Проверка: idempotent PUT/DELETE/owner isolation/CSRF/Expected-Viewer/post deletion и affected DTO contract suites PASS, old data совместимы; docs/mapping/privacy assertions обновлены вместе.
 
-- [x] 4.1 Один independent Sol/medium read-only итоговый review полного diff: query/URL/actor guards, edit/comment/media propagation, shared viewer feed/profile, carousel variant isolation. Проверка: findings сpriority/source/fix собраны единым пакетом вместе с checks в verification-history и показаны владельцу до правок.
-- [x] 4.2 Один scoped ESLint/Stylelint изменённых TS/TSX/content/SCSS, strict OpenSpec/git diff --check; при изменённой HomePage JSX/selector выполнить существующий web/tests/personal-feed.test.mjs одним targeted прогоном. Проверка: команды/результаты сохранены, нет full/backend/admin suites/новых DOMdeps/отдельного typecheck/зеркальных CSS tests.
-- [ ] 4.3 После согласования findings внести только разрешённые fixes, повторить только обесцененные checks и выполнить один web production build. Проверка: успешные результаты неизменённых файлов переиспользованы; нет rebuild/review loops без нового риска.
-- [ ] 4.4 Передать актуальный local runtime и ручной checklist: guest/feed/SSR/loading/empty/error/retry/nextpage; card media/menu/edit/like/comment; directpost/comment focus; feed/profile viewer/Back/close/query params/позиция; auth/accountswitch; обе темы360/768/1440/short/RTL/keyboard. Проверка: owner acceptance записана отдельно отsource/build; работающий актуальный процесс не перезапускать, backend/env/keys не менять.
-- [ ] 4.5 После явного разрешения получить безопасные screenshots текущей композиции обеих тем/desktop/compact и сравнить с reference. Проверка: конкретные расхождения и непроверенные состояния показаны владельцу; никакого объявления сходства по одному empty screenshot, без blind OS keystrokes/публикации личных данных.
+## 4. Full frontend composition
+
+- [ ] 4.1 Собрать feed header/search/3URLtabs/main/sidebar поreference1040/640/280 с compact recommendations/tags до infinite list; подключить server data и actor/query/tag scope. Проверка: настоящие requests/counts/empty/errors/retry/pagination и SSR actor-validation, без fake blocks; HomePage route flows сохраняются.
+- [ ] 4.2 Подключить recommendations follow/«Показать ещё», tagsfilter и SearchPage результаты вместоstub; новыеlabels6локалей. Проверка: запросы/abort/late actor suppression, profile/post/tag links и cache invalidation работают, stale results не остаются.
+- [ ] 4.3 Подключить share/save и FavoritesPage end-to-end, сохранив existing post actions/edit/comments/media. Проверка: reload membership/guest gates/error/pending, canonical link clipboard/native share, profile sharedviewer/Back/query/commentfocus; исправить известный P2 RTLdropdown clipping logical inset.
+- [ ] 4.4 Обновить current-state README/status/architecture/DECISIONS/BFF по факту каждого соответствующего этапа. Проверка: планы/реализация/приёмка различены, отсутствующий backend не выдан за готовый control, scope covers reference без молчаливых исключений.
+
+## 5. Final review and acceptance
+
+- [ ] 5.1 Один итоговый независимый read-only review нового backend/privacy/data и общего UI diff, в рамках coordinator+2max бездетей. Проверка: все находки и проверки единым пакетом priority/source/fix владельцу до правок; старый UI-only review переиспользован только для неизменённого scope, без formal review loops.
+- [ ] 5.2 Финальные scoped lint/stylelint, affected contract suites и meaningful TDD integration results; personal-feed suite/целевые search/saved/discovery regressions по фактическому diff, strictOpenSpec/diffcheck. Проверка: успешные результаты неизменённого кода переиспользованы; нет full/admin/typecheck дубля CI и зеркальных CSS tests.
+- [ ] 5.3 После согласованных fixes один affected backend build и web production build, затем привести local runtime к актуальному source с прежними keys/storage. Проверка: зафиксированы exit/results и ограничения, backup только перед actualmigration, no restart current runtime/no rebuild loops.
+- [ ] 5.4 Получить actual safe screenshots обеих тем/3607681440 и сравнить каждый reference block на seeded multi-post данных. Проверка: вкладки/recommendations/tags/search/media/actions/viewer представлены, неправильная вкладка/empty-only screenshot не объявлены сходством; данные обезличены, blind OS keys не используются.
+- [ ] 5.5 Ручная приёмка владельцем: tabs/filtered pagination/recsfollow/tags/search/save-share/guest/accountswitch/401409/errors; feed→post→profile→back, comments/media/edit, light/dark/RTL/keyboard/shortscreen. Проверка: конкретный ответ владельца записан отдельно отHTTP/lint/build, непроверенные критерии открыты.
 
 ## Workflow follow-up
 
-- Focused commits только с отдельного разрешения; небольшие учебные шаги объясняются до кода, docs/tests по соответствующей группе, без промежуточного повторного lint общего неизменённого файла.
-- Push/PR отдельно; карточка «Проверка» после открытия связанного PR.
-- Merge владельцем; сообщение не перепроверять. Карточка «Завершено» после merge и подтверждения критериев.
-- Archive только после явной приёмки/merge/критериев и разрешения; открытые проверки не отмечать выполненными.
-
-Результат24.12: три implementation commits ea80d84/a776553/9acef60, scoped ESLint5/Stylelint6/OpenSpec/diffcheck и personal-feed21/21 PASS. Один итоговый review: P2 RTL dropdown clipping, пакет в verification-history показан доfix. Build/screens/manual не подтверждены. По отдельному запросу runtime web обновлён PID47693, backend сохранён; UI09 визуальная приёмка этим не заменяется.
+- Владелец24.12 одобрил architecture/design и явно подтвердил реализацию с подробными небольшими коммитами. Один законченный учебный шаг за раз; push/PR отдельно.
+- Текущий шаг2.1a: validation вкладки/tag/limit и scope-bound cursor с точностью timestamp до microseconds; целевой feed.validation.test.ts (TDD), без schema/DTO/API handler изменений. Общий2.1 остаётся открытым до SQL/HTTP/visibility/ranking integration.
+- Push/PR отдельно; карточка «Проверка» после связанного PR, merge только владельцем и без перепроверки его сообщения.
+- «Завершено»/archive после merge и подтверждения критериев, archive только отдельным разрешённым действием.

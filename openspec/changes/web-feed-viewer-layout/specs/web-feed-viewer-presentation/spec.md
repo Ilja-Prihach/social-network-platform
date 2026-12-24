@@ -2,48 +2,62 @@
 
 ## Purpose
 
-Оформить действующие ленты и общий просмотр поста по согласованной композиции, сохранив источники данных, действия, авторизацию и навигацию.
+Восстановить полную рабочую композицию feed из reference: вкладки, поиск, рекомендации, теги, карточки и viewer с реальными серверными данными и сохранённой приватностью.
 
 ## ADDED Requirements
 
-### Requirement: Preserve feed modes and data
-Система SHALL сохранять preview/feed источники, SSR initial data, pagination/retry/empty/error/session states и существующий PeopleCounter. Изменение сетки публичных превью на одну колонку SHALL не добавлять им чужие auth actions либо менять API.
+### Requirement: Complete reference layout
+Desktop SHALL показывать header/search, tabs, карточки main и sidebar recommendations/tags. Compact SHALL сохранять доступ к этим блокам, без помещения sidebar после бесконечного списка. Real data/actions SHALL не подменяться mock controls.
 
-#### Scenario: Guest and personalized feed
-- **WHEN** гость открывает главную либо вошедший пользователь персональную ленту
-- **THEN** сохраняются предусмотренные источники/доступ, текущие состояния и next-page/retry, а карточки показываются согласованной колонкой
+#### Scenario: Desktop and compact
+- **WHEN** пользователь открывает feed на1440 либо360/768 в light/dark/RTL
+- **THEN** все блоки reference доступны, source/state guards сохранены, layout не расширяет viewport и focus виден
 
-### Requirement: Reference card hierarchy
-Карточка SHALL показывать автора/существующее меню сверху, описание до медиа, media counter/navigation и прежние доступные действия снизу. Длинные тексты SHALL переноситься, controls SHALL быть доступны на360/768/1440 в light/dark/RTL.
+### Requirement: Functional feed tabs
+Для вошедшего for-you SHALL сохранять own+followed newest, guest — public newest. Following SHALL требовать сессию и показывать followed authors. Popular SHALL показывать visible posts последних7дней по likesCount DESC/createdAt DESC/id DESC. Все фильтры SHALL выполняться сервером до пагинации.
 
-#### Scenario: Multi-photo card
-- **WHEN** пользователь просматривает несколько фото и раскрывает длинное описание
-- **THEN** навигация и номер активного фото соответствуют существующему index, описание/действия доступны и фото не растянуто
+#### Scenario: Switch tabs
+- **WHEN** пользователь выбирает вкладку либо tag filter
+- **THEN** URL/query/cache scope меняется согласованно, запрашивается правильная серверная страница, данные одной загруженной страницы не имитируют другой tab
 
-### Requirement: Preserve post actions
-Система SHALL сохранять owner/guest/actor gates, меню, edit/save/cancel/close confirmation, like/comment pending/error и текущие handlers. Новые нефункциональные controls SHALL не добавляться ради макета.
+### Requirement: Seven-day real tags
+Теги SHALL извлекаться из descriptions существующих visible posts, сравниваться case-insensitive, учитывать Unicode ru/he и считаться один раз на пост за7дней. Click SHALL открывать реальную серверную filtered feed.
 
-#### Scenario: Edit and comment
-- **WHEN** автор редактирует свой пост либо вошедший пользователь ставит like/пишет комментарий
-- **THEN** прежние mutations/validation/errors/invalidation и запреты остаются, DOM перестановка не меняет адресата действия
+#### Scenario: Repeated and hidden tags
+- **WHEN** один тег повторён в посте или встречается у blocked/unverified автора
+- **THEN** повтор не увеличивает count, невидимые данные не входят в list/count/results
 
-### Requirement: Shared viewer composition
-Общий viewer SHALL сохранять использование из feed и profile, media/description/comments/actions и предлагаемый desktop two-column/compact stacked layout. Close/Back/Escape и comment-focus SHALL работать прежним способом.
+### Requirement: Real profile recommendations
+Recommendations SHALL выдавать visible public profiles, исключать actor/self/already-followed, иметь действующий follow и cursor «Показать ещё». DTO SHALL не включать private fields.
 
-#### Scenario: Open and return
-- **WHEN** пост открыт из feed/profile, прямой ссылки либо comment link и затем закрыт
-- **THEN** сохраняются postId/commentId, остальные query параметры, история и позиция страницы согласно существующему flow
+#### Scenario: Follow recommendation
+- **WHEN** actor подписывается на предложенный profile
+- **THEN** существующая защищённая follow mutation сохраняется, pending блокирует дубль и actor-scoped recommendations/following/for-you обновляются без чужого кеша
 
-### Requirement: Responsive and accessible states
-Skeleton/loading/unavailable/error/retry/modal SHALL оставаться читаемыми и достижимыми на коротком viewport и клавиатурой. Visual order SHALL соответствовать DOM/tab order; фиксированная ширина SHALL не расширять экран.
+### Requirement: Functional search
+Search SHALL находить visible posts, public usernames и tags через серверные bounded paginated queries. Query/abort/actor isolation SHALL подавлять поздние результаты. Existing SearchPage SHALL показывать реальные результаты вместо stub.
 
-#### Scenario: Compact viewer
-- **WHEN** пользователь открывает viewer на360px либо коротком экране
-- **THEN** close/media/actions/comments доступны прокруткой, focus виден, горизонтального выхода и обрезанных действий нет
+#### Scenario: Search changes quickly
+- **WHEN** строка либо аккаунт меняются во время запроса
+- **THEN** старый ответ не подменяет новый, links кpost/profile/tag работают, empty/error/loading различимы
 
-### Requirement: Honest reference adaptation
-UI SHALL не добавлять Stories/search/recommendations/tags/reposts/new tabs/fake counts/geodata из концепта. Новые тексты SHALL быть локализованы6языками; референс SHALL не подменять реальные данные.
+### Requirement: Existing post and saved actions
+Карточки SHALL сохранять owner/guest/menu/edit/like/comments API и errors. Share SHALL давать реальную ссылку/системное действие. Save SHALL хранить owner-only membership в БД, переживать reload и отображаться в FavoritesPage; guest SHALL не получать private saved state.
 
-#### Scenario: Missing product features in mock
-- **WHEN** reference содержит недоступные в текущем сценарии функции
-- **THEN** используются согласованные реальные actions/data без новых API либо поддельных controls
+#### Scenario: Save and remove
+- **WHEN** actor сохраняет пост, перезагружает страницу и затем удаляет из избранного
+- **THEN** membership корректен и idempotent, private выдача принадлежит только actor, удаление поста не оставляет broken references
+
+### Requirement: Shared viewer and media navigation
+Общий viewer SHALL сохранять feed/profile consumers, URL postId/commentId, Back/close/Escape, edit confirmation, media и comment focus. Card media counter SHALL использовать existing index, compact profile variant SHALL не меняться без причины.
+
+#### Scenario: Navigate and return
+- **WHEN** пост открыт из feed/profile либо direct/comment link и закрыт
+- **THEN** история/query/позиция и существующие права сохраняются, RTL actions/короткий viewport доступны без clipping
+
+### Requirement: Data privacy and truthful verification
+Все новые readers/mutations SHALL применять существующие visibility/session/Origin/CSRF/Expected-Viewer правила. Новые fields/DTO SHALL обновляться вместе со всеми consumers/assertions. Screenshot/manual evidence SHALL отличаться от source/lint/build.
+
+#### Scenario: Actor change and unavailable backend
+- **WHEN** actor сменился либо новая выдача недоступна
+- **THEN** old/private data не показываются, error не заменяется fake results и непроверенный UI не объявляется совпавшим с reference
