@@ -38,6 +38,7 @@ export function FeedPostCard({ vm, onOpen, onHover, profileHref }: Props) {
       id: post.id,
       ownerId: Number(author.id),
       isFollowing: vm.isFollowing,
+      isSaved: vm.isSaved,
       createdAt: post.createdAt,
       text: post.text,
       userName: author.username,

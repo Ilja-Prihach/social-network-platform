@@ -65,6 +65,7 @@ const dto = (id) => ({
   likesCount: 0,
   commentsCount: 0,
   isLiked: false,
+  isSaved: false,
   isFollowing: true,
   likesAvatars: [],
   likesUserName: null,

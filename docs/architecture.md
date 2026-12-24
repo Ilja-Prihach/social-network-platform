@@ -296,3 +296,5 @@ UI-09 backend step24.12: `modules/posts/feed.validation.ts` изолирует �
 UI09 feed read layer: `FeedController/FeedService` зарегистрированы в AppModule; server-side tab/tag filters и ranking, Unicode tags/recommendations используют существующие PostgreSQL таблицы. Карточки собирает прежний PostsService через byIds с повторной видимостью и существующими media/likes. Schema пока прежняя.
 
 UI09 DiscoverySearchController/Service подключены в AppModule; поиск posts/profiles/tags выполняется сервером. Общий DiscoveryAccess используется двумя новыми readers для сессии/Expected-Viewer; существующие auth/messaging readers не менялись.
+
+UI09 saved storage: user_saved_posts(account_id,post_id,created_at), compositePK/FKsCASCADE/index(account,time,post). SavedPostsController/Service в AppModule, защищённые mutations и private reader; Post DTO actor-bound isSaved. Additive0027 schema готова, локальная runtime миграция отдельно перед приёмкой с backup.

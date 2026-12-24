@@ -21,6 +21,7 @@ import {
   postImageUploads,
   posts,
   profiles,
+  userSavedPosts,
 } from '../../infrastructure/database/schema';
 import { PublicHttpError } from '../../shared/public-http-error';
 import { profileAvatarUrl } from '../identity/profile-avatar';
@@ -42,6 +43,7 @@ type PostRow = Pick<
   avatarUploadId: string | null;
   isFollowing: boolean;
   commentsCount: number;
+  isSaved: boolean;
 };
 
 export interface PublicPost extends Omit<PostRow, 'createdAt' | 'updatedAt' | 'avatarUploadId'> {
@@ -327,6 +329,7 @@ export class PostsService {
         avatarUploadId: profiles.avatarUploadId,
         isFollowing: isFollowingSql(viewerId, posts.accountId),
         commentsCount: commentCount(posts.id),
+        isSaved: sql<boolean>`exists(select 1 from ${userSavedPosts} where ${userSavedPosts.postId} = ${posts.id} and ${userSavedPosts.accountId} = ${viewerId ?? null})`,
       })
       .from(posts)
       .innerJoin(accounts, eq(accounts.id, posts.accountId))

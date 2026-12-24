@@ -48,6 +48,7 @@ export type ProfilePost = {
   likesAvatars?: string[];
   likesUserName?: string | null;
   isLiked?: boolean;
+  isSaved?: boolean;
 };
 
 export type ProfilePostsPage = {

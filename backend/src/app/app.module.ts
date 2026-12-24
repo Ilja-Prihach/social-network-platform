@@ -27,6 +27,8 @@ import { FeedService } from '../modules/posts/feed.service';
 import { DiscoveryAccess } from '../modules/posts/discovery-access.service';
 import { DiscoverySearchController } from '../modules/posts/discovery-search.controller';
 import { DiscoverySearchService } from '../modules/posts/discovery-search.service';
+import { SavedPostsService } from '../modules/posts/saved-posts.service';
+import { SavedPostsController } from '../modules/posts/saved-posts.controller';
 import { ProfileAvatarsController } from '../modules/identity/profile-avatars.controller';
 import { ProfileAvatarsService } from '../modules/identity/profile-avatars.service';
 import { PostLikesService } from '../modules/posts/post-likes.service';
@@ -119,6 +121,7 @@ export class AppModule {
         FeedService,
         DiscoveryAccess,
         DiscoverySearchService,
+        SavedPostsService,
         PostLikesService,
         PostCommentsService,
         PostCommentReactionsService,
@@ -146,6 +149,7 @@ export class AppModule {
         PostsController,
         FeedController,
         DiscoverySearchController,
+        SavedPostsController,
         ProfileAvatarsController,
         NotificationsController,
       ],

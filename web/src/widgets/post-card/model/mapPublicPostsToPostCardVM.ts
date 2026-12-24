@@ -30,6 +30,7 @@ export function mapPublicPostsToPostCardVM(items: PublicPostDto[]): PostCardVM[]
       commentsCount: item.commentsCount,
       likesUserName: item.likesUserName,
       isLiked: item.isLiked,
+      isSaved: item.isSaved,
       isFollowing: item.isFollowing,
       likesAvatars: item.likesAvatars,
     };

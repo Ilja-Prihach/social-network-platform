@@ -409,6 +409,15 @@ export const posts = pgTable(
   ],
 );
 
+export const userSavedPosts = pgTable('user_saved_posts', {
+  accountId: uuid('account_id').notNull().references(() => accounts.id, { onDelete: 'cascade' }),
+  postId: integer('post_id').notNull().references(() => posts.id, { onDelete: 'cascade' }),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+}, (table) => [
+  primaryKey({ columns: [table.accountId, table.postId] }),
+  index('user_saved_posts_account_created_idx').on(table.accountId, table.createdAt, table.postId),
+]);
+
 export const postLikes = pgTable(
   'post_likes',
   {

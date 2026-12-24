@@ -447,6 +447,7 @@ test('posts API: atomic creation, public reads, image retention and cursor feeds
             'images',
             'isFollowing',
             'isLiked',
+            'isSaved',
             'likesAvatars',
             'likesCount',
             'likesUserName',

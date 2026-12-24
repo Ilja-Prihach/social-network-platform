@@ -23,5 +23,6 @@ export function mapProfilePostToViewerPost(item: ProfilePost): PostViewerPost {
     likesAvatars: item.likesAvatars,
     likesUserName: item.likesUserName,
     isLiked: item.isLiked,
+    isSaved: item.isSaved,
   };
 }
