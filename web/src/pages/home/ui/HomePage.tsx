@@ -170,6 +170,7 @@ export function HomePage({
       </Suspense>
       <section className={styles.page}>
         <div className={styles.content}>
+          <h1 className={styles.title}>{text.feedTitle.value}</h1>
           <div className={styles.user_count}>
             <PeopleCounter initialCount={initialPeopleCount} />
           </div>

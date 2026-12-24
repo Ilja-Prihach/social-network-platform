@@ -22,6 +22,10 @@ Model/API/server owner gate не менялись: keyed me.userId form → cont
 
 DevicesSettingsPage сохраняет useMe/keyed userId/DevicesList/useDevicesSessions. Представление разделяет current и filtered others, показывает others.length и success-only empty. Header содержит пояснение и прежний bulk callback, current без terminate. Карточки используют только title/IP/lastActive, без геолокации/online/mock меню. Hook/view-model/authApi и X-Session-Id не меняются; sameAccount/401/409/query refresh/pending gates сохранены.
 
+## UI-09 — компоновка ленты
+
+Главная и /feed сохраняют HomeFeedRoutePage с preview/feed и прежними SSR/query/actor boundaries. HomePage размещает оба режима одной колонкой max640, сохраняя различие PostCard/FeedPostCard, PeopleCounter и состояния/observer/retry. Route handlers и HomePostViewer URL/effects не меняются. Оформление не восстанавливает backend отсутствующих share/save действий.
+
 ## Реализованные сценарии
 
 ```mermaid

@@ -1,16 +1,21 @@
 .page {
-  padding: 60px 32px;
-  padding-top: 24px;
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
+  padding: 24px;
+  min-width: 0;
 }
 
 .content {
   position: relative;
   width: 100%;
-  max-width: 972px;
-  margin: 0 auto;
+  max-width: 640px;
+  min-width: 0;
+  margin-inline: auto;
+}
+
+.title {
+  margin: 0 0 16px;
+  color: var(--web-text);
+  font-size: 24px;
+  line-height: 1.4;
 }
 
 .main {
@@ -18,42 +23,43 @@
 }
 
 .user_count {
-  padding-top: 24px;
   width: 100%;
+  min-width: 0;
+  overflow-x: auto;
 }
 
-/* === POSTS GRID === */
-.grid {
-  width: 100%;
-  padding-top: 36px;
-  display: grid;
-  gap: 12px;
-  grid-template-columns: repeat(4, 234px);
-  justify-content: space-between;
+.user_count > div {
+  flex-wrap: wrap;
+  height: auto;
+  min-height: 48px;
+  gap: 8px;
+  padding: 12px;
+  border-radius: 12px;
+  font-size: 14px;
 }
 
+.grid,
 .feed_list {
   width: 100%;
-  max-width: 491px;
-  padding-top: 24px;
-  margin: 0 auto;
-  display: flex;
-  flex-direction: column;
-  gap: 36px;
+  min-width: 0;
+  padding-top: 20px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px;
 }
 
 .post_skeleton {
   position: relative;
-  width: 234px;
-  height: 391px;
-  border-radius: 0;
+  width: 100%;
+  aspect-ratio: 4 / 5;
+  border: 1px solid var(--web-border);
+  border-radius: 16px;
   overflow: hidden;
-  background: var(--web-shimmer);
+  background: var(--web-surface);
 }
 
 .post_skeleton_feed {
-  width: 491px;
-  height: 816px;
+  aspect-ratio: 3 / 4;
 }
 
 .post_skeleton::after {
@@ -66,11 +72,16 @@
 }
 
 .load_more {
-  padding: 16px 0 8px;
+  margin-top: 16px;
+  padding: 20px;
+  border: 1px solid var(--web-border);
+  border-radius: 12px;
   text-align: center;
   color: var(--web-text-secondary);
+  background: var(--web-surface);
   font-size: 14px;
-  line-height: 1.4;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
 }
 
 .scroll_trigger {
@@ -84,45 +95,8 @@
   }
 }
 
-@media (width <= 1060px) {
-  .grid {
-    grid-template-columns: repeat(3, 234px);
-    justify-content: center;
-  }
-}
-
-@media (width <= 820px) {
-  .grid {
-    grid-template-columns: repeat(2, 234px);
-    justify-content: center;
-  }
-
-  .feed_list {
-    max-width: 100%;
-  }
-
-  .post_skeleton_feed {
-    width: 100%;
-    height: 680px;
-  }
-}
-
-@media (width <= 560px) {
+@media (width <= 640px) {
   .page {
-    padding-inline: 12px;
-  }
-
-  .grid {
-    grid-template-columns: 234px;
-    justify-content: center;
-  }
-
-  .feed_list {
-    padding-top: 16px;
-    gap: 24px;
-  }
-
-  .post_skeleton_feed {
-    height: 560px;
+    padding: 16px 12px;
   }
 }
