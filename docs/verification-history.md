@@ -1069,3 +1069,5 @@ UI09 search TDD: discovery-search.integration.test.ts RED на отсутств�
 UI09 saved TDD RED (routes404)→GREEN4/4 (3cases+parent): idempotent PUT/DELETE, private crossactor/guestfalseDTO, savedcursorpages, guest401/viewer409/CSRF403, каскад postdelete. Schema migration0027 сгенерирована штатным Drizzle без чтения generated snapshot, SQL только additive table/FKs/index. Проверки в isolatedDB; localruntime не migrated. Изменены backend+frontend DTO consumers вместе, полная затронутая posts contract suite запланирована в финальной проверке.
 
 UI09 frontend composition: реализованы HomePage header/search/URLtabs/sidebar, scoped keyset hook и API client/6локалей. Финальные lint/stylelint/personal-feed regression/build и visual/manual ещё не выполнялись; этот этап не объявляется визуально принятым.
+
+UI09 actions/shared viewer этап: API-backed save/share, actor-scoped cache updates и расширение follow/like invalidation; общая URL viewer implementation для нескольких страниц. Functional/frontend regression и итоговый review/lint/build запланированы после завершения всех согласованных frontend шагов; browser acceptance пока не заявляется.

@@ -82,6 +82,9 @@ export function usePostLike(post: PostViewerPost | null, userId?: string | null)
         setConfirmed({ source, actor, data });
         router.refresh();
       }
+      if (sameActor(actor)) queryClient.setQueriesData<InfiniteData<unknown>>({ queryKey: ['home-posts', 'feed', actor], predicate: (q) => q.queryKey.length > 3 }, (cached) => cached && { pages: [], pageParams: [] });
+      void queryClient.invalidateQueries({ queryKey: ['saved-posts', 'feed', actor] });
+      void queryClient.invalidateQueries({ queryKey: ['discovery-search'], predicate: (q) => q.queryKey[2] === actor });
       void queryClient.invalidateQueries({ queryKey: ['home-posts'], refetchType: 'active' });
       void queryClient.invalidateQueries({ queryKey: ['profile-posts'], refetchType: 'active' });
     },

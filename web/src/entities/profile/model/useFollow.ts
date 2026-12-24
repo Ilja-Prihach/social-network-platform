@@ -55,7 +55,7 @@ export function useFollow({
     onSuccess: async (_, { profileId: target, actor, following }) => {
       if (!sameActor(actor)) return;
       const affected = (key: readonly unknown[]) =>
-        (['public-profile', 'profile-posts', 'home-posts', 'home-post'].includes(String(key[0])) &&
+        (['public-profile', 'profile-posts', 'home-posts', 'home-post', 'discovery-recommendations', 'discovery-search'].includes(String(key[0])) &&
           key[2] === actor) ||
         (key[0] === 'my-profile-settings' && key[1] === actor);
       await queryClient.cancelQueries({ predicate: (q) => affected(q.queryKey) });
@@ -97,6 +97,14 @@ export function useFollow({
       // Keep the query (and its observers), but discard every old cursor and SSR seed.
       queryClient.setQueriesData<InfiniteData<{ items: FeedFollowPost[] }>>(
         { queryKey: ['home-posts', 'feed', actor], exact: true },
+        (cached) => cached && { pages: [], pageParams: [] },
+      );
+      queryClient.setQueriesData<InfiniteData<{ items: FeedFollowPost[] }>>(
+        { queryKey: ['home-posts', 'feed', actor], predicate: (q) => q.queryKey.length > 3 },
+        (cached) => cached && { pages: [], pageParams: [] },
+      );
+      queryClient.setQueriesData<InfiniteData<unknown>>(
+        { queryKey: ['discovery-recommendations', 'feed', actor] },
         (cached) => cached && { pages: [], pageParams: [] },
       );
       await queryClient.invalidateQueries({ predicate: (q) => affected(q.queryKey) });

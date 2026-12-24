@@ -41,6 +41,9 @@ export function usePostMutations({
     await Promise.all([
       queryClient.invalidateQueries({ queryKey: ['home-posts'], refetchType: 'all' }),
       queryClient.invalidateQueries({ queryKey: ['profile-posts'], refetchType: 'all' }),
+      queryClient.invalidateQueries({ queryKey: ['saved-posts'] }),
+      queryClient.invalidateQueries({ queryKey: ['discovery-search'] }),
+      queryClient.invalidateQueries({ queryKey: ['discovery-tags'] }),
     ]);
   };
 

@@ -22,6 +22,10 @@ type PostViewerFooterProps = {
   isLiked: boolean;
   isLikePending: boolean;
   onLike: () => void;
+  onShare: () => void;
+  onSave: () => void;
+  isSaved: boolean;
+  isSavePending: boolean;
   likesCount: number | null;
   likesAvatars: string[];
   createdAtLabel: string;
@@ -52,6 +56,10 @@ export function PostViewerFooter({
   isLiked,
   isLikePending,
   onLike,
+  onShare,
+  onSave,
+  isSaved,
+  isSavePending,
   likesCount,
   likesAvatars,
   createdAtLabel,
@@ -120,11 +128,11 @@ export function PostViewerFooter({
           >
             <Icon iconId={likeIconId} />
           </button>
-          <button type="button" className={styles.icon_button} aria-label={sharePostLabel}>
+          <button type="button" className={styles.icon_button} aria-label={sharePostLabel} onClick={onShare}>
             <Icon iconId="paper-plane-outline" />
           </button>
-          <button type="button" className={styles.icon_button} aria-label={savePostLabel}>
-            <Icon iconId="bookmark-outline" />
+          <button type="button" className={styles.icon_button} aria-label={savePostLabel} onClick={onSave} aria-pressed={isSaved} disabled={isSavePending}>
+            <Icon iconId={isSaved ? "bookmark" : "bookmark-outline"} />
           </button>
         </div>
 

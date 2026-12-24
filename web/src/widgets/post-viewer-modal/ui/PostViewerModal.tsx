@@ -7,7 +7,7 @@ import type { PostViewerPost } from '@/entities/post';
 import { Icon } from '@/shared/ui/Icon';
 import { useDictionary, useLocale } from 'next-intlayer';
 import styles from './PostViewerModal.module.scss';
-import { usePostViewerActions, usePostLike } from '@/features/post/post-actions';
+import { usePostViewerActions, usePostLike, usePostSaveShare } from '@/features/post/post-actions';
 import { PostViewerHeaderActions } from './components/PostViewerHeaderActions';
 import { PostViewerDescriptionSection } from './components/PostViewerDescriptionSection';
 import { PostViewerFooter } from './components/PostViewerFooter';
@@ -36,6 +36,7 @@ export function PostViewerModal({ post, isOwner, onClose, focusCommentId }: Post
     Boolean(post),
     focusCommentId,
   );
+  const saved = usePostSaveShare(post, me === undefined ? undefined : (me?.userId ?? null));
   const like = usePostLike(post, me === undefined ? undefined : (me?.userId ?? null));
   const [mediaIndex, setMediaIndex] = useState(0);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
@@ -220,6 +221,10 @@ export function PostViewerModal({ post, isOwner, onClose, focusCommentId }: Post
             isLiked={like.isLiked}
             isLikePending={like.isLikePending}
             onLike={like.onLike}
+          onShare={saved.onShare}
+          onSave={saved.onSave}
+          isSaved={saved.isSaved}
+          isSavePending={saved.isSavePending}
             likesCount={likesCount}
             likesAvatars={likesAvatars}
             createdAtLabel={createdAtLabel}

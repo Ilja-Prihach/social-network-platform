@@ -8,7 +8,7 @@ import { Icon } from '@/shared/ui/Icon';
 import { UserBadge } from '@/entities/user';
 import { PostMediaCarousel } from '@/entities/post/ui/PostMediaCarousel';
 import { PostText } from '@/features/post/toggle-text';
-import { usePostViewerActions, usePostLike } from '@/features/post/post-actions';
+import { usePostViewerActions, usePostLike, usePostSaveShare } from '@/features/post/post-actions';
 import { useMe } from '@/features/auth/model/useMe';
 import { usePostComments } from '@/features/post/post-comments';
 import type { PostCardVM } from '../model/types';
@@ -53,6 +53,7 @@ export function FeedPostCard({ vm, onOpen, onHover, profileHref }: Props) {
     [
       author.id,
       vm.isFollowing,
+      vm.isSaved,
       author.avatarUrl,
       author.username,
       isLiked,
@@ -63,6 +64,7 @@ export function FeedPostCard({ vm, onOpen, onHover, profileHref }: Props) {
       vm.commentsCount,
     ],
   );
+  const saved = usePostSaveShare(postForActions, me === undefined ? undefined : (me?.userId ?? null));
   const like = usePostLike(postForActions, me === undefined ? undefined : (me?.userId ?? null));
   const {
     menuItems,
@@ -205,13 +207,14 @@ export function FeedPostCard({ vm, onOpen, onHover, profileHref }: Props) {
                 type="button"
                 className={s.icon_button}
                 aria-label={dictionary.sharePost.value}
+                onClick={saved.onShare}
               >
                 <Icon iconId="paper-plane-outline" />
               </button>
             </div>
 
-            <button type="button" className={s.icon_button} aria-label={dictionary.savePost.value}>
-              <Icon iconId="bookmark-outline" />
+            <button type="button" className={s.icon_button} aria-label={dictionary.savePost.value} aria-pressed={saved.isSaved} disabled={saved.isSavePending || isAuthPending} onClick={saved.onSave}>
+              <Icon iconId={saved.isSaved ? "bookmark" : "bookmark-outline"} />
             </button>
           </div>
 

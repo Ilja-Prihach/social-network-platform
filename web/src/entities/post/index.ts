@@ -48,3 +48,5 @@ export { setCommentReaction } from './api/postComments';
 
 export { discoveryRead, getDiscoveryFeed, getSavedPosts, searchDiscovery, setPostSaved } from './api/discovery';
 export type { FeedTab, FeedTag, ProfileCandidate, DiscoveryPage, SearchKind } from './api/discovery';
+
+export { mapPublicPostToViewer } from './model/mapPublicPostToViewer';
