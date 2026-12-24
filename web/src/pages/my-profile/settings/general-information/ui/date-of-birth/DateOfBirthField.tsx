@@ -39,6 +39,7 @@ export const DateOfBirthField = ({
     <div className={styles.date_of_birth_field}>
       <Input
         label={label}
+        leftIcon={<Icon iconId="calendar-outline" width="18" height="18" />}
         value={value}
         onChange={onChange}
         placeholder={placeholder}

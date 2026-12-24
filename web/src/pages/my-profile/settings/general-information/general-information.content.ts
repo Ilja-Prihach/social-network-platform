@@ -3,6 +3,55 @@ import { t, type Dictionary } from 'intlayer';
 const generalInformationContent = {
   key: 'general-information-settings',
   content: {
+    changeProfilePhoto: t({
+      en: 'Change photo',
+      ru: 'Изменить фото',
+      fr: 'Modifier la photo',
+      es: 'Cambiar foto',
+      it: 'Cambia foto',
+      he: 'שינוי תמונה',
+    }),
+    personalDataTitle: t({
+      en: 'Personal details',
+      ru: 'Личные данные',
+      fr: 'Données personnelles',
+      es: 'Datos personales',
+      it: 'Dati personali',
+      he: 'פרטים אישיים',
+    }),
+    personalDataIntro: t({
+      en: 'Basic information about you shown on your profile.',
+      ru: 'Основная информация о вас, которая отображается в вашем профиле.',
+      fr: 'Les informations vous concernant affichées sur votre profil.',
+      es: 'Información básica sobre ti que se muestra en tu perfil.',
+      it: 'Informazioni di base su di te mostrate nel tuo profilo.',
+      he: 'מידע בסיסי עליך שמוצג בפרופיל שלך.',
+    }),
+    avatarLabel: t({
+      en: 'Profile photo',
+      ru: 'Фото профиля',
+      fr: 'Photo de profil',
+      es: 'Foto de perfil',
+      it: 'Foto del profilo',
+      he: 'תמונת פרופיל',
+    }),
+    deleteAvatarLabel: t({
+      en: 'Delete profile photo',
+      ru: 'Удалить фото профиля',
+      fr: 'Supprimer la photo de profil',
+      es: 'Eliminar foto de perfil',
+      it: 'Elimina la foto del profilo',
+      he: 'מחיקת תמונת פרופיל',
+    }),
+    avatarFileHint: t({
+      en: 'JPG, PNG · up to 10 MiB',
+      ru: 'JPG, PNG · до 10 МиБ',
+      fr: 'JPG, PNG · jusqu’à 10 Mio',
+      es: 'JPG, PNG · hasta 10 MiB',
+      it: 'JPG, PNG · fino a 10 MiB',
+      he: 'JPG, PNG · עד 10 MiB',
+    }),
+
     selectProfilePhoto: t({
       en: 'Select Profile Photo',
       he: 'בחר תמונת פרופיל',

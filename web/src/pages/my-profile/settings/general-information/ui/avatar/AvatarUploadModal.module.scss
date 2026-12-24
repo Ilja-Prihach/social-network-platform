@@ -6,15 +6,16 @@
   align-items: center;
   justify-content: center;
   background: var(--web-overlay);
-  padding: 16px;
+  padding: 8px;
 }
 
 .avatar_modal {
   position: relative;
   width: min(492px, 100%);
-  min-height: 536px;
+  max-height: calc(100dvh - 16px);
+  overflow-y: auto;
   border: 1px solid var(--web-border);
-  border-radius: 2px;
+  border-radius: 12px;
   background: var(--web-surface);
 }
 
@@ -22,7 +23,8 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 12px 24px;
+  gap: 12px;
+  padding: 12px;
 }
 
 .avatar_modal_title {
@@ -30,15 +32,17 @@
   color: var(--web-text);
   font-size: 20px;
   font-weight: 700;
-  line-height: 36px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
 }
 
 .avatar_modal_close {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 24px;
-  height: 24px;
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
   border: 0;
   padding: 0;
   background: transparent;
@@ -135,5 +139,11 @@
 .avatar_modal_footer {
   display: flex;
   justify-content: flex-end;
-  padding: 20px 24px 36px;
+  padding: 20px 12px;
+  flex-wrap: wrap;
+}
+
+.avatar_modal_close:focus-visible {
+  outline: 2px solid var(--web-accent-text);
+  outline-offset: 2px;
 }

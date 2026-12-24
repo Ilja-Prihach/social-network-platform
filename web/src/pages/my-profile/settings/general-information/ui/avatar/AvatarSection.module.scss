@@ -1,45 +1,45 @@
 .avatar_col {
   display: flex;
   flex-direction: column;
-  gap: 24px;
+  align-items: center;
+  gap: 16px;
+  min-width: 0;
 }
 
 .avatar_preview {
   position: relative;
-  width: 192px;
-  height: 192px;
+  width: 160px;
+  height: 160px;
 }
 
 .photo_button {
-  align-self: flex-start;
-  padding: 6px 24px;
-  width: 201px;
-  height: 36px;
-  border-radius: 2px;
-  font-size: 16px;
-  font-weight: 600;
-  line-height: 24px;
-  white-space: nowrap;
+  min-height: 40px;
+  width: 100%;
+  padding: 8px 12px;
+  border-radius: 10px;
+  font-size: 14px;
+  line-height: 1.5;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 .avatar_placeholder {
-  width: 192px;
-  height: 192px;
+  width: 100%;
+  height: 100%;
   border-radius: 50%;
   background: var(--web-surface);
-  border: 1px solid var(--web-border);
+  border: 2px solid var(--web-border);
   background-position: center;
   background-size: cover;
   background-repeat: no-repeat;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  display: grid;
+  place-items: center;
 }
 
 .avatar_placeholder_icon {
   width: 48px;
   height: 48px;
-  color: var(--web-error-text);
+  color: var(--web-text-secondary);
 }
 
 .avatar_input {
@@ -47,20 +47,53 @@
 }
 
 .avatar_delete_button {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  z-index: 2;
-  width: 16px;
-  height: 16px;
-  border: 1px solid var(--web-error);
-  border-radius: 50%;
-  background: var(--web-error-bg);
-  box-shadow: 0 0 0 5px var(--web-page-bg);
-  color: var(--web-error-text);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
+  border: 0;
+  padding: 4px 8px;
+  background: transparent;
+  color: var(--web-text-secondary);
+  font: inherit;
+  font-size: 13px;
+  line-height: 1.5;
   cursor: pointer;
-  transform: translate(-50%, -50%) rotate(45deg) translateY(-96px) rotate(-45deg);
+}
+
+.avatar_delete_button:focus-visible {
+  outline: 2px solid var(--web-accent-text);
+  outline-offset: 3px;
+}
+
+.file_hint {
+  margin: 0;
+  color: var(--web-text-secondary);
+  font-size: 12px;
+  line-height: 1.5;
+  text-align: center;
+}
+
+@media (width <= 760px) {
+  .avatar_col {
+    width: min(240px, 100%);
+    justify-self: center;
+  }
+}
+
+.camera_button {
+  position: absolute;
+  inset-inline-end: 4px;
+  bottom: 4px;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 2px solid var(--web-page-bg);
+  border-radius: 50%;
+  background: var(--web-accent);
+  color: var(--web-on-accent);
+  cursor: pointer;
+}
+
+.camera_button:focus-visible {
+  outline: 2px solid var(--web-accent-text);
+  outline-offset: 3px;
 }

@@ -31,7 +31,7 @@ export function SettingsTabsLayout({ children }: PropsWithChildren) {
       href: '/my-profile/settings/account-management',
       label: toText(content.accountManagement),
     },
-    {href:'/my-profile/settings/notifications',label:toText(content.notifications)},
+    { href: '/my-profile/settings/notifications', label: toText(content.notifications) },
     {
       href: '/my-profile/settings/my-payments',
       label: toText(content.myPayments),
@@ -40,7 +40,7 @@ export function SettingsTabsLayout({ children }: PropsWithChildren) {
 
   return (
     <section className={styles.page}>
-      <div className={styles.tabs_row}>
+      <nav className={styles.tabs_row} aria-label={content.navigationLabel.value}>
         {tabs.map((tab) => {
           const localizedHref = getLocalizedUrl(tab.href, locale);
           const isActive = pathname === localizedHref;
@@ -51,14 +51,21 @@ export function SettingsTabsLayout({ children }: PropsWithChildren) {
               href={localizedHref}
               className={`${styles.tab} ${isActive ? styles.tab_active : ''}`}
               title={tab.label}
+              aria-current={isActive ? 'page' : undefined}
             >
               {tab.label}
             </Link>
           );
         })}
-      </div>
+      </nav>
 
-      {tabs.filter(tab=>tab.href==='/my-profile/settings/account-management'||tab.href==='/my-profile/settings/my-payments').some((tab) => pathname === getLocalizedUrl(tab.href, locale)) ? (
+      {tabs
+        .filter(
+          (tab) =>
+            tab.href === '/my-profile/settings/account-management' ||
+            tab.href === '/my-profile/settings/my-payments',
+        )
+        .some((tab) => pathname === getLocalizedUrl(tab.href, locale)) ? (
         <ProfileUnavailable />
       ) : (
         children

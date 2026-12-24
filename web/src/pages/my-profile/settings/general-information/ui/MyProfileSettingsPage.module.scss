@@ -1,27 +1,54 @@
 .content_layout {
   display: grid;
-  grid-template-columns: 192px minmax(0, 740px);
+  grid-template-columns: 192px minmax(0, 1fr);
   align-items: start;
-  column-gap: 40px;
+  gap: 32px;
 }
 
 .form_grid {
+  --web-control-height: 40px;
+  --web-control-radius: 10px;
+  --web-icon-target: 36px;
+
+  min-width: 0;
   display: flex;
   flex-direction: column;
   gap: 16px;
-  width: 100%;
-  max-width: 740px;
-  margin-left: 20px;
 }
 
+.form_heading h1 {
+  margin: 0;
+  color: var(--web-text);
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.form_heading p {
+  margin: 8px 0 4px;
+  color: var(--web-text-secondary);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.names_row,
 .selects_row {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 24px;
+  gap: 16px;
 }
 
+.location_field,
 .select_field {
+  min-width: 0;
   width: 100%;
+}
+
+.field_error {
+  margin: 6px 0 0;
+  color: var(--web-error-text);
+  font-size: 12px;
+  line-height: 1.5;
 }
 
 .actions_row {
@@ -30,7 +57,9 @@
 }
 
 .save_button {
-  white-space: nowrap;
+  min-height: 44px;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 .privacy_policy_link {
@@ -39,27 +68,48 @@
 }
 
 @media (width <= 1024px) {
-  .content_layout {
-    grid-template-columns: 1fr;
-    row-gap: 24px;
-  }
-
-  .form_grid {
-    margin-left: 0;
-  }
-}
-
-@media (width <= 768px) {
+  .content_layout,
+  .names_row,
   .selects_row {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     gap: 16px;
-  }
-
-  .actions_row {
-    justify-content: stretch;
   }
 
   .save_button {
     width: 100%;
   }
+}
+
+.form_grid input,
+.form_grid textarea,
+.location_field button[aria-haspopup='listbox'] {
+  font-size: 14px;
+  background: linear-gradient(135deg, var(--web-surface-raised), var(--web-input-bg));
+}
+
+.form_grid textarea {
+  min-height: 100px;
+}
+
+.form_grid input {
+  padding-inline: 40px;
+}
+
+.location_field {
+  position: relative;
+}
+
+.location_field button[aria-haspopup='listbox'] {
+  padding-inline-start: 38px;
+}
+
+.location_icon {
+  position: absolute;
+  inset-inline-start: 12px;
+  top: 38px;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  color: var(--web-text-secondary);
+  pointer-events: none;
 }
