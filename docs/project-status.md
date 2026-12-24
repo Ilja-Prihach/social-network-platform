@@ -1,6 +1,6 @@
 # Состояние проекта
 
-Обновлено: 2026-12-24. UI-07/PR52 merged по сообщению владельца. Текущая UI-08, feat/ui-settings-devices отf221f51: реализованы header/current/others-count/empty и responsive cards. Hook/API/auth/cache read-only. Один итоговый review без находок, scoped ESLint2/Stylelint1/OpenSpec/diffcheck и web production build PASS. Светлый desktop/current+empty просмотрен по screenshot; остальные состояния/темы/размеры и ручная приёмка впереди. [План](../openspec/changes/web-devices-settings-layout/tasks.md).
+Обновлено: 2026-12-24. UI-08/PR53 merged по сообщению владельца. Текущая UI-09, feat/ui-feed-viewer от4666d69: три focused commits — колонка ленты, карточки/media hierarchy, responsive viewer. SSR/query/URL/actor/mutations/API read-only; публичный preview сохраняет свой набор действий. Адресные проверки и personal-feed21/21 PASS; итоговый review завершён одним P2 RTL-menu clipping; исправление ждёт согласования, build ещё не запускался. Screenshot/manual остаются открытыми. [План](../openspec/changes/web-feed-viewer-layout/tasks.md).
 
 Уточнение UI-06: владелец согласовал единый composer по референсу. Новый незакоммиченный diff реализует основной экран и вход в photo editor; ESLint3 PASS. Все4findings исправлены после согласования24.12: подтверждение замены черновиком, DOM/tab order, CSS specificity и token. Адресные ESLint/Stylelint/OpenSpec и новая web build PASS; визуальное сравнение нового композера и ручная приёмка ещё не подтверждены. Подробности — verification-history.
 

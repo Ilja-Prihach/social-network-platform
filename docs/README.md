@@ -8,6 +8,8 @@ UI-07: [план настроек профиля](../openspec/changes/web-profil
 
 UI-08: [план устройств и сессий](../openspec/changes/web-devices-settings-layout/tasks.md).
 
+UI-09: [план ленты и общего viewer](../openspec/changes/web-feed-viewer-layout/tasks.md).
+
 ## Что работает и как проверить
 
 | Вопрос                                        | Документ                                       |
