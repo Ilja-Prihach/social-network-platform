@@ -22,8 +22,8 @@ export function createPostComment(postId: string, text: string, requestId: strin
   });
 }
 
-export function getPublicPost(postId: string, signal?: AbortSignal) {
-  return baseApi<PublicPostDto>(`/api/v1/posts/${postId}`, { signal });
+export function getPublicPost(postId: string, signal?: AbortSignal, expectedViewerId?: string | null) {
+  return baseApi<PublicPostDto>(`/api/v1/posts/${postId}`, { signal, headers: expectedViewerId === undefined ? undefined : { 'X-Expected-Viewer': expectedViewerId ?? 'guest' } });
 }
 
 export function updatePostComment(postId: string, commentId: number, text: string) {

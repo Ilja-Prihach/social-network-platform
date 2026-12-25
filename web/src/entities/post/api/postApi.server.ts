@@ -34,6 +34,7 @@ const mapPostViewerPost = (raw: unknown): PostViewerPost | null => {
   return {
     id: String(id),
     isFollowing: toBoolean(candidate.isFollowing) ?? undefined,
+    isSaved: toBoolean(candidate.isSaved) ?? false,
     ownerId: toNumber(candidate.ownerId) ?? undefined,
     createdAt:
       typeof candidate.createdAt === 'string' ? candidate.createdAt : new Date().toISOString(),

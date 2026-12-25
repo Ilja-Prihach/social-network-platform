@@ -22,6 +22,7 @@ export type PostViewerPost = {
   likesAvatars?: string[];
   likesUserName?: string | null;
   isLiked?: boolean;
+  isSaved?: boolean;
 };
 
 export type PostReaction = {

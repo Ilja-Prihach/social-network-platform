@@ -3,6 +3,14 @@ import { t, type Dictionary } from 'intlayer';
 const homeContent = {
   key: 'home',
   content: {
+    feedTitle: t({
+      en: 'Feed',
+      ru: 'Лента',
+      fr: 'Fil',
+      es: 'Publicaciones',
+      it: 'Feed',
+      he: 'פיד',
+    }),
     feedLoading: t({
       en: 'Loading posts…',
       ru: 'Загружаем публикации…',

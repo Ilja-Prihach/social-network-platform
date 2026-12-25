@@ -216,6 +216,7 @@ test('identity migration and PostgreSQL integrity constraints', async (t) => {
         'registration_mail_outbox',
         'sessions',
         'user_follows',
+        'user_saved_posts',
       ],
     );
 

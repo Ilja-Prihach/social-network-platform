@@ -10,7 +10,7 @@
  *  - "1 day ago"
  *  - "4 days ago"
  */
-export function formatRelativeTime(iso: string): string {
+export function formatRelativeTime(iso: string, locale?: string): string {
   const now = Date.now();
   const timestamp = new Date(iso).getTime();
 
@@ -20,6 +20,14 @@ export function formatRelativeTime(iso: string): string {
 
   const diffMs = Math.max(0, now - timestamp);
   const diffMinutes = Math.floor(diffMs / 60_000);
+
+  if (locale) {
+    const formatter = new Intl.RelativeTimeFormat(locale, { numeric: 'auto', style: 'short' });
+    if (diffMinutes < 1) return formatter.format(0, 'second');
+    if (diffMinutes < 60) return formatter.format(-diffMinutes, 'minute');
+    const hours = Math.floor(diffMinutes / 60);
+    return hours < 24 ? formatter.format(-hours, 'hour') : formatter.format(-Math.floor(hours / 24), 'day');
+  }
 
   if (diffMinutes < 1) {
     return 'just now';

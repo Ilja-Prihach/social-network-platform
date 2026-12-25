@@ -9,6 +9,7 @@ export function mapPostCardVmToViewerPost(item: PostCardVM): PostViewerPost {
     commentsCount: item.commentsCount,
     likesCount: item.likesCount,
     isLiked: item.isLiked,
+    isSaved: item.isSaved,
     likesAvatars: item.likesAvatars,
     likesUserName: item.likesUserName,
     createdAt: item.post.createdAt,

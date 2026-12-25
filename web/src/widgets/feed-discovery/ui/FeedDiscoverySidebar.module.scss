@@ -1,0 +1,167 @@
+.sidebar {
+  display: grid;
+  align-content: start;
+  gap: 16px;
+  min-width: 0;
+}
+
+.panel {
+  padding: 18px;
+  border: 1px solid var(--web-border);
+  border-radius: 16px;
+  background: var(--web-surface);
+  min-width: 0;
+}
+
+.panel h2 {
+  margin: 0 0 16px;
+  color: var(--web-text);
+  font-size: 15px;
+  line-height: 1.4;
+}
+
+.panel p {
+  color: var(--web-text-secondary);
+  font-size: 13px;
+}
+
+.person {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-block: 12px;
+  min-width: 0;
+}
+
+.person_link {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  flex: 1;
+  text-decoration: none;
+  color: var(--web-text);
+}
+
+.avatar {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  overflow: hidden;
+  background: var(--web-surface-raised);
+}
+
+.avatar img {
+  object-fit: cover;
+}
+
+.name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.follow {
+  flex-shrink: 0;
+  border: 1px solid var(--web-border);
+  border-radius: 6px;
+  background: var(--web-surface-raised);
+  color: var(--web-text);
+  padding: 6px 8px;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.follow:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.tag {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  padding: 8px 0;
+  border: 0;
+  background: transparent;
+  color: var(--web-text-secondary);
+  cursor: pointer;
+  font-size: 12px;
+}
+
+.tag span:first-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  border-radius: 6px;
+  padding: 4px 8px;
+  background: var(--web-surface-raised);
+  color: var(--web-text);
+}
+
+.tag:focus-visible,
+.follow:focus-visible,
+.person_link:focus-visible {
+  outline: 2px solid var(--web-accent);
+  outline-offset: 3px;
+}
+
+@media (width <= 1100px) {
+  .sidebar {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (width <= 640px) {
+  .sidebar {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+
+  .panel {
+    padding: 12px;
+  }
+}
+
+.recommendation_list {
+  min-width: 0;
+}
+
+@media (width <= 640px) {
+  .recommendation_list {
+    display: flex;
+    gap: 12px;
+    overflow-x: auto;
+  }
+
+  .recommendation_list .person {
+    flex: 0 0 220px;
+  }
+}
+
+.tag_list {
+  min-width: 0;
+}
+
+@media (width <= 1100px) {
+  .sidebar {
+    align-items: start;
+  }
+
+  .tag_list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .tag {
+    width: auto;
+    gap: 6px;
+    padding: 0;
+  }
+}

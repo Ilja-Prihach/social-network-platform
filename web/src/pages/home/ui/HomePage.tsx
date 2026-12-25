@@ -1,15 +1,20 @@
 'use client';
 
 import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams, usePathname } from 'next/navigation';
 import { getLocalizedUrl } from 'intlayer';
 import { useDictionary, useLocale } from 'next-intlayer';
 import styles from './HomePage.module.scss';
 import { FeedPostCard, PostCard } from '@/widgets/post-card';
+import { FeedDiscoverySidebar } from '@/widgets/feed-discovery';
+import { feedDiscoveryContent } from '@/features/feed-discovery';
+import { Icon } from '@/shared/ui/Icon';
+import type { FeedTab } from '@/entities/post';
 import { PeopleCounter } from '@/widgets/people-counter';
 import { useMe } from '@/features/auth/model/useMe';
 import { HomeQueryBridge } from './HomeQueryBridge';
 import { useHomePosts } from '../model/useHomePosts';
+import { useFeedToolbar } from '../model/useFeedToolbar';
 import type { PostCardVM } from '@/widgets/post-card';
 import { HomePostViewer } from './HomePostViewer';
 import { Button } from '@/shared/ui/Button';
@@ -25,7 +30,7 @@ type Props = {
   initialPostsError?: boolean;
 };
 
-export function HomePage({
+function HomePageContent({
   initialPosts = [],
   initialNextCursorPostId = null,
   initialPeopleCount = null,
@@ -37,6 +42,21 @@ export function HomePage({
   const [isPostOpen, setIsPostOpen] = useState(false);
   const { locale } = useLocale();
   const text = useDictionary(content);
+  const discoveryText = useDictionary(feedDiscoveryContent);
+  const params = useSearchParams();
+  const pathname = usePathname();
+  const rawTab = params?.get('tab');
+  const tab: FeedTab = rawTab === 'following' || rawTab === 'popular' ? rawTab : 'for-you';
+  const tag = params?.get('tag') ?? null;
+  const setFilter = (key: 'tab' | 'tag', value: string | null) => {
+    const next = new URLSearchParams(params?.toString());
+    next.delete('postId'); next.delete('commentId');
+    if (value) next.set(key, value); else next.delete(key);
+    router.push(`${pathname}?${next}`, { scroll: false });
+  };
+  const contentRef = useRef<HTMLDivElement | null>(null);
+  const toolbarRef = useRef<HTMLDivElement | null>(null);
+  useFeedToolbar(contentRef, toolbarRef, mode === 'feed' && !isPostOpen);
   const loadMoreRef = useRef<HTMLDivElement | null>(null);
   const identity = useMe();
   const me = identity.data;
@@ -44,7 +64,7 @@ export function HomePage({
   const personal = mode === 'feed' && typeof viewerId === 'string';
   const initialForViewer = useMemo(() => {
     // A personal snapshot must be validated by a browser request bound to the current session.
-    if (mode === 'feed' && initialViewerId !== null) return [];
+    if (mode === 'feed') return [];
     if (initialViewerId !== undefined && viewerId === initialViewerId) return initialPosts;
     return mode === 'preview'
       ? initialPosts.map((item) => ({ ...item, isLiked: false, isFollowing: undefined }))
@@ -53,11 +73,12 @@ export function HomePage({
   const isFeed = mode === 'feed';
   const postsQuery = useHomePosts(initialForViewer, initialNextCursorPostId, {
     viewerId,
-    enabled: isFeed && me !== undefined,
+    enabled: isFeed && me !== undefined && !(tab === 'following' && me === null),
+    discovery: isFeed ? { tab, tag } : undefined,
     mode,
     pauseRefresh: isPostOpen,
     initialDataAvailable:
-      !personal &&
+      !isFeed && !personal &&
       !initialPostsError &&
       initialViewerId !== undefined &&
       viewerId === initialViewerId,
@@ -76,7 +97,7 @@ export function HomePage({
     () =>
       personal && !postsQuery.isViewerValidated
         ? []
-        : (postsQuery.data?.pages.flatMap((page) => page.items) ?? initialForViewer),
+        : [...new Map((postsQuery.data?.pages.flatMap((page) => page.items) ?? initialForViewer).map((item) => [item.post.id, item])).values()],
     [personal, initialForViewer, postsQuery.data, postsQuery.isViewerValidated],
   );
   const sessionFailed = isFeed && viewerId === undefined && identity.isError;
@@ -103,11 +124,12 @@ export function HomePage({
   };
 
   useEffect(() => {
-    if (!isFeed || isPostOpen || viewerId === undefined || fetchingPosts || postsFailed) return;
+    if (!isFeed || isPostOpen || viewerId === undefined || fetchingPosts || postsFailed || (tab === 'following' && !viewerId)) return;
     if (!postsData?.pages.length || (personal && !isViewerValidated)) void refetchPosts();
   }, [
     isFeed,
     isPostOpen,
+    tab,
     viewerId,
     personal,
     postsData,
@@ -169,13 +191,35 @@ export function HomePage({
         />
       </Suspense>
       <section className={styles.page}>
-        <div className={styles.content}>
-          <div className={styles.user_count}>
-            <PeopleCounter initialCount={initialPeopleCount} />
+        <div ref={contentRef} className={styles.content} data-feed-toolbar-visible="true">
+          <div ref={toolbarRef} className={isFeed ? styles.toolbar : undefined}>
+          <header className={styles.heading}>
+            <div className={styles.heading_title}>
+              <h1 className={styles.title}>{text.feedTitle.value}</h1>
+              <div className={styles.user_count}><PeopleCounter compact initialCount={initialPeopleCount} /></div>
+            </div>
+            <form className={styles.search} role="search" onSubmit={(event) => {
+              event.preventDefault();
+              const q = String(new FormData(event.currentTarget).get('q') ?? '').trim();
+              router.push(getLocalizedUrl(`/search?q=${encodeURIComponent(q)}`, locale));
+            }}>
+              <button type="submit" aria-label={discoveryText.searchTitle.value}><Icon iconId="search-outline" width="18" height="18" /></button>
+              <input name="q" type="search" maxLength={100} placeholder={discoveryText.search.value} aria-label={discoveryText.search.value} />
+            </form>
+          </header>
+          {isFeed && <nav className={styles.tabs} aria-label={text.feedTitle.value}>
+            {(['for-you', 'following', 'popular'] as const).map((value) => <button key={value} type="button" aria-current={tab === value ? 'page' : undefined} onClick={() => setFilter('tab', value)}>
+              {value === 'for-you' ? discoveryText.forYou.value : value === 'following' ? discoveryText.following.value : discoveryText.popular.value}
+            </button>)}
+          </nav>}
+          {tag && <button className={styles.tag_filter} type="button" onClick={() => setFilter('tag', null)}>#{tag} · {discoveryText.clearTag.value}</button>}
           </div>
+          <div className={styles.layout}>
+          {isFeed && <FeedDiscoverySidebar onTag={(value) => setFilter('tag', value)} />}
+          <div className={styles.feed_column}>
 
           <main className={styles.main}>
-            {isFeed ? (
+            {isFeed && tab === 'following' && me === null ? <div className={styles.load_more}><Button href="/sign-in">{discoveryText.signIn.value}</Button></div> : isFeed ? (
               <div className={styles.feed_list}>
                 {shouldShowPostSkeleton
                   ? Array.from({ length: 4 }).map((_, index) => (
@@ -187,7 +231,8 @@ export function HomePage({
                     ))
                   : items.map((vm) => {
                       const profilePath = getLocalizedUrl(`/profile/${vm.author.id}`, locale);
-                      const href = `?postId=${vm.post.id}`;
+                      const next = new URLSearchParams(params?.toString()); next.set('postId', vm.post.id); next.delete('commentId');
+                      const href = `?${next}`;
 
                       return (
                         <FeedPostCard
@@ -214,7 +259,8 @@ export function HomePage({
                     ))
                   : items.map((vm) => {
                       const profilePath = getLocalizedUrl(`/profile/${vm.author.id}`, locale);
-                      const href = `?postId=${vm.post.id}`;
+                      const next = new URLSearchParams(params?.toString()); next.set('postId', vm.post.id); next.delete('commentId');
+                      const href = `?${next}`;
 
                       return (
                         <PostCard
@@ -230,7 +276,7 @@ export function HomePage({
                     })}
               </div>
             )}
-            {loading && (
+            {loading && !(tab === 'following' && me === null) && (
               <div className={styles.load_more} role="status">
                 {text.feedLoading.value}
               </div>
@@ -274,8 +320,14 @@ export function HomePage({
               <div ref={loadMoreRef} className={styles.scroll_trigger} aria-hidden />
             )}
           </main>
+          </div>
+          </div>
         </div>
       </section>
     </>
   );
+}
+
+export function HomePage(props: Props) {
+  return <Suspense fallback={null}><HomePageContent {...props} /></Suspense>;
 }

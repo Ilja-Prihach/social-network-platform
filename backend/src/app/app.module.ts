@@ -22,6 +22,14 @@ import { PostImagesGuard } from '../modules/posts/post-images.guard';
 import { PostImagesService } from '../modules/posts/post-images.service';
 import { PostImageCleanup } from '../modules/posts/post-image-cleanup';
 import { PostsController } from '../modules/posts/posts.controller';
+import { FeedController } from '../modules/posts/feed.controller';
+import { FeedService } from '../modules/posts/feed.service';
+import { DiscoveryAccess } from '../modules/posts/discovery-access.service';
+import { DiscoverySearchController } from '../modules/posts/discovery-search.controller';
+import { DiscoverySearchService } from '../modules/posts/discovery-search.service';
+import { SavedPostsService } from '../modules/posts/saved-posts.service';
+import { SavedPostsController } from '../modules/posts/saved-posts.controller';
+import { PublicUsersController } from '../modules/identity/public-users.controller';
 import { ProfileAvatarsController } from '../modules/identity/profile-avatars.controller';
 import { ProfileAvatarsService } from '../modules/identity/profile-avatars.service';
 import { PostLikesService } from '../modules/posts/post-likes.service';
@@ -111,6 +119,10 @@ export class AppModule {
         PostImagesGuard,
         PostImageCleanup,
         PostsService,
+        FeedService,
+        DiscoveryAccess,
+        DiscoverySearchService,
+        SavedPostsService,
         PostLikesService,
         PostCommentsService,
         PostCommentReactionsService,
@@ -136,6 +148,10 @@ export class AppModule {
         ReadyController,
         PostImagesController,
         PostsController,
+        FeedController,
+        DiscoverySearchController,
+        SavedPostsController,
+        PublicUsersController,
         ProfileAvatarsController,
         NotificationsController,
       ],

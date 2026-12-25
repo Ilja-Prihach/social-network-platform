@@ -65,6 +65,7 @@ const dto = (id) => ({
   likesCount: 0,
   commentsCount: 0,
   isLiked: false,
+  isSaved: false,
   isFollowing: true,
   likesAvatars: [],
   likesUserName: null,
@@ -73,6 +74,7 @@ const dto = (id) => ({
 function harness({
   me = { userId: 'A' },
   request = async () => ({ items: [], nextCursor: null }),
+  globals = {},
 } = {}) {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false, gcTime: Infinity } },
@@ -83,7 +85,7 @@ function harness({
     react: {
       useRef: (current) => ({ current }),
       useEffect() {},
-      useState: (initial) => [typeof initial === 'function' ? initial() : initial],
+      useState: (initial) => [typeof initial === 'function' ? initial() : initial, () => {}],
     },
     '@tanstack/react-query': {
       useQueryClient: () => client,
@@ -94,7 +96,10 @@ function harness({
         return { mutate() {} };
       },
     },
-    'next/navigation': { useRouter: () => ({ refresh() {}, push() {} }) },
+    'next/navigation': { useRouter: () => ({ refresh() {}, push() {} }), usePathname: () => '/en/feed', useSearchParams: () => new URLSearchParams() },
+    '@/widgets/feed-discovery': { FeedDiscoverySidebar: () => null },
+    '@/features/feed-discovery': { feedDiscoveryContent: {} },
+    '@/shared/ui/Icon': { Icon: () => null },
     'next-intlayer': {
       useLocale: () => ({ locale: 'en' }),
       useDictionary: () => new Proxy({}, { get: (_target, key) => ({ value: key }) }),
@@ -121,10 +126,13 @@ function harness({
     },
     '@/entities/profile/api/profileApi.client': { setProfileFollow: async () => {} },
   };
-  const load = modules(mocks);
+  const load = modules(mocks, globals);
   mocks['@/entities/post'] = {
     ...load('entities/post/api/getPublicPosts.ts'),
     ...load('entities/post/api/getPersonalPosts.ts'),
+    ...load('entities/post/api/discovery.ts'),
+    ...load('entities/post/api/postComments.ts'),
+    ...load('entities/post/model/mapPublicPostToViewer.ts'),
   };
   mocks['@/widgets/post-card'] = load('widgets/post-card/model/mapPublicPostsToPostCardVM.ts');
   return { client, calls, mocks, load };
@@ -713,5 +721,195 @@ test('SSR data is seeded only for the matching resolved viewer, including a succ
   });
   assert.equal(accepted.initialData.pages.length, 1);
   assert.equal(accepted.initialData.pages[0].nextCursorPostId, null);
+  h.client.clear();
+});
+
+
+test('discovery feed binds tab/tag, actor and opaque cursors to independent page chains', async () => {
+  const h = harness({ request: async () => ({ items: [dto(4)], nextCursor: 'opaque-next' }) });
+  const hook = h.load('pages/home/model/useHomePosts.ts').useHomePosts;
+  const options = hook([], null, { viewerId: 'A', mode: 'feed', discovery: { tab: 'popular', tag: 'שלום' } });
+  const signal = new AbortController().signal;
+  const page = await options.queryFn({ pageParam: 0, signal });
+  const params = new URLSearchParams(h.calls[0].path.split('?')[1]);
+  assert.equal(params.get('tab'), 'popular');
+  assert.equal(params.get('tag'), 'שלום');
+  assert.equal(params.get('limit'), '16');
+  assert.equal(h.calls[0].options.headers['X-Expected-Viewer'], 'A');
+  assert.equal(h.calls[0].options.signal, signal);
+  assert.equal(options.getNextPageParam(page), 'opaque-next');
+  await options.queryFn({ pageParam: 'opaque-next', signal });
+  assert.equal(new URLSearchParams(h.calls[1].path.split('?')[1]).get('cursor'), 'opaque-next');
+  assert.notDeepEqual(options.queryKey, hook([], null, { viewerId: 'A', mode: 'feed', discovery: { tab: 'following', tag: null } }).queryKey);
+  h.client.clear();
+});
+
+test('discovery readers suppress an answer that arrives after an actor switch', async () => {
+  const h = harness();
+  const checked = h.load('features/feed-discovery/useDiscoveryRequest.ts').useDiscoveryRequest('A');
+  let finish;
+  const response = checked(() => new Promise((resolve) => { finish = resolve; }));
+  h.client.setQueryData(['me'], { userId: 'B' });
+  finish({ items: ['private-A'] });
+  await assert.rejects(response, (error) => error.status === 409);
+  h.client.clear();
+});
+
+test('saved mutations use Expected-Viewer and reject a stale actor before HTTP', async () => {
+  const h = harness({ request: async () => ({ isSaved: true }) });
+  h.load('features/post/post-actions/model/usePostSaveShare.ts').usePostSaveShare({ id: '4', isSaved: false }, 'A');
+  await h.mocks.mutation.mutationFn({ source: { id: '4' }, actor: 'A', saved: true });
+  assert.equal(h.calls[0].path, '/api/v1/posts/4/saved');
+  assert.equal(h.calls[0].options.method, 'PUT');
+  assert.equal(h.calls[0].options.headers['X-CSRF-Protection'], '1');
+  assert.equal(h.calls[0].options.headers['X-Expected-Viewer'], 'A');
+  h.client.setQueryData(['me'], { userId: 'B' });
+  await assert.rejects(h.mocks.mutation.mutationFn({ source: { id: '4' }, actor: 'A', saved: false }), (error) => error.status === 409);
+  assert.equal(h.calls.length, 1);
+  h.client.clear();
+});
+
+test('share copies the localized canonical post link, not filters or comment state', async () => {
+  let copied;
+  const h = harness({ globals: { URL, DOMException, window: { location: { origin: 'https://example.test' } }, navigator: { clipboard: { writeText: async (url) => { copied = url; } } } } });
+  const action = h.load('features/post/post-actions/model/usePostSaveShare.ts').usePostSaveShare({ id: '4' }, null);
+  await action.onShare();
+  const url = new URL(copied);
+  assert.equal(url.origin, 'https://example.test');
+  assert.equal(url.searchParams.get('postId'), '4');
+  assert.equal([...url.searchParams].length, 1);
+  assert.ok(url.pathname.endsWith('/feed'));
+  h.client.clear();
+});
+
+
+test('search query keys and requests bind kind, literal text, actor and AbortSignal', async () => {
+  const h = harness({ request: async () => ({ items: [], nextCursor: null }) });
+  const useResults = h.load('features/feed-discovery/useSearchResults.ts').useSearchResults;
+  const signal = new AbortController().signal;
+  const options = useResults('100%_', 'posts', 'A', true);
+  await options.queryFn({ pageParam: null, signal });
+  const params = new URLSearchParams(h.calls[0].path.split('?')[1]);
+  assert.equal(params.get('q'), '100%_');
+  assert.equal(params.get('kind'), 'posts');
+  assert.equal(h.calls[0].options.signal, signal);
+  assert.notDeepEqual(options.queryKey, useResults('100%_', 'profiles', 'A', true).queryKey);
+  assert.notDeepEqual(options.queryKey, useResults('100%_', 'posts', 'B', true).queryKey);
+  assert.equal(useResults('a', 'posts', 'A', true).enabled, false);
+  h.client.clear();
+});
+
+
+test('route viewer binds detail read to expected actor and clears stale identity on mismatch', async () => {
+  const h = harness({ request: async () => { throw { status: 409, data: { error: { code: 'VIEWER_CHANGED' } } }; } });
+  let captured;
+  h.mocks['@tanstack/react-query'].useQuery = (options) => { captured = options; return { isPending: true }; };
+  h.mocks['next/navigation'].useSearchParams = () => new URLSearchParams('postId=4');
+  h.mocks['./PostViewerModal'] = { PostViewerModal: () => null };
+  h.load('widgets/post-viewer-modal/ui/PostRouteViewer.tsx').PostRouteViewer({ viewerId: 'A', mode: 'feed', onViewingChange() {} });
+  h.client.setQueryData(['home-post', '4', 'A'], { id: '4', isSaved: true });
+  await assert.rejects(captured.queryFn({ signal: new AbortController().signal }), (error) => error.status === 409);
+  assert.equal(h.calls[0].options.headers?.['X-Expected-Viewer'], 'A');
+  assert.equal(h.client.getQueryData(['home-post', '4', 'A']), undefined);
+  assert.equal(h.client.getQueryData(['me']), undefined);
+  h.client.clear();
+});
+
+
+test('profile post reader binds Expected-Viewer and clears pages on cookie mismatch', async () => {
+  const h = harness({ request: async () => { throw { status: 409, data: null }; } });
+  h.mocks['@/entities/profile'] = h.load('entities/profile/api/profileApi.client.ts');
+  const options = h.load('entities/profile/model/useProfilePostsInfiniteQuery.ts').useProfilePostsInfiniteQuery(7, true, undefined, 'A');
+  await assert.rejects(options.queryFn({ pageParam: null, signal: new AbortController().signal }), (error) => error.status === 409);
+  assert.equal(h.calls[0].options.headers['X-Expected-Viewer'], 'A');
+  assert.equal(h.client.getQueryData(['profile-posts', 7, 'A']).pages.length, 0);
+  assert.equal(h.client.getQueryData(['me']), undefined);
+  h.client.clear();
+});
+
+
+test('visible user count uses the same-origin Nest read contract', async () => {
+  const h = harness({ request: async () => ({ totalCount: 19 }) });
+  assert.equal(await h.load('features/people-counter/api/getPeopleCount.ts').getPeopleCount(), 19);
+  assert.equal(h.calls[0].path, '/api/v1/public-user');
+  h.client.clear();
+});
+
+test('viewer shows an explicit total below the actions, even when liker names exist', () => {
+  const h = harness();
+  h.mocks.react = React;
+  h.mocks['next-intlayer'].useDictionary = () => new Proxy({}, { get: (_target, key) => ({ value: { countOne: '{count} like', countFew: '{count} likes', countOther: '{count} likes', named: 'Liked by {name}', namedOne: 'Liked by {name} and {count} other', namedFew: 'Liked by {name} and {count} others', namedOther: 'Liked by {name} and {count} others' }[key] ?? key }) });
+  h.mocks['@/entities/post'].PostLikesSummary = h.load('entities/post/ui/PostLikesSummary.tsx').PostLikesSummary;
+  const { PostViewerFooter } = h.load('widgets/post-viewer-modal/ui/components/PostViewerFooter.tsx');
+  const props = {
+    commentDraft: '', onCommentChange() {}, onCommentSubmit() {}, canComment: false,
+    commentError: null, isAuthPending: false, isEditMode: false, isActionPending: false,
+    likeIconId: 'heart-outline', isLiked: false, isLikePending: false, onLike() {},
+    onShare() {}, onSave() {}, isSaved: false, isSavePending: false,
+    likesAvatars: [], createdAtLabel: '', onSaveChanges() {}, saveChangesText: 'Save',
+    likePostLabel: 'Like', sharePostLabel: 'Share', savePostLabel: 'Save',
+    likesUserName: 'Author', addCommentPlaceholder: 'Comment', publishText: 'Publish',
+  };
+  for (const count of [124, 125, 0]) {
+    const html = renderToStaticMarkup(React.createElement(PostViewerFooter, { ...props, likesCount: count }));
+    assert.match(html, new RegExp(`<p[^>]*><strong>${count}</strong> likes</p>`));
+    assert.ok(html.includes('aria-label="Like"'));
+  }
+  h.client.clear();
+});
+
+
+test('feed card shows the full total like Instagram, not remaining named likers', () => {
+  const h = harness({ me: null });
+  h.mocks.react = React;
+  h.mocks['next-intlayer'].useDictionary = () => new Proxy({}, { get: (_target, key) => ({ value: { countOne: '{count} like', countFew: '{count} likes', countOther: '{count} likes', named: 'Liked by {name}', namedOne: 'Liked by {name} and {count} other', namedFew: 'Liked by {name} and {count} others', namedOther: 'Liked by {name} and {count} others' }[key] ?? key }) });
+  h.mocks['@/entities/post'].PostLikesSummary = h.load('entities/post/ui/PostLikesSummary.tsx').PostLikesSummary;
+  h.mocks['@/entities/user'] = { UserBadge: () => null };
+  h.mocks['@/entities/post/ui/PostMediaCarousel'] = { PostMediaCarousel: () => null };
+  h.mocks['@/features/post/toggle-text'] = { PostText: () => null };
+  h.mocks['@/features/auth/model/useMe'] = { useMe: () => ({ data: null, isPending: false }) };
+  h.mocks['@/features/post/post-comments'] = { usePostComments: () => ({ count: 0, draft: '', canSubmit: false, error: null, submit() {}, onChange() {} }) };
+  h.mocks['@/features/post/post-actions'] = {
+    ...h.load('features/post/post-actions/model/usePostLike.ts'),
+    ...h.load('features/post/post-actions/model/usePostSaveShare.ts'),
+    usePostViewerActions: () => ({ menuItems: [], isActionPending: false, isEditMode: false, descriptionDraft: '', descriptionForView: '', setDescriptionDraft() {}, handleSaveChanges() {}, handleRequestExitEditMode() {} }),
+  };
+  const { FeedPostCard } = h.load('widgets/post-card/ui/FeedPostCard.tsx');
+  for (const count of [124, 125, 0]) {
+    const vm = h.mocks['@/widgets/post-card'].mapPublicPostsToPostCardVM([{ ...dto(4), likesCount: count, likesUserName: 'FirstLiker' }])[0];
+    const html = renderToStaticMarkup(React.createElement(FeedPostCard, { vm }));
+    assert.match(html, new RegExp(`<p[^>]*><strong>${count}</strong> likes</p>`));
+  }
+  h.client.clear();
+});
+
+
+test('feed toolbar reveals on the first upward pixel and ignores small downward jitter', () => {
+  const h = harness();
+  const next = h.load('pages/home/model/useFeedToolbar.ts').nextToolbarState;
+  let state = next({ y: 0, downFrom: 0, visible: true }, 40);
+  assert.equal(state.visible, false);
+  state = next(state, 900);
+  assert.equal(state.visible, false);
+  state = next(state, 899);
+  assert.equal(state.visible, true);
+  state = next(state, 904);
+  assert.equal(state.visible, true);
+  state = next(state, 912);
+  assert.equal(state.visible, false);
+  h.client.clear();
+});
+
+test('feed toolbar remains available at the top and while its search has focus', () => {
+  const h = harness();
+  const next = h.load('pages/home/model/useFeedToolbar.ts').nextToolbarState;
+  let state = next({ y: 900, downFrom: 100, visible: false }, 1100, true);
+  assert.equal(state.visible, true);
+  assert.equal(state.downFrom, 1100);
+  state = next(state, 1101);
+  assert.equal(state.visible, true);
+  state = next(state, -5);
+  assert.equal(state.visible, true);
+  assert.equal(state.y, 0);
   h.client.clear();
 });

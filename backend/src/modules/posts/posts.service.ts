@@ -21,6 +21,7 @@ import {
   postImageUploads,
   posts,
   profiles,
+  userSavedPosts,
 } from '../../infrastructure/database/schema';
 import { PublicHttpError } from '../../shared/public-http-error';
 import { profileAvatarUrl } from '../identity/profile-avatar';
@@ -42,6 +43,7 @@ type PostRow = Pick<
   avatarUploadId: string | null;
   isFollowing: boolean;
   commentsCount: number;
+  isSaved: boolean;
 };
 
 export interface PublicPost extends Omit<PostRow, 'createdAt' | 'updatedAt' | 'avatarUploadId'> {
@@ -221,6 +223,14 @@ export class PostsService {
     return (await this.views(rows, viewerId))[0];
   }
 
+  async byIds(ids: number[], viewerId?: string): Promise<PublicPost[]> {
+    if (!ids.length) return [];
+    const rows = await this.query(viewerId).where(and(this.visible(), inArray(posts.id, ids)));
+    const order = new Map(ids.map((id, index) => [id, index]));
+    rows.sort((a, b) => order.get(a.id)! - order.get(b.id)!);
+    return this.views(rows, viewerId);
+  }
+
   async page(page: PostPage, profileId?: number, viewerId?: string): Promise<PostsPage> {
     if (profileId !== undefined)
       await this.profilesService.requireVisibleProfile(String(profileId));
@@ -319,6 +329,7 @@ export class PostsService {
         avatarUploadId: profiles.avatarUploadId,
         isFollowing: isFollowingSql(viewerId, posts.accountId),
         commentsCount: commentCount(posts.id),
+        isSaved: sql<boolean>`exists(select 1 from ${userSavedPosts} where ${userSavedPosts.postId} = ${posts.id} and ${userSavedPosts.accountId} = ${viewerId ?? null})`,
       })
       .from(posts)
       .innerJoin(accounts, eq(accounts.id, posts.accountId))

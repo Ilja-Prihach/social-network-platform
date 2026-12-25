@@ -142,6 +142,7 @@ export function ProfileDetailsPageClient({
             likesCount: current.likesCount,
             commentsCount: current.commentsCount,
             isLiked: current.isLiked,
+            isSaved: current.isSaved,
             likesAvatars: current.likesAvatars,
             likesUserName: current.likesUserName,
           }

@@ -22,6 +22,10 @@ Model/API/server owner gate не менялись: keyed me.userId form → cont
 
 DevicesSettingsPage сохраняет useMe/keyed userId/DevicesList/useDevicesSessions. Представление разделяет current и filtered others, показывает others.length и success-only empty. Header содержит пояснение и прежний bulk callback, current без terminate. Карточки используют только title/IP/lastActive, без геолокации/online/mock меню. Hook/view-model/authApi и X-Session-Id не меняются; sameAccount/401/409/query refresh/pending gates сохранены.
 
+## UI-09 — компоновка ленты
+
+Главная и /feed сохраняют HomeFeedRoutePage с preview/feed и прежними SSR/query/actor boundaries. HomePage размещает оба режима одной колонкой max640, сохраняя различие PostCard/FeedPostCard, PeopleCounter и состояния/observer/retry. Route handlers и HomePostViewer URL/effects не меняются. Оформление не восстанавливает backend отсутствующих share/save действий.
+
 ## Реализованные сценарии
 
 ```mermaid
@@ -284,3 +288,26 @@ AppShell presentation wrapper data-web-shell/display:contents находится
 UI-06 correction24.12: PublishPanel media children помещены между description и location в DOM. Composer сохраняет исходные model/draft API; замена заполненного состояния через open_draft проходит через локальное actor-bound подтверждение. Все4findings нового review исправлены после согласования, scoped checks/build PASS; screenshot/manual остаются открытыми.
 
 UI-07 latest presentation: широкая frame1040/avatar-column192, одноколоночная форма≤1024 для календаря. Поля используют локальные control tokens/icons/gradient, общий UI-kit API не менялся. Camera shortcut вызывает существующий onSelectPhotoClick; удаление — нейтральная текстовая кнопка под аватаром. Model/cache/API не менялись.
+
+UI-09 viewer presentation: общий PostViewerModal для HomePostViewer и ProfileDetailsPageClient получает desktop media/sidebar360 и compactstack≤900 с доступным scroll/close40. Изображение contain, footer/comments остаются исходными компонентами, callbacks/effects/URL/actor guards не менялись. Композиция согласована владельцем отдельно, собственного reference mock у viewer нет.
+
+UI-09 backend step24.12: `modules/posts/feed.validation.ts` изолирует проверку будущего feed query/cursor (tab/tag/asOf/score/microsecond boundary), покрыт `tests/feed.validation.test.ts`. Контроллер/SQL нового feed ещё не подключены; public/personal legacy endpoints, Post DTO, schema и session access неизменны. Approved full design — `openspec/changes/web-feed-viewer-layout/design.md`.
+
+UI09 feed read layer: `FeedController/FeedService` зарегистрированы в AppModule; server-side tab/tag filters и ranking, Unicode tags/recommendations используют существующие PostgreSQL таблицы. Карточки собирает прежний PostsService через byIds с повторной видимостью и существующими media/likes. Schema пока прежняя.
+
+UI09 DiscoverySearchController/Service подключены в AppModule; поиск posts/profiles/tags выполняется сервером. Общий DiscoveryAccess используется двумя новыми readers для сессии/Expected-Viewer; существующие auth/messaging readers не менялись.
+
+UI09 saved storage: user_saved_posts(account_id,post_id,created_at), compositePK/FKsCASCADE/index(account,time,post). SavedPostsController/Service в AppModule, защищённые mutations и private reader; Post DTO actor-bound isSaved. Additive0027 schema готова, локальная runtime миграция отдельно перед приёмкой с backup.
+
+UI09 web feed подключается к новым Nest read API: HomePage query state tab/tag, feed mode использует own actor-scoped cursor chain, preview сохраняет legacy readonly snapshot. FeedDiscoverySidebar выдаёт действующие рекомендации/follow и реальные теги; compact blocks перед infinite list, рекомендации horizontal. Новый discovery API client использует same-origin/Expected-Viewer/AbortSignal, новые query results проверяют actor до/после HTTP.
+
+UI09 общий PostRouteViewer вынесен внутрь существующего post-viewer-modal widget для feed/search/favorites. HomePostViewer остался page adapter; URL/Back/commentfocus/query guards перенесены, старые stylesheet/dictionary перемещены без дублирования. Widget использует entity DTO mapper, FSD widget-to-widget импортов не добавлено. Save/share hook подключён к FeedPostCard/PostViewerFooter; logical inline-end исправляет согласованное RTL menu clipping.
+
+UI09 SearchPage/FavoritesPage подключены вместо stub. Поиск имеет URLq/kind,300msdebounce, скрывает старый ответ при наборе и actor-scoped abortable queries, отдельные курсоры поkind; results All/People/Posts/Tags. Favorites — private saved chain/cards с общим viewer, sign-in/error/loading/empty/retry/more. Все новые UIlabels переведены на6локалей.
+
+
+### UI-09 — актуальная реализация25.12
+
+AppModule регистрирует FeedController/Service, DiscoverySearchController/Service, SavedPostsController/Service и PublicUsersController. Все browser API проходят same-origin `/api/v1`; новые Next BFF handlers не добавлены. Feed SQL фильтрует доLIMIT, cursor сохраняет asOf и microseconds; ranking живой. Post DTO.isSaved привязан к session actor, guestfalse, detail/profile readers сверяют Expected-Viewer до SQL. Public profile discovery DTO не выдаёт account UUID/email/DOB.0027 добавляет только user_saved_posts с FK/PK/index и уже применена локально после проверенной backup.
+
+HomePage выбирает URLtab/tag и отдельный actor-scoped cursor chain; readonly root preview и legacy numeric callers сохраняются. Sidebar доступен перед постами на compact. Search/Favorites используют реальные запросы и общий PostRouteViewer внутри существующего widget; FSD границы сохранены. Save/share, pending/errors, cache invalidation и SSR/browser actor validation подключены. Счётчик видимых профилей — GET /api/v1/public-user, безPII. Контракты — BFF.md, ручные сценарии — features/personal-feed.md.

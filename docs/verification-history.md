@@ -1025,3 +1025,104 @@ Scoped ESLint2TSX/content и Stylelint1SCSS PASS, strict OpenSpec/git diff --che
 Владелец отклонил первоначальное визуальное сходство и явно потребовал убрать суточную погрешность. activityAccuracy JSX удалён; dictionary/backend accounting и lastActive не менялись. Identity теперь содержит иконку по уже существующему formatter title, имя/OS двумя строками, дата отдельным блоком с calendar, bulk logout icon. Unknown не обозначается Desktop. Shared frame/handlers/gates/API прежние. Затронутые TSX/SCSS lint PASS; production build предыдущей версии не объявляется проверкой нового JSX. Full screenshot/multi-state/обе темы и ручная приёмка текущей коррекции ещё не подтверждены.
 
 UI-08 публикация: владелец «окей открывай пр» после последних поправок. Итоговый scoped TSX ESLint PASS, Stylelint последнего SCSS PASS, diffcheck PASS. Старый production build не выдаётся за final HEAD; новый full review/build/screenshots не запускались. Отдельных результатов всех manual edge cases владелец не предоставлял; публикация не подменяет их проверку.
+
+
+## UI-09 — focused commits и итоговый review24.12
+
+Владелец согласовал композицию и потребовал отдельные коммиты. ea80d84 — HomePage/frame/title/counter/states; a776553 — cards/description-before-media и feed carousel counter;9acef60 — shared viewer responsive SCSS. SSR/query/mappers/URL/actor/mutations/API/auth/backend не менялись. Перестановка JSX сохранила edit/comment/like handlers, keyboard активация media wrapper теперь игнорирует события его дочерних controls.
+
+Адресные ESLint5TS/TSX/content и Stylelint6SCSS PASS (каждая группа проверена отдельно, результаты неизменённых файлов переиспользуются), strict OpenSpec/git diff --check PASS. personal-feed21/21 PASS: первый прогон16/21 выявил новый heading без.value при mockedIntlayer object; исправлено в HomePage, результат21/21. Один промежуточный повтор не применил правку из-за ошибочного относительного пути в web cwd и повторил тот же fail; фактическая правка выполнена затем из repo root. Финальный HomePage ESLint после.value PASS. Production build не запускался: ждёт review fix approval.
+
+Один independent Sol/medium read-only review /private/tmp/ui09-review.diff: один доказанный finding, единый пакет владельцу до правки:
+- P2: web/src/widgets/post-viewer-modal/ui/PostViewerModal.module.scss:19 overflow-y:auto ограничивает горизонтальный overflow; в RTL desktop HeaderActions dropdown по-прежнему right:0/width204 (components/PostViewerHeaderActions.module.scss:34–38), уходит за левый край modal и обрезается/создаёт горизонтальный scroll. Предлагается только right:0→inset-inline-end:0 в локальном menu SCSS. Сохранить вертикальную прокрутку. После согласования — только Stylelint этого файла и один web build. До согласования код по finding не исправлен.
+
+Других доказанных регрессий review не выявил; compact profile carousel/URL/actor guards и callbacks viewer сохранены. Screenshots UI09 не подтверждены: первые windowIDs оказались устаревшими/невидимыми; combined activate/select/capture дал снимок другой вкладки devices, не feed. /private/tmp/ui09-feed-current-private.png не является доказательством ленты. Full visual match/light-dark/compact/viewer/RTL/keyboard/Back/commentfocus/current-account manual не заявляются; owner checklist в tasks4.4 остаётся открытым. Референс viewer отдельно отсутствует, утверждена предлагаемая композиция.
+
+## UI-09 — локальный runtime24.12
+
+Владелец сообщил зависание всех переходов и попросил restart. Backend41772 readiness200, web40453 отвечал на HTTP, но работа клиентской навигации этим не подтверждалась; старые HMR errors в логах не доказывают причину текущего зависания. Apple Events JavaScript выключен, настройка не менялась. Web40453 остановлен, первый restart столкнулся с блокировкой завершающегося процесса; после exit143 старой session58066 повторный старт успешен: PID47693/session74360/API_URL4000. Feed/messenger HTTP200, settings безсессии307expected. Backend/env/keys/storage не менялись, backup/миграций нет. Владельцу предложен Cmd+Shift+R для нового клиента; пользовательская навигация после обновления ещё не подтверждена.
+
+
+## UI-09 — запрошенные локальные demo data24.12
+
+Владелец выбрал7days для popular/tags и явно запросил10–20mockusers с постами/лайками/комментариями и связями текущему аккаунту. По authenticated profile evidence выбран publicprofile3/profile_check_1796066360; username/ID дополнительно assert вseed. Созданы15 verified demo users с уникальным ui09_demo_*@example.invalid prefix, неизвестными random passwords через штатный PasswordHasher, существующими local mock photos и действительными FK. Никаких mail/session/notifications/runtime/env/infra/prod изменений, schema migration не выполнялась.
+
+Перед выполнением один узкий database read-only review ephemeral /private/tmp/ui09-seed.cjs нашёл P1: FScleanup при неизвестном результате COMMIT мог удалить references. Finding показан владельцу, получено отдельное «да». Исправлено: verification ждёт тот же advisory lock, после завершения transaction проверяет uploadUUID; удаление только при подтверждённом0 references, при неясности files сохраняются. После этого node --check PASS и одно seed выполнение exit0. Повторный reviewer не запускался: исправлен конкретный риск, новые риски не добавлены.
+
+Фактическая SQL проверка:15accounts/15profiles/45posts, все45в7days/60postimages/285likes/135comments и15following+15followers сprofile3. Публичный GET posts/all/0?pageSize12 HTTP200 возвращает12demo items; первое imageGET200 image/jpeg. Avatars15 также указывают реальные local media files. Другой active account6 не менялся, исходные данные/пароли целевого аккаунта сохранены. Файлы только в existing backend/var/post-images/images, no external protected media. Seed не обещает готовности ещё не реализованных рекомендаций/tabs.
+
+Владелец также запросил cover profile: создана отдельная карточка PVTI_lAHOBX6bH84BtX3zzhUybiI. Полный feed scope перепланирован в существующем web-feed-viewer-layout; старые UI-only ограничения отменены, новые backend contracts/schema требуют архитектурного согласования до кода.
+
+
+## UI-09 — first backend teaching step24.12
+
+Owner approved full design and detailed small commits. Plan8569683 records approval and prior demo-data evidence. Implemented only feed input/cursor validation; no HTTP handler, SQL, schema or UI changes in this step. Minimal TDD: targeted TypeScript compilation of `backend/tests/feed.validation.test.ts` and its imports (not production/full build); RED7/7 failed on explicit unimplemented stubs, first implementation6/7 PASS with repeated-cursor error classification failure, fixed non-string cursor validation, final7/7 PASS. Covered defaults/limit/allowlist/repeated query, Russian/Hebrew/NFC tag input, tab/tag cursor scope, invalid dates/future/out-of-window positions, fixed asOf, microseconds and inclusive7-day/year-boundary. Scoped ESLint production module+test PASS. Test registered in existing backend test command without dependency/lockfile changes. Full suite/build/integration/browser/runtime/migration not run: handlers/DB/UI unchanged. General final review remains pending for the complete implementation; no new per-step independent review.
+
+Проверка diff этого шага: P3 `backend/src/modules/posts/feed.validation.ts:98` — new blank line at EOF, `git diff --cached --check` exit2. Предлагается убрать только последнюю пустую строку; владелец уведомлён до исправления, async approval ожидается. Тесты/ESLint не затронуты; общий independent review полной реализации ещё впереди.
+
+Владелец ответил «да исправить и закомитить»: согласованная P3 пустая EOF строка удалена. Повторная проверка ограничена diff; ранее успешные7тестов/ESLint не повторяются, runtime не менялся.
+
+UI09 feed SQL/controller TDD: новый feed-discovery.integration.test.ts RED (отсутствующие handlers404), после реализации3/4casesPASS и tag SQL alias500; read-only SQL доказал ORDER BY alias COLLATE issue, исправлено outerquery; итог5/5testsPASS (4cases+parent). Реальная isolatedPostgreSQL с migrations и HTTP, fixturesvisible/blocked/unverified; own/following/public/ranking/window/cursor/expectedviewer, ru/he/NFC/distinct tags и privacy рекомендации. Ни рабочая БД, ниruntime не менялись. Финальный lint/review/build впереди.
+
+UI09 search TDD: discovery-search.integration.test.ts RED на отсутствующих routes404 →GREEN4/4 (3cases+parent). Проверены literal100%_, Unicode, blocked exclusion, public DTO exactkeys, multipage/profile scope, changedkind/query cursor400, boundedquery и expectedviewer409. Изолированная БД, рабочая БД/runtime неизменны; lint/review/build финальные впереди.
+
+UI09 saved TDD RED (routes404)→GREEN4/4 (3cases+parent): idempotent PUT/DELETE, private crossactor/guestfalseDTO, savedcursorpages, guest401/viewer409/CSRF403, каскад postdelete. Schema migration0027 сгенерирована штатным Drizzle без чтения generated snapshot, SQL только additive table/FKs/index. Проверки в isolatedDB; localruntime не migrated. Изменены backend+frontend DTO consumers вместе, полная затронутая posts contract suite запланирована в финальной проверке.
+
+UI09 frontend composition: реализованы HomePage header/search/URLtabs/sidebar, scoped keyset hook и API client/6локалей. Финальные lint/stylelint/personal-feed regression/build и visual/manual ещё не выполнялись; этот этап не объявляется визуально принятым.
+
+UI09 actions/shared viewer этап: API-backed save/share, actor-scoped cache updates и расширение follow/like invalidation; общая URL viewer implementation для нескольких страниц. Functional/frontend regression и итоговый review/lint/build запланированы после завершения всех согласованных frontend шагов; browser acceptance пока не заявляется.
+
+UI09 Search/Favorites frontend: реальный API, typedkindqueries, debounce и actor/query guards, profile/post/tag links, saved cards/retry/more и shared route viewer. Проверки этого кода входят в один финальный проход; до него готовность/визуальное совпадение не заявляются.
+
+
+## UI09 final review and approved correction package
+
+Один independent read-only review нового7015263..ca24326 завершён, generated snapshots исключены. Единый пакет владельцу до правок: P1 `PostRouteViewer.tsx:48`/PostsController.read+user — unbound cookieactor мог положить privateisSavedB в cacheA; P2 `discovery-search.service.ts:28` NULtagcursor→SQL500; P2 `discovery.validation.ts:27` year0000 и popularwindowunderflow→SQL500; P2 Stylelint56formaterrors4SCSS. Предложены Expected-Viewer+cacheclear/me recheck, cursorformat/range checks и форматирование. Владелец ответил «да» на весь пакет; только после этого начаты fixes.
+
+До fixes: backendESLint16PASS/webESLint38PASS (только прежние deprecationwarnings boundaries), frontend26/26PASS, posts+extendedfeed24/24PASS, OpenSpec/diffcheckPASS; Stylelint4of5FAIL. После добавления regressions RED: backend17PASS/7FAIL включаяparents по четырём новым причинам, frontend detail guardFAIL. После исправления: backend42/42PASS (affectedposts/feed/search/saved/validation), frontend28/28PASS; touched backendESLint8/webESLint4PASS; четыре ранее упавших SCSS после prettier+stylelintfix PASS. Успешные неизменённых файлов не повторялись. Полная сборка/runtime/migration/visual ещё впереди; повторного reviewer нет.
+
+UI09 visual correction25.12 approved: compact tags и panel alignment, name/timefeedvariant, secondarylocalizedcounter. PubliccounterTDD RED404→GREEN1/1 guest+actor exact{totalCount:3}, excludesblocked/unverified. Front29/29PASS, touchedESLintbackend3/web9PASS;3SCSSPASS, UserBadge SCSS shorthand замечание нормализовано в рамках согласованного formatting, целевой StylelintPASS. Старые backend42/42 и неизменённыеlint не повторялись. New counter/AppModule и frontend changes обесценили предыдущие builds — выполняются только affected backend/web builds, без повторного review/backup/schema.
+
+
+## UI09 итог локальной реализации25.12
+
+Основной full-layout source a377635; последующее уточнение likes total —435781e, доказательства ниже. Backend42/42 affected contracts и public-counter1/1, frontend29/29, scoped lint/stylelint PASS. После согласованного visual follow-up новые affected backend/web builds оба exit0; отдельного typecheck или повторного full suite не было. Первая прежняя web build остановилась до compile на transient Intlayer generatedmodule missing при параллельном dev watcher; watcher остановлен, штатный intlayer build --no-cache, повтор только упавшего build PASS. После более поздних согласованных source changes выполнены ровно affected builds, их новый повод зафиксирован выше.
+
+Local0027: одна `/private/tmp/ui09-before-0027.dump`,125776bytes, проверена реальным pg_restore во временную БД и сравнением counts. VerificationDB удалена, одна backup сохранена. После миграции journal28; accounts19/posts50/images66/likes290/comments137/follows32 сохранены, новая saved table пуста. Первый launcher завершился до backup из-за root/workspace module resolution; путь исправлен на backend, затем единственный dump+restore+migration успешен. Новых миграций/backup после визуального follow-up нет.
+
+Runtime backend74781 и web74872/session91936 соответствуют последнему source. Mail/VAPID значения перенесены в памяти из прежнего процесса и проверены конфигурацией, без печати/ротации/.env правок; media directory прежний. Первый readiness poll нового процесса53238 ошибочно использовал/api/v1/ready; сам процесс был healthy, корректный/ready200 подтверждён без лишнего restart. Позднее backend обновлён только из-за нового countercontroller; теперь readiness сразу200. Новые same-origin feed/tags/recommendations/search200, saved/me401guest, pagesfeed/search/favorites200; после counterfix public-user200{totalCount:19}. Production/dependencies/infra не менялись.
+
+Визуальные доказательства: actual authenticated Chrome window1440 снят native API, корректный URL/titleFeed подтверждён; последующий полный matrix выполнен отдельным guest Chrome profile без изменения пользовательского браузера и без blind keys. Первые CLI файлы light/dark оказались одной OS theme и не считались доказательством. Финальный CDP matrix подтвердил `innerWidth=scrollWidth`1440/768/360 и actual theme light/dark,16реальных постов на каждой ленте. Снимки `/private/tmp/ui09-feed-{light,dark}-{1440,768,360}.png` просмотрены; согласованные chips/metadata/counter исправления видны, root overflow нет. Дополнительно `/private/tmp/ui09-viewer-light-1440.png`, `ui09-viewer-dark-360.png` с multi-photo arrows/dots/comments/actions и `ui09-search-dark-1440.png` с реальными результатами. Screenshot evidence JSON сохранён в private/tmp; изображения/браузерные профили не добавлены вGit. Это визуальная проверка блоков, не обещание pixel-identical данных или ручной приёмки.
+
+Открыто только owner manual checklist5.5: actualaccountsave/share/follow, Back/profile/commentfocus/edit/delete, RTL/keyboard/errors/accountswitch на пользовательских устройствах. Код и тесты не считаются подтверждением этих ручных действий. Никаких push/PR/merge/archive без отдельных разрешений.
+
+
+### UI09 likes total — уточнение владельца25.12
+
+Владелец потребовал видимый общий счётчик «как в Instagram». Уточнено: отдельная жирная строка под actions, а не число возле сердечка. Использован existing PostLikesSummary count-only mode без передачи имени liker; total не превращается в «имя + ещёN», нулевое значение видно. Подключено в FeedPostCard и PostViewerFooter, backend/DTO/права не менялись. Уплотнены только отступы/вес строки. После уточнения добавлены real-component regressions на124/125/0 и наличие likername: RED воспроизвёл прежний namedsummary/отсутствие zero, GREEN31/31. Изменённые TSX2ESLint и SCSS2Stylelint PASS. Прежние backend43проверки и review переиспользуются; новый webbuild/screenshot обусловлены только этой явно запрошенной поправкой.
+
+Likes follow-up435781e: affected web build exit0; активный dev74872 подхватил source без перезапуска, backend74781 не менялся. Только затронутые feed1440dark/360light и viewer1440light/360dark screenshots повторены, actualtheme/width/scrollWidth подтверждены; явный count-only total виден наdesktop/viewer, на коротком mobilefeed находится ниже actions при прокрутке. Ранее успешные768/другаятема/Search снимки переиспользуются как доказательство остального layout, не выдаются за новые снимки счётчика. Counterrow использует6существующих plural translations. Числа отражают liveAPI, не фиксированныеfixturevalues.
+
+
+### UI09 sticky sidebar25.12
+
+По явному запросу владельца desktop recommendations/tags закреплены через sticky в HomePage.module.scss дляwidth>1100. Offset берётся из existing --header-h +16px; max-height100dvh−header−32px, internaloverflow-yauto/overscrollcontain/thinscrollbar. Layout/providers/API не менялись; compact поток сохранён.
+
+ScopedStylelint изменённого SCSS1PASS иdiffcheckPASS. Узкая фактическая scroll-проверка в отдельном Chromeпрофиле:1440×1100dark и1440×600light, window.scrollY900, aside.top88(совпадаетсoffset), normalheight790, shortheight496/scrollHeight790 и последнийtagдоступен после internal scroll. RootscrollWidth1440 в обоих; снимки `/private/tmp/ui09-sticky-desktop.png` и `ui09-sticky-short.png`, evidence JSON просмотрены. Это проверка sticky и доступности, не повторная ручная приёмка всех feed actions. CSS-only правка не требует appbuild/backendtests/runtime restart; прежние sourcechecks переиспользуются.
+
+
+### UI09 reverse-scroll toolbar25.12
+
+Владелец запросил возвращение feedheader без прокрутки к началу. Реализован локальный useFeedToolbar: pure direction reducer, immediate up1px reveal,12pxdownthreshold, focusin удерживает видимость; passive scroll+RAF и ResizeObserver measure. Cleanup отменяет RAF/observer/listeners. Toolbar sticky под existingglobalheader, CSS transform скрывает вниз, reduced-motion отключаетtransition; sidebaroffset/maxheight учитывает actualtoolbarheight. API/providers/globalheader не менялись.
+
+ReducerTDD RED2unimplemented→GREEN33/33 frontend. ScopedESLint2 иStylelint1PASS. Фактическийscroll1000→999:1440×1100dark paneldownbottom71/header72, uponetop72/bottom173, sidebar189;1440×600light сselectedtag uponetop72/bottom238, sidebar254/bottom584;360×900dark uponetop124/bottom270.59 под guestheader124. Везде focus удержан, rootwidth равенviewport, sidebarнеперекрыт. Снимки `/private/tmp/ui09-toolbar-{desktop,short,mobile}.png`, evidence JSON; mobile просмотрен. Это узкая проверка нового взаимодействия, общий owner checklist5.5 остаётся открытым. Affectedwebbuild запущен из-за нового TS hook/wrapper; backendchecks/runtime не повторяются.
+
+Reverse-scroll follow-up: affected web production build/TypeScript exit0. Непроверенных находок по этому небольшому diff нет; отдельный reviewer/backendbuild/restart не требовались. Активный web74872 получил source черезHMR, подтверждено фактическими снимками; прежние backend43проверки сохраняются.
+
+UI09 owner acceptance25.12: «да проверил, открывай пр» после reverse-scroll ea1091e. Это явное подтверждение текущего результата и разрешение push/PR; отдельные платформы, RTL и keyboard cases не перечислены и не объявляются отдельно проверенными. Последние frontend33/33/targetlint/style/webbuild, ранее backend42+counter1 и visual evidence переиспользуются, повторных проверок/сборок/runtime действий нет. OpenSpec5.5 отмечен по фактическому ответу владельца; merge/archive не выполняются.
+
+### UI09: исправление CI PR54, 25.12
+
+CI run51791630847: 252/255 тестов прошли. Schema inventory не учитывал `user_saved_posts`; search/feed завершались ошибкой `terminating connection due to administrator command` при очистке временной базы. Владелец согласовал обе правки: inventory обновлён, discovery fixture отслеживает client `end` для своего и прикладного pool, дожидается закрытия сокетов и удаляет базу без FORCE по существующему образцу follows tests.
+
+Адресная компиляция пяти затронутых test entries, ESLint двух изменённых TS-файлов и diff check успешны. PostgreSQL: identity-schema, discovery-search, feed-discovery, saved-posts, public-users — 30/30 PASS. Полный CI локально не дублировался; исправление гонки окончательно проверяется повторным CI. Код приложения, миграции, зависимости и runtime не менялись.

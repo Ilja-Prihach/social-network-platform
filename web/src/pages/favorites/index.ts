@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "Favorites",
-  description: "Favorites stub page",
+  title: "Saved posts",
+  description: "Your saved posts",
 };
 
 export { FavoritesPage as default } from "./ui/FavoritesPage";

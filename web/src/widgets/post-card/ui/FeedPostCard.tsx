@@ -8,7 +8,7 @@ import { Icon } from '@/shared/ui/Icon';
 import { UserBadge } from '@/entities/user';
 import { PostMediaCarousel } from '@/entities/post/ui/PostMediaCarousel';
 import { PostText } from '@/features/post/toggle-text';
-import { usePostViewerActions, usePostLike } from '@/features/post/post-actions';
+import { usePostViewerActions, usePostLike, usePostSaveShare } from '@/features/post/post-actions';
 import { useMe } from '@/features/auth/model/useMe';
 import { usePostComments } from '@/features/post/post-comments';
 import type { PostCardVM } from '../model/types';
@@ -38,6 +38,7 @@ export function FeedPostCard({ vm, onOpen, onHover, profileHref }: Props) {
       id: post.id,
       ownerId: Number(author.id),
       isFollowing: vm.isFollowing,
+      isSaved: vm.isSaved,
       createdAt: post.createdAt,
       text: post.text,
       userName: author.username,
@@ -52,6 +53,7 @@ export function FeedPostCard({ vm, onOpen, onHover, profileHref }: Props) {
     [
       author.id,
       vm.isFollowing,
+      vm.isSaved,
       author.avatarUrl,
       author.username,
       isLiked,
@@ -62,6 +64,7 @@ export function FeedPostCard({ vm, onOpen, onHover, profileHref }: Props) {
       vm.commentsCount,
     ],
   );
+  const saved = usePostSaveShare(postForActions, me === undefined ? undefined : (me?.userId ?? null));
   const like = usePostLike(postForActions, me === undefined ? undefined : (me?.userId ?? null));
   const {
     menuItems,
@@ -84,7 +87,7 @@ export function FeedPostCard({ vm, onOpen, onHover, profileHref }: Props) {
   return (
     <article className={s.card}>
       <header className={s.header}>
-        <UserBadge user={author} createdAt={post.createdAt} profileHref={profileHref} />
+        <UserBadge variant="feed" user={author} createdAt={post.createdAt} profileHref={profileHref} />
         <div className={s.header_actions}>
           {isAuthPending ? (
             <div className={s.actions_skeleton} aria-hidden />
@@ -132,6 +135,21 @@ export function FeedPostCard({ vm, onOpen, onHover, profileHref }: Props) {
         </div>
       </header>
 
+      <div className={s.description}>
+        {isEditMode ? (
+          <textarea
+            className={s.edit_description_input}
+            value={descriptionDraft}
+            onChange={(event) => setDescriptionDraft(event.target.value)}
+            placeholder={dictionary.editDescriptionPlaceholder.value}
+            aria-label={dictionary.editDescriptionPlaceholder.value}
+            rows={4}
+          />
+        ) : descriptionForView ? (
+          <PostText text={descriptionForView} />
+        ) : null}
+      </div>
+
       <div
         role={onOpen ? 'button' : undefined}
         tabIndex={onOpen ? 0 : undefined}
@@ -140,8 +158,9 @@ export function FeedPostCard({ vm, onOpen, onHover, profileHref }: Props) {
         onMouseEnter={onHover}
         onFocus={onHover}
         onKeyDown={(event) => {
-          if (!onOpen) return;
+          if (!onOpen || event.target !== event.currentTarget) return;
           if (event.key === 'Enter' || event.key === ' ') {
+            event.preventDefault();
             onOpen();
           }
         }}
@@ -151,19 +170,6 @@ export function FeedPostCard({ vm, onOpen, onHover, profileHref }: Props) {
 
       {isEditMode ? (
         <>
-          <div className={s.body}>
-            <p className={s.text}>
-              <span className={s.username}>{author.username}</span>
-            </p>
-            <textarea
-              className={s.edit_description_input}
-              value={descriptionDraft}
-              onChange={(event) => setDescriptionDraft(event.target.value)}
-              placeholder={dictionary.editDescriptionPlaceholder.value}
-              rows={4}
-            />
-          </div>
-
           <div className={`${s.comment_box} ${s.comment_box_edit}`}>
             <button
               type="button"
@@ -201,26 +207,21 @@ export function FeedPostCard({ vm, onOpen, onHover, profileHref }: Props) {
                 type="button"
                 className={s.icon_button}
                 aria-label={dictionary.sharePost.value}
+                onClick={saved.onShare}
               >
                 <Icon iconId="paper-plane-outline" />
               </button>
             </div>
 
-            <button type="button" className={s.icon_button} aria-label={dictionary.savePost.value}>
-              <Icon iconId="bookmark-outline" />
+            <button type="button" className={s.icon_button} aria-label={dictionary.savePost.value} aria-pressed={saved.isSaved} disabled={saved.isSavePending || isAuthPending} onClick={saved.onSave}>
+              <Icon iconId={saved.isSaved ? "bookmark" : "bookmark-outline"} />
             </button>
           </div>
 
           <div className={s.body}>
-            <p className={s.text}>
-              <span className={s.username}>{author.username}</span>
-            </p>
-
-            {descriptionForView && <PostText text={descriptionForView} />}
-
-            {typeof like.likesCount === 'number' && like.likesCount > 0 && (
+            {typeof like.likesCount === 'number' && (
               <p className={s.likes}>
-                <PostLikesSummary count={like.likesCount} userName={like.likesUserName} />
+                <PostLikesSummary count={like.likesCount} />
               </p>
             )}
 

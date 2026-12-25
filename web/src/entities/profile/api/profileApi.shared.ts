@@ -125,6 +125,7 @@ const mapProfilePost = (rawItem: unknown): ProfilePost | null => {
     likesCount: toNumber(rawItem.likesCount ?? rawItem.likeCount) ?? undefined,
     likesAvatars: toLikesAvatars(rawItem.likesAvatars ?? rawItem.likesUsers ?? rawItem.newestLikes),
     isLiked: toBoolean(rawItem.isLiked ?? rawItem.isLikedByMe ?? rawItem.myLike) ?? undefined,
+    isSaved: toBoolean(rawItem.isSaved) ?? false,
   };
 };
 

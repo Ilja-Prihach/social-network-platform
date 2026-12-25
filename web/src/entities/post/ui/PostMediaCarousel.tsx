@@ -47,6 +47,12 @@ export function PostMediaCarousel({ media, variant = 'compact' }: Props) {
           priority={false}
         />
 
+        {variant === 'feed' && hasMany && (
+          <span className={s.media_counter} aria-hidden="true">
+            {safeIndex + 1}/{items.length}
+          </span>
+        )}
+
         {hasMany && (
           <>
             <button

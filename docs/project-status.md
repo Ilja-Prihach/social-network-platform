@@ -1,6 +1,6 @@
 # Состояние проекта
 
-Обновлено: 2026-12-24. UI-07/PR52 merged по сообщению владельца. Текущая UI-08, feat/ui-settings-devices отf221f51: реализованы header/current/others-count/empty и responsive cards. Hook/API/auth/cache read-only. Один итоговый review без находок, scoped ESLint2/Stylelint1/OpenSpec/diffcheck и web production build PASS. Светлый desktop/current+empty просмотрен по screenshot; остальные состояния/темы/размеры и ручная приёмка впереди. [План](../openspec/changes/web-devices-settings-layout/tasks.md).
+Обновлено: 2026-12-24. UI-09 перепланирован по уточнению владельца: полная reference feed с tabs/search/recommendations/tags7days и реальными действиями. Предварительные UI-only commits — основа, результат не принят. Новый backend/schema/API design ожидает архитектурного согласования до кода. По отдельному запросу в local DB уже созданы и проверены15demo profiles/45posts/60images/285likes/135comments и взаимные подписки сprofile3. Cover profile заведён отдельной карточкой. [Единственный план](../openspec/changes/web-feed-viewer-layout/tasks.md).
 
 Уточнение UI-06: владелец согласовал единый composer по референсу. Новый незакоммиченный diff реализует основной экран и вход в photo editor; ESLint3 PASS. Все4findings исправлены после согласования24.12: подтверждение замены черновиком, DOM/tab order, CSS specificity и token. Адресные ESLint/Stylelint/OpenSpec и новая web build PASS; визуальное сравнение нового композера и ручная приёмка ещё не подтверждены. Подробности — verification-history.
 
@@ -83,3 +83,20 @@ UI-07 последнее указание: широкая форма восст�
 UI-07 приёмка24.12: владелец ответил «отлично открывай пр» после последней коррекции ширины/полей/удаления. Текущий результат принят владельцем, push/PR разрешены. Агент не заявляет полного screenshot сравнения обеих тем/всех размеров.
 
 UI-08 latest: после замечания владельца identity/OS/иконки карточек переработаны; служебная accuracy подсказка удалена по запросу. Владелец сообщил «окей открывай пр» — публикация разрешена. Адресные lint нового diff PASS, предыдущая production build предшествует последнему JSX уточнению; обе темы/все состояния агентом не подтверждены.
+
+UI-09:24.12 владелец согласовал полный design feed/search/recommendations/tags/saved и реализацию подробными небольшими коммитами. Реализация backend начинается с validation/cursor; новые endpoints, schema и UI ещё не реализованы. Обложка — отдельная зарегистрированная задача после текущего PR.
+
+UI09 полная реализация в ветке: Nest feed tabs/tags/recommendations/search/saved API, additive0027 и actor-bound isSavedDTO; web composition/search/favorites/save/share/commonviewer подключены. Локальная0027 и перезапуск backend пока впереди; finalreview/checks/build/screenshots/manual ещё не завершены. Не считать текущий код ручной приёмкой.
+
+
+## UI-09 — актуальное состояние25.12
+
+В `feat/ui-feed-viewer` реализована полная согласованная лента: три URL-вкладки, поиск, рекомендации с подпиской и пагинацией, теги за7дней, серверные фильтры, share/save и реальное избранное. Работают прежние посты, комментарии, лайки и общий viewer. Read-only счётчик видимых участников восстановлен; новые labels и даты локализованы. Обложка профиля остаётся отдельной зарегистрированной задачей.
+
+Один independent review завершён, находки показаны владельцу и исправлены после согласования. Backend contracts42/42, отдельный counter1/1 и frontend31/31 прошли; адресные lint/stylelint и обе affected сборки успешны. Локальная0027 применена после одной резервной копии, проверенной восстановлением; данные и прежние mail/VAPID/storage сохранены. Backend74781 и web74872 запущены, localhost:3000/ru/feed актуален.
+
+Сняты и просмотрены обе темы на360/768/1440, дополнительно multi-photo viewer desktop/mobile и поиск. Исправлен согласованный пакет реальных визуальных расхождений; root overflow на этих размерах отсутствует. Снимки показывают гостевую ленту с настоящими seed posts; authenticated desktop снимался отдельно до последней компактной коррекции. Ручная приёмка владельцем всех действий/RTL/keyboard/Back остаётся открытой. PR/merge и OpenSpec archive не выполнены, карточка остаётся «В работе».
+
+Последнее уточнение владельца: общий likesCount показан отдельной жирной строкой под actions в стиле Instagram, а не формулой «имя и ещёN». Source435781e, frontend31/31 и affected web build PASS; desktop/mobile feed/viewer снимки этого блока повторены и просмотрены. Runtime не перезапускался, backend не менялся.
+
+UI09 приёмка25.12: владелец подтвердил текущий результат после ea1091e («да проверил, открывай пр») и разрешил push/PR. Backend/source checks переиспользуются; документальная фиксация приёмки не требует повторной сборки. PR подготавливается, merge/архивирование впереди. Отдельные устройства и каждый RTL/keyboard сценарий владелец не перечислял.
