@@ -882,3 +882,34 @@ test('feed card shows the full total like Instagram, not remaining named likers'
   }
   h.client.clear();
 });
+
+
+test('feed toolbar reveals on the first upward pixel and ignores small downward jitter', () => {
+  const h = harness();
+  const next = h.load('pages/home/model/useFeedToolbar.ts').nextToolbarState;
+  let state = next({ y: 0, downFrom: 0, visible: true }, 40);
+  assert.equal(state.visible, false);
+  state = next(state, 900);
+  assert.equal(state.visible, false);
+  state = next(state, 899);
+  assert.equal(state.visible, true);
+  state = next(state, 904);
+  assert.equal(state.visible, true);
+  state = next(state, 912);
+  assert.equal(state.visible, false);
+  h.client.clear();
+});
+
+test('feed toolbar remains available at the top and while its search has focus', () => {
+  const h = harness();
+  const next = h.load('pages/home/model/useFeedToolbar.ts').nextToolbarState;
+  let state = next({ y: 900, downFrom: 100, visible: false }, 1100, true);
+  assert.equal(state.visible, true);
+  assert.equal(state.downFrom, 1100);
+  state = next(state, 1101);
+  assert.equal(state.visible, true);
+  state = next(state, -5);
+  assert.equal(state.visible, true);
+  assert.equal(state.y, 0);
+  h.client.clear();
+});

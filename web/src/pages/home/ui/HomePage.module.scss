@@ -4,6 +4,8 @@
 }
 
 .content {
+  --feed-toolbar-offset: var(--feed-toolbar-height, 0px);
+
   position: relative;
   width: 100%;
   max-width: 1040px;
@@ -94,6 +96,25 @@
   .page {
     padding: 16px 12px;
   }
+}
+
+.toolbar {
+  position: sticky;
+  top: var(--header-h, 72px);
+  z-index: 20;
+  padding-top: 12px;
+  margin-top: -12px;
+  background: var(--web-page-bg);
+  transition: transform 160ms ease;
+}
+
+.content[data-feed-toolbar-visible='false'] {
+  --feed-toolbar-offset: 0px;
+}
+
+.content[data-feed-toolbar-visible='false'] .toolbar {
+  transform: translateY(calc(-100% - 1px));
+  pointer-events: none;
 }
 
 .heading {
@@ -209,11 +230,12 @@
 @media (width > 1100px) {
   .layout > aside {
     position: sticky;
-    top: calc(var(--header-h, 72px) + 16px);
-    max-height: calc(100dvh - var(--header-h, 72px) - 32px);
+    top: calc(var(--header-h, 72px) + var(--feed-toolbar-offset) + 16px);
+    max-height: calc(100dvh - var(--header-h, 72px) - var(--feed-toolbar-offset) - 32px);
     overflow-y: auto;
     overscroll-behavior-y: contain;
     scrollbar-width: thin;
+    transition: top 160ms ease;
   }
 }
 
@@ -246,5 +268,12 @@
 
   .tabs {
     gap: 4px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .toolbar,
+  .layout > aside {
+    transition: none;
   }
 }

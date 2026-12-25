@@ -54,3 +54,7 @@
 ## 8. Owner follow-up25.12 — sticky discovery sidebar
 
 - [x] 8.1 Закрепить desktop sidebar рекомендаций/тегов при прокрутке posts, с offset существующей шапки и внутренним scroll на коротком viewport; compact layout сохранить. Проверки: CSS-only scopedStylelint1PASS, фактическийscroll900px на1440×1100/600 — aside.top88px в обоих случаях, shortpanel496px и последнийtagдоступен; diffcheckPASS. Runtime актуален черезHMR, appbuild/backendtests/restart не нужны.
+
+## 9. Owner follow-up25.12 — reverse-scroll feed toolbar
+
+- [x] 9.1 Возвращать feedtitle/search/tabs при первом upwardscroll, скрывать вниз с12pxпорогом; focus поиска сохраняет доступ, actualheight учитывается sidebar, viewport/reducedmotion/cleanup поддержаны. Проверки: reducerTDD, affectedfrontendregression/lint/style, фактическийscroll1000→999 desktop/shorttag/mobile, affectedwebbuild; backend не менять.

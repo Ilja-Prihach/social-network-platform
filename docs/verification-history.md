@@ -1109,3 +1109,12 @@ Likes follow-up435781e: affected web build exit0; активный dev74872 по
 По явному запросу владельца desktop recommendations/tags закреплены через sticky в HomePage.module.scss дляwidth>1100. Offset берётся из existing --header-h +16px; max-height100dvh−header−32px, internaloverflow-yauto/overscrollcontain/thinscrollbar. Layout/providers/API не менялись; compact поток сохранён.
 
 ScopedStylelint изменённого SCSS1PASS иdiffcheckPASS. Узкая фактическая scroll-проверка в отдельном Chromeпрофиле:1440×1100dark и1440×600light, window.scrollY900, aside.top88(совпадаетсoffset), normalheight790, shortheight496/scrollHeight790 и последнийtagдоступен после internal scroll. RootscrollWidth1440 в обоих; снимки `/private/tmp/ui09-sticky-desktop.png` и `ui09-sticky-short.png`, evidence JSON просмотрены. Это проверка sticky и доступности, не повторная ручная приёмка всех feed actions. CSS-only правка не требует appbuild/backendtests/runtime restart; прежние sourcechecks переиспользуются.
+
+
+### UI09 reverse-scroll toolbar25.12
+
+Владелец запросил возвращение feedheader без прокрутки к началу. Реализован локальный useFeedToolbar: pure direction reducer, immediate up1px reveal,12pxdownthreshold, focusin удерживает видимость; passive scroll+RAF и ResizeObserver measure. Cleanup отменяет RAF/observer/listeners. Toolbar sticky под existingglobalheader, CSS transform скрывает вниз, reduced-motion отключаетtransition; sidebaroffset/maxheight учитывает actualtoolbarheight. API/providers/globalheader не менялись.
+
+ReducerTDD RED2unimplemented→GREEN33/33 frontend. ScopedESLint2 иStylelint1PASS. Фактическийscroll1000→999:1440×1100dark paneldownbottom71/header72, uponetop72/bottom173, sidebar189;1440×600light сselectedtag uponetop72/bottom238, sidebar254/bottom584;360×900dark uponetop124/bottom270.59 под guestheader124. Везде focus удержан, rootwidth равенviewport, sidebarнеперекрыт. Снимки `/private/tmp/ui09-toolbar-{desktop,short,mobile}.png`, evidence JSON; mobile просмотрен. Это узкая проверка нового взаимодействия, общий owner checklist5.5 остаётся открытым. Affectedwebbuild запущен из-за нового TS hook/wrapper; backendchecks/runtime не повторяются.
+
+Reverse-scroll follow-up: affected web production build/TypeScript exit0. Непроверенных находок по этому небольшому diff нет; отдельный reviewer/backendbuild/restart не требовались. Активный web74872 получил source черезHMR, подтверждено фактическими снимками; прежние backend43проверки сохраняются.

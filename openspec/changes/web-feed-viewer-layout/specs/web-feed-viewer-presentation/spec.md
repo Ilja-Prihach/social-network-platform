@@ -9,6 +9,10 @@
 ### Requirement: Complete reference layout
 Desktop SHALL показывать header/search, tabs, карточки main и sidebar recommendations/tags. Compact SHALL сохранять доступ к этим блокам, без помещения sidebar после бесконечного списка. Real data/actions SHALL не подменяться mock controls.
 
+#### Scenario: Feed controls return on reverse scrolling
+- **WHEN** пользователь начинает листать вверх в глубине ленты
+- **THEN** title/search/tabs возвращаются под global header без возвращения к началу; при скролле вниз панель скрывается без jitter, при focus поиска остаётся видимой, desktop sidebar учитывает её actualheight и не перекрывается
+
 #### Scenario: Persistent desktop discovery access
 - **WHEN** пользователь прокручивает посты при ширине больше1100px
 - **THEN** sidebar рекомендаций/тегов остаётся под шапкой; при коротком viewport его внутренний scroll сохраняет доступ ко всем контролам, не перекрывая шапку и main

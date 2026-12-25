@@ -14,6 +14,7 @@ import { PeopleCounter } from '@/widgets/people-counter';
 import { useMe } from '@/features/auth/model/useMe';
 import { HomeQueryBridge } from './HomeQueryBridge';
 import { useHomePosts } from '../model/useHomePosts';
+import { useFeedToolbar } from '../model/useFeedToolbar';
 import type { PostCardVM } from '@/widgets/post-card';
 import { HomePostViewer } from './HomePostViewer';
 import { Button } from '@/shared/ui/Button';
@@ -53,6 +54,9 @@ function HomePageContent({
     if (value) next.set(key, value); else next.delete(key);
     router.push(`${pathname}?${next}`, { scroll: false });
   };
+  const contentRef = useRef<HTMLDivElement | null>(null);
+  const toolbarRef = useRef<HTMLDivElement | null>(null);
+  useFeedToolbar(contentRef, toolbarRef, mode === 'feed' && !isPostOpen);
   const loadMoreRef = useRef<HTMLDivElement | null>(null);
   const identity = useMe();
   const me = identity.data;
@@ -187,7 +191,8 @@ function HomePageContent({
         />
       </Suspense>
       <section className={styles.page}>
-        <div className={styles.content}>
+        <div ref={contentRef} className={styles.content} data-feed-toolbar-visible="true">
+          <div ref={toolbarRef} className={isFeed ? styles.toolbar : undefined}>
           <header className={styles.heading}>
             <div className={styles.heading_title}>
               <h1 className={styles.title}>{text.feedTitle.value}</h1>
@@ -208,6 +213,7 @@ function HomePageContent({
             </button>)}
           </nav>}
           {tag && <button className={styles.tag_filter} type="button" onClick={() => setFilter('tag', null)}>#{tag} · {discoveryText.clearTag.value}</button>}
+          </div>
           <div className={styles.layout}>
           {isFeed && <FeedDiscoverySidebar onTag={(value) => setFilter('tag', value)} />}
           <div className={styles.feed_column}>
