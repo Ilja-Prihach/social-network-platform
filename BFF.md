@@ -507,3 +507,8 @@ UI09 web share/save: карточки и общий viewer вызывают save
 UI09 review correction: browser post detail и profile post pages теперь передают `X-Expected-Viewer`; PostsController.read/user проверяют его до SQL. Mismatch409 не выдаёт private isSaved, клиент очищает соответствующий actor cache и сбрасывает/me; profile query также проверяет actor после ответа и использует AbortSignal. Legacy/SSR callers без header совместимы (одна requestcookie), выдача/no-store прежние. NUL/noncanonicaltag и PGyear0000/popularunderflow cursors получают400INVALID_CURSOR до БД.
 
 UI09 visual follow-up25.12: диагностированы404legacyBFF и Nestpublic-user. По явно согласованному восстановлению счётчика добавлен GET /api/v1/public-user → exact{totalCount:number} видимых verified/nonblocked аккаунтов с профилем, no-store/nosniff, безPII/session state. Directsame-origin consumer и SSR используют этот endpoint; старый BFF handler не менялся. Нет новойschema.
+
+
+### UI09 local runtime25.12
+
+0027 применена локально после одной pg_dump backup с проверкой реального восстановления во временную БД; прежние accounts/posts/images/likes/comments/follows counts сохранены. Последние backend/web сборки успешны, процессы74781/74872 актуальны с прежними mail/VAPID/storage. Read-only same-origin smoke feed/tags/recommendations/search200, saved/auth/me401guest, feed/search/favorites pages200; public-user200{totalCount:19}. Legacy BFF для public-user сохранён без правок, текущие consumers направлены в Nest. Production не изменялся, ручная приёмка владельца впереди.

@@ -304,3 +304,10 @@ UI09 web feed подключается к новым Nest read API: HomePage que
 UI09 общий PostRouteViewer вынесен внутрь существующего post-viewer-modal widget для feed/search/favorites. HomePostViewer остался page adapter; URL/Back/commentfocus/query guards перенесены, старые stylesheet/dictionary перемещены без дублирования. Widget использует entity DTO mapper, FSD widget-to-widget импортов не добавлено. Save/share hook подключён к FeedPostCard/PostViewerFooter; logical inline-end исправляет согласованное RTL menu clipping.
 
 UI09 SearchPage/FavoritesPage подключены вместо stub. Поиск имеет URLq/kind,300msdebounce, скрывает старый ответ при наборе и actor-scoped abortable queries, отдельные курсоры поkind; results All/People/Posts/Tags. Favorites — private saved chain/cards с общим viewer, sign-in/error/loading/empty/retry/more. Все новые UIlabels переведены на6локалей.
+
+
+### UI-09 — актуальная реализация25.12
+
+AppModule регистрирует FeedController/Service, DiscoverySearchController/Service, SavedPostsController/Service и PublicUsersController. Все browser API проходят same-origin `/api/v1`; новые Next BFF handlers не добавлены. Feed SQL фильтрует доLIMIT, cursor сохраняет asOf и microseconds; ranking живой. Post DTO.isSaved привязан к session actor, guestfalse, detail/profile readers сверяют Expected-Viewer до SQL. Public profile discovery DTO не выдаёт account UUID/email/DOB.0027 добавляет только user_saved_posts с FK/PK/index и уже применена локально после проверенной backup.
+
+HomePage выбирает URLtab/tag и отдельный actor-scoped cursor chain; readonly root preview и legacy numeric callers сохраняются. Sidebar доступен перед постами на compact. Search/Favorites используют реальные запросы и общий PostRouteViewer внутри существующего widget; FSD границы сохранены. Save/share, pending/errors, cache invalidation и SSR/browser actor validation подключены. Счётчик видимых профилей — GET /api/v1/public-user, безPII. Контракты — BFF.md, ручные сценарии — features/personal-feed.md.

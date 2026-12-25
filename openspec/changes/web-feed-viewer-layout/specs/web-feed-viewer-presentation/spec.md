@@ -44,6 +44,10 @@ Search SHALL находить visible posts, public usernames и tags через
 ### Requirement: Existing post and saved actions
 Карточки SHALL сохранять owner/guest/menu/edit/like/comments API и errors. Share SHALL давать реальную ссылку/системное действие. Save SHALL хранить owner-only membership в БД, переживать reload и отображаться в FavoritesPage; guest SHALL не получать private saved state.
 
+#### Scenario: Explicit total likes
+- **WHEN** пользователь видит действия карточки или открытого поста
+- **THEN** под ними отдельной жирной строкой отображается полный likesCount в стиле Instagram с корректной локализацией, включая0; общее число не спрятано в формулировке «имя и ещёN» и обновляется прежним like flow
+
 #### Scenario: Save and remove
 - **WHEN** actor сохраняет пост, перезагружает страницу и затем удаляет из избранного
 - **THEN** membership корректен и idempotent, private выдача принадлежит только actor, удаление поста не оставляет broken references

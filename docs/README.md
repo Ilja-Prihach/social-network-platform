@@ -2,13 +2,13 @@
 
 Единая точка входа для владельца и разработчиков. Текущее состояние, планы, решения и результаты проверок описаны отдельно.
 
-Текущая UI-06: [единственный план редактора публикаций](../openspec/changes/web-create-post-layout/tasks.md), фактическое состояние — в [статусе проекта](project-status.md). Backend upload/render/publish и черновик сохраняются; визуальная и ручная приёмка описываются отдельно от source review.
+UI-06: [единственный план редактора публикаций](../openspec/changes/web-create-post-layout/tasks.md), фактическое состояние — в [статусе проекта](project-status.md). Backend upload/render/publish и черновик сохраняются; визуальная и ручная приёмка описываются отдельно от source review.
 
 UI-07: [план настроек профиля](../openspec/changes/web-profile-settings-layout/tasks.md), фактический этап в [статусе](project-status.md).
 
 UI-08: [план устройств и сессий](../openspec/changes/web-devices-settings-layout/tasks.md).
 
-UI-09: [план ленты и общего viewer](../openspec/changes/web-feed-viewer-layout/tasks.md).
+UI-09: [полная лента, поиск, рекомендации, теги и избранное](../openspec/changes/web-feed-viewer-layout/tasks.md) реализованы и запущены локально; ожидается ручная приёмка владельца. Сценарии — [лента](features/personal-feed.md), результаты — [история проверок](verification-history.md).
 
 ## Что работает и как проверить
 

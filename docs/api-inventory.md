@@ -74,3 +74,20 @@ Socket.IO в `web/src/entities/notification/realtime/socketAdapter.ts` подк�
 
 
 Вкладка «Устройства» перенесена: `GET /api/v1/sessions`, `DELETE /api/v1/sessions/:sessionId` и `DELETE /api/v1/sessions/terminate-all` обслуживаются NestJS через существующий rewrite. Три прежних sessions BFF из исторического снимка выше удалены; готовые действия UI сохранены. Контракт и ограничения — в [серверных сессиях](features/session-auth.md).
+
+
+## UI-09 — собственные discovery/saved readers25.12
+
+Ниже реализованные Nest endpoints текущей ветки; browser использует same-origin proxy. Ранее перечисленные legacy routes не считаются удалёнными.
+
+| Method | Nest route | Текущий consumer и контракт |
+| --- | --- | --- |
+| GET | `/api/v1/feed?tab=&tag=&cursor=&limit=` | HomePage feed; SQL scope/window, opaque cursor, actor-bound Post DTO |
+| GET | `/api/v1/feed/recommendations` | Sidebar; public profile fields, self/followed exclusion, cursor |
+| GET | `/api/v1/feed/tags` | Sidebar; distinct visible posts за7дней |
+| GET | `/api/v1/search?q=&kind=&cursor=&limit=` | SearchPage; posts/profiles/tags, literal bounded query |
+| GET | `/api/v1/saved-posts` | FavoritesPage; owner-only membership |
+| PUT/DELETE | `/api/v1/posts/:id/saved` | Card/viewer; session/Origin/CSRF/Expected-Viewer |
+| GET | `/api/v1/public-user` | SSR/PeopleCounter; exact visible `{totalCount}` безPII |
+
+Post DTO дополнен isSaved:boolean, guestfalse; detail/profile/browser readers передают и проверяют Expected-Viewer. SSR cookie forwarding и legacy numeric feed/all сохраняются. Подробные поля, privacy и проверки — [BFF](../BFF.md) и [история](verification-history.md).
