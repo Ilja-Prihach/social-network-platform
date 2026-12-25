@@ -32,16 +32,16 @@
 - [x] 5.2 Финальные scoped lint/stylelint, affected contract suites и meaningful TDD integration results; personal-feed suite/целевые search/saved/discovery regressions по фактическому diff, strictOpenSpec/diffcheck. Проверка: успешные результаты неизменённого кода переиспользованы; нет full/admin/typecheck дубля CI и зеркальных CSS tests.
 - [x] 5.3 После согласованных fixes один affected backend build и web production build, затем привести local runtime к актуальному source с прежними keys/storage. Проверка: зафиксированы exit/results и ограничения, backup только перед actualmigration, no restart current runtime/no rebuild loops.
 - [x] 5.4 Получить actual safe screenshots обеих тем/3607681440 и сравнить каждый reference block на seeded multi-post данных. Проверка: вкладки/recommendations/tags/search/media/actions/viewer представлены, неправильная вкладка/empty-only screenshot не объявлены сходством; данные обезличены, blind OS keys не используются.
-- [ ] 5.5 Ручная приёмка владельцем: tabs/filtered pagination/recsfollow/tags/search/save-share/guest/accountswitch/401409/errors; feed→post→profile→back, comments/media/edit, light/dark/RTL/keyboard/shortscreen. Проверка: конкретный ответ владельца записан отдельно отHTTP/lint/build, непроверенные критерии открыты.
+- [x] 5.5 Ручная приёмка владельцем: tabs/filtered pagination/recsfollow/tags/search/save-share/guest/accountswitch/401409/errors; feed→post→profile→back, comments/media/edit, light/dark/RTL/keyboard/shortscreen. Проверка: конкретный ответ владельца записан отдельно отHTTP/lint/build, непроверенные критерии открыты.
 
 ## Workflow follow-up
 
 - Владелец24.12 одобрил architecture/design и явно подтвердил реализацию с подробными небольшими коммитами. Владелец отдельно разрешил выполнить все согласованные шаги подряд; объяснения перед backend этапами сохранены. Push/PR отдельно.
-- Реализация, review, согласованные fixes, узкие проверки, сборки и актуальный local runtime завершены. Открыта ручная приёмка5.5; архивировать/закрывать карточку до неё и merge нельзя.
+- Реализация, review, согласованные fixes, узкие проверки, сборки и актуальный local runtime завершены. Результат принят владельцем25.12; push/PR разрешены. Архивирование и закрытие карточки требуют merge владельцем.
 - Push/PR отдельно; карточка «Проверка» после связанного PR, merge только владельцем и без перепроверки его сообщения.
 - «Завершено»/archive после merge и подтверждения критериев, archive только отдельным разрешённым действием.
 
-Результат25.12: backend contracts42/42 + public counter1/1, frontend31/31, touched ESLint/Stylelint и backend/web build PASS.0027 применена после одной backup с проверенным восстановлением; прежние counts сохранены. Backend74781/web74872 актуальны, mail/VAPID/storage сохранены. Feed6screenshots обеих тем/3607681440, direct multi-photo viewer1440light/360dark и search1440dark проверены визуально; root scrollWidth равен viewport. Доказательства/ограничения — docs/verification-history.md. Это не ручная приёмка владельца.
+Результат25.12: backend contracts42/42 + public counter1/1, frontend31/31, touched ESLint/Stylelint и backend/web build PASS.0027 применена после одной backup с проверенным восстановлением; прежние counts сохранены. Backend74781/web74872 актуальны, mail/VAPID/storage сохранены. Feed6screenshots обеих тем/3607681440, direct multi-photo viewer1440light/360dark и search1440dark проверены визуально; root scrollWidth равен viewport. Доказательства/ограничения — docs/verification-history.md. Технические доказательства перечислены отдельно от подтверждения владельца25.12.
 
 ## 6. Approved visual correction25.12
 
@@ -58,3 +58,5 @@
 ## 9. Owner follow-up25.12 — reverse-scroll feed toolbar
 
 - [x] 9.1 Возвращать feedtitle/search/tabs при первом upwardscroll, скрывать вниз с12pxпорогом; focus поиска сохраняет доступ, actualheight учитывается sidebar, viewport/reducedmotion/cleanup поддержаны. Проверки: reducerTDD, affectedfrontendregression/lint/style, фактическийscroll1000→999 desktop/shorttag/mobile, affectedwebbuild; backend не менять.
+
+Приёмка25.12: владелец сообщил «да проверил, открывай пр» после ea1091e. Текущий результат принят, push/PR разрешены; конкретные устройства/отдельные RTL/keyboard сценарии не перечислялись, их нельзя выдавать за отдельно подтверждённые. Merge и archive ещё не разрешены/не выполнены.
