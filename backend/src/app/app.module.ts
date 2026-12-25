@@ -29,6 +29,7 @@ import { DiscoverySearchController } from '../modules/posts/discovery-search.con
 import { DiscoverySearchService } from '../modules/posts/discovery-search.service';
 import { SavedPostsService } from '../modules/posts/saved-posts.service';
 import { SavedPostsController } from '../modules/posts/saved-posts.controller';
+import { PublicUsersController } from '../modules/identity/public-users.controller';
 import { ProfileAvatarsController } from '../modules/identity/profile-avatars.controller';
 import { ProfileAvatarsService } from '../modules/identity/profile-avatars.service';
 import { PostLikesService } from '../modules/posts/post-likes.service';
@@ -150,6 +151,7 @@ export class AppModule {
         FeedController,
         DiscoverySearchController,
         SavedPostsController,
+        PublicUsersController,
         ProfileAvatarsController,
         NotificationsController,
       ],

@@ -42,3 +42,7 @@
 - «Завершено»/archive после merge и подтверждения критериев, archive только отдельным разрешённым действием.
 
 Текущий результат24.12:2.1a validation/cursor реализован, RED7→GREEN7, scoped ESLint2PASS; inventory в BFF.md. Handler/SQL/integration ещё отсутствуют,2.1 не закрывается. Тест зарегистрирован в backend test script; schema/DTO/runtime не менялись.
+
+## 6. Approved visual correction25.12
+
+- [ ] 6.1 По реальным6screenshots исправить mobiletagchips/768panelstretch, author-time metadatafeedvariant и компактный локализованный PeopleCounter. Владелец одобрил пакет «да». Диагностика доказала404bothBFF/Nestcounter: восстановить существующий `{totalCount}` read contract видимых профилей без PII/schema; directsame-originclient, старый BFF не менять. Проверки: counterTDD, touchedlint/styles/frontregression, affectedbuild и повтор только изменённых screenshots.
