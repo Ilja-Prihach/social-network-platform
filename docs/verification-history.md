@@ -1120,3 +1120,9 @@ ReducerTDD RED2unimplemented→GREEN33/33 frontend. ScopedESLint2 иStylelint1PA
 Reverse-scroll follow-up: affected web production build/TypeScript exit0. Непроверенных находок по этому небольшому diff нет; отдельный reviewer/backendbuild/restart не требовались. Активный web74872 получил source черезHMR, подтверждено фактическими снимками; прежние backend43проверки сохраняются.
 
 UI09 owner acceptance25.12: «да проверил, открывай пр» после reverse-scroll ea1091e. Это явное подтверждение текущего результата и разрешение push/PR; отдельные платформы, RTL и keyboard cases не перечислены и не объявляются отдельно проверенными. Последние frontend33/33/targetlint/style/webbuild, ранее backend42+counter1 и visual evidence переиспользуются, повторных проверок/сборок/runtime действий нет. OpenSpec5.5 отмечен по фактическому ответу владельца; merge/archive не выполняются.
+
+### UI09: исправление CI PR54, 25.12
+
+CI run51791630847: 252/255 тестов прошли. Schema inventory не учитывал `user_saved_posts`; search/feed завершались ошибкой `terminating connection due to administrator command` при очистке временной базы. Владелец согласовал обе правки: inventory обновлён, discovery fixture отслеживает client `end` для своего и прикладного pool, дожидается закрытия сокетов и удаляет базу без FORCE по существующему образцу follows tests.
+
+Адресная компиляция пяти затронутых test entries, ESLint двух изменённых TS-файлов и diff check успешны. PostgreSQL: identity-schema, discovery-search, feed-discovery, saved-posts, public-users — 30/30 PASS. Полный CI локально не дублировался; исправление гонки окончательно проверяется повторным CI. Код приложения, миграции, зависимости и runtime не менялись.

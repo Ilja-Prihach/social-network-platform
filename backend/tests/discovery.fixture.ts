@@ -8,6 +8,7 @@ import { migrate } from 'drizzle-orm/node-postgres/migrator';
 import { Pool } from 'pg';
 import { createApp } from '../src/app/create-app';
 import { readConfig } from '../src/config/env';
+import { DatabaseService } from '../src/infrastructure/database/database.service';
 
 export async function discoveryFixture() {
   assert.ok(process.env.TEST_DATABASE_URL, 'Set TEST_DATABASE_URL to isolated PostgreSQL');
@@ -18,11 +19,20 @@ export async function discoveryFixture() {
   const directory = await mkdtemp(join(tmpdir(), 'discovery-'));
   await admin.query(`CREATE DATABASE "${name}"`);
   const db = new Pool({ connectionString: url.toString(), max: 2 });
+  const closedClients: Promise<void>[] = [];
+  const trackClients = (pool: Pool) => {
+    pool.on('connect', (client) => {
+      closedClients.push(new Promise<void>((resolve) => client.once('end', resolve)));
+    });
+  };
+  trackClients(db);
   let app: Awaited<ReturnType<typeof createApp>> | undefined;
   const close = async () => {
     await app?.close();
     await db.end();
-    await admin.query(`DROP DATABASE "${name}" WITH (FORCE)`);
+    // Pool.end() can resolve before its sockets close; never terminate them with FORCE.
+    await Promise.all(closedClients);
+    await admin.query(`DROP DATABASE "${name}"`);
     await admin.end();
     await rm(directory, { recursive: true, force: true });
   };
@@ -56,6 +66,7 @@ export async function discoveryFixture() {
     await post(unverified.id, 'Неподтверждённый #hidden');
     await db.query('INSERT INTO post_likes(post_id,account_id) VALUES($1,$2),($1,$3),($4,$2)', [popular, owner.id, followed.id, friend]);
     app = await createApp({ ...readConfig({ DATABASE_URL: url.toString(), PUBLIC_WEB_URL: 'http://localhost:3000' }), postImagesDirectory: directory });
+    trackClients(app.get(DatabaseService).pool);
     await app.listen(0, '127.0.0.1');
     const base = `${await app.getUrl()}/api/v1`;
     const get = (path: string, headers?: Record<string, string>) => fetch(`${base}${path}`, { headers });
