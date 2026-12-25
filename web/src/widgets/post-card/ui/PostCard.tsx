@@ -17,7 +17,7 @@ export function PostCard({ vm, onOpen, onHover, profileHref }: Props) {
   return (
     <article className={s.card}>
       <header className={s.header}>
-        <UserBadge user={author} createdAt={post.createdAt} profileHref={profileHref} />
+        <UserBadge variant="feed" user={author} createdAt={post.createdAt} profileHref={profileHref} />
       </header>
 
       <div className={s.body}>

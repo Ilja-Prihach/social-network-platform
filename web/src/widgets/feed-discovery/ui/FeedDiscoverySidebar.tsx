@@ -61,7 +61,7 @@ export function FeedDiscoverySidebar({ onTag }: { onTag: (tag: string) => void }
     <section className={s.panel} aria-labelledby="feed-tags-title">
       <h2 id="feed-tags-title">{text.tags.value}</h2>
       {tags.isPending && <p role="status">{text.loading.value}</p>}
-      {tags.data?.items.map(({ tag, postsCount }) => <button type="button" key={tag} className={s.tag} onClick={() => onTag(tag)}><span>#{tag}</span><span>{postsCount}</span></button>)}
+      <div className={s.tag_list}>{tags.data?.items.map(({ tag, postsCount }) => <button type="button" key={tag} className={s.tag} onClick={() => onTag(tag)}><span>#{tag}</span><span>{postsCount}</span></button>)}</div>
       {!tags.isPending && !tags.isError && tags.data?.items.length === 0 && <p>{text.empty.value}</p>}
       {tags.isError && <><p role="alert">{text.failed.value}</p><Button variant="text" onClick={() => void tags.refetch()}>{text.retry.value}</Button></>}
     </section>

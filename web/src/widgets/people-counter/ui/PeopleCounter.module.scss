@@ -7,7 +7,6 @@
   height: 72px;
   font-family: Inter, sans-serif;
   font-weight: 700;
-  font-style: bold;
   font-size: 18px;
   line-height: 24px;
   letter-spacing: 0;
@@ -31,4 +30,27 @@
 .error {
   color: var(--web-error-text);
   font-size: 16px;
+}
+
+.compact {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 5px;
+  color: var(--web-text-secondary);
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.compact strong {
+  color: var(--web-text);
+  font-weight: 600;
+}
+
+.retry {
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: var(--web-accent-text);
+  cursor: pointer;
+  font: inherit;
 }

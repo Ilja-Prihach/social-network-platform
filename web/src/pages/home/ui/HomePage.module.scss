@@ -23,19 +23,14 @@
 }
 
 .user_count {
-  width: 100%;
   min-width: 0;
-  overflow-x: auto;
 }
 
-.user_count > div {
+.heading_title {
+  display: flex;
   flex-wrap: wrap;
-  height: auto;
-  min-height: 48px;
-  gap: 8px;
-  padding: 12px;
-  border-radius: 12px;
-  font-size: 14px;
+  align-items: baseline;
+  gap: 8px 12px;
 }
 
 .grid,

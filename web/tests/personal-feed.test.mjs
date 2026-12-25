@@ -826,3 +826,11 @@ test('profile post reader binds Expected-Viewer and clears pages on cookie misma
   assert.equal(h.client.getQueryData(['me']), undefined);
   h.client.clear();
 });
+
+
+test('visible user count uses the same-origin Nest read contract', async () => {
+  const h = harness({ request: async () => ({ totalCount: 19 }) });
+  assert.equal(await h.load('features/people-counter/api/getPeopleCount.ts').getPeopleCount(), 19);
+  assert.equal(h.calls[0].path, '/api/v1/public-user');
+  h.client.clear();
+});

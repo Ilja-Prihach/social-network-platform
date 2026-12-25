@@ -189,7 +189,10 @@ function HomePageContent({
       <section className={styles.page}>
         <div className={styles.content}>
           <header className={styles.heading}>
-            <h1 className={styles.title}>{text.feedTitle.value}</h1>
+            <div className={styles.heading_title}>
+              <h1 className={styles.title}>{text.feedTitle.value}</h1>
+              <div className={styles.user_count}><PeopleCounter compact initialCount={initialPeopleCount} /></div>
+            </div>
             <form className={styles.search} role="search" onSubmit={(event) => {
               event.preventDefault();
               const q = String(new FormData(event.currentTarget).get('q') ?? '').trim();
@@ -208,9 +211,6 @@ function HomePageContent({
           <div className={styles.layout}>
           {isFeed && <FeedDiscoverySidebar onTag={(value) => setFilter('tag', value)} />}
           <div className={styles.feed_column}>
-          <div className={styles.user_count}>
-            <PeopleCounter initialCount={initialPeopleCount} />
-          </div>
 
           <main className={styles.main}>
             {isFeed && tab === 'following' && me === null ? <div className={styles.load_more}><Button href="/sign-in">{discoveryText.signIn.value}</Button></div> : isFeed ? (

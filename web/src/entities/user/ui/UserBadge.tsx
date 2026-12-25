@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { useLocale } from 'next-intlayer';
 import Image from 'next/image';
 import type { User } from '../model/types';
 import { formatRelativeTime } from '@/shared/lib/date/formatRelativeTime';
@@ -11,22 +12,24 @@ type Props = {
   user: User;
   createdAt: string;
   profileHref?: string;
+  variant?: 'default' | 'feed';
 };
 
-export function UserBadge({ user, createdAt, profileHref }: Props) {
+export function UserBadge({ user, createdAt, profileHref, variant = 'default' }: Props) {
+  const { locale } = useLocale();
   const avatarSrc = user.avatarUrl || '/mock/Avatar1.jpg';
   const [relativeTime, setRelativeTime] = useState('');
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
-      setRelativeTime(formatRelativeTime(createdAt));
+      setRelativeTime(formatRelativeTime(createdAt, locale));
     }, 0);
 
     return () => window.clearTimeout(timer);
-  }, [createdAt]);
+  }, [createdAt, locale]);
 
   return (
-    <div className={s.root}>
+    <div className={`${s.root} ${variant === 'feed' ? s.feed : ''}`}>
       <div className={s.top}>
         <div className={s.avatar}>
           <Image
