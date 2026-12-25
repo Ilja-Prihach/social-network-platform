@@ -6,10 +6,11 @@ import { useDictionary } from 'next-intlayer';
 import emailVerificationExpiredContent from '../email-verification-expired.content';
 
 type Props = {
+  isPending?: boolean;
   onResendAction: () => void; // Server Action или client callback
 };
 
-export const EmailVerificationExpired = ({ onResendAction }: Props) => {
+export const EmailVerificationExpired = ({ onResendAction, isPending = false }: Props) => {
   const content = useDictionary(emailVerificationExpiredContent);
 
   return (
@@ -18,7 +19,12 @@ export const EmailVerificationExpired = ({ onResendAction }: Props) => {
 
       <p className={styles.text}>{content.description}</p>
 
-      <Button className={styles.button} variant="primary" onClick={onResendAction}>
+      <Button
+        className={styles.button}
+        variant="primary"
+        onClick={onResendAction}
+        disabled={isPending}
+      >
         {content.resend}
       </Button>
 

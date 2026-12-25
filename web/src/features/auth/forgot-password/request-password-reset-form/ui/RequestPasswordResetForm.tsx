@@ -1,6 +1,8 @@
 'use client';
 
 import { useState } from 'react';
+import feedbackContent from '../../password-recovery.content';
+import { recoveryErrorKey } from '@/entities/auth/api/recoveryErrors';
 import { useParams } from 'next/navigation';
 import { Button } from '@/shared/ui/Button';
 import { Recaptcha } from '@/shared/ui/Recaptcha/Recaptcha';
@@ -21,18 +23,10 @@ const getLocaleFromParams = (params: ReturnType<typeof useParams>) => {
   return undefined;
 };
 
-const getErrorMessage = (error: unknown, fallback: string) => {
-  if (error instanceof Error && error.message) return error.message;
-  if (typeof error === 'string') return error;
-  if (error && typeof error === 'object' && 'message' in error) {
-    const message = (error as { message?: unknown }).message;
-    if (typeof message === 'string' && message) return message;
-  }
-  return fallback;
-};
-
 export function RequestPasswordResetForm() {
   const content = useDictionary(requestPasswordResetContent);
+  const feedback = useDictionary(feedbackContent);
+  const [recaptchaVersion, setRecaptchaVersion] = useState(0);
   const params = useParams();
   const locale = getLocaleFromParams(params);
   const recaptchaSiteKey = process.env.NEXT_PUBLIC_RECAPTCHA_SITE_KEY;
@@ -48,7 +42,7 @@ export function RequestPasswordResetForm() {
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
 
-    if (!trimmedEmail) return;
+    if (!trimmedEmail || isPending) return;
     if (isRecaptchaEnabled && !recaptchaToken) return;
 
     mutate(
@@ -56,8 +50,8 @@ export function RequestPasswordResetForm() {
       {
         onSuccess: () => {
           showModal({
-            title: content.modalTitle.value,
-            description: `${content.sentPrefix.value} ${trimmedEmail}`,
+            title: feedback.requestTitle.value,
+            description: feedback.requestAccepted.value,
             confirmText: content.modalConfirm.value,
           });
 
@@ -66,11 +60,14 @@ export function RequestPasswordResetForm() {
           }
           setEmail('');
           setRecaptchaToken(undefined);
+          setRecaptchaVersion((v) => v + 1);
         },
         onError: (error) => {
+          setRecaptchaToken(undefined);
+          setRecaptchaVersion((v) => v + 1);
           showModal({
             title: content.errorTitle.value,
-            description: getErrorMessage(error, content.errorTitle.value),
+            description: feedback[recoveryErrorKey(error)].value,
             confirmText: content.modalConfirm.value,
           });
         },
@@ -110,6 +107,7 @@ export function RequestPasswordResetForm() {
               strategy="afterInteractive"
             />
             <Recaptcha
+              key={recaptchaVersion}
               siteKey={recaptchaSiteKey!}
               onChange={(token) => setRecaptchaToken(token || undefined)}
             />
