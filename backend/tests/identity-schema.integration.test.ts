@@ -203,6 +203,8 @@ test('identity migration and PostgreSQL integrity constraints', async (t) => {
         'messages',
         'notifications',
         'password_credentials',
+        'password_recoveries',
+        'password_recovery_mail_outbox',
         'post_comment_reactions',
         'post_comments',
         'post_image_uploads',
@@ -240,6 +242,116 @@ test('identity migration and PostgreSQL integrity constraints', async (t) => {
           }
         });
       }
+
+      await scenario('password recovery and mail outbox enforce integrity', async (accountId) => {
+        const insert = `INSERT INTO password_recoveries(account_id,email,token_hash,expires_at)
+          VALUES($1,'User@example.test',$2,now()+interval '30 minutes') RETURNING *`;
+        await rejected(
+          client,
+          insert,
+          [randomUUID(), token],
+          '23503',
+          'password_recoveries_account_id_accounts_id_fk',
+        );
+        const {
+          rows: [recovery],
+        } = await client.query(insert, [accountId, token]);
+        assert.match(recovery.id, uuidPattern);
+        assert.ok(recovery.created_at instanceof Date);
+        assert.equal(recovery.consumed_at, null);
+        assert.equal(recovery.revoked_at, null);
+        await rejected(
+          client,
+          insert,
+          [accountId, token],
+          '23505',
+          'password_recoveries_token_unique',
+        );
+        for (const hash of ['', 'A'.repeat(64), 'a'.repeat(63), 'g'.repeat(64)]) {
+          await rejected(
+            client,
+            'UPDATE password_recoveries SET token_hash=$1 WHERE id=$2',
+            [hash, recovery.id],
+            '23514',
+            'password_recoveries_hash_format',
+          );
+        }
+        for (const email of ['', ' ', '\t\n', ' User@example.test', 'User@example.test\n']) {
+          await rejected(
+            client,
+            'UPDATE password_recoveries SET email=$1 WHERE id=$2',
+            [email, recovery.id],
+            '23514',
+            'password_recoveries_email_trimmed',
+          );
+        }
+        for (const [column, value, constraint] of [
+          ['expires_at', 'created_at', 'password_recoveries_expiry'],
+          ['consumed_at', "created_at-interval '1 second'", 'password_recoveries_consumed'],
+          ['revoked_at', "created_at-interval '1 second'", 'password_recoveries_revoked'],
+        ]) {
+          await rejected(
+            client,
+            `UPDATE password_recoveries SET ${column}=${value} WHERE id=$1`,
+            [recovery.id],
+            '23514',
+            constraint,
+          );
+        }
+        const mailInsert = `INSERT INTO password_recovery_mail_outbox(recovery_id,encrypted_payload)
+          VALUES($1,$2) RETURNING *`;
+        await rejected(
+          client,
+          mailInsert,
+          [randomUUID(), 'encrypted'],
+          '23503',
+          'password_recovery_mail_outbox_recovery_id_password_recoveries_id_fk'.slice(0, 63),
+        );
+        const {
+          rows: [mail],
+        } = await client.query(mailInsert, [recovery.id, 'encrypted']);
+        assert.equal(mail.attempts, 0);
+        assert.equal(mail.delivered_at, null);
+        assert.equal(mail.locked_until, null);
+        assert.deepEqual(mail.next_attempt_at, mail.created_at);
+        await rejected(
+          client,
+          mailInsert,
+          [recovery.id, 'another'],
+          '23505',
+          'password_recovery_mail_outbox_recovery_unique',
+        );
+        await rejected(
+          client,
+          'UPDATE password_recovery_mail_outbox SET attempts=-1 WHERE id=$1',
+          [mail.id],
+          '23514',
+          'password_recovery_mail_outbox_attempts_nonnegative',
+        );
+        await rejected(
+          client,
+          "UPDATE password_recovery_mail_outbox SET encrypted_payload='' WHERE id=$1",
+          [mail.id],
+          '23514',
+          'password_recovery_mail_outbox_payload_nonempty',
+        );
+        await rejected(
+          client,
+          'DELETE FROM accounts WHERE id=$1',
+          [accountId],
+          '23503',
+          'password_recoveries_account_id_accounts_id_fk',
+        );
+        await rejected(
+          client,
+          'DELETE FROM password_recoveries WHERE id=$1',
+          [recovery.id],
+          '23503',
+          'password_recovery_mail_outbox_recovery_id_password_recoveries_id_fk'.slice(0, 63),
+        );
+        await client.query('DELETE FROM password_recovery_mail_outbox WHERE id=$1', [mail.id]);
+        await client.query('DELETE FROM password_recoveries WHERE id=$1', [recovery.id]);
+      });
 
       await scenario(
         'comment reactions enforce one choice and preserve deduplicated notification history',

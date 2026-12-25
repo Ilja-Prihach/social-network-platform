@@ -311,3 +311,9 @@ UI09 SearchPage/FavoritesPage подключены вместо stub. Поиск
 AppModule регистрирует FeedController/Service, DiscoverySearchController/Service, SavedPostsController/Service и PublicUsersController. Все browser API проходят same-origin `/api/v1`; новые Next BFF handlers не добавлены. Feed SQL фильтрует доLIMIT, cursor сохраняет asOf и microseconds; ranking живой. Post DTO.isSaved привязан к session actor, guestfalse, detail/profile readers сверяют Expected-Viewer до SQL. Public profile discovery DTO не выдаёт account UUID/email/DOB.0027 добавляет только user_saved_posts с FK/PK/index и уже применена локально после проверенной backup.
 
 HomePage выбирает URLtab/tag и отдельный actor-scoped cursor chain; readonly root preview и legacy numeric callers сохраняются. Sidebar доступен перед постами на compact. Search/Favorites используют реальные запросы и общий PostRouteViewer внутри существующего widget; FSD границы сохранены. Save/share, pending/errors, cache invalidation и SSR/browser actor validation подключены. Счётчик видимых профилей — GET /api/v1/public-user, безPII. Контракты — BFF.md, ручные сценарии — features/personal-feed.md.
+
+### Восстановление пароля: хранение, шаг1 (25.12)
+
+В `feat/password-recovery` подготовлена additive миграция0028: `password_recoveries` хранит принадлежность аккаунту, снимок email, уникальный хеш токена и даты выдачи/истечения/погашения/отзыва. `password_recovery_mail_outbox` — отдельная очередь зашифрованных писем с уникальной записью на recovery, retry/lease/delivery полями. FK запрещают удаление связанного аккаунта/токена при оставшихся зависимостях. Ограничения БД проверяют формат/даты/уникальность, но не выполняют погашение токена и отзыв сессий.
+
+Существующий registration outbox не меняется. Серверный recovery API, worker и web-подключение — следующие шаги [плана](../openspec/changes/restore-password-recovery/tasks.md); миграция пока проверяется в изолированных тестах и не применена к рабочей БД.

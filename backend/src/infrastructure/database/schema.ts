@@ -288,6 +288,65 @@ export const emailVerifications = pgTable(
   ],
 );
 
+export const passwordRecoveries = pgTable(
+  'password_recoveries',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    accountId: uuid('account_id')
+      .notNull()
+      .references(() => accounts.id, { onDelete: 'restrict' }),
+    email: text('email').notNull(),
+    tokenHash: text('token_hash').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+    expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+    consumedAt: timestamp('consumed_at', { withTimezone: true }),
+    revokedAt: timestamp('revoked_at', { withTimezone: true }),
+  },
+  (table) => [
+    uniqueIndex('password_recoveries_token_unique').on(table.tokenHash),
+    index('password_recoveries_account_idx').on(table.accountId),
+    index('password_recoveries_expiry_idx').on(table.expiresAt),
+    check('password_recoveries_hash_format', sql`${table.tokenHash} ~ '^[0-9a-f]{64}$'`),
+    check(
+      'password_recoveries_email_trimmed',
+      sql`${table.email} <> '' AND ${table.email} !~ '^[[:space:]]|[[:space:]]$'`,
+    ),
+    check('password_recoveries_expiry', sql`${table.expiresAt} > ${table.createdAt}`),
+    check(
+      'password_recoveries_consumed',
+      sql`${table.consumedAt} IS NULL OR ${table.consumedAt} >= ${table.createdAt}`,
+    ),
+    check(
+      'password_recoveries_revoked',
+      sql`${table.revokedAt} IS NULL OR ${table.revokedAt} >= ${table.createdAt}`,
+    ),
+  ],
+);
+
+export const passwordRecoveryMailOutbox = pgTable(
+  'password_recovery_mail_outbox',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    recoveryId: uuid('recovery_id')
+      .notNull()
+      .references(() => passwordRecoveries.id, { onDelete: 'restrict' }),
+    encryptedPayload: text('encrypted_payload').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+    nextAttemptAt: timestamp('next_attempt_at', { withTimezone: true }).defaultNow().notNull(),
+    lockedUntil: timestamp('locked_until', { withTimezone: true }),
+    deliveredAt: timestamp('delivered_at', { withTimezone: true }),
+    attempts: integer('attempts').default(0).notNull(),
+  },
+  (table) => [
+    uniqueIndex('password_recovery_mail_outbox_recovery_unique').on(table.recoveryId),
+    index('password_recovery_mail_outbox_pending_idx')
+      .on(table.nextAttemptAt)
+      .where(sql`${table.deliveredAt} IS NULL`),
+    check('password_recovery_mail_outbox_attempts_nonnegative', sql`${table.attempts} >= 0`),
+    check('password_recovery_mail_outbox_payload_nonempty', sql`length(${table.encryptedPayload}) > 0`),
+  ],
+);
+
 export const sessions = pgTable(
   'sessions',
   {

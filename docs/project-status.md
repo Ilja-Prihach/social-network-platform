@@ -1,6 +1,6 @@
 # Состояние проекта
 
-Обновлено: 2026-12-24. UI-09 перепланирован по уточнению владельца: полная reference feed с tabs/search/recommendations/tags7days и реальными действиями. Предварительные UI-only commits — основа, результат не принят. Новый backend/schema/API design ожидает архитектурного согласования до кода. По отдельному запросу в local DB уже созданы и проверены15demo profiles/45posts/60images/285likes/135comments и взаимные подписки сprofile3. Cover profile заведён отдельной карточкой. [Единственный план](../openspec/changes/web-feed-viewer-layout/tasks.md).
+Обновлено: 2026-12-25. PR54 ленты вмержен по сообщению владельца, CI исправления 69d07c6 прошёл. Обложка профиля отложена. Текущая задача — первый этап сброса забытого пароля, ветка `feat/password-recovery`: согласован план, подготовлены schema/миграция0028 и тест ограничений. Собственных recovery endpoints и доставки пока нет, локальная рабочая БД не менялась. [Единственный план](../openspec/changes/restore-password-recovery/tasks.md).
 
 Уточнение UI-06: владелец согласовал единый composer по референсу. Новый незакоммиченный diff реализует основной экран и вход в photo editor; ESLint3 PASS. Все4findings исправлены после согласования24.12: подтверждение замены черновиком, DOM/tab order, CSS specificity и token. Адресные ESLint/Stylelint/OpenSpec и новая web build PASS; визуальное сравнение нового композера и ручная приёмка ещё не подтверждены. Подробности — verification-history.
 

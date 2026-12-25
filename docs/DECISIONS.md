@@ -435,3 +435,9 @@ UI09 saved: отдельное owner-only membership без изменения �
 UI09 actual screenshot follow-up25.12:6CDPснимков подтвердили themes и innerWidth360/768/1440 без root overflow; nativeauthenticated1440 также снят. Найдены vertical compacttags/panelstretch, metadata row и bulky/unlocalized404counter. Владелец одобрил весь визуальный пакет доfix. Compact tagschips, feed-only UserBadge grid name/time уavatar сIntl locale, компактный локализованный count уtitle; старые variant/defaultcontrols сохранены. Counterbackend пришлось восстановить (прежнее предположение о существующем Nestendpoint было ошибкой).
 
 UI09 owner clarification25.12: Instagram-style общий счётчик означает отдельную жирную строку под actions. Переиспользован existing localized PostLikesSummary без имени liker; total не уменьшается на1 и виден при0. Никаких новых API/счётчиков share или изменений общей reference-композиции.
+
+## 2026-12-25: первый этап сброса забытого пароля
+
+Владелец согласовал восстановление через одноразовую ссылку30мин, повтор письма не чаще60сек и отзыв всех сессий после атомарной смены пароля. Смена известного пароля из настроек остаётся отдельным этапом. Ответ запроса нейтральный; используется доверенный серверный URL и действующая password policy регистрации. Опциональная CAPTCHA сохраняется с собственной серверной проверкой; при недостающей настройке — явная недоступность, не обход.
+
+Приняты отдельные password_recoveries и password_recovery_mail_outbox: текущая регистрационная очередь связана FK с email_verifications и не расширяется полиморфными ссылками. SMTP/config/проверенные crypto-примитивы переиспользуются следующими шагами. На текущем шаге подготовлена только schema/миграция0028 и проверка ограничений, endpoints/worker ещё не реализованы. [Design](../openspec/changes/restore-password-recovery/design.md), [tasks](../openspec/changes/restore-password-recovery/tasks.md).

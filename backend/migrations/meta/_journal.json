@@ -197,6 +197,13 @@
       "when": 1798144088001,
       "tag": "0027_saved_posts",
       "breakpoints": true
+    },
+    {
+      "idx": 28,
+      "version": "7",
+      "when": 1798209918123,
+      "tag": "0028_password_recovery",
+      "breakpoints": true
     }
   ]
 }
