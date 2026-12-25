@@ -39,7 +39,7 @@ export function validEmail(value: unknown): value is string {
   );
 }
 
-function validPassword(value: unknown): value is string {
+export function validPassword(value: unknown): value is string {
   return (
     typeof value === 'string' &&
     Buffer.byteLength(value, 'utf8') <= 1024 &&

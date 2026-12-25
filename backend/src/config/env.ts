@@ -9,6 +9,7 @@ export interface RegistrationConfig {
 }
 
 export interface AppConfig {
+  recoveryCaptcha?: { required: boolean; secret?: string; hostname?: string };
   push?: PushConfig;
   port: number;
   host: string;
@@ -123,6 +124,15 @@ export function readConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     port: Number(rawPort),
     host,
     databaseUrl: readDatabaseUrl(env),
+    ...(env.RECAPTCHA_SECRET_KEY || env.NEXT_PUBLIC_RECAPTCHA_SITE_KEY
+      ? {
+          recoveryCaptcha: {
+            required: true,
+            ...(env.RECAPTCHA_SECRET_KEY ? { secret: env.RECAPTCHA_SECRET_KEY } : {}),
+            ...(webOrigin ? { hostname: new URL(webOrigin).hostname } : {}),
+          },
+        }
+      : {}),
     postImagesDirectory: readPostImagesDirectory(env),
     ...(push ? { push } : {}),
     ...(registration ? { registration } : {}),
