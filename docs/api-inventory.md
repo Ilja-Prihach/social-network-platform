@@ -13,8 +13,8 @@
 | POST | `/api/auth/login` | `/api/v1/auth/login` |
 | POST | `/api/auth/logout` | `/api/v1/auth/logout` |
 | GET | `/api/auth/me` | `/api/v1/auth/me` |
-| POST | `/api/auth/new-password` | `/api/v1/auth/new-password` |
-| POST | `/api/auth/password-recovery` | `/api/v1/auth/password-recovery` |
+| POST | `/api/v1/auth/new-password` | `/api/v1/auth/new-password` (Nest напрямую) |
+| POST | `/api/v1/auth/password-recovery` | `/api/v1/auth/password-recovery` (Nest напрямую) |
 | POST | `/api/auth/registration` | `/api/v1/auth/registration` |
 | POST | `/api/auth/registration-confirmation` | `/api/v1/auth/registration-confirmation` |
 | POST | `/api/auth/registration-email-resending` | `/api/v1/auth/registration-email-resending` |
@@ -91,3 +91,5 @@ Socket.IO в `web/src/entities/notification/realtime/socketAdapter.ts` подк�
 | GET | `/api/v1/public-user` | SSR/PeopleCounter; exact visible `{totalCount}` безPII |
 
 Post DTO дополнен isSaved:boolean, guestfalse; detail/profile/browser readers передают и проверяют Expected-Viewer. SSR cookie forwarding и legacy numeric feed/all сохраняются. Подробные поля, privacy и проверки — [BFF](../BFF.md) и [история](verification-history.md).
+
+Восстановление пароля25.12: browser adapters переведены на same-origin Nest mutations с X-CSRF-Protection; две старые Next обёртки удалены. Итоговая проверка завершена, рабочий runtime обновлён; ручная приёмка впереди. Контракт и ограничения — [password recovery](features/password-recovery.md).

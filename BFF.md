@@ -512,3 +512,7 @@ UI09 visual follow-up25.12: диагностированы404legacyBFF и Nestpu
 ### UI09 local runtime25.12
 
 0027 применена локально после одной pg_dump backup с проверкой реального восстановления во временную БД; прежние accounts/posts/images/likes/comments/follows counts сохранены. Последние backend/web сборки успешны, процессы74781/74872 актуальны с прежними mail/VAPID/storage. Read-only same-origin smoke feed/tags/recommendations/search200, saved/auth/me401guest, feed/search/favorites pages200; public-user200{totalCount:19}. Legacy BFF для public-user сохранён без правок, текущие consumers направлены в Nest. Production не изменялся, ручная приёмка владельца впереди.
+
+## Password recovery migration (in progress, 25.12)
+
+Agreed replacements: POST `/api/v1/auth/password-recovery` `{email,locale?,recaptcha?}` and `/api/v1/auth/new-password` `{newPassword,recoveryCode}`. Both require trusted Origin, JSON and X-CSRF-Protection:1, no-store. Request returns neutral204; completion returns204 or400 INVALID_RECOVERY_CODE. TTL30min/cooldown60s; atomic consume/password change/all-session revoke. Local schema0028 applied after a verified restore backup; runtime updated. The recovery adapters now call these same-origin Nest mutations directly; only the two obsolete Next recovery handlers are removed. Shared BFF helpers and other unmigrated auth routes are retained. Targeted recovery/WS/SSE and web checks, production builds and local proxy HTTP smoke passed; owner acceptance was confirmed on26.12; individual devices and a live CAPTCHA provider were not separately verified.
