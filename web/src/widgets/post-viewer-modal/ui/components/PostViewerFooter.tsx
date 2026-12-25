@@ -68,7 +68,6 @@ export function PostViewerFooter({
   likePostLabel,
   sharePostLabel,
   savePostLabel,
-  likesUserName,
   addCommentPlaceholder,
   publishText,
 }: PostViewerFooterProps) {
@@ -155,7 +154,7 @@ export function PostViewerFooter({
             )}
             {likesCount !== null && (
               <p className={styles.likes}>
-                <PostLikesSummary count={likesCount} userName={likesUserName} />
+                <PostLikesSummary count={likesCount} />
               </p>
             )}
           </div>

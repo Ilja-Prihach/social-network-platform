@@ -219,9 +219,9 @@ export function FeedPostCard({ vm, onOpen, onHover, profileHref }: Props) {
           </div>
 
           <div className={s.body}>
-            {typeof like.likesCount === 'number' && like.likesCount > 0 && (
+            {typeof like.likesCount === 'number' && (
               <p className={s.likes}>
-                <PostLikesSummary count={like.likesCount} userName={like.likesUserName} />
+                <PostLikesSummary count={like.likesCount} />
               </p>
             )}
 

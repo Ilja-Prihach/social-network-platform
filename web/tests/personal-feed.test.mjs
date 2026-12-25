@@ -834,3 +834,51 @@ test('visible user count uses the same-origin Nest read contract', async () => {
   assert.equal(h.calls[0].path, '/api/v1/public-user');
   h.client.clear();
 });
+
+test('viewer shows an explicit total below the actions, even when liker names exist', () => {
+  const h = harness();
+  h.mocks.react = React;
+  h.mocks['next-intlayer'].useDictionary = () => new Proxy({}, { get: (_target, key) => ({ value: { countOne: '{count} like', countFew: '{count} likes', countOther: '{count} likes', named: 'Liked by {name}', namedOne: 'Liked by {name} and {count} other', namedFew: 'Liked by {name} and {count} others', namedOther: 'Liked by {name} and {count} others' }[key] ?? key }) });
+  h.mocks['@/entities/post'].PostLikesSummary = h.load('entities/post/ui/PostLikesSummary.tsx').PostLikesSummary;
+  const { PostViewerFooter } = h.load('widgets/post-viewer-modal/ui/components/PostViewerFooter.tsx');
+  const props = {
+    commentDraft: '', onCommentChange() {}, onCommentSubmit() {}, canComment: false,
+    commentError: null, isAuthPending: false, isEditMode: false, isActionPending: false,
+    likeIconId: 'heart-outline', isLiked: false, isLikePending: false, onLike() {},
+    onShare() {}, onSave() {}, isSaved: false, isSavePending: false,
+    likesAvatars: [], createdAtLabel: '', onSaveChanges() {}, saveChangesText: 'Save',
+    likePostLabel: 'Like', sharePostLabel: 'Share', savePostLabel: 'Save',
+    likesUserName: 'Author', addCommentPlaceholder: 'Comment', publishText: 'Publish',
+  };
+  for (const count of [124, 125, 0]) {
+    const html = renderToStaticMarkup(React.createElement(PostViewerFooter, { ...props, likesCount: count }));
+    assert.match(html, new RegExp(`<p[^>]*><strong>${count}</strong> likes</p>`));
+    assert.ok(html.includes('aria-label="Like"'));
+  }
+  h.client.clear();
+});
+
+
+test('feed card shows the full total like Instagram, not remaining named likers', () => {
+  const h = harness({ me: null });
+  h.mocks.react = React;
+  h.mocks['next-intlayer'].useDictionary = () => new Proxy({}, { get: (_target, key) => ({ value: { countOne: '{count} like', countFew: '{count} likes', countOther: '{count} likes', named: 'Liked by {name}', namedOne: 'Liked by {name} and {count} other', namedFew: 'Liked by {name} and {count} others', namedOther: 'Liked by {name} and {count} others' }[key] ?? key }) });
+  h.mocks['@/entities/post'].PostLikesSummary = h.load('entities/post/ui/PostLikesSummary.tsx').PostLikesSummary;
+  h.mocks['@/entities/user'] = { UserBadge: () => null };
+  h.mocks['@/entities/post/ui/PostMediaCarousel'] = { PostMediaCarousel: () => null };
+  h.mocks['@/features/post/toggle-text'] = { PostText: () => null };
+  h.mocks['@/features/auth/model/useMe'] = { useMe: () => ({ data: null, isPending: false }) };
+  h.mocks['@/features/post/post-comments'] = { usePostComments: () => ({ count: 0, draft: '', canSubmit: false, error: null, submit() {}, onChange() {} }) };
+  h.mocks['@/features/post/post-actions'] = {
+    ...h.load('features/post/post-actions/model/usePostLike.ts'),
+    ...h.load('features/post/post-actions/model/usePostSaveShare.ts'),
+    usePostViewerActions: () => ({ menuItems: [], isActionPending: false, isEditMode: false, descriptionDraft: '', descriptionForView: '', setDescriptionDraft() {}, handleSaveChanges() {}, handleRequestExitEditMode() {} }),
+  };
+  const { FeedPostCard } = h.load('widgets/post-card/ui/FeedPostCard.tsx');
+  for (const count of [124, 125, 0]) {
+    const vm = h.mocks['@/widgets/post-card'].mapPublicPostsToPostCardVM([{ ...dto(4), likesCount: count, likesUserName: 'FirstLiker' }])[0];
+    const html = renderToStaticMarkup(React.createElement(FeedPostCard, { vm }));
+    assert.match(html, new RegExp(`<p[^>]*><strong>${count}</strong> likes</p>`));
+  }
+  h.client.clear();
+});
