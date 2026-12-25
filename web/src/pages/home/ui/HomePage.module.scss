@@ -206,6 +206,17 @@
   overflow-wrap: anywhere;
 }
 
+@media (width > 1100px) {
+  .layout > aside {
+    position: sticky;
+    top: calc(var(--header-h, 72px) + 16px);
+    max-height: calc(100dvh - var(--header-h, 72px) - 32px);
+    overflow-y: auto;
+    overscroll-behavior-y: contain;
+    scrollbar-width: thin;
+  }
+}
+
 @media (width <= 1100px) {
   .content {
     max-width: 640px;

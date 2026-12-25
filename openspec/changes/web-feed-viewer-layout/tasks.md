@@ -50,3 +50,7 @@
 ## 7. Owner clarification25.12 — Instagram likes total
 
 - [x] 7.1 Показать полный likesCount отдельной жирной строкой под actions в feed/viewer, включая0, не заменяя его namedsummary «и ещёN». API/mutations прежние. Проверки: real-component regression124/125/0 сlikername, scopedlint/style, affectedwebbuild и снимок изменённого блока; backend не повторять.
+
+## 8. Owner follow-up25.12 — sticky discovery sidebar
+
+- [x] 8.1 Закрепить desktop sidebar рекомендаций/тегов при прокрутке posts, с offset существующей шапки и внутренним scroll на коротком viewport; compact layout сохранить. Проверки: CSS-only scopedStylelint1PASS, фактическийscroll900px на1440×1100/600 — aside.top88px в обоих случаях, shortpanel496px и последнийtagдоступен; diffcheckPASS. Runtime актуален черезHMR, appbuild/backendtests/restart не нужны.

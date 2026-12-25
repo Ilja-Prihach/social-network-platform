@@ -9,6 +9,10 @@
 ### Requirement: Complete reference layout
 Desktop SHALL показывать header/search, tabs, карточки main и sidebar recommendations/tags. Compact SHALL сохранять доступ к этим блокам, без помещения sidebar после бесконечного списка. Real data/actions SHALL не подменяться mock controls.
 
+#### Scenario: Persistent desktop discovery access
+- **WHEN** пользователь прокручивает посты при ширине больше1100px
+- **THEN** sidebar рекомендаций/тегов остаётся под шапкой; при коротком viewport его внутренний scroll сохраняет доступ ко всем контролам, не перекрывая шапку и main
+
 #### Scenario: Desktop and compact
 - **WHEN** пользователь открывает feed на1440 либо360/768 в light/dark/RTL
 - **THEN** все блоки reference доступны, source/state guards сохранены, layout не расширяет viewport и focus виден
