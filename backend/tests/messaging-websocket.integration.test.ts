@@ -47,15 +47,23 @@ test('messaging WebSocket authenticates before frames and scopes ephemeral event
   const hidden = new Set([99]);
   const received: { actorId: string; ids: string[]; read: boolean }[] = [];
   let authBarrier: Promise<void> | undefined;
+  let afterSnapshot: (() => Promise<void>) | undefined;
+  const revocations = new Map<string, Set<() => void>>();
   let storageFailure = false;
   let appClosed = false;
   const events = new MessagingEventsService();
   const sessions = {
+    subscribeRevocation(actorId: string, listener: () => void) {
+      const group = revocations.get(actorId) ?? new Set<() => void>();
+      group.add(listener); revocations.set(actorId, group);
+      return () => {group.delete(listener);if (!group.size) revocations.delete(actorId);};
+    },
     async me(secret?: string) {
       await authBarrier;
       const actor = actors.find((item) => item.secret === secret);
       if (!actor || revoked.has(actor.secret))
         throw new PublicHttpError(401, 'UNAUTHENTICATED', 'Authentication is required');
+      await afterSnapshot?.();
       return actor;
     },
   };
@@ -133,6 +141,24 @@ test('messaging WebSocket authenticates before frames and scopes ephemeral event
         socket.disconnect();
       }
       assert.deepEqual(received, []);
+    });
+    await t.test('reset during the final authentication read prevents a stale connection', async () => {
+      let snapshot!: () => void, release!: () => void;
+      const reached = new Promise<void>(done => {snapshot = done;});
+      const gate = new Promise<void>(done => {release = done;});
+      afterSnapshot = async () => {snapshot(); await gate;};
+      const socket = client(actors[0]);
+      const rejected = next<Error>(socket, 'connect_error');
+      socket.connect();
+      try {
+        await reached;
+        revoked.add(actors[0].secret);
+        for (const listener of [...(revocations.get(actors[0].userId) ?? [])]) listener();
+        release();
+        await rejected;
+        assert.deepEqual(frames.get(socket), []);
+        assert.equal(revocations.has(actors[0].userId), false);
+      } finally {release();afterSnapshot = undefined;revoked.delete(actors[0].secret);socket.disconnect();}
     });
     await t.test('asynchronous authentication cannot dispatch early buffered frames', async () => {
       let release!: () => void;

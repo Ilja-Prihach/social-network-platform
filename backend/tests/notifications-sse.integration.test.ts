@@ -351,10 +351,11 @@ test('heartbeat stays below the proxy idle budget and still closes revoked sessi
     if (revoked) throw new PublicHttpError(401, 'UNAUTHENTICATED', 'Authentication required');
   }, abort.signal).subscribe({ next: event => frames.push(event), complete: () => { closed = true; } });
   try {
+    await Promise.resolve();
     t.mock.timers.tick(15000);
     await Promise.resolve(); await Promise.resolve();
     assert.deepEqual(frames[1], { comment: 'keep-alive' }, 'a live comment precedes the 30s proxy deadline');
-    assert.equal(checks, 1);
+    assert.equal(checks, 2);
     revoked = true;
     t.mock.timers.tick(15000);
     await Promise.resolve(); await Promise.resolve();
@@ -364,4 +365,18 @@ test('heartbeat stays below the proxy idle budget and still closes revoked sessi
     await Promise.resolve();
     assert.equal(checks, stoppedAt, 'closed stream releases its heartbeat');
   } finally { subscription.unsubscribe(); abort.abort(); events.beforeApplicationShutdown(); }
+});
+
+
+test('stream registration revalidates before emitting ready or private hints', async () => {
+  const events=new NotificationEventsService();const abort=new AbortController();
+  const frames:unknown[]=[];let closed=false, release!:()=>void;
+  const gate=new Promise<void>(done=>{release=done;});
+  const stream=events.open('reset-race',async()=>{await gate;},abort.signal).subscribe({next:event=>frames.push(event),complete:()=>{closed=true;}});
+  events.changed('reset-race',1);assert.equal(frames.length,0);
+  events.closeAccount('reset-race');release();await Promise.resolve();await Promise.resolve();
+  assert.equal(closed,true);assert.equal(frames.length,0);stream.unsubscribe();
+  const rejected=events.open('already-revoked',async()=>{throw new Error('test revoked');},abort.signal).subscribe({next:event=>frames.push(event)});
+  await Promise.resolve();await Promise.resolve();assert.equal(frames.length,0);assert.equal(rejected.closed,true);
+  abort.abort();events.beforeApplicationShutdown();
 });

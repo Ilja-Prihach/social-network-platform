@@ -35,12 +35,15 @@ export class NotificationEventsService implements BeforeApplicationShutdown {
     let timer: ReturnType<typeof setInterval> | undefined;
     let closed = false;
     let checking = false;
+    let ready = false;
     const connection: Connection = {
-      changed: (notificationId) =>
+      changed: (notificationId) => {
+        if (!ready || closed) return;
         subscriber?.next({
           type: 'changed',
           data: notificationId === undefined ? {} : { notificationId },
-        }),
+        });
+      },
       close: () => {
         if (closed) return;
         closed = true;
@@ -63,23 +66,31 @@ export class NotificationEventsService implements BeforeApplicationShutdown {
         return;
       }
       subscriber = sink;
-      timer = setInterval(() => {
-        if (checking || closed) return;
-        checking = true;
-        void verifySession()
-          .then(
-            () => {
-              if (!closed) sink.next({ comment: 'keep-alive' });
-            },
-            () => connection.close(),
-          )
-          .finally(() => {
-            checking = false;
-          });
-      // Stay safely below the web proxy's 30-second idle timeout.
-      }, 15_000);
-      timer.unref();
-      sink.next({ type: 'ready', data: {}, retry: 5000 });
+      // Registration precedes this final read; no events leave before it succeeds.
+      void verifySession().then(
+        () => {
+          if (closed) return;
+          ready = true;
+          sink.next({ type: 'ready', data: {}, retry: 5000 });
+          timer = setInterval(() => {
+            if (checking || closed) return;
+            checking = true;
+            void verifySession()
+              .then(
+                () => {
+                  if (!closed) sink.next({ comment: 'keep-alive' });
+                },
+                () => connection.close(),
+              )
+              .finally(() => {
+                checking = false;
+              });
+            // Stay safely below the web proxy's 30-second idle timeout.
+          }, 15_000);
+          timer.unref();
+        },
+        () => connection.close(),
+      );
       return connection.close;
     });
   }
@@ -87,6 +98,10 @@ export class NotificationEventsService implements BeforeApplicationShutdown {
   changed(accountId: string, notificationId?: number): void {
     for (const connection of this.connections.get(accountId) ?? [])
       connection.changed(notificationId);
+  }
+
+  closeAccount(accountId: string): void {
+    for (const connection of [...(this.connections.get(accountId) ?? [])]) connection.close();
   }
 
   beforeApplicationShutdown(): void {
