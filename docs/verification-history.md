@@ -1200,3 +1200,7 @@ Production backend build PASS (/private/tmp/statistics-backend-build.log); web b
 ### PR56: согласованное исправление CI26.12
 
 Первый CI run51959988787 упал на web lint: три новых mjs harness использовали локальное имя module, запрещённое @next/next/no-assign-module-variable; variant не использовался. После показа единого P2 пакета владелец ответил «да исправляй». Исправлены только локальные имена loadedModule/_variant в statistics-page/query/summary tests; VM ключ module сохранён. Адресный ESLint3 PASS, затронутые Node tests8/8 PASS; повтор оправдан изменением harness. Код приложения/CI rules не менялись, успешные production builds/SQL/HTTP/API проверки не повторялись, runtime не перезапускался.
+
+### Регистрация: прямые browser adapters26.12
+
+После согласования main обновлён до1efc412, создана refactor/registration-direct-api; merge PR56 повторно не проверялся. План ea9f646. Новый real adapters/baseApi+fakefetch test сначала RED1 на старом URL (остальные3совместимости уже PASS), затем после смены3URL GREEN4/4. Проверены same-origin direct URLs, точные JSON/method/content-type,202 и пустой204, прежние field/409username errors и UI mapping,400confirmation/429/503/network без hidden retries/token refresh. Browser storage globals в harness отсутствуют; backend session purity основана на неизменённом существующем backend и успешном CI51960331221. Scoped ESLint3 включает оба TS и новый mjs, PASS. Общая backend логика не менялась; backend tests/full suites/build/runtime не повторялись. Три handlers удаляются следующим focused step.
