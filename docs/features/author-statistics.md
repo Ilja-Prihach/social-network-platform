@@ -1,6 +1,6 @@
 # Статистика автора
 
-Статус26.12: согласован V1, в `feat/author-statistics` реализованы SQL-сервис и приватный HTTP endpoint с тестами. Типизированный web API и отдельный компонент карточек готовы; подключение страницы — следующий этап; существующая StatisticsPage пока остаётся заглушкой, рабочий runtime ещё не обновлялся.
+Статус26.12: согласованный V1 реализован в feat/author-statistics: SQL-сервис, приватный endpoint, typed web API, actor-scoped query и StatisticsPage с четырьмя карточками/состояниями в6локалях. Независимый итоговый review, production сборки и обновление localhost ещё впереди; ручная приёмка владельцем не выполнена.
 
 ## Точные значения
 
@@ -21,16 +21,20 @@
 
 `backend/tests/statistics-query.integration.test.ts` проверяет нули, пример без fan-out, видимость, unlike, soft-delete/reply, каскад post delete и unfollow на изолированной PostgreSQL базе. Рабочая БД и runtime этим шагом не меняются, миграции не нужны.
 
-Далее: подключение карточек к странице со loading/zero/error/retry и защитой смены аккаунта. [Единый план](../../openspec/changes/restore-author-statistics/tasks.md); фактические результаты — [verification-history](../verification-history.md).
+Страница подключена; итоговые review/build/runtime и ручная приёмка ещё впереди. [Единый план](../../openspec/changes/restore-author-statistics/tasks.md); фактические результаты — [verification-history](../verification-history.md).
 
 ## Приватный HTTP-контракт
 
 `GET /api/v1/statistics` получает автора только через SessionsService.me и HttpOnly session cookie. Query-параметры, включая ownerId, отклоняются400; несовпадающий X-Expected-Viewer —409 VIEWER_MISMATCH. Гость/отозванная/истёкшая сессия/недопущенный аккаунт —401, отсутствующий session origin —503. Успех возвращает ровно четыре поля таблицы выше. private,no-store и nosniff устанавливаются до проверок, включая ошибки. GET не создаёт и не продлевает сессию. `statistics-http.integration.test.ts` проверяет этот контракт на изолированной базе; нового Next handler нет.
 
-Клиентский `getAuthorStatistics(viewerId, signal?)` экспортирован из entities/statistics. Он вызывает same-origin GET через существующий baseApi, передаёт X-Expected-Viewer/AbortSignal и принимает только exact4fieldDTO с неотрицательными безопасными целыми числами. Некорректный ответ отклоняется без zero fallback, структурированные HTTP-ошибки и отмена сохраняются. `web/tests/author-statistics.test.mjs` проверяет adapter вместе с настоящим baseApi и подменённым fetch; StatisticsPage пока его не вызывает.
+Клиентский `getAuthorStatistics(viewerId, signal?)` экспортирован из entities/statistics. Он вызывает same-origin GET через существующий baseApi, передаёт X-Expected-Viewer/AbortSignal и принимает только exact4fieldDTO с неотрицательными безопасными целыми числами. Некорректный ответ отклоняется без zero fallback, структурированные HTTP-ошибки и отмена сохраняются. `web/tests/author-statistics.test.mjs` проверяет adapter вместе с настоящим baseApi и подменённым fetch; StatisticsPage вызывает его через useAuthorStatistics после определения actor.
 
 ## Компонент карточек
 
-`StatisticsSummary` в page-layer получает готовый AuthorStatistics, переведённые подписи и locale. Он выводит четыре пары название/значение через dl/dt/dd, форматирует полные числа с Intl.NumberFormat и изолирует их направление через bdi. Нули видимы; декоративные существующие иконки скрыты от accessibility tree. В statistics.content.ts есть подписи для en/ru/fr/es/it/he. Сетка4колонки, при ширине viewport≤1000px —2, ≤600px —1; minmax/min-width и перенос длинного текста ограничивают переполнение. Поверхность, граница и текст используют существующие semantic theme tokens. Компонент не загружает данные и пока не подключён к StatisticsPage. Визуальная приёмка desktop/mobile/themes/RTL остаётся за владельцем после подключения страницы.
+`StatisticsSummary` в page-layer получает готовый AuthorStatistics, переведённые подписи и locale. Он выводит четыре пары название/значение через dl/dt/dd, форматирует полные числа с Intl.NumberFormat и изолирует их направление через bdi. Нули видимы; декоративные существующие иконки скрыты от accessibility tree. В statistics.content.ts есть подписи для en/ru/fr/es/it/he. Сетка4колонки, при ширине viewport≤1000px —2, ≤600px —1; minmax/min-width и перенос длинного текста ограничивают переполнение. Поверхность, граница и текст используют существующие semantic theme tokens. Компонент получает данные от StatisticsPage через useAuthorStatistics и сам не загружает их. Визуальная приёмка desktop/mobile/themes/RTL остаётся за владельцем после подключения страницы.
 
-Промежуточный шаг3.3: page model `useAuthorStatistics(viewerId)` использует query key `[author-statistics,viewerId]`, сигнал отмены и проверку текущего me до/после HTTP. Cleanup отменяет запрос; при другом actor удаляет прежний кеш, а gcTime0 очищает неиспользуемый. 401/409 инвалидируют me только для ещё текущего actor; прочие ошибки сохраняются. Модель готова, StatisticsPage пока её не использует.
+Промежуточный шаг3.3: page model `useAuthorStatistics(viewerId)` использует query key `[author-statistics,viewerId]`, сигнал отмены и проверку текущего me до/после HTTP. Cleanup отменяет запрос; при другом actor удаляет прежний кеш, а gcTime0 очищает неиспользуемый. 401/409 инвалидируют me только для ещё текущего actor; прочие ошибки сохраняются. Модель подключена к StatisticsPage.
+
+## Состояния страницы
+
+До определения me показывается загрузка, при me=null — вход. Ошибка проверки me, включая ошибку с сохранённым actor, показывает повтор проверки без подмены на guest и без вызова stats. Authenticated results remount по userId; query loading, реальные нули, error/retry и refresh различимы. Во время запроса refresh недоступен. Успешные итоги сохраняются при обновлении, но скрываются при ошибке; ошибка не заменяется нулями. Заголовок/пояснение/состояния переведены в6локалях; metadata больше не placeholder.

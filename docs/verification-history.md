@@ -1180,3 +1180,7 @@ TDD HTTP: scoped compile PASS, Node RED404 при отсутствующем м�
 ### Статистика автора: тексты экрана26.12
 
 Добавлены заголовок, пояснение и тексты loading/refresh/error/retry/identity/guest для6локалей; metadata больше не описывает stub. Scoped ESLint2 PASS. Render summary2/2 повторён адресно, потому что словарь расширен: тест выбирает только4metric keys; поведение карточек сохранено. Page/state integration следующим commit, остальные green suites не повторялись.
+
+### Статистика автора: page integration26.12
+
+Test-first render RED3 на прежнем placeholder → GREEN3 на реальной StatisticsPage/Summary/Dictionary с подменой auth/query hook boundaries и Button. Проверены identity loading/guest/no stats request, transient identity error с/без cached me и retry без logout, успешные4нуля/refresh/pending disabled и aria-busy, viewerB forwarding, initial stats loading и failed refresh без cached totals с retry. Scoped ESLint1/Stylelint1 PASS. Query lifecycle3/3 переиспользован: код модели не менялся. Page107+SCSS53+test100=260строк (новый полезный сценарий вместе с тестами; model и80строк локализации уже вынесены в отдельные commits). Без full suites/browser/schema/runtime, independent review и production сборки — следующие этапы.
