@@ -32,3 +32,5 @@
 ## Компонент карточек
 
 `StatisticsSummary` в page-layer получает готовый AuthorStatistics, переведённые подписи и locale. Он выводит четыре пары название/значение через dl/dt/dd, форматирует полные числа с Intl.NumberFormat и изолирует их направление через bdi. Нули видимы; декоративные существующие иконки скрыты от accessibility tree. В statistics.content.ts есть подписи для en/ru/fr/es/it/he. Сетка4колонки, при ширине viewport≤1000px —2, ≤600px —1; minmax/min-width и перенос длинного текста ограничивают переполнение. Поверхность, граница и текст используют существующие semantic theme tokens. Компонент не загружает данные и пока не подключён к StatisticsPage. Визуальная приёмка desktop/mobile/themes/RTL остаётся за владельцем после подключения страницы.
+
+Промежуточный шаг3.3: page model `useAuthorStatistics(viewerId)` использует query key `[author-statistics,viewerId]`, сигнал отмены и проверку текущего me до/после HTTP. Cleanup отменяет запрос; при другом actor удаляет прежний кеш, а gcTime0 очищает неиспользуемый. 401/409 инвалидируют me только для ещё текущего actor; прочие ошибки сохраняются. Модель готова, StatisticsPage пока её не использует.

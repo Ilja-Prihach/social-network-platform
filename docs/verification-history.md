@@ -1172,3 +1172,7 @@ TDD HTTP: scoped compile PASS, Node RED404 при отсутствующем м�
 ### Статистика автора: чистый компонент карточек26.12
 
 Шаг3.2 по «делай»: StatisticsSummary/SCSS и statistics.content.ts с4подписями в6локалях. Render2/2 PASS на настоящих TSX/ReactDOMServer: успешные нули, четыре semantic пары, декоративные иконки, соответствие подписей значениям и locale formatting en/ru/fr/es/it/he. Подменены только SCSS module и t как контейнер переводов; реальный Icon используется. Scoped ESLint2 и Stylelint1 PASS; прежние warnings boundaries конфигурации не менялись. Код компонента38+SCSS53+тест65=156строк, словарь41строка отдельно (всего197). Проверки SQL6/HTTP6/API5 не повторялись. Полная production сборка, independent feature review и ручная визуальная приёмка отложены до подключения страницы. Runtime, схема, зависимости и env не менялись; браузерная автоматизация не запускалась.
+
+### Статистика автора: actor query26.12
+
+Узкий model шаг3.3: Node RED3 (отсутствующий module) → GREEN3 с реальными QueryClient/QueryObserver. Проверены успешные нули/refresh/error503/retry, сохранение me при503, A→B/guest с abort/cache removal/неотменяемым поздним ответом,401/409 invalidate me и отсутствие запроса для устаревшего actor. Подменены только React hook boundary и HTTP adapter; scoped ESLint1 PASS. Ранее успешные suites не повторялись. Полная page integration, independent review/build/runtime ещё впереди.
