@@ -1,6 +1,6 @@
 # Статистика автора
 
-Статус26.12: согласованный V1 реализован в feat/author-statistics: SQL-сервис, приватный endpoint, typed web API, actor-scoped query и StatisticsPage с четырьмя карточками/состояниями в6локалях. Независимый итоговый review выполнен: функциональных P1/P2 не найдено, одна P3 в current-state документах показана владельцу и исправлена после ответа. Production сборки прошли, localhost обновлён; ручная приёмка владельцем не выполнена.
+Статус26.12: согласованный V1 реализован в feat/author-statistics: SQL-сервис, приватный endpoint, typed web API, actor-scoped query и StatisticsPage с четырьмя карточками/состояниями в6локалях. Независимый итоговый review выполнен: функциональных P1/P2 не найдено, одна P3 в current-state документах показана владельцу и исправлена после ответа. Production сборки прошли, localhost обновлён; ручная приёмка подтверждена владельцем26.12 («да все окей открывай пр»). Отдельные устройства/themes/RTL не перечислены как проверенные.
 
 ## Точные значения
 
@@ -21,7 +21,7 @@
 
 `backend/tests/statistics-query.integration.test.ts` проверяет нули, пример без fan-out, видимость, unlike, soft-delete/reply, каскад post delete и unfollow на изолированной PostgreSQL базе. Рабочая БД и runtime этим шагом не меняются, миграции не нужны.
 
-Страница подключена; review/build/runtime завершены, ручная приёмка ещё впереди. [Единый план](../../openspec/changes/restore-author-statistics/tasks.md); фактические результаты — [verification-history](../verification-history.md).
+Страница подключена; review/build/runtime завершены, владелец подтвердил ручную приёмку26.12. [Единый план](../../openspec/changes/restore-author-statistics/tasks.md); фактические результаты — [verification-history](../verification-history.md).
 
 ## Приватный HTTP-контракт
 
@@ -41,4 +41,4 @@
 
 ## Локальная приёмка
 
-Открой http://localhost:3000/ru/statistics после входа. Сверь4итога своего аккаунта, обновление/нули и смену аккаунта/выход. Проверь сетку desktop/mobile и обе темы/RTL. Гостевой API отдаёт401 с private,no-store через web proxy и напрямую; маршрут экрана отвечает200. Browser automation не запускалась, настоящий React StrictMode/cleanup интеграционно не проверен. Push/PR и ручная приёмка — отдельные действия владельца.
+Открой http://localhost:3000/ru/statistics после входа. Сверь4итога своего аккаунта, обновление/нули и смену аккаунта/выход. Проверь сетку desktop/mobile и обе темы/RTL. Гостевой API отдаёт401 с private,no-store через web proxy и напрямую; маршрут экрана отвечает200. Browser automation не запускалась, настоящий React StrictMode/cleanup интеграционно не проверен. Ручная приёмка подтверждена общим ответом владельца26.12, без отдельного перечня проверенных устройств/themes/RTL. Push и открытие PR разрешены тем же ответом; merge/archive — отдельно.
