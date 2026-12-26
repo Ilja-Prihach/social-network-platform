@@ -1,6 +1,6 @@
 # Статистика автора
 
-Статус26.12: согласован V1, в `feat/author-statistics` реализованы SQL-сервис и приватный HTTP endpoint с тестами. Типизированный web API готов, подключение карточек/страницы — следующие этапы; существующая StatisticsPage пока остаётся заглушкой, рабочий runtime ещё не обновлялся.
+Статус26.12: согласован V1, в `feat/author-statistics` реализованы SQL-сервис и приватный HTTP endpoint с тестами. Типизированный web API и отдельный компонент карточек готовы; подключение страницы — следующий этап; существующая StatisticsPage пока остаётся заглушкой, рабочий runtime ещё не обновлялся.
 
 ## Точные значения
 
@@ -15,16 +15,20 @@
 
 Пример:2поста/3подписчика/3лайка/3комментария дают2/3/3/3, даже если2лайка и3комментария относятся к одному посту. Отмена действия и удаление поста уменьшают текущие итоги. Чужие посты и взаимодействия к ним исключены.
 
-`StatisticsService.getForAuthor(accountId)` выполняет один SELECT с четырьмя независимыми агрегатами в одном snapshot. Он получает доверенный accountId от будущего HTTP-слоя; сам сервис не является публичным API или проверкой сессии. Идентификаторы/списки людей не входят в DTO.
+`StatisticsService.getForAuthor(accountId)` выполняет один SELECT с четырьмя независимыми агрегатами в одном snapshot. Он получает доверенный accountId от HTTP-слоя после проверки сессии; сам сервис не является публичным API или проверкой сессии. Идентификаторы/списки людей не входят в DTO.
 
 ## Проверка и следующие шаги
 
 `backend/tests/statistics-query.integration.test.ts` проверяет нули, пример без fan-out, видимость, unlike, soft-delete/reply, каскад post delete и unfollow на изолированной PostgreSQL базе. Рабочая БД и runtime этим шагом не меняются, миграции не нужны.
 
-Далее: четыре адаптивные карточки со loading/zero/error/retry и защитой смены аккаунта. [Единый план](../../openspec/changes/restore-author-statistics/tasks.md); фактические результаты — [verification-history](../verification-history.md).
+Далее: подключение карточек к странице со loading/zero/error/retry и защитой смены аккаунта. [Единый план](../../openspec/changes/restore-author-statistics/tasks.md); фактические результаты — [verification-history](../verification-history.md).
 
 ## Приватный HTTP-контракт
 
 `GET /api/v1/statistics` получает автора только через SessionsService.me и HttpOnly session cookie. Query-параметры, включая ownerId, отклоняются400; несовпадающий X-Expected-Viewer —409 VIEWER_MISMATCH. Гость/отозванная/истёкшая сессия/недопущенный аккаунт —401, отсутствующий session origin —503. Успех возвращает ровно четыре поля таблицы выше. private,no-store и nosniff устанавливаются до проверок, включая ошибки. GET не создаёт и не продлевает сессию. `statistics-http.integration.test.ts` проверяет этот контракт на изолированной базе; нового Next handler нет.
 
 Клиентский `getAuthorStatistics(viewerId, signal?)` экспортирован из entities/statistics. Он вызывает same-origin GET через существующий baseApi, передаёт X-Expected-Viewer/AbortSignal и принимает только exact4fieldDTO с неотрицательными безопасными целыми числами. Некорректный ответ отклоняется без zero fallback, структурированные HTTP-ошибки и отмена сохраняются. `web/tests/author-statistics.test.mjs` проверяет adapter вместе с настоящим baseApi и подменённым fetch; StatisticsPage пока его не вызывает.
+
+## Компонент карточек
+
+`StatisticsSummary` в page-layer получает готовый AuthorStatistics, переведённые подписи и locale. Он выводит четыре пары название/значение через dl/dt/dd, форматирует полные числа с Intl.NumberFormat и изолирует их направление через bdi. Нули видимы; декоративные существующие иконки скрыты от accessibility tree. В statistics.content.ts есть подписи для en/ru/fr/es/it/he. Сетка4колонки, при ширине viewport≤1000px —2, ≤600px —1; minmax/min-width и перенос длинного текста ограничивают переполнение. Поверхность, граница и текст используют существующие semantic theme tokens. Компонент не загружает данные и пока не подключён к StatisticsPage. Визуальная приёмка desktop/mobile/themes/RTL остаётся за владельцем после подключения страницы.
