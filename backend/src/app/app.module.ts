@@ -82,7 +82,7 @@ export class AppModule {
         HealthModule,
         NotificationEventsModule,
         DatabaseModule.register(config.databaseUrl),
-        IdentityModule.register(config.registration, config.webOrigin),
+        IdentityModule.register(config.registration, config.webOrigin, config.recoveryCaptcha),
         MulterModule.register({
           dest: join(directory, 'incoming'),
           limits: { fileSize: MAX_POST_IMAGE_BYTES, files: 10, fields: 0, parts: 10 },

@@ -1,6 +1,9 @@
 'use client';
 
 import { useState } from 'react';
+import { useDictionary as useFeedbackDictionary } from 'next-intlayer';
+import feedbackContent from '@/features/auth/forgot-password/password-recovery.content';
+import { recoveryErrorKey } from '@/entities/auth/api/recoveryErrors';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import styles from './createPassword.module.scss';
 import { CreatePasswordForm } from '@/features/auth/forgot-password/reset-password-form';
@@ -21,6 +24,7 @@ const getLocaleFromParams = (params: ReturnType<typeof useParams>) => {
 
 export function CreatePasswordWidget() {
   const content = useDictionary(createPasswordWidgetContent);
+  const feedback = useFeedbackDictionary(feedbackContent);
   const params = useParams();
   const locale = getLocaleFromParams(params);
   const searchParams = useSearchParams();
@@ -29,11 +33,17 @@ export function CreatePasswordWidget() {
   const recoveryCode = searchParams?.get('recoveryCode') ?? searchParams?.get('code') ?? undefined;
   const emailParam = searchParams?.get('email') ?? undefined;
 
-  const [isExpired, setIsExpired] = useState(!recoveryCode);
+  const [expiredCode, setExpiredCode] = useState<string>();
+  const isExpired = !recoveryCode || expiredCode === recoveryCode;
 
-  const { mutate } = useRecoverPassword();
+  const { mutate, isPending } = useRecoverPassword();
 
   const handleResend = () => {
+    if (isPending) return;
+    if (process.env.NEXT_PUBLIC_RECAPTCHA_SITE_KEY) {
+      router.push(`/${locale ?? 'en'}/forgot-password`);
+      return;
+    }
     const storedEmail =
       typeof window !== 'undefined'
         ? (window.localStorage.getItem(STORAGE_KEY) ?? undefined)
@@ -41,7 +51,7 @@ export function CreatePasswordWidget() {
     const email = emailParam ?? storedEmail;
 
     if (!email) {
-      router.push('/forgot-password');
+      router.push(`/${locale ?? 'en'}/forgot-password`);
       return;
     }
 
@@ -50,15 +60,15 @@ export function CreatePasswordWidget() {
       {
         onSuccess: () => {
           showModal({
-            title: content.modalTitle.value,
-            description: `${content.sentPrefix.value} ${email}`,
+            title: feedback.requestTitle.value,
+            description: feedback.requestAccepted.value,
             confirmText: content.ok.value,
           });
         },
         onError: (error) => {
           showModal({
             title: content.errorTitle.value,
-            description: (error as Error).message,
+            description: feedback[recoveryErrorKey(error)].value,
             confirmText: content.ok.value,
           });
         },
@@ -70,9 +80,13 @@ export function CreatePasswordWidget() {
     <section className={styles.page}>
       <div className={styles.container}>
         {isExpired ? (
-          <EmailVerificationExpired onResendAction={handleResend} />
+          <EmailVerificationExpired onResendAction={handleResend} isPending={isPending} />
         ) : (
-          <CreatePasswordForm recoveryCode={recoveryCode} onExpired={() => setIsExpired(true)} />
+          <CreatePasswordForm
+            key={recoveryCode}
+            recoveryCode={recoveryCode}
+            onExpired={() => setExpiredCode(recoveryCode)}
+          />
         )}
       </div>
     </section>

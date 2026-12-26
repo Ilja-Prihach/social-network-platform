@@ -1,3 +1,8 @@
+import { PasswordRecoveryController } from './password-recovery.controller';
+import { PasswordRecoveryService } from './password-recovery.service';
+import { RecoveryCaptcha, RECOVERY_CAPTCHA, type RecoveryCaptchaConfig } from './recovery-captcha';
+import { RecoveryTokens } from '../../infrastructure/mail/recovery-tokens';
+import { RecoveryMailWorker } from '../../infrastructure/mail/recovery-mail.worker';
 import { Module } from '@nestjs/common';
 import type { DynamicModule } from '@nestjs/common';
 import type { RegistrationConfig } from '../../config/env';
@@ -19,11 +24,20 @@ import { FollowsService } from '../follows/follows.service';
 
 @Module({})
 export class IdentityModule {
-  static register(config?: RegistrationConfig, webOrigin?: string): DynamicModule {
+  static register(
+    config?: RegistrationConfig,
+    webOrigin?: string,
+    recoveryCaptcha?: RecoveryCaptchaConfig,
+  ): DynamicModule {
     return {
       module: IdentityModule,
       imports: [NotificationEventsModule],
       providers: [
+        PasswordRecoveryService,
+        RecoveryCaptcha,
+        RecoveryTokens,
+        RecoveryMailWorker,
+        { provide: RECOVERY_CAPTCHA, useValue: recoveryCaptcha ?? { required: false } },
         AccountsRepository,
         PasswordHasher,
         RegistrationService,
@@ -36,7 +50,12 @@ export class IdentityModule {
         RegistrationLimiter,
         { provide: REGISTRATION_CONFIG, useValue: config ?? null },
       ],
-      controllers: [RegistrationController, SessionsController, ProfilesController],
+      controllers: [
+        PasswordRecoveryController,
+        RegistrationController,
+        SessionsController,
+        ProfilesController,
+      ],
       exports: [RegistrationService, SessionsService, ProfilesService, SESSION_ORIGIN],
     };
   }

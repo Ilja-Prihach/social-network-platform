@@ -1,5 +1,10 @@
 'use client';
 
+import { useParams } from 'next/navigation';
+import feedbackContent from '../../password-recovery.content';
+import { recoveryErrorKey } from '@/entities/auth/api/recoveryErrors';
+import { validRecoveryPassword } from '../../model/recoveryPassword';
+
 import { useEffect, useState } from 'react';
 import styles from './CreatePasswordForm.module.scss';
 import { Input } from '@/shared/ui/Input';
@@ -15,13 +20,11 @@ type CreatePasswordFormProps = {
   onExpired?: () => void;
 };
 
-const isRecoveryCodeError = (message: string) => {
-  const value = message.toLowerCase();
-  return value.includes('recovery') || value.includes('code') || value.includes('expired');
-};
-
 export function CreatePasswordForm({ recoveryCode, onExpired }: CreatePasswordFormProps) {
   const content = useDictionary(createPasswordFormContent);
+  const feedback = useDictionary(feedbackContent);
+  const params = useParams();
+  const locale = typeof params?.locale === 'string' ? params.locale : 'en';
   const [password, setPassword] = useState('');
   const [passwordConfirm, setPasswordConfirm] = useState('');
   const [hasMismatch, setHasMismatch] = useState(false);
@@ -41,7 +44,7 @@ export function CreatePasswordForm({ recoveryCode, onExpired }: CreatePasswordFo
       }
 
       setHasMismatch(password !== passwordConfirm);
-      setIsLengthInvalid(password.length < 6 || password.length > 20);
+      setIsLengthInvalid(!validRecoveryPassword(password));
     }, 600);
 
     return () => clearTimeout(timer);
@@ -49,8 +52,9 @@ export function CreatePasswordForm({ recoveryCode, onExpired }: CreatePasswordFo
 
   const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (isPending) return;
 
-    if (hasMismatch) {
+    if (password !== passwordConfirm) {
       showModal({
         title: content.errorTitle.value,
         description: content.mismatchError.value,
@@ -59,10 +63,10 @@ export function CreatePasswordForm({ recoveryCode, onExpired }: CreatePasswordFo
       return;
     }
 
-    if (isLengthInvalid) {
+    if (!validRecoveryPassword(password)) {
       showModal({
         title: content.errorTitle.value,
-        description: content.lengthError.value,
+        description: feedback.passwordPolicy.value,
         confirmText: content.ok.value,
       });
       return;
@@ -77,19 +81,20 @@ export function CreatePasswordForm({ recoveryCode, onExpired }: CreatePasswordFo
       { newPassword: password, recoveryCode },
       {
         onSuccess: () => {
-          router.push('/sign-in');
+          router.replace(`/${locale}/sign-in`);
+          router.refresh();
         },
         onError: (error) => {
-          const message = (error as Error).message;
+          const key = recoveryErrorKey(error);
 
-          if (isRecoveryCodeError(message)) {
+          if (key === 'invalidLink') {
             onExpired?.();
             return;
           }
 
           showModal({
             title: content.errorTitle.value,
-            description: message,
+            description: feedback[key].value,
             confirmText: content.ok.value,
           });
         },
@@ -108,6 +113,7 @@ export function CreatePasswordForm({ recoveryCode, onExpired }: CreatePasswordFo
           placeholder={content.newPasswordPlaceholder.value}
           value={password}
           onChange={setPassword}
+          error={isLengthInvalid ? feedback.passwordPolicy.value : undefined}
         />
 
         <div className={styles.confirm_wrapper}>
@@ -119,7 +125,7 @@ export function CreatePasswordForm({ recoveryCode, onExpired }: CreatePasswordFo
             onChange={setPasswordConfirm}
             error={hasMismatch ? content.mismatchError.value : undefined}
           />
-          <p className={styles.pass_descr}>{content.hint}</p>
+          <p className={styles.pass_descr}>{feedback.passwordPolicy}</p>
         </div>
       </div>
 

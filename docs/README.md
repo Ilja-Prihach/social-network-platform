@@ -17,6 +17,7 @@ UI-09: [полная лента, поиск, рекомендации, теги 
 | Что реализовано собственным сервером?         | [Состояние проекта](project-status.md)         |
 | Как зарегистрироваться и подтвердить email?   | [Регистрация](features/registration.md)        |
 | Как войти, сохранить вход и выйти?            | [Серверная сессия](features/session-auth.md)   |
+| Как сбросить забытый пароль? | [Восстановление пароля](features/password-recovery.md) |
 | Как открыть собственный профиль?              | [Собственный профиль](features/own-profile.md) |
 | Как работают уведомления о лайках, подписках и комментариях? | [Уведомления и SSE](features/notifications.md) |
 | Как читать и отправлять комментарии? | [Комментарии](features/comments.md) |
@@ -39,7 +40,7 @@ UI-09: [полная лента, поиск, рекомендации, теги 
 
 ## План и работа команды
 
-Текущая задача — UI-05: мессенджер. В `feat/ui-messenger` внесён согласованный CSS-стиль всего диалога по ориентиру Telegram, без подчёркивания реакций. Stylelint прошёл после согласованной перестановки правил; TSX/сборка не повторялись для CSS-only редакции. Контрольный screenshot отложен владельцем, ручная приёмка впереди. [План](../openspec/changes/web-messenger-layout/tasks.md), [статус](project-status.md), [референсы](design/ui-backlog-v2/README.md). UI-04/PR49 merged по сообщению владельца.
+Текущая задача — сброс забытого пароля через собственный NestJS, ветка `feat/password-recovery`. Реализованы полный серверный сценарий и существующие web-формы; адресные проверки и обе production-сборки успешны, миграция0028 и актуальный localhost подготовлены. Ручная приёмка подтверждена владельцем26.12; push/PR впереди. [План](../openspec/changes/restore-password-recovery/tasks.md), [сценарий](features/password-recovery.md), [результаты](verification-history.md). PR54 ленты вмержен по сообщению владельца; обложка отложена.
 
 PR30 переходов из уведомлений вмержен по подтверждению владельца. Текущая задача — персональная лента: backend, SSR/client/cache и loading/empty/error/retry подключены; локальные проверки пройдены, ручная приёмка впереди. Сценарии — [персональная лента](features/personal-feed.md). План — [OpenSpec](../openspec/changes/restore-personal-feed/tasks.md), текущий результат — [project-status](project-status.md). Правила — [комментарии](features/comments.md), контракт — [BFF.md](../BFF.md), состояние — [project-status](project-status.md), результаты — [история](verification-history.md), задачи — [доска](https://github.com/users/Ilja-Prihach/projects/2).
 

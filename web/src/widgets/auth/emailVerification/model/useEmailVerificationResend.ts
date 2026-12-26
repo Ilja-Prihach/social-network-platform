@@ -1,7 +1,11 @@
 'use client';
 
+import { useDictionary } from 'next-intlayer';
+import feedbackContent from '@/features/auth/forgot-password/password-recovery.content';
+import { recoveryErrorKey } from '@/entities/auth/api/recoveryErrors';
+
 import { useMemo, useState } from 'react';
-import { useParams, useSearchParams } from 'next/navigation';
+import { useParams, useSearchParams, useRouter } from 'next/navigation';
 import { showModal } from '@/shared/ui/ModalWindow/ModalWindow';
 import { useResendVerification } from '@/features/emailVerification/model/useResendVerification';
 import { useRecoverPassword } from '@/features/auth/forgot-password/model/useRecoverPassword';
@@ -35,6 +39,8 @@ const getLocaleFromParams = (params: ReturnType<typeof useParams>) => {
 
 export const useEmailVerificationResend = ({ variant, email: emailProp, copy }: Params) => {
   const params = useParams();
+  const feedback = useDictionary(feedbackContent);
+  const router = useRouter();
   const locale = getLocaleFromParams(params);
   const searchParams = useSearchParams();
   const [email, setEmail] = useState(emailProp ?? '');
@@ -61,16 +67,20 @@ export const useEmailVerificationResend = ({ variant, email: emailProp, copy }: 
   const handleResend = () => {
     const nextEmail = activeEmail.trim();
 
-    if (!nextEmail) return;
+    if (!nextEmail || isPending) return;
+    if (!isSignUp && process.env.NEXT_PUBLIC_RECAPTCHA_SITE_KEY) {
+      router.push(`/${locale ?? 'en'}/forgot-password`);
+      return;
+    }
 
     const successMessage = isSignUp
       ? `${copy.confirmEmailPrefix} ${nextEmail}`
-      : `${copy.recoveryPrefix} ${nextEmail}`;
+      : feedback.requestAccepted.value;
 
     const mutationOptions = {
       onSuccess: () => {
         showModal({
-          title: copy.modalTitle,
+          title: isSignUp ? copy.modalTitle : feedback.requestTitle.value,
           description: successMessage,
           confirmText: copy.ok,
         });
@@ -82,10 +92,9 @@ export const useEmailVerificationResend = ({ variant, email: emailProp, copy }: 
       onError: (error: unknown) => {
         showModal({
           title: copy.errorTitle,
-          description:
-            error instanceof Error
-              ? error.message
-              : getRegistrationError(error, copy.resendFailed).message,
+          description: isSignUp
+            ? getRegistrationError(error, copy.resendFailed).message
+            : feedback[recoveryErrorKey(error)].value,
           confirmText: copy.ok,
         });
       },

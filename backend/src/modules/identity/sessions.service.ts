@@ -42,6 +42,16 @@ export interface SessionsList {
 
 @Injectable()
 export class SessionsService {
+  private readonly revocations = new Map<string, Set<() => void>>();
+  subscribeRevocation(accountId: string, listener: () => void): () => void {
+    const group = this.revocations.get(accountId) ?? new Set<() => void>();
+    group.add(listener); this.revocations.set(accountId, group);
+    return () => { group.delete(listener); if (!group.size) this.revocations.delete(accountId); };
+  }
+  revokeConnections(accountId: string): void {
+    for (const listener of [...(this.revocations.get(accountId) ?? [])]) listener();
+  }
+
   constructor(
     private readonly database: DatabaseService,
     private readonly passwords: PasswordHasher,

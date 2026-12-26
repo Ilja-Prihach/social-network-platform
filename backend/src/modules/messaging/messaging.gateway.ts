@@ -30,6 +30,7 @@ interface Connection {
   socket: Socket;
   active: boolean;
   unsubscribe?: () => void;
+  unsubscribeRevocation?: () => void;
   timer?: ReturnType<typeof setInterval>;
   queue: Promise<unknown>;
   window: number;
@@ -106,18 +107,31 @@ export class MessagingGateway implements OnGatewayInit, OnGatewayConnection, OnG
     if (Object.keys(socket.handshake.query).some((key) => !['EIO', 'transport', 't', 'b64'].includes(key)))
       throw unauthenticated();
     const secret = readSessionSecret(socket.handshake.headers.cookie, sessionCookieName(this.origin));
-    const viewer = await this.sessions.me(secret);
-    if (viewer.userId !== auth.expectedViewer || !secret || this.closing || socket.conn.readyState !== 'open')
-      throw unauthenticated();
-    if (this.connections.size >= 1000 || [...this.connections.values()].filter((item) =>
-      item.actorId === viewer.userId).length >= 10) throw limited();
-    this.connections.set(socket.id, {
-      actorId: viewer.userId, profileId: viewer.profileId, secret, socket, active: false,
-      queue: Promise.resolve(), window: Date.now(), frames: 0,
+    if (!secret) throw unauthenticated();
+    let revoked = false;
+    // Subscribe before the final session read: a reset may commit while it is in flight.
+    const unsubscribe = this.sessions.subscribeRevocation(auth.expectedViewer, () => {
+      revoked = true;
+      socket.disconnect(true);
+      this.handleDisconnect(socket);
     });
-    socket.once('disconnect', () => this.handleDisconnect(socket));
-    // A transport can close between namespace authentication and the connection event.
-    socket.conn.once('close', () => this.handleDisconnect(socket));
+    socket.conn.once('close', unsubscribe);
+    try {
+      const viewer = await this.sessions.me(secret);
+      if (revoked || viewer.userId !== auth.expectedViewer || this.closing || socket.conn.readyState !== 'open')
+        throw unauthenticated();
+      if (this.connections.size >= 1000 || [...this.connections.values()].filter((item) =>
+        item.actorId === viewer.userId).length >= 10) throw limited();
+      this.connections.set(socket.id, {
+        actorId: viewer.userId, profileId: viewer.profileId, secret, socket, active: false,
+        unsubscribeRevocation: unsubscribe, queue: Promise.resolve(), window: Date.now(), frames: 0,
+      });
+      socket.once('disconnect', () => this.handleDisconnect(socket));
+      socket.conn.once('close', () => this.handleDisconnect(socket));
+    } catch (error) {
+      unsubscribe();
+      throw error;
+    }
   }
 
   handleConnection(socket: Socket): void {
@@ -274,6 +288,7 @@ export class MessagingGateway implements OnGatewayInit, OnGatewayConnection, OnG
     this.connections.delete(socket.id);
     if (connection.timer) clearInterval(connection.timer);
     connection.unsubscribe?.();
+    connection.unsubscribeRevocation?.();
     this.presence.unwatch(socket.id);
     if (connection.active) this.presence.disconnected(connection.profileId);
     for (const [key, state] of this.typing) {
