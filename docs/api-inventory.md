@@ -94,4 +94,4 @@ Post DTO дополнен isSaved:boolean, guestfalse; detail/profile/browser re
 
 Восстановление пароля25.12: browser adapters переведены на same-origin Nest mutations с X-CSRF-Protection; две старые Next обёртки удалены. Итоговая проверка завершена, рабочий runtime обновлён; ручная приёмка впереди. Контракт и ограничения — [password recovery](features/password-recovery.md).
 
-Статистика автора26.12: новый приватный `GET /api/v1/statistics` реализован в Nest, exact4numberDTO `{postsCount,followersCount,likesCount,commentsCount}`, session-derived author и X-Expected-Viewer; query/ownerId запрещены. Web caller ещё не подключён. Новый BFF не создаётся; [контракт](features/author-statistics.md).
+Статистика автора26.12: новый приватный `GET /api/v1/statistics` реализован в Nest, exact4numberDTO `{postsCount,followersCount,likesCount,commentsCount}`, session-derived author и X-Expected-Viewer; query/ownerId запрещены. Typed adapter entities/statistics готов; StatisticsPage ещё его не вызывает. Новый BFF не создаётся; [контракт](features/author-statistics.md).

@@ -1164,3 +1164,7 @@ Service36 + test136 =172 строки; координатор просмотре
 ### Статистика автора: private HTTP26.12
 
 TDD HTTP: scoped compile PASS, Node RED404 при отсутствующем маршруте; после StatisticsController и регистрации AppModule scoped compile/HTTP6/6 GREEN. Проверены guest/invalid/duplicate cookie, exact4numbers/noextraPII, два actor и zero, неизменность session timestamps/rows,409expectedviewer/400query, blocked/unverified/revoked/expired,503origin и приватные headers на ошибках/успехе. ESLint3/diffcheck PASS; SQLservice неизменён, его6/6 не повторялись. Controller43+HTTPtest121+AppModule4=168строк; полный feature review остаётся на итог. Без full suites/build/runtime/schema/миграций/backup/browser.
+
+### Статистика автора: typed web API26.12
+
+После endpoint3bec865 по «продолжай» выполнен отдельный шаг3.1. Test-first Node RED5 при отсутствующем adapter; после реализации5/5 GREEN. Проверены request path/method/expected viewer/noownerbody/signal, zero и обычные числа, malformed/missing/extra/negative/fraction/unsafe counters, сохранение401/409/503 и network/abort errors, отсутствие запроса без actor. Тест использует реальный shared/baseApi с fake fetch; только HTTP boundary подменён. Адресный ESLint2 PASS (старые deprecation messages конфигурации не менялись), API41+index1+test109=151строка. BackendSQL/HTTP6+6 не повторялись, full typecheck/build/runtime/browser не запускались; полный web build будет после UI и итогового review.

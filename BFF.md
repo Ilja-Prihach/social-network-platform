@@ -520,3 +520,5 @@ Agreed replacements: POST `/api/v1/auth/password-recovery` `{email,locale?,recap
 ## Author statistics (Nest endpoint implemented, web pending, 26.12)
 
 Agreed private GET `/api/v1/statistics` returns exact `{postsCount,followersCount,likesCount,commentsCount}`, all nonnegative integers. Actor comes from the current server session, query parameters are rejected. Guest/revoked/expired/blocked/unverified →401; supplied X-Expected-Viewer mismatch →409 VIEWER_MISMATCH; query →400, missing session origin →503. Response headers include private,no-store and nosniff, also on errors. GET does not renew or create a session. Same-origin Nest rewrite is used; web adapter/StatisticsPage are a later step, no new Next BFF handler.
+
+Statistics web adapter: `entities/statistics.getAuthorStatistics(viewerId,signal?)` uses the existing baseApi, same-origin GET, expected-viewer header and cancellation. It rejects malformed/extra/unsafe counters instead of coercing them to zero;401/409/503 and abort/network errors remain structured. StatisticsPage is not connected yet.

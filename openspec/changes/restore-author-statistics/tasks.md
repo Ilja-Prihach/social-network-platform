@@ -14,7 +14,7 @@
 
 ## 3. Небольшие web-коммиты
 
-- [ ] 3.1 Entity `web/src/entities/statistics/api/statisticsApi.ts` + тип/публичный index: `getAuthorStatistics(viewerId,signal):Promise<AuthorStatistics>` через same-origin GET, expected-viewer, отмена и validation четырёх чисел. Проверка: узкие tests payload/headers/abort/malformed/null/negative/no-zero-fallback в `web/tests/author-statistics.test.mjs`; обновить consumer mapping. Отдельный API-adapter commit.
+- [x] 3.1 Entity `web/src/entities/statistics/api/statisticsApi.ts` + тип/публичный index: `getAuthorStatistics(viewerId,signal):Promise<AuthorStatistics>` через same-origin GET, expected-viewer, отмена и validation четырёх чисел. Проверка: узкие tests payload/headers/abort/malformed/null/negative/no-zero-fallback в `web/tests/author-statistics.test.mjs`; обновить consumer mapping. Отдельный API-adapter commit.
 - [ ] 3.2 Чистый `StatisticsSummary` в существующей page-layer с4подписями/числами и SCSS grid4→2→1, tokens/light/dark/RTL и6локалями `statistics.content.ts`. Проверка: meaningful render zero/units/locale и scoped Stylelint/ESLint изменённых файлов; описание согласованной композиции в feature guide. Отдельный UI commit, без async/session state и декоративных графиков.
 - [ ] 3.3 Подключить StatisticsPage к useMe и actor-scoped query, loading/guest/zero/error/retry/refresh/pending, cancellation/removal при logout/account swap, безопасные401/409 и transient me failure. Обновить metadata текущего маршрута без stub. Проверка: tests identity loading/error, success0, refresh/error retry, A→B/guest с late response и cookie actor mismatch; scoped lint. Отдельный integration commit со своими тестами и current-state docs, не весь frontend разом.
 
