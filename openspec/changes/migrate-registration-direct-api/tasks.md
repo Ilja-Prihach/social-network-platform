@@ -14,8 +14,8 @@
 
 ## 3. Итоговая проверка и ручная приёмка
 
-- [ ] 3.1 Один independent review готового diff по consumers, auth/session purity, payload/error/204 и удалению sensitive routes. Проверка: все findings проверок/review единым списком владельцу до fixes; исправления только после согласования, повторять затронутые проверки.
-- [ ] 3.2 После review выполнить один web production build и strict OpenSpec/diffcheck, переиспользуя зелёные suites. Проверка: build PASS; backend не менялся, его последний CI51960331221/public-registration tests не дублировать. Runtime проверить и обновить только при устаревании перед ручной приёмкой; без browser automation/migration/backup.
+- [x] 3.1 Один independent review готового diff по consumers, auth/session purity, payload/error/204 и удалению sensitive routes. Проверка: все findings проверок/review единым списком владельцу до fixes; исправления только после согласования, повторять затронутые проверки.
+- [x] 3.2 После review выполнить один web production build и strict OpenSpec/diffcheck, переиспользуя зелёные suites. Проверка: build PASS; backend не менялся, его последний CI51960331221/public-registration tests не дублировать. Runtime проверить и обновить только при устаревании перед ручной приёмкой; без browser automation/migration/backup.
 - [ ] 3.3 Владелец проверяет существующий sign-up→Mailpit→explicit confirm и resend, неверный/использованный/просроченный код, pending/errors и отсутствие автологина. Проверка: фактический ответ с ограничениями записан в verification-history и карточке, общий ответ не превращать в отдельные непроведённые platform checks.
 
 ## Workflow follow-up
