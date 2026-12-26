@@ -1,6 +1,6 @@
 # Статистика автора
 
-Статус26.12: согласованный V1 реализован в feat/author-statistics: SQL-сервис, приватный endpoint, typed web API, actor-scoped query и StatisticsPage с четырьмя карточками/состояниями в6локалях. Независимый итоговый review, production сборки и обновление localhost ещё впереди; ручная приёмка владельцем не выполнена.
+Статус26.12: согласованный V1 реализован в feat/author-statistics: SQL-сервис, приватный endpoint, typed web API, actor-scoped query и StatisticsPage с четырьмя карточками/состояниями в6локалях. Независимый итоговый review выполнен: функциональных P1/P2 не найдено, одна P3 в current-state документах показана владельцу и исправлена после ответа. Production сборки прошли, localhost обновлён; ручная приёмка владельцем не выполнена.
 
 ## Точные значения
 
@@ -21,7 +21,7 @@
 
 `backend/tests/statistics-query.integration.test.ts` проверяет нули, пример без fan-out, видимость, unlike, soft-delete/reply, каскад post delete и unfollow на изолированной PostgreSQL базе. Рабочая БД и runtime этим шагом не меняются, миграции не нужны.
 
-Страница подключена; итоговые review/build/runtime и ручная приёмка ещё впереди. [Единый план](../../openspec/changes/restore-author-statistics/tasks.md); фактические результаты — [verification-history](../verification-history.md).
+Страница подключена; review/build/runtime завершены, ручная приёмка ещё впереди. [Единый план](../../openspec/changes/restore-author-statistics/tasks.md); фактические результаты — [verification-history](../verification-history.md).
 
 ## Приватный HTTP-контракт
 
@@ -38,3 +38,7 @@
 ## Состояния страницы
 
 До определения me показывается загрузка, при me=null — вход. Ошибка проверки me, включая ошибку с сохранённым actor, показывает повтор проверки без подмены на guest и без вызова stats. Authenticated results remount по userId; query loading, реальные нули, error/retry и refresh различимы. Во время запроса refresh недоступен. Успешные итоги сохраняются при обновлении, но скрываются при ошибке; ошибка не заменяется нулями. Заголовок/пояснение/состояния переведены в6локалях; metadata больше не placeholder.
+
+## Локальная приёмка
+
+Открой http://localhost:3000/ru/statistics после входа. Сверь4итога своего аккаунта, обновление/нули и смену аккаунта/выход. Проверь сетку desktop/mobile и обе темы/RTL. Гостевой API отдаёт401 с private,no-store через web proxy и напрямую; маршрут экрана отвечает200. Browser automation не запускалась, настоящий React StrictMode/cleanup интеграционно не проверен. Push/PR и ручная приёмка — отдельные действия владельца.
