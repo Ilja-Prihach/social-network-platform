@@ -141,6 +141,22 @@ test('public registration, confirmation and durable SMTP delivery', async (t) =>
       assert.equal(response.status, 202);
       assert.deepEqual(await response.json(), { ok: true });
     }
+    async function emailConflict(email: string, userName: string) {
+      const response = await post('registration', {
+        email,
+        userName,
+        password: 'AnotherPassword123!',
+      });
+      assert.equal(response.status, 409);
+      assert.equal(response.headers.get('set-cookie'), null);
+      assert.deepEqual(await response.json(), {
+        error: {
+          code: 'EMAIL_ALREADY_REGISTERED',
+          message: 'Email is already registered',
+          fields: { email: 'Email is already registered' },
+        },
+      });
+    }
     async function latest(email: string): Promise<VerificationRow> {
       const result = await db.pool.query<VerificationRow>(
         `SELECT v.id, v.account_id, v.token_hash, o.encrypted_payload,
@@ -217,7 +233,8 @@ test('public registration, confirmation and durable SMTP delivery', async (t) =>
         ).rows,
         [{ expected_expiry: true }],
       );
-      await register('User@EXAMPLE.TEST', 'UnusedName');
+      await emailConflict('User@EXAMPLE.TEST', 'UnusedName');
+      assert.deepEqual((await db.pool.query('SELECT user_name FROM profiles')).rows, profile.rows);
       assert.deepEqual(
         (
           await db.pool.query(
@@ -257,6 +274,8 @@ test('public registration, confirmation and durable SMTP delivery', async (t) =>
           (await post('registration-confirmation', { confirmationCode: code(first) })).status,
           204,
         );
+        await emailConflict('User@example.test', 'UnusedConfirmedName');
+        assert.deepEqual(await latest('User@example.test'), first);
         assert.equal(
           (await post('registration-confirmation', { confirmationCode: code(first) })).status,
           400,

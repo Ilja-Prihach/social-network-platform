@@ -68,7 +68,10 @@ export class RegistrationService {
         ...verification,
       });
     } catch (error) {
-      if (error instanceof EmailAlreadyRegisteredError) return;
+      if (error instanceof EmailAlreadyRegisteredError)
+        throw new AuthRequestError(409, 'EMAIL_ALREADY_REGISTERED', 'Email is already registered', {
+          email: 'Email is already registered',
+        });
       if (error instanceof UserNameUnavailableError)
         throw new AuthRequestError(409, 'USERNAME_UNAVAILABLE', 'User name is unavailable', {
           userName: 'User name is unavailable',

@@ -99,3 +99,5 @@ Post DTO дополнен isSaved:boolean, guestfalse; detail/profile/browser re
 ## Прямая регистрация26.12
 
 POST `/api/v1/auth/registration` (signUp), `/api/v1/auth/registration-confirmation` (confirmRegistration) и `/api/v1/auth/registration-email-resending` (resendVerification) обслуживаются существующим NestJS через same-origin rewrite. Форматы202{ok:true}/204 и field/code errors сохранены. Три соответствующих `/api/auth/registration*` Next handlers из исходного снимка удалены после переключения всех consumers; shared BFF helpers остаются для других сценариев. Backend/DTO/почтовые правила не менялись.
+
+Уточнение регистрации26.12, согласовано владельцем: новый email по-прежнему202{ok:true}; существующий email с доступным username —409 `{error:{code:EMAIL_ALREADY_REGISTERED,message,fields:{email}}}`. Shape ошибок прежний, ID/verified/blocked не раскрываются. Существующая уникальность email/rollback предотвращает изменения пароля/профиля и создание новых писем, включая race; нейтральный resend не меняется.

@@ -116,7 +116,7 @@ Draft text/settings remain in browser storage, keyed by account UUID. Saving als
 
 The three registration routes are public NestJS endpoints. Browser adapters call same-origin `/api/v1/auth/{registration,registration-confirmation,registration-email-resending}` through the rewrite, with no Next BFF handler or legacy access/refresh flow. These endpoints issue no authentication cookies and do not create or renew a session.
 
-- Registration sends `{ email, password, userName }`. Nest validation selects these fields and does not trust a client email-link `baseUrl`; the backend uses its configured `PUBLIC_WEB_URL`. A new registration and an existing email both return `202 { ok: true }` without exposing an account ID.
+- Registration sends `{ email, password, userName }`. Nest validation selects these fields and does not trust a client email-link `baseUrl`; the backend uses its configured `PUBLIC_WEB_URL`. A new email returns `202 { ok: true }`. An existing email returns `409 EMAIL_ALREADY_REGISTERED` with `fields.email`, without an account ID or verified/blocked state; it creates no new mail and does not change the existing account.
 - Confirmation forwards only `{ confirmationCode }` and preserves the backend's empty `204` response. Invalid, expired or already consumed codes return `400` with code `INVALID_CONFIRMATION`.
 - Resending forwards only `{ email }` and preserves generic `202 { ok: true }` responses, including addresses that do not need another email and cooldown cases.
 
@@ -525,4 +525,4 @@ The `entities/statistics` adapter uses baseApi and forwards X-Expected-Viewer/Ab
 
 ## Registration direct API migration (26.12)
 
-Browser adapters signUp, confirmRegistration and resendVerification now POST directly to same-origin `/api/v1/auth/{registration,registration-confirmation,registration-email-resending}` through the existing Nest rewrite. Payloads and202{ok:true}/204/structured errors are unchanged; no session/token refresh logic is introduced. Backend business logic and HTTP policies are unchanged. The three replaced Next handlers have been removed after tracing all consumers; shared helpers and other BFF routes still have consumers.
+Browser adapters signUp, confirmRegistration and resendVerification now POST directly to same-origin `/api/v1/auth/{registration,registration-confirmation,registration-email-resending}` through the existing Nest rewrite. Payloads and202{ok:true}/204/structured errors are unchanged; no session/token refresh logic is introduced. The transport preserves existing HTTP policies; the approved26.12 refinement adds explicit duplicate-email409. Resend remains neutral. The three replaced Next handlers have been removed after tracing all consumers; shared helpers and other BFF routes still have consumers.
