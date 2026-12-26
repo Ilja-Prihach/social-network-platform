@@ -1,6 +1,6 @@
 # Регистрация и подтверждение email
 
-Статус: реализовано и локально проверено в [PR №9](https://github.com/Ilja-Prihach/social-network-platform/pull/9). Последнее уточнение: 2026-11-30. Результаты и ограничения проверок — в [истории](../verification-history.md).
+Статус: реализовано и локально проверено в [PR №9](https://github.com/Ilja-Prihach/social-network-platform/pull/9). Последнее уточнение: 2026-12-26. В refactor/registration-direct-api три browser adapters переведены на same-origin Nest endpoints, три registration BFF handlers удалены; новая ручная приёмка транспорта ещё впереди. Результаты и ограничения проверок — в [истории](../verification-history.md).
 
 ## Результат для пользователя
 
@@ -58,4 +58,8 @@ Resend проверяйте на другом ещё не подтверждён
 
 Из корня: `npm run test:backend`; для `npm run test:integration:backend` задайте `TEST_DATABASE_URL` отдельной тестовой PostgreSQL по инструкции backend. Эти тесты не заменяют ручной браузерный прогон.
 
-SMTP выполняется worker после транзакции: возможны задержки и повторная доставка после сбоя. Ссылки строятся из доверенного `PUBLIC_WEB_URL`, постоянный `MAIL_OUTBOX_KEY` нужен для чтения очереди после перезапуска. Внешняя доставка и production-развёртывание не проверены. За BFF лимитер видит адрес прокси; распределённая защита и доверенные прокси — отдельная задача.
+SMTP выполняется worker после транзакции: возможны задержки и повторная доставка после сбоя. Ссылки строятся из доверенного `PUBLIC_WEB_URL`, постоянный `MAIL_OUTBOX_KEY` нужен для чтения очереди после перезапуска. Внешняя доставка и production-развёртывание не проверены. За same-origin reverse proxy лимитер видит адрес прокси; распределённая защита и доверенные прокси — отдельная задача.
+
+## Прямой транспорт регистрации26.12
+
+signUp и confirmRegistration в entities/auth/api/authApi.ts, resendVerification в features/emailVerification/api вызывают `/api/v1/auth/registration`, `/api/v1/auth/registration-confirmation` и `/api/v1/auth/registration-email-resending`. Существующий rewrite направляет их прямо в NestJS. Статусы202{ok:true}/204, payloads и structured field/code errors сохранены; backend правила и формы не менялись. Удалены только три заменённых Next route handlers; OAuth и shared token/refresh helpers ещё имеют consumers. `web/tests/registration-direct-api.test.mjs` проверяет настоящие adapters/baseApi через fake fetch; существующие backend mail/expiry/replay проверки прошли в CI51960331221. Новая ручная цепочка через Mailpit и итоговые review/web build ещё впереди.

@@ -1,8 +1,8 @@
 # Инвентаризация существующих интеграций
 
-Снимок исходного кода на 2026-11-26. Это контракт потребителей, а не подтверждённая спецификация старого сервера: допустимые значения, лимиты и все ответы потребуется определить при проектировании. Каждый путь ниже соответствует файлу `web/app/api/<путь>/route.ts`; квадратные скобки обозначают динамический сегмент Next.js.
+Снимок исходного кода на 2026-11-26. Это контракт потребителей, а не подтверждённая спецификация старого сервера: допустимые значения, лимиты и все ответы потребуется определить при проектировании. Каждый путь исходного снимка соответствовал файлу `web/app/api/<путь>/route.ts`; квадратные скобки обозначают динамический сегмент Next.js.
 
-## Маршруты web
+## Маршруты web исходного снимка (актуальные миграции ниже)
 
 | Методы | Локальный маршрут | Внешний путь из обработчика |
 | --- | --- | --- |
@@ -95,3 +95,7 @@ Post DTO дополнен isSaved:boolean, guestfalse; detail/profile/browser re
 Восстановление пароля25.12: browser adapters переведены на same-origin Nest mutations с X-CSRF-Protection; две старые Next обёртки удалены. Итоговая проверка завершена, рабочий runtime обновлён; ручная приёмка впереди. Контракт и ограничения — [password recovery](features/password-recovery.md).
 
 Статистика автора26.12: новый приватный `GET /api/v1/statistics` реализован в Nest, exact4numberDTO `{postsCount,followersCount,likesCount,commentsCount}`, session-derived author и X-Expected-Viewer; query/ownerId запрещены. StatisticsPage вызывает typed adapter entities/statistics через actor-scoped query после определения me; loading/error/retry/refresh подключены. Новый BFF не создаётся; [контракт](features/author-statistics.md).
+
+## Прямая регистрация26.12
+
+POST `/api/v1/auth/registration` (signUp), `/api/v1/auth/registration-confirmation` (confirmRegistration) и `/api/v1/auth/registration-email-resending` (resendVerification) обслуживаются существующим NestJS через same-origin rewrite. Форматы202{ok:true}/204 и field/code errors сохранены. Три соответствующих `/api/auth/registration*` Next handlers из исходного снимка удалены после переключения всех consumers; shared BFF helpers остаются для других сценариев. Backend/DTO/почтовые правила не менялись.

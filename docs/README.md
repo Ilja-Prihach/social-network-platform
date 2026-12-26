@@ -40,7 +40,7 @@ UI-09: [полная лента, поиск, рекомендации, теги 
 
 ## План и работа команды
 
-Текущая задача — статистика автора, ветка `feat/author-statistics`. Согласован V1 из четырёх текущих показателей; SQL-сервис и приватный endpoint с PostgreSQL/HTTP-тестами готовы. Web API, actor-safe query и экран с четырьмя адаптивными карточками подключены; review/build/runtime выполнены, ручная приёмка подтверждена владельцем26.12, разрешено открытие PR. [План](../openspec/changes/restore-author-statistics/tasks.md), [расчёты и состояние](features/author-statistics.md), [проверки](verification-history.md). PR55 вмержен по сообщению владельца; обложка отложена.
+Текущая задача — BE-03: регистрация/подтверждение/resend напрямую в NestJS, ветка `refactor/registration-direct-api`. Три adapters переключены, три заменённых Next handlers удалены; узкие tests/ESLint прошли, итоговые review/build/ручная приёмка впереди. [План](../openspec/changes/migrate-registration-direct-api/tasks.md), [сценарий](features/registration.md), [проверки](verification-history.md). PR56 статистики вмержен и принят владельцем; обложка отложена.
 
 PR30 переходов из уведомлений вмержен по подтверждению владельца. Текущая задача — персональная лента: backend, SSR/client/cache и loading/empty/error/retry подключены; локальные проверки пройдены, ручная приёмка впереди. Сценарии — [персональная лента](features/personal-feed.md). План — [OpenSpec](../openspec/changes/restore-personal-feed/tasks.md), текущий результат — [project-status](project-status.md). Правила — [комментарии](features/comments.md), контракт — [BFF.md](../BFF.md), состояние — [project-status](project-status.md), результаты — [история](verification-history.md), задачи — [доска](https://github.com/users/Ilja-Prihach/projects/2).
 

@@ -10,7 +10,7 @@
 ## 2. Прямые adapters и удаление обёрток
 
 - [x] 2.1 Перевести signUp/confirmRegistration/resendVerification на прямые existing `/api/v1/auth/*`; сохранить типы/payloads. Добавить `web/tests/registration-direct-api.test.mjs` с real adapters/baseApi и fake fetch: URL/method/JSON/202/204,400 field/code,409username,429/503/network, без session/storage side effects. Проверка: targeted Node tests и scoped ESLint обоих TS и нового mjs, small adapter+tests commit; consumer/current-state docs отражают переход.
-- [ ] 2.2 Проверить точные consumers/packages/tests и удалить только `web/app/api/auth/{registration,registration-confirmation,registration-email-resending}/route.ts`. Обновить BFF.md, API inventory, registration guide, project-status/architecture/DECISIONS по факту. Проверка: нет production callers старых URL; остальные shared BFF helpers/handlers сохранены, scoped diffcheck; отдельный removal+docs commit.
+- [x] 2.2 Проверить точные consumers/packages/tests и удалить только `web/app/api/auth/{registration,registration-confirmation,registration-email-resending}/route.ts`. Обновить BFF.md, API inventory, registration guide, project-status/architecture/DECISIONS по факту. Проверка: нет production callers старых URL; остальные shared BFF helpers/handlers сохранены, scoped diffcheck; отдельный removal+docs commit.
 
 ## 3. Итоговая проверка и ручная приёмка
 

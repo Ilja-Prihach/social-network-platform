@@ -445,3 +445,7 @@ UI09 owner clarification25.12: Instagram-style общий счётчик озн�
 ## 2026-12-26: статистика автора V1
 
 Владелец принял четыре текущих показателя и компактные карточки в существующем стиле; периоды/история/охват не входят в V1. Расчёт повторяет текущие определения post/follow counters: лайки — сохранённые записи, комментарии/подписчики — с действующими visibility filters. Итоги читаются одним SELECT с независимыми aggregates, без новых таблиц. На первом шаге реализован только SQL-сервис с PostgreSQL-тестом; private endpoint и web следуют отдельными небольшими коммитами. [Design/tasks](../openspec/changes/restore-author-statistics/).
+
+## 2026-12-26: регистрация без Next BFF
+
+Применён согласованный постепенный отказ от BFF: три browser adapters публичной регистрации/confirmation/resend используют уже существующий same-origin Nest API. После трассировки consumers удалены только соответствующие три route handlers, без нового helper/endpoint и без изменения backend policies/DTO/почтовых правил. OAuth и другие consumers общих BFF helpers сохраняются до собственного полного переноса.
