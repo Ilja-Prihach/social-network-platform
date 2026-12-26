@@ -1,6 +1,6 @@
 # Статистика автора
 
-Статус26.12: согласован V1, в `feat/author-statistics` реализован только SQL-сервис и его тесты. HTTP endpoint и web-подключение — следующие шаги; существующая StatisticsPage пока остаётся заглушкой.
+Статус26.12: согласован V1, в `feat/author-statistics` реализованы SQL-сервис и приватный HTTP endpoint с тестами. Web-подключение — следующий этап; существующая StatisticsPage пока остаётся заглушкой, рабочий runtime ещё не обновлялся.
 
 ## Точные значения
 
@@ -21,4 +21,8 @@
 
 `backend/tests/statistics-query.integration.test.ts` проверяет нули, пример без fan-out, видимость, unlike, soft-delete/reply, каскад post delete и unfollow на изолированной PostgreSQL базе. Рабочая БД и runtime этим шагом не меняются, миграции не нужны.
 
-Далее: приватный GET с проверкой сессии/expected viewer, затем typed adapter и четыре адаптивные карточки со loading/zero/error/retry и защитой смены аккаунта. [Единый план](../../openspec/changes/restore-author-statistics/tasks.md); фактические результаты — [verification-history](../verification-history.md).
+Далее: typed adapter и четыре адаптивные карточки со loading/zero/error/retry и защитой смены аккаунта. [Единый план](../../openspec/changes/restore-author-statistics/tasks.md); фактические результаты — [verification-history](../verification-history.md).
+
+## Приватный HTTP-контракт
+
+`GET /api/v1/statistics` получает автора только через SessionsService.me и HttpOnly session cookie. Query-параметры, включая ownerId, отклоняются400; несовпадающий X-Expected-Viewer —409 VIEWER_MISMATCH. Гость/отозванная/истёкшая сессия/недопущенный аккаунт —401, отсутствующий session origin —503. Успех возвращает ровно четыре поля таблицы выше. private,no-store и nosniff устанавливаются до проверок, включая ошибки. GET не создаёт и не продлевает сессию. `statistics-http.integration.test.ts` проверяет этот контракт на изолированной базе; нового Next handler нет.

@@ -71,6 +71,8 @@ import { MessagingReceiptsService } from '../modules/messaging/messaging-receipt
 import { MessagingEventsService } from '../modules/messaging/messaging-events.service';
 import { MessagingPresenceService } from '../modules/messaging/messaging-presence.service';
 import { MessagingGateway } from '../modules/messaging/messaging.gateway';
+import { StatisticsController } from '../modules/statistics/statistics.controller';
+import { StatisticsService } from '../modules/statistics/statistics.service';
 
 @Module({})
 export class AppModule {
@@ -89,6 +91,7 @@ export class AppModule {
         }),
       ],
       providers: [
+        StatisticsService,
         { provide: PUSH_CONFIG, useValue: config.push ?? null },
         PushSubscriptionsService,
         PushPreferencesService,
@@ -131,6 +134,7 @@ export class AppModule {
         ProfileAvatarsService,
       ],
       controllers: [
+        StatisticsController,
         PushSubscriptionsController,
         PushPreferencesController,
         PushDeliveriesController,

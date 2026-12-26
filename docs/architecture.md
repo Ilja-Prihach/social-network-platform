@@ -327,3 +327,5 @@ PasswordRecoveryController/Service подключены в IdentityModule: same-
 ### Статистика автора: SQL-шаг (26.12)
 
 В `feat/author-statistics` добавлен `StatisticsService.getForAuthor(accountId)` с DTO postsCount/followersCount/likesCount/commentsCount. Один SELECT вычисляет независимые aggregates в одном snapshot, исключая fan-out. Правила совпадают с текущими post/follow counters; [точные определения](features/author-statistics.md). Новой схемы/миграции нет. Сервис пока не зарегистрирован как HTTP endpoint и не подключён к StatisticsPage; авторизацию добавит следующий согласованный шаг.
+
+Статистика, HTTP-шаг26.12: AppModule регистрирует StatisticsService/Controller. GET `/api/v1/statistics` определяет автора через SessionsService.me, проверяет expected viewer и query до вызова SQL. Header private,no-store/nosniff ставятся до ошибок; GET не обновляет сессию. HTTP6/6 проверены на временной БД, source/runtime production readiness разделены: текущий localhost этим шагом ещё не перезапускался, web впереди.
