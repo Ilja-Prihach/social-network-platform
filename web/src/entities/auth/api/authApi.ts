@@ -61,7 +61,7 @@ export type CreateNewPasswordPayload = {
 };
 
 export function signUp(data: SignUpRequest) {
-  return baseApi<SignUpResponse>('/api/auth/registration', {
+  return baseApi<SignUpResponse>('/api/v1/auth/registration', {
     method: 'POST',
     body: data,
   });
@@ -111,7 +111,7 @@ export function googleLogin(data: GoogleLoginRequest) {
 }
 
 export function confirmRegistration(data: RegistrationConfirmationRequest) {
-  return baseApi<void>('/api/auth/registration-confirmation', {
+  return baseApi<void>('/api/v1/auth/registration-confirmation', {
     method: 'POST',
     body: { confirmationCode: data.code },
   });

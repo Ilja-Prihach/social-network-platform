@@ -14,7 +14,7 @@ NestJS owns persistent HttpOnly session cookies, session checks/renewal/revocati
 
 Migrate one complete scenario at a time, beginning with login, logout and the current user. Implement its backend contract, update browser callers and any SSR cookie forwarding, verify the complete flow, then remove the obsolete BFF routes. Check persistence across browser restarts, logout/revocation and compatibility with registration/confirmation. Do not add a dedicated Next handler merely to duplicate a new backend endpoint.
 
-The three obsolete Next handlers `app/api/auth/{login,logout,me}/route.ts` and the unused `useAuthStatus` hook have been removed. Their callers use the new session API. Registration, update, OAuth and shared token/refresh helpers retain remaining consumers. Devices and notifications now use the same-origin NestJS API; socket-token and the notification BFF handlers have been retired. Admin remains a separate restoration task.
+The three obsolete Next handlers `app/api/auth/{login,logout,me}/route.ts` and the unused `useAuthStatus` hook have been removed. Their callers use the new session API. Registration/confirmation/resend now use the same-origin Nest API directly; their three Next handlers are removed. Update, OAuth and shared token/refresh helpers retain remaining consumers. Devices and notifications now use the same-origin NestJS API; socket-token and the notification BFF handlers have been retired. Admin remains a separate restoration task.
 
 Scope:
 
@@ -25,7 +25,7 @@ Scope:
 
 ## High-Level Flow
 
-1. Client calls local Next.js API route (for example `/api/auth/registration`, `/api/public-user`, `/api/subscriptions/my-payments`).
+1. Client calls local Next.js API route (for example `/api/public-user`, `/api/subscriptions/my-payments`).
 2. Route handler proxies request via `bffFetch(...)`.
 3. `bffFetch` calls backend at `${API_URL}<backend_path>`.
 4. BFF forwards backend `Set-Cookie`, keeps auth token logic server-side, and normalizes response payloads.
@@ -114,9 +114,9 @@ Draft text/settings remain in browser storage, keyed by account UUID. Saving als
 
 ### Registration and email confirmation (own backend)
 
-The three registration routes are public and call `bffFetch` with `withAuth: false`: they do not attach an access token or attempt the legacy refresh flow. Existing cookie forwarding is preserved, although these endpoints issue no authentication cookies.
+The three registration routes are public NestJS endpoints. Browser adapters call same-origin `/api/v1/auth/{registration,registration-confirmation,registration-email-resending}` through the rewrite, with no Next BFF handler or legacy access/refresh flow. These endpoints issue no authentication cookies and do not create or renew a session.
 
-- Registration forwards only `{ email, password, userName }`. The BFF neither accepts nor derives an email-link `baseUrl`; the backend uses its configured `PUBLIC_WEB_URL`. A new registration and an existing email both return `202 { ok: true }` without exposing an account ID.
+- Registration sends `{ email, password, userName }`. Nest validation selects these fields and does not trust a client email-link `baseUrl`; the backend uses its configured `PUBLIC_WEB_URL`. A new email returns `202 { ok: true }`. An existing email returns `409 EMAIL_ALREADY_REGISTERED` with `fields.email`, without an account ID or verified/blocked state; it creates no new mail and does not change the existing account.
 - Confirmation forwards only `{ confirmationCode }` and preserves the backend's empty `204` response. Invalid, expired or already consumed codes return `400` with code `INVALID_CONFIRMATION`.
 - Resending forwards only `{ email }` and preserves generic `202 { ok: true }` responses, including addresses that do not need another email and cooldown cases.
 
@@ -522,3 +522,7 @@ Agreed replacements: POST `/api/v1/auth/password-recovery` `{email,locale?,recap
 StatisticsPage calls same-origin GET `/api/v1/statistics` through the existing rewrite directly to NestJS. This scenario has no Next.js BFF handler. SessionsService.me determines the author from the current server session; the endpoint returns only `{postsCount,followersCount,likesCount,commentsCount}`, all nonnegative integers. Query parameters are rejected. Guest/revoked/expired/blocked/unverified →401; supplied X-Expected-Viewer mismatch →409 VIEWER_MISMATCH; query →400; missing session origin →503. private,no-store and nosniff apply to success and errors. GET does not renew or create a session.
 
 The `entities/statistics` adapter uses baseApi and forwards X-Expected-Viewer/AbortSignal. It rejects malformed/extra/unsafe counters; HTTP and cancellation errors remain structured. Page model useAuthorStatistics binds queries to the current actor, checks me before/after HTTP, cancels requests and removes the previous actor cache on account switch/logout;401/409 revalidate me. The screen provides loading/guest/zero/error/retry/refresh/pending states in6locales. Backend/web builds and local route/proxy HTTP checks passed. The owner accepted the result on26.12 and authorized push/PR; individual devices/themes/RTL were not separately confirmed; other unmigrated BFF routes are tracked separately in this document.
+
+## Registration direct API migration (26.12)
+
+Browser adapters signUp, confirmRegistration and resendVerification now POST directly to same-origin `/api/v1/auth/{registration,registration-confirmation,registration-email-resending}` through the existing Nest rewrite. Payloads and202{ok:true}/204/structured errors are unchanged; no session/token refresh logic is introduced. The transport preserves existing HTTP policies; the approved26.12 refinement adds explicit duplicate-email409. Resend remains neutral. The three replaced Next handlers have been removed after tracing all consumers; shared helpers and other BFF routes still have consumers.

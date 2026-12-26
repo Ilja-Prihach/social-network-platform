@@ -115,6 +115,14 @@ const signUpFormContent = {
       ru: 'В пароле есть некорректный символ',
       it: 'La password contiene un carattere non valido',
     }),
+    emailAlreadyRegistered: t({
+      en: 'An account with this email already exists. Sign in to your account.',
+      he: 'כבר קיים חשבון עם כתובת האימייל הזו. התחברו לחשבון.',
+      fr: 'Un compte utilise déjà cette adresse e-mail. Connectez-vous.',
+      es: 'Ya existe una cuenta con este correo. Inicia sesión.',
+      ru: 'Аккаунт с такой почтой уже существует. Войдите в аккаунт.',
+      it: 'Esiste già un account con questa email. Accedi.',
+    }),
     registrationFailed: t({
       en: 'Unable to register. Please try again.',
       he: 'לא ניתן להירשם. נסו שוב.',

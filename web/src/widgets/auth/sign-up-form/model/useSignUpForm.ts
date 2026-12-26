@@ -6,6 +6,7 @@ import { getRegistrationError } from '@/entities/auth/api/registrationErrors';
 import { getLocalizedUrl } from 'intlayer';
 import { useDictionary, useLocale } from 'next-intlayer';
 import { showAlert } from '@/shared/ui/Alert/Alert';
+import { isApiError } from '@/shared/api/types';
 import signUpFormContent from '../sign-up-form.content';
 
 type FormErrors = {
@@ -74,6 +75,14 @@ export function useSignUpForm() {
       router.push(`${getLocalizedUrl('/email-verification', locale)}?${query.toString()}`);
     } catch (err) {
       const error = getRegistrationError(err, content.registrationFailed.value);
+      if (
+        isApiError<{ error?: { code?: unknown } }>(err) &&
+        err.status === 409 &&
+        err.data?.error?.code === 'EMAIL_ALREADY_REGISTERED'
+      ) {
+        error.message = content.emailAlreadyRegistered.value;
+        error.fields.email = content.emailAlreadyRegistered.value;
+      }
       setErrors((previous) => ({ ...previous, ...error.fields }));
       showAlert(error.message, 'error');
     }

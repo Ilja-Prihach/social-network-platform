@@ -1,6 +1,6 @@
 # Регистрация и подтверждение email
 
-Статус: реализовано и локально проверено в [PR №9](https://github.com/Ilja-Prihach/social-network-platform/pull/9). Последнее уточнение: 2026-11-30. Результаты и ограничения проверок — в [истории](../verification-history.md).
+Статус: реализовано и локально проверено в [PR №9](https://github.com/Ilja-Prihach/social-network-platform/pull/9). Последнее уточнение: 2026-12-26. В refactor/registration-direct-api три browser adapters переведены на same-origin Nest endpoints, три registration BFF handlers удалены; ручная приёмка транспорта подтверждена владельцем26.12. Результаты и ограничения проверок — в [истории](../verification-history.md).
 
 ## Результат для пользователя
 
@@ -20,7 +20,7 @@
 
 `User@example.com` и `user@example.com` могут быть разными аккаунтами; `User@EXAMPLE.COM` и `User@example.com` конфликтуют. Email сохраняется исходным. В форме используется браузерный ввод email: редкие quoted-адреса, допустимые сервером, могут не проходить его встроенную проверку.
 
-Повторная регистрация существующего email с доступным username получает общий успешный ответ, но не заменяет пароль и профиль и не создаёт новое письмо. Занятый username возвращает отдельную ошибку. Ответ resend также общий для неизвестного, подтверждённого, заблокированного адреса и ограничений отправки; успешный ответ не гарантирует нового письма во всех этих случаях.
+Повторная регистрация существующего email с доступным username получает409 EMAIL_ALREADY_REGISTERED с fields.email, не заменяет пароль/профиль и не создаёт новое письмо. Это явно сообщает наличие аккаунта по согласованному выбору владельца26.12; verified/blocked статус и ID не раскрываются. Занятый username возвращает отдельную ошибку. Ответ resend также общий для неизвестного, подтверждённого, заблокированного адреса и ограничений отправки; успешный ответ не гарантирует нового письма во всех этих случаях.
 
 ## Ручная проверка
 
@@ -58,4 +58,14 @@ Resend проверяйте на другом ещё не подтверждён
 
 Из корня: `npm run test:backend`; для `npm run test:integration:backend` задайте `TEST_DATABASE_URL` отдельной тестовой PostgreSQL по инструкции backend. Эти тесты не заменяют ручной браузерный прогон.
 
-SMTP выполняется worker после транзакции: возможны задержки и повторная доставка после сбоя. Ссылки строятся из доверенного `PUBLIC_WEB_URL`, постоянный `MAIL_OUTBOX_KEY` нужен для чтения очереди после перезапуска. Внешняя доставка и production-развёртывание не проверены. За BFF лимитер видит адрес прокси; распределённая защита и доверенные прокси — отдельная задача.
+SMTP выполняется worker после транзакции: возможны задержки и повторная доставка после сбоя. Ссылки строятся из доверенного `PUBLIC_WEB_URL`, постоянный `MAIL_OUTBOX_KEY` нужен для чтения очереди после перезапуска. Внешняя доставка и production-развёртывание не проверены. За same-origin reverse proxy лимитер видит адрес прокси; распределённая защита и доверенные прокси — отдельная задача.
+
+## Прямой транспорт регистрации26.12
+
+signUp и confirmRegistration в entities/auth/api/authApi.ts, resendVerification в features/emailVerification/api вызывают `/api/v1/auth/registration`, `/api/v1/auth/registration-confirmation` и `/api/v1/auth/registration-email-resending`. Существующий rewrite направляет их прямо в NestJS. Статусы202{ok:true}/204, payloads и structured field/code errors сохранены; backend duplicate-email branch уточнён до409; форма показывает локализованную ошибку поля email и alert и сохраняет введённые данные без перехода на ожидание письма. Удалены только три заменённых Next route handlers; OAuth и shared token/refresh helpers ещё имеют consumers. `web/tests/registration-direct-api.test.mjs` проверяет настоящие adapters/baseApi через fake fetch; существующие backend mail/expiry/replay проверки прошли в CI51960331221. Итоговый independent review без находок и web build прошли; localhost подготовлен: новые POST отклоняют пустой JSON400 без Set-Cookie, три старых URL404, /ru/sign-up200. Владелец подтвердил ручную приёмку26.12 («нет я проверил все работает»); отдельные платформы и все возможные ошибки не перечислены как отдельно проверенные. Push/PR отдельно.
+
+### Уведомление о занятом email26.12
+
+По согласованию владельца signup для существующего email с доступным username возвращает409 EMAIL_ALREADY_REGISTERED/fields.email. useSignUpForm локализует только сочетание этого status/code: «Аккаунт с такой почтой уже существует. Войдите в аккаунт». Текст есть для6locales, выводится в поле/alert; форма не перенаправляет на email-verification, значения не очищаются. Прежняя проверка username имеет прежний приоритет; форма не добавляет новых кнопок. Resend остаётся нейтральным. Исходная приёмка транспорта не означает приёмку этого нового поведения.
+
+Проверка уведомления: backend PG6/6, hook3/3 (6локалей), scoped ESLint2backend+3web и backend/web production builds PASS. Один bounded review нового scope выявил только имя тестового renderer; исправлено после согласования без ослабления правил. Localhost актуален: existing test email →409 с fields.email без Set-Cookie, /ru/sign-up200. Новое сообщение принимает владелец, browser automation отменена до запуска; push/PR отдельно.
