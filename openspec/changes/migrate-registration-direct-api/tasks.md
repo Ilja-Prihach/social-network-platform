@@ -1,0 +1,25 @@
+# Tasks
+
+Единственные design/spec: [design.md](design.md), [public-registration](specs/public-registration/spec.md). Карточка BE-03 `PVTI_lAHOBX6bH84BtX3zzhVShIE`; tasks/todo.md содержит только ссылку/текущий шаг. Сценарий/план, main update, отдельная ветка и небольшие commits согласованы владельцем26.12 («да»); base main1efc412. Push/PR отдельно. Работа координатором, один independent итоговый review чувствительных route deletions. Небольшие focused commits, без формальной цепочки агентов и повторных зелёных проверок.
+
+## 1. Согласование и подготовка
+
+- [x] 1.1 Согласовать design и разрешить main update, ветку `refactor/registration-direct-api` от актуального origin/main и небольшие commits. Проверка: явный ответ владельца; сохранить чужие AGENTS.md/web/AGENTS.md, merge PR56 повторно не проверять. Push/PR отдельно.
+- [x] 1.2 Перед кодом сверить current consumers/exact-shape assertions, web/AGENTS.md, BFF.md и lessons про mjs lint. Проверка: scope2adapters/3handlers известен; минимальные tests/ESLint/документы ниже, без schema/deps/env/infra и backend behavior изменений.
+
+## 2. Прямые adapters и удаление обёрток
+
+- [ ] 2.1 Перевести signUp/confirmRegistration/resendVerification на прямые existing `/api/v1/auth/*`; сохранить типы/payloads. Добавить `web/tests/registration-direct-api.test.mjs` с real adapters/baseApi и fake fetch: URL/method/JSON/202/204,400 field/code,409username,429/503/network, без session/storage side effects. Проверка: targeted Node tests и scoped ESLint обоих TS и нового mjs, small adapter+tests commit; consumer/current-state docs отражают переход.
+- [ ] 2.2 Проверить точные consumers/packages/tests и удалить только `web/app/api/auth/{registration,registration-confirmation,registration-email-resending}/route.ts`. Обновить BFF.md, API inventory, registration guide, project-status/architecture/DECISIONS по факту. Проверка: нет production callers старых URL; остальные shared BFF helpers/handlers сохранены, scoped diffcheck; отдельный removal+docs commit.
+
+## 3. Итоговая проверка и ручная приёмка
+
+- [ ] 3.1 Один independent review готового diff по consumers, auth/session purity, payload/error/204 и удалению sensitive routes. Проверка: все findings проверок/review единым списком владельцу до fixes; исправления только после согласования, повторять затронутые проверки.
+- [ ] 3.2 После review выполнить один web production build и strict OpenSpec/diffcheck, переиспользуя зелёные suites. Проверка: build PASS; backend не менялся, его последний CI51960331221/public-registration tests не дублировать. Runtime проверить и обновить только при устаревании перед ручной приёмкой; без browser automation/migration/backup.
+- [ ] 3.3 Владелец проверяет существующий sign-up→Mailpit→explicit confirm и resend, неверный/использованный/просроченный код, pending/errors и отсутствие автологина. Проверка: фактический ответ с ограничениями записан в verification-history и карточке, общий ответ не превращать в отдельные непроведённые platform checks.
+
+## Workflow follow-up
+
+- После ручной приёмки запросить отдельное разрешение push/PR; карточка «Проверка» при PR.
+- Merge выполняет владелец; после сообщения о merge и подтверждения критериев отметить «Завершено», не проверяя merge повторно. Archive отдельно по явному разрешению.
+- Объяснение перед кодом → реализация одного законченного шага → узкая проверка → commit при разрешении. Весь план автоматически не выполнять без поручения владельца; предпочтение100–200ручных строк на independently useful commit, без status-only дробления.
