@@ -1176,3 +1176,7 @@ TDD HTTP: scoped compile PASS, Node RED404 при отсутствующем м�
 ### Статистика автора: actor query26.12
 
 Узкий model шаг3.3: Node RED3 (отсутствующий module) → GREEN3 с реальными QueryClient/QueryObserver. Проверены успешные нули/refresh/error503/retry, сохранение me при503, A→B/guest с abort/cache removal/неотменяемым поздним ответом,401/409 invalidate me и отсутствие запроса для устаревшего actor. Подменены только React hook boundary и HTTP adapter; scoped ESLint1 PASS. Ранее успешные suites не повторялись. Полная page integration, independent review/build/runtime ещё впереди.
+
+### Статистика автора: тексты экрана26.12
+
+Добавлены заголовок, пояснение и тексты loading/refresh/error/retry/identity/guest для6локалей; metadata больше не описывает stub. Scoped ESLint2 PASS. Render summary2/2 повторён адресно, потому что словарь расширен: тест выбирает только4metric keys; поведение карточек сохранено. Page/state integration следующим commit, остальные green suites не повторялись.

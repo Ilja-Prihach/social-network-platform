@@ -32,7 +32,7 @@ const { default: dictionary } = load('src/pages/statistics/statistics.content.ts
 });
 const statistics = { postsCount: 0, followersCount: 1234, likesCount: 56789, commentsCount: 42 };
 const labelsFor = (locale) =>
-  Object.fromEntries(Object.entries(dictionary.content).map(([field, values]) => [field, values[locale]]));
+  Object.fromEntries(Object.keys(statistics).map((field) => [field, dictionary.content[field][locale]]));
 
 test('four successful zero counts remain visible and paired with their labels', () => {
   const labels = labelsFor('ru');
