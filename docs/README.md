@@ -40,7 +40,7 @@ UI-09: [полная лента, поиск, рекомендации, теги 
 
 ## План и работа команды
 
-Текущая задача — сброс забытого пароля через собственный NestJS, ветка `feat/password-recovery`. Реализованы полный серверный сценарий и существующие web-формы; адресные проверки и обе production-сборки успешны, миграция0028 и актуальный localhost подготовлены. Ручная приёмка подтверждена владельцем26.12; push/PR впереди. [План](../openspec/changes/restore-password-recovery/tasks.md), [сценарий](features/password-recovery.md), [результаты](verification-history.md). PR54 ленты вмержен по сообщению владельца; обложка отложена.
+Текущая задача — статистика автора, ветка `feat/author-statistics`. Согласован V1 из четырёх текущих показателей; SQL-сервис и его изолированные PostgreSQL-тесты готовы. Endpoint и экран — следующие небольшие шаги. [План](../openspec/changes/restore-author-statistics/tasks.md), [расчёты и состояние](features/author-statistics.md), [проверки](verification-history.md). PR55 вмержен по сообщению владельца; обложка отложена.
 
 PR30 переходов из уведомлений вмержен по подтверждению владельца. Текущая задача — персональная лента: backend, SSR/client/cache и loading/empty/error/retry подключены; локальные проверки пройдены, ручная приёмка впереди. Сценарии — [персональная лента](features/personal-feed.md). План — [OpenSpec](../openspec/changes/restore-personal-feed/tasks.md), текущий результат — [project-status](project-status.md). Правила — [комментарии](features/comments.md), контракт — [BFF.md](../BFF.md), состояние — [project-status](project-status.md), результаты — [история](verification-history.md), задачи — [доска](https://github.com/users/Ilja-Prihach/projects/2).
 

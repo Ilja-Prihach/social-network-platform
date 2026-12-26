@@ -5,11 +5,11 @@
 ## 1. Согласование и подготовка
 
 - [x] 1.1 Подтвердить расчёты/API/UI-композицию; получить отдельное разрешение обновить main, создать `feat/author-statistics` от актуального origin/main и делать focused commits. Проверка: ответ владельца и карточка «В работе» до реализации. Merge PR55 уже подтверждён владельцем, повторно не проверять. Сохранить чужие AGENTS изменения.
-- [ ] 1.2 Перед кодом сверить web/AGENTS.md, FSD/frontend conventions, BFF.md, источник DTO consumers и релевантные lessons. Зафиксировать минимальные проверки из шагов ниже в текущей задаче. Проверка: scope файлов и commands известен, нет новых зависимостей/schema/env/infra и незапрошенных UI-controls.
+- [x] 1.2 Перед кодом сверить web/AGENTS.md, FSD/frontend conventions, BFF.md, источник DTO consumers и релевантные lessons. Зафиксировать минимальные проверки из шагов ниже в текущей задаче. Проверка: scope файлов и commands известен, нет новых зависимостей/schema/env/infra и незапрошенных UI-controls.
 
 ## 2. Независимые небольшие backend-коммиты
 
-- [ ] 2.1 `StatisticsService.getForAuthor(accountId): Promise<AuthorStatistics>` и DTO4поля в `backend/src/modules/statistics/`; один SQL snapshot с отдельными aggregates. TDD в `backend/tests/statistics-query.integration.test.ts`: zero, два своих поста/чужой, пример2×3, hidden follower/comment author, own/stored likes, unlike, soft-delete/reply, delete-post cascade. Проверка: targeted compile → реальный RED → GREEN; документировать точные определения в feature guide. Первый кодовый commit — только query/DTO и связанные тесты/описание, без HTTP/web.
+- [x] 2.1 `StatisticsService.getForAuthor(accountId): Promise<AuthorStatistics>` и DTO4поля в `backend/src/modules/statistics/`; один SQL snapshot с отдельными aggregates. TDD в `backend/tests/statistics-query.integration.test.ts`: zero, два своих поста/чужой, пример2×3, hidden follower/comment author, own/stored likes, unlike, soft-delete/reply, delete-post cascade. Проверка: targeted compile → реальный RED → GREEN; документировать точные определения в feature guide. Первый кодовый commit — только query/DTO и связанные тесты/описание, без HTTP/web.
 - [ ] 2.2 `StatisticsController`, регистрация providers/controller в AppModule, session-http/expected viewer и запрет query. TDD в `backend/tests/statistics-http.integration.test.ts`: гость/отозванный/blocked/unverified, собственные нули/итоги, два actor,401/409/400, no-store/nosniff/error, exact-shape4numbers/noPII. Проверка: узкий HTTP/DB RED→GREEN; BFF.md/API inventory обновлены по факту. Второй кодовый commit — законченный приватный endpoint, без web.
 
 ## 3. Небольшие web-коммиты
