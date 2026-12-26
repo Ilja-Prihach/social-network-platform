@@ -449,3 +449,7 @@ UI09 owner clarification25.12: Instagram-style общий счётчик озн�
 ## 2026-12-26: регистрация без Next BFF
 
 Применён согласованный постепенный отказ от BFF: три browser adapters публичной регистрации/confirmation/resend используют уже существующий same-origin Nest API. После трассировки consumers удалены только соответствующие три route handlers, без нового helper/endpoint и без изменения backend policies/DTO/почтовых правил. OAuth и другие consumers общих BFF helpers сохраняются до собственного полного переноса.
+
+## 2026-12-26: явная ошибка повторной регистрации email
+
+После показа прежнего нейтрального202 и последствия раскрытия наличия email владелец подтвердил «добавляй». Публичный signup теперь возвращает409 EMAIL_ALREADY_REGISTERED с полем email; frontend показывает локализованную ошибку без ожидания нового письма. Это осознанное отличие от account-enumeration-neutral ответа; verified/blocked/ID не раскрываются, пароль/профиль/сессии не меняются. Нейтральный resend/recovery и прежний username conflict сохранены.
