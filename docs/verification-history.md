@@ -1196,3 +1196,7 @@ Production backend build PASS (/private/tmp/statistics-backend-build.log); web b
 ### Статистика автора: приёмка и разрешение PR26.12
 
 Владелец ответил «да все окей открывай пр»: согласованный результат принят, push и открытие PR разрешены. OpenSpec manual4.4 отмечен по фактическому ответу (11/11); отдельные devices/themes/RTL не объявляются отдельно проверенными. Фиксация приёмки меняет только документы, поэтому повторные тесты/сборки/runtime restart не нужны. Успешные результаты итогового review/build/HTTP сохраняются. Merge и archive отдельно.
+
+### PR56: согласованное исправление CI26.12
+
+Первый CI run51959988787 упал на web lint: три новых mjs harness использовали локальное имя module, запрещённое @next/next/no-assign-module-variable; variant не использовался. После показа единого P2 пакета владелец ответил «да исправляй». Исправлены только локальные имена loadedModule/_variant в statistics-page/query/summary tests; VM ключ module сохранён. Адресный ESLint3 PASS, затронутые Node tests8/8 PASS; повтор оправдан изменением harness. Код приложения/CI rules не менялись, успешные production builds/SQL/HTTP/API проверки не повторялись, runtime не перезапускался.

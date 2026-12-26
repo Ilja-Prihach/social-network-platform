@@ -14,12 +14,12 @@ function harness() {
   h.identity.refetch = () => h.identityRetries++;
   h.query.refetch = () => h.refreshes++;
   function load(path) {
-    const module = { exports: {} };
+    const loadedModule = { exports: {} };
     const source = ts.transpileModule(readFileSync(new URL(`../src/pages/statistics/${path}`, import.meta.url), 'utf8'), {
       compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX },
     }).outputText;
     runInNewContext(source, {
-      module, exports: module.exports, Intl,
+      module: loadedModule, exports: loadedModule.exports, Intl,
       require(id) {
         if (id.endsWith('.scss')) return { default: {} };
         if (id === '../statistics.content') return load('statistics.content.ts');
@@ -32,14 +32,14 @@ function harness() {
         if (id === '@/features/auth/model/useMe') return { useMe: () => h.identity };
         if (id === '../model/useAuthorStatistics') return { useAuthorStatistics: (id) => { h.viewers.push(id); return h.query; } };
         if (id === '@/shared/ui/Icon') return { Icon: () => null };
-        if (id === '@/shared/ui/Button') return { Button: ({ children, variant, ...props }) => {
+        if (id === '@/shared/ui/Button') return { Button: ({ children, variant: _variant, ...props }) => {
           h.buttons.push(props);
           return React.createElement(props.href ? 'a' : 'button', props, children);
         } };
         return require(id);
       },
     });
-    return module.exports;
+    return loadedModule.exports;
   }
   const { StatisticsPage } = load('ui/StatisticsPage.tsx');
   h.render = () => { h.buttons = []; return renderToStaticMarkup(React.createElement(StatisticsPage)); };

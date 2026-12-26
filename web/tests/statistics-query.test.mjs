@@ -12,12 +12,12 @@ function harness(request) {
   client.setQueryData(['me'], { userId: 'A' });
   const effects = [];
   let observer;
-  const module = { exports: {} };
+  const loadedModule = { exports: {} };
   const source = ts.transpileModule(readFileSync(new URL('../src/pages/statistics/model/useAuthorStatistics.ts', import.meta.url), 'utf8'), {
     compilerOptions: { module: ts.ModuleKind.CommonJS },
   }).outputText;
   runInNewContext(source, {
-    module, exports: module.exports,
+    module: loadedModule, exports: loadedModule.exports,
     require(id) {
       if (id === 'react') return { useEffect: (effect) => effects.push(effect) };
       if (id === '@tanstack/react-query') return {
@@ -30,7 +30,7 @@ function harness(request) {
     },
   });
   const mount = (viewer) => {
-    module.exports.useAuthorStatistics(viewer);
+    loadedModule.exports.useAuthorStatistics(viewer);
     const current = observer;
     const unsubscribe = current.subscribe(() => {});
     const cleanup = effects.pop()();

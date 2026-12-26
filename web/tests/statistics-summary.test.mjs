@@ -9,17 +9,17 @@ import ts from 'typescript';
 
 const require = createRequire(import.meta.url);
 function load(path, mocks = {}) {
-  const module = { exports: {} };
+  const loadedModule = { exports: {} };
   const source = ts.transpileModule(readFileSync(new URL(`../${path}`, import.meta.url), 'utf8'), {
     compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX },
   }).outputText;
   runInNewContext(source, {
-    module,
-    exports: module.exports,
+    module: loadedModule,
+    exports: loadedModule.exports,
     Intl,
     require: (id) => (id in mocks ? mocks[id] : require(id)),
   });
-  return module.exports;
+  return loadedModule.exports;
 }
 
 const { Icon } = load('src/shared/ui/Icon/Icon.tsx');
