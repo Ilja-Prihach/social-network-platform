@@ -1154,3 +1154,49 @@ HTTP smoke через localhost: backend ready200, /ru/forgot-password200 без
 После согласованной browser-диагностики владелец подтвердил открытие формы в инкогнито. Отказ старой ссылки разобран read-only: она выдана25.12, expires16:20UTC, consumednull; пароль тогда не менялся. По явному запросу обновлён frontend: выявлен повреждённый .next/dev/prerender-manifest.json, удалён только этот generated file при остановленном dev, Next восстановил его. Web205/npm183, backend84747 сохранён; feed/messenger/create-password/ready200. Код, env, зависимости и рабочая БД в этом исправлении runtime не менялись.
 
 Владелец26.12 ответил «да всё ок» после инструкций по свежей ссылке и повторной ручной проверке. Это подтверждает приёмку согласованного результата; отдельные платформы, темы/RTL и live CAPTCHA provider не перечислены и не объявляются отдельно проверенными. OpenSpec manual5.4 отмечен по фактическому ответу. Документальная фиксация не требует повторных тестов, сборок или перезапуска. Push/PR/merge/archive отдельно.
+
+### Статистика автора: первый SQL-шаг26.12
+
+После согласия владельца main обновлён fast-forward до f40c836, создана feat/author-statistics; PR55 merge повторно не проверялся. Согласованный OpenSpec сохранён в092a410. Новый PostgreSQL-тест сначала скомпилирован и запущен: RED MODULE_NOT_FOUND для ещё отсутствующего StatisticsService, fixture закрылась штатно. После реализации service/DTO targeted compile и SQL6/6 GREEN; проверены zero, 2/3/3/3 без fan-out, hidden followers/comments против сохранённых likes, own likes, unlike, soft-deleted parent/visible reply, post cascade и unfollow. Адресный ESLint двух файлов PASS. Одна реализация SELECT, без endpoint/web/schema/migration/runtime изменений; full suites/build/browser automation/backup не запускались.
+
+Service36 + test136 =172 строки; координатор просмотрел SQL/test diff, находок для исправления нет. Единственный independent privacy review остаётся на весь законченный сценарий после endpoint и web; успешные проверки этого шага переиспользуются при неизменённом коде. Документы включены в соответствующий source commit, без отдельного коммита ради статуса.
+
+### Статистика автора: private HTTP26.12
+
+TDD HTTP: scoped compile PASS, Node RED404 при отсутствующем маршруте; после StatisticsController и регистрации AppModule scoped compile/HTTP6/6 GREEN. Проверены guest/invalid/duplicate cookie, exact4numbers/noextraPII, два actor и zero, неизменность session timestamps/rows,409expectedviewer/400query, blocked/unverified/revoked/expired,503origin и приватные headers на ошибках/успехе. ESLint3/diffcheck PASS; SQLservice неизменён, его6/6 не повторялись. Controller43+HTTPtest121+AppModule4=168строк; полный feature review остаётся на итог. Без full suites/build/runtime/schema/миграций/backup/browser.
+
+### Статистика автора: typed web API26.12
+
+После endpoint3bec865 по «продолжай» выполнен отдельный шаг3.1. Test-first Node RED5 при отсутствующем adapter; после реализации5/5 GREEN. Проверены request path/method/expected viewer/noownerbody/signal, zero и обычные числа, malformed/missing/extra/negative/fraction/unsafe counters, сохранение401/409/503 и network/abort errors, отсутствие запроса без actor. Тест использует реальный shared/baseApi с fake fetch; только HTTP boundary подменён. Адресный ESLint2 PASS (старые deprecation messages конфигурации не менялись), API41+index1+test109=151строка. BackendSQL/HTTP6+6 не повторялись, full typecheck/build/runtime/browser не запускались; полный web build будет после UI и итогового review.
+
+### Статистика автора: чистый компонент карточек26.12
+
+Шаг3.2 по «делай»: StatisticsSummary/SCSS и statistics.content.ts с4подписями в6локалях. Render2/2 PASS на настоящих TSX/ReactDOMServer: успешные нули, четыре semantic пары, декоративные иконки, соответствие подписей значениям и locale formatting en/ru/fr/es/it/he. Подменены только SCSS module и t как контейнер переводов; реальный Icon используется. Scoped ESLint2 и Stylelint1 PASS; прежние warnings boundaries конфигурации не менялись. Код компонента38+SCSS53+тест65=156строк, словарь41строка отдельно (всего197). Проверки SQL6/HTTP6/API5 не повторялись. Полная production сборка, independent feature review и ручная визуальная приёмка отложены до подключения страницы. Runtime, схема, зависимости и env не менялись; браузерная автоматизация не запускалась.
+
+### Статистика автора: actor query26.12
+
+Узкий model шаг3.3: Node RED3 (отсутствующий module) → GREEN3 с реальными QueryClient/QueryObserver. Проверены успешные нули/refresh/error503/retry, сохранение me при503, A→B/guest с abort/cache removal/неотменяемым поздним ответом,401/409 invalidate me и отсутствие запроса для устаревшего actor. Подменены только React hook boundary и HTTP adapter; scoped ESLint1 PASS. Ранее успешные suites не повторялись. Полная page integration, independent review/build/runtime ещё впереди.
+
+### Статистика автора: тексты экрана26.12
+
+Добавлены заголовок, пояснение и тексты loading/refresh/error/retry/identity/guest для6локалей; metadata больше не описывает stub. Scoped ESLint2 PASS. Render summary2/2 повторён адресно, потому что словарь расширен: тест выбирает только4metric keys; поведение карточек сохранено. Page/state integration следующим commit, остальные green suites не повторялись.
+
+### Статистика автора: page integration26.12
+
+Test-first render RED3 на прежнем placeholder → GREEN3 на реальной StatisticsPage/Summary/Dictionary с подменой auth/query hook boundaries и Button. Проверены identity loading/guest/no stats request, transient identity error с/без cached me и retry без logout, успешные4нуля/refresh/pending disabled и aria-busy, viewerB forwarding, initial stats loading и failed refresh без cached totals с retry. Scoped ESLint1/Stylelint1 PASS. Query lifecycle3/3 переиспользован: код модели не менялся. Page107+SCSS53+test100=260строк (новый полезный сценарий вместе с тестами; model и80строк локализации уже вынесены в отдельные commits). Без full suites/browser/schema/runtime, independent review и production сборки — следующие этапы.
+
+### Статистика автора: итоговый review/build/runtime26.12
+
+Один independent review всего scoped diff относительно f40c836: функциональных P1/P2 не доказано. Единственный список показан владельцу после сборок: P3 BFF.md:520–524/docs/architecture.md:329–335 противоречиво описывали промежуточные стадии (web pending/HTTP не зарегистрирован). Предложение — свести к текущей реализации. После ответа «да мы же от бфф избавляемся вообще» уточнён прямой browser→rewrite→Nest путь и исправлены только эти описания; новых BFF handlers нет, другие unmigrated handlers не удалялись. Повторный reviewer и повторные зелёные suites/builds для Markdown не нужны.
+
+Production backend build PASS (/private/tmp/statistics-backend-build.log); web build PASS (/private/tmp/statistics-web-build.log), включая TS и statistics route. На время web build остановлен старый dev, затем восстановлен с прежним API origin/public settings; backend обновлён до собранной версии с сохранением mail/push/image storage. Актуальный backend PID4963 ready200, web npm parent4835. Read-only HTTP: direct/backend statistics401guest и web proxy401guest оба с private,no-store/nosniff; /ru/statistics200 HTML/no-store. SQL6/HTTP6/API5/query3/page3 и lint/style переиспользованы; summary2 повторён только после изменения словаря. Схема/env/dependencies/production не менялись, миграций/backup/browser automation/full suites не было.
+
+Ограничения: настоящий React lifecycle/StrictMode не проверен интеграционно (hook boundaries подменены в тестах), конкретной ошибки review не нашёл. Desktop/mobile/themes/RTL, реальные цифры текущего аккаунта и переключение аккаунтов в браузере принимает владелец. OpenSpec10/11, manual4.4 остаётся открытым. Push/PR/merge/archive не выполнялись.
+
+### Статистика автора: приёмка и разрешение PR26.12
+
+Владелец ответил «да все окей открывай пр»: согласованный результат принят, push и открытие PR разрешены. OpenSpec manual4.4 отмечен по фактическому ответу (11/11); отдельные devices/themes/RTL не объявляются отдельно проверенными. Фиксация приёмки меняет только документы, поэтому повторные тесты/сборки/runtime restart не нужны. Успешные результаты итогового review/build/HTTP сохраняются. Merge и archive отдельно.
+
+### PR56: согласованное исправление CI26.12
+
+Первый CI run51959988787 упал на web lint: три новых mjs harness использовали локальное имя module, запрещённое @next/next/no-assign-module-variable; variant не использовался. После показа единого P2 пакета владелец ответил «да исправляй». Исправлены только локальные имена loadedModule/_variant в statistics-page/query/summary tests; VM ключ module сохранён. Адресный ESLint3 PASS, затронутые Node tests8/8 PASS; повтор оправдан изменением harness. Код приложения/CI rules не менялись, успешные production builds/SQL/HTTP/API проверки не повторялись, runtime не перезапускался.

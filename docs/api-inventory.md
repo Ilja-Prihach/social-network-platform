@@ -93,3 +93,5 @@ Socket.IO в `web/src/entities/notification/realtime/socketAdapter.ts` подк�
 Post DTO дополнен isSaved:boolean, guestfalse; detail/profile/browser readers передают и проверяют Expected-Viewer. SSR cookie forwarding и legacy numeric feed/all сохраняются. Подробные поля, privacy и проверки — [BFF](../BFF.md) и [история](verification-history.md).
 
 Восстановление пароля25.12: browser adapters переведены на same-origin Nest mutations с X-CSRF-Protection; две старые Next обёртки удалены. Итоговая проверка завершена, рабочий runtime обновлён; ручная приёмка впереди. Контракт и ограничения — [password recovery](features/password-recovery.md).
+
+Статистика автора26.12: новый приватный `GET /api/v1/statistics` реализован в Nest, exact4numberDTO `{postsCount,followersCount,likesCount,commentsCount}`, session-derived author и X-Expected-Viewer; query/ownerId запрещены. StatisticsPage вызывает typed adapter entities/statistics через actor-scoped query после определения me; loading/error/retry/refresh подключены. Новый BFF не создаётся; [контракт](features/author-statistics.md).
