@@ -154,3 +154,14 @@ Backend использует web-push4.0.0 для стандартного aes12
 Source implementation worker/API/subscriptions/settings подключена; Для текущей локальной приёмки0026 применена, VAPID-конфигурация разрешена владельцем и передана в окружение backend из приватного local-push-vapid.json вне Git. Transport шифрует только version/deliveryId, TTL≤300sec и общий network deadline5sec; проверяет HTTPS provider allowlist и все DNS IP, соединяется с проверенным numeric IP с исходным TLS name, без redirect/proxy. Ответ провайдера не сохраняется.404/410→отзыв,429/5xx/network→bounded retry, прочие non2xx→permanent failure. Очередь ограничивает отправку тремя попытками; при отключённой конфигурации новые jobs не создаются, старые очищаются без dispatch.
 
 Локальные VAPID ключи сгенерированы один раз, файл0600 вне репозитория; при повторном запуске использовать существующую пару, не ротировать её ради проверок. Ключи передаются процессу через env и не попадают в .env* или клиент (кроме публичного ключа). Обычный npm start не загружает приватный файл автоматически: при новом runtime launch нужно сохранить эту конфигурацию. Runtime state содержит push_enabled=true и backend code revision, не значения ключей. На localhost можно проверить текущий браузер без HTTPS tunnel; проверка удалённых устройств/production требует отдельного окружения. Local VAPID contact — только тестовый, перед production согласовать настоящий публичный контакт.
+
+## Google OAuth: конфигурация (реализация по шагам)
+
+Backend использует официальную google-auth-library11.4.1 (Node>=22; проект Node24). Optional Google config уже добавлен; provider/endpoints и реальная приёмка ещё впереди.
+
+- GOOGLE_CLIENT_ID и GOOGLE_CLIENT_SECRET задаются парой в окружении backend. Значения не сохраняйте в Git и не отправляйте в чат.
+- PUBLIC_WEB_URL — доверенный корневой origin. Callback вычисляется сервером: `<PUBLIC_WEB_URL>/api/v1/auth/google/callback`, для локальной разработки `http://localhost:3000/api/v1/auth/google/callback`.
+- При отсутствии обоих Google keys конфигурация отсутствует и прежние способы входа не меняются; частичная/невалидная конфигурация отклоняется без вывода значений. Наличие keys пока не означает готовность OAuth endpoints.
+- Google OAuth client типа web application настраивает владелец, используя фиксированный callback. Actual .env/CI/infra этим изменением не меняются, `.env` не читается автоматически.
+
+Текущий результат и ограничения — [Google OAuth](../docs/features/google-oauth.md); единственный план — [OpenSpec](../openspec/changes/restore-google-oauth/tasks.md).

@@ -6,6 +6,7 @@ import { RecoveryMailWorker } from '../../infrastructure/mail/recovery-mail.work
 import { Module } from '@nestjs/common';
 import type { DynamicModule } from '@nestjs/common';
 import type { RegistrationConfig } from '../../config/env';
+import { GOOGLE_OAUTH_CONFIG, type GoogleOAuthConfig } from '../../config/google-oauth-config';
 import { REGISTRATION_CONFIG } from '../../infrastructure/mail/registration-config';
 import { VerificationTokens } from '../../infrastructure/mail/verification-tokens';
 import { RegistrationMailWorker } from '../../infrastructure/mail/registration-mail.worker';
@@ -28,11 +29,13 @@ export class IdentityModule {
     config?: RegistrationConfig,
     webOrigin?: string,
     recoveryCaptcha?: RecoveryCaptchaConfig,
+    googleOAuth?: GoogleOAuthConfig,
   ): DynamicModule {
     return {
       module: IdentityModule,
       imports: [NotificationEventsModule],
       providers: [
+        { provide: GOOGLE_OAUTH_CONFIG, useValue: googleOAuth ?? null },
         PasswordRecoveryService,
         RecoveryCaptcha,
         RecoveryTokens,
