@@ -26,10 +26,10 @@
 
 - [x] 4.1 Typed own Google API adapters start/link-read/link-complete и public outcome parsing. Проверка: real baseApi/fakefetch payloads/CSRF/allowlisted URL/error/unknown outcome/no token storage, scoped ESLint включая новый mjs; types/consumer docs в API commit.
 - [x] 4.2 Чистая callback outcome/link presentation на существующей поверхности и6locale content, без async/session state. Проверка: meaningful render pending/error/link/accessibility/password-submit/pending disabled в пределах props, scoped lint/style изменённых файлов; отдельный presentation/content commit, без изменения соседнего auth layout.
-- [ ] 4.3 Подключить Google-only start hook, SignInPage/SignUpPage без GitHub и OAuthGooglePage к новым APIs/me/cache lifecycle. Проверка: focused hook/state tests successful me before auth, transient me retry без logout/re-exchange, link submit/errors/duplicate prevention/late actor response, start pending/cancel/restart6locales; scoped TS/MJS lint. Отдельный integration commit со своими docs; actual flow без fake-working stub.
+- [x] 4.3 Подключить Google-only start hook, SignInPage/SignUpPage без GitHub и OAuthGooglePage к новым APIs/me/cache lifecycle. Проверка: focused hook/state tests successful me before auth, transient me retry без logout/re-exchange, link submit/errors/duplicate prevention/late actor response, start pending/cancel/restart6locales; scoped TS/MJS lint. Отдельный integration commit со своими docs; actual flow без fake-working stub.
 - [x] 4.4 После tracing удалить obsolete Google BFF и GitHub-only callback/routes/API exports/hooks; общие helpers сохранить. Проверка: production callers старых OAuth URLs/tokens0, остальные payment/translation/BFF consumers прослежены, scoped diffcheck и current-state docs отражают итог. Один bounded removal commit; shared sprite icon не чистить ради косметики.
 
-Task4.3: implementation4c994d9 и scoped checks готовы; до закрытия исправить queued nested-error mapping после единого review/owner approval.
+Task4.3: implementation4c994d9; владелец согласовал review-пакет отдельными commits. Nested errors5470699 и initial actor исправлены, lifecycle11/11/scoped ESLint PASS; оформление и current-state docs — следующие отдельные fixes.
 
 ## 5. Итоговое review и проверка
 

@@ -49,9 +49,10 @@ function harness() {
 }
 const actor = (userId) => ({ userId, profileId: 1, userName: userId, email: `${userId}@example.test`, isBlocked: false });
 const deferred = () => { let resolve; const promise = new Promise((done) => { resolve = done; }); return { promise, resolve }; };
-function fixture(query = 'result=success', api = {}, locale = 'ru') {
+function fixture(query = 'result=success', api = {}, locale = 'ru', cold = false) {
   const h = harness(); const client = new QueryClient(); const calls = [];
-  client.setQueryData(['me'], actor('A')); client.setQueryData(['private', 'A'], 'private');
+  if (!cold) client.setQueryData(['me'], actor('A'));
+  client.setQueryData(['private', 'A'], 'private');
   const originalCancel = client.cancelQueries.bind(client);
   client.cancelQueries = async (...args) => { calls.push('cancel'); return originalCancel(...args); };
   const oauth = load('src/entities/auth/api/googleOAuthApi.ts', { '@/shared/api/baseApi': {} });
@@ -131,6 +132,46 @@ test('transient pending-link lookup retries lookup and never starts another flow
   let count = 0; const f = fixture('result=link', { pending: async () => { if (!count++) throw { status: 503, data: {} }; return { email: 'bound@example.test' }; } });
   let view = await f.h.settle(); assert.equal(view.screen, 'retryLink'); view.onRetry(); view = await f.h.settle();
   assert.equal(view.screen, 'link'); assert.equal(view.email, 'bound@example.test'); assert.ok(!f.calls.includes('start')); f.h.unmount();
+});
+
+test('initial me from an empty cache preserves pending link and allows password completion', async () => {
+  const pending = deferred();
+  const f = fixture('result=link', { pending: () => pending.promise }, 'ru', true);
+  await f.h.settle();
+  f.client.setQueryData(['me'], actor('A'));
+  pending.resolve({ email: 'account@example.test' });
+  let view = await f.h.settle();
+  assert.equal(view.screen, 'link');
+  assert.equal(view.email, 'account@example.test');
+  assert.ok(!f.calls.some(Array.isArray));
+  view.onPasswordChange('Password1'); view = f.h.render(); view.onSubmit();
+  await f.h.settle();
+  assert.equal(f.client.getQueryData(['me']).userId, 'B');
+  assert.deepEqual(f.calls.filter(Array.isArray), [['linkPost', 'Password1'], ['auth', true], ['replace', '/ru/']]);
+  f.h.unmount();
+});
+
+test('initial me from an empty cache does not overwrite a cancelled outcome', async () => {
+  const f = fixture('result=cancelled', {}, 'ru', true);
+  assert.equal((await f.h.settle()).screen, 'cancelled');
+  f.client.setQueryData(['me'], actor('A'));
+  assert.equal((await f.h.settle()).screen, 'cancelled');
+  assert.ok(!f.calls.includes('me')); assert.ok(!f.calls.includes('linkGet'));
+  assert.ok(!f.calls.some(Array.isArray)); f.h.unmount();
+});
+
+test('cold-cache bootstrap still rejects later actor changes including a resolved guest', async () => {
+  for (const initial of [actor('A'), null]) {
+    const pending = deferred();
+    const f = fixture('result=link', { pending: () => pending.promise }, 'ru', true);
+    await f.h.settle(); f.client.setQueryData(['me'], initial);
+    assert.equal((await f.h.settle()).screen, 'pending');
+    f.client.setQueryData(['me'], actor('C')); f.client.setQueryData(['me'], initial);
+    pending.resolve({ email: 'must-not-appear@example.test' });
+    const view = await f.h.settle();
+    assert.equal(view.screen, 'failed'); assert.equal(view.email, undefined);
+    assert.ok(!f.calls.some(Array.isArray)); f.h.unmount();
+  }
 });
 
 test('late me after actor A→B→A or unmount cannot authenticate, navigate or replace cache', async () => {

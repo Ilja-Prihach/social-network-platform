@@ -12,7 +12,7 @@ import { useOauthLogin } from './useOauthLogin';
 
 type Screen = Exclude<GoogleOutcome, 'success'> | 'pending' | 'retryMe' | 'retryLink';
 type Feedback = 'wrongPassword' | 'rateLimited' | 'unavailable';
-type Scope = { active: boolean; actor?: string; writing?: boolean };
+type Scope = { active: boolean; actor?: string; initialized?: boolean; writing?: boolean };
 
 export function useGoogleCallback() {
   const client = useQueryClient();
@@ -89,12 +89,21 @@ export function useGoogleCallback() {
   }, [client, locale, router, setAuth]);
 
   useEffect(() => {
-    const scope: Scope = { active: true, actor: client.getQueryData<MeResponse | null>(['me'])?.userId };
+    const initialMe = client.getQueryData<MeResponse | null>(['me']);
+    const scope: Scope = { active: true, actor: initialMe?.userId, initialized: initialMe !== undefined };
     scopeRef.current = scope;
     running.current = false;
     const unsubscribe = client.getQueryCache().subscribe(() => {
       if (scope.writing || !scope.active) return;
-      if (client.getQueryData<MeResponse | null>(['me'])?.userId !== scope.actor) {
+      const me = client.getQueryData<MeResponse | null>(['me']);
+      // A fresh document has no actor yet. The first resolved /me is bootstrap,
+      // including a confirmed guest; every subsequent actor change invalidates this scope.
+      if (!scope.initialized && me !== undefined) {
+        scope.actor = me?.userId;
+        scope.initialized = true;
+        return;
+      }
+      if (me?.userId !== scope.actor) {
         scope.active = false;
         setPassword('');
         setBusy(false);
