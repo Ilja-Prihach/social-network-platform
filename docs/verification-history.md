@@ -1260,3 +1260,7 @@ Bounded review только нового backend contract/privacy/UI scope (ис
 ### Google OAuth: intent store27.12
 
 Targeted compile0 → RED отсутствующего GoogleIntentsService → GREEN5/5 на изолированной PostgreSQL под Node24.18.0, scoped ESLint2 PASS. Проверены wrong state/browser, два concurrent consume с одним победителем, replay/verifier clearing, supersede и rollback некорректного replacement, browser-bound link proof и попытки1–5/429, expiry и bounded cleanup100без удаления live flow. Первый sandbox runner остановился на Docker permission, затем выполнен с escalation; этот infrastructure failure не считался TDD RED. Логи /private/tmp/google-intents-{red,green}.log. Timer/HTTP ещё не подключены к runtime, рабочая БД не менялась.
+
+### Google OAuth: browser API adapters27.12
+
+Node RED4 missing module → GREEN4/4: real baseApi/fakefetch verifies same-origin paths, CSRF/minimal POST bodies/no token transport, Google redirect endpoint allowlist, structured error preservation, malformed link read rejection and closed callback outcomes. Scoped ESLint TS/newMJS2 PASS (existing boundaries deprecation notices only). Source44/test87lines plus docs form one API commit; UI unchanged and backend HTTP registration still pending. Logs /private/tmp/google-web-api-{red,green}.log.

@@ -25,3 +25,7 @@ issueSession принимает уже проверенный account внутр
 ## Одноразовые intents27.12
 
 GoogleIntentsService связывает state и browser cookie по hashes, хранит verifier только до однократного atomic consume и проверяет TTL по PostgreSQL clock. Повторный start заменяет только прежний browser flow в одной транзакции. Link proof доступен только связанному браузеру; каждая password-попытка резервируется атомарно, максимум5. Cleanup раз в минуту удаляет до100просроченных строк с SKIP LOCKED и останавливается при shutdown. К HTTP сервис пока не подключён.
+
+## Browser adapters27.12
+
+googleOAuthApi.ts содержит startGoogleSignIn(locale), getPendingGoogleLink() и linkGoogleAccount(password) для same-origin Nest paths. POST передаёт X-CSRF-Protection:1; start допускает только HTTPS accounts.google.com/o/oauth2/v2/auth без userinfo/hash. read возвращает только email, link completion не получает token. parseGoogleOutcome допускает success/link/cancelled/expired/failed, всё неизвестное становится failed. Адаптеры проверены с настоящим baseApi/fakefetch, но ещё не подключены к UI; соответствующие Nest HTTP endpoints пока не зарегистрированы.

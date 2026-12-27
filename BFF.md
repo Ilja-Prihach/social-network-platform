@@ -526,3 +526,7 @@ The `entities/statistics` adapter uses baseApi and forwards X-Expected-Viewer/Ab
 ## Registration direct API migration (26.12)
 
 Browser adapters signUp, confirmRegistration and resendVerification now POST directly to same-origin `/api/v1/auth/{registration,registration-confirmation,registration-email-resending}` through the existing Nest rewrite. Payloads and202{ok:true}/204/structured errors are unchanged; no session/token refresh logic is introduced. The transport preserves existing HTTP policies; the approved26.12 refinement adds explicit duplicate-email409. Resend remains neutral. The three replaced Next handlers have been removed after tracing all consumers; shared helpers and other BFF routes still have consumers.
+
+## Google OAuth direct transport (implementation in progress, 27.12)
+
+New browser adapters target POST `/api/v1/auth/google/start` `{locale}` → `{authorizationUrl}`, GET `/api/v1/auth/google/link` → `{email}`, and POST the same link path `{password}` →204. Both POSTs send X-CSRF-Protection:1. These adapters are tested but not yet used by UI; Nest endpoints/callback registration remain pending. The intended provider callback is fixed `/api/v1/auth/google/callback`, redirecting only to locale Google page with an allowlisted result. No Next handler or browser access-token storage is added. Legacy Google/GitHub callers remain until complete replacement is connected and traced.
