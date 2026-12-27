@@ -20,11 +20,12 @@ function load(path, mocks, globals = {}) {
 }
 function harness() {
   const slots = []; let index = 0; let effects = []; let hook;
+  let siblingRender = false; let renderStateWrites = 0;
   const changed = (a, b) => !a || a.some((value, i) => value !== b[i]);
   function useTestState(initial) {
     const position = index++;
     if (!(position in slots)) slots[position] = typeof initial === 'function' ? initial() : initial;
-    return [slots[position], (next) => { slots[position] = typeof next === 'function' ? next(slots[position]) : next; }];
+    return [slots[position], (next) => { if (siblingRender) renderStateWrites++; slots[position] = typeof next === 'function' ? next(slots[position]) : next; }];
   }
   function useTestRef(initial) {
     const [value] = useTestState(() => ({ current: initial })); return value;
@@ -44,6 +45,8 @@ function harness() {
   return {
     react: { useState: useTestState, useRef: useTestRef, useCallback: useTestCallback, useEffect: useTestEffect },
     bind(next) { hook = next; },
+    whileSiblingRenders(action) { siblingRender = true; try { action(); } finally { siblingRender = false; } },
+    renderStateWrites: () => renderStateWrites,
     render() { index = 0; const result = hook(); const queued = effects; effects = []; queued.forEach((effect) => effect()); return result; },
     async settle() { await new Promise(setImmediate); return this.render(); },
     unmount() { slots.forEach((slot) => slot?.cleanup?.()); },
@@ -212,4 +215,16 @@ test('setup holds the old callback hidden through background me completion and d
   pathname = '/ru/profile/7'; children = 'profile content';
   assert.equal(shell.render(), 'profile content');
   setup.h.unmount(); shell.unmount(); callback.unmount();
+});
+
+
+test('HeaderNotifications query creation cannot update UsernameSetup during its render', async () => {
+  const f = fixture();
+  f.h.whileSiblingRenders(() => {
+    f.client.getQueryCache().build(f.client, { queryKey: ['notifications', 'A'] });
+    f.client.setQueryData(['notifications', 'A'], []);
+  });
+  assert.equal(f.h.renderStateWrites(), 0, 'unrelated notification events must not call setup state setters');
+  assert.equal((await f.h.settle()).ready, true);
+  f.h.unmount();
 });

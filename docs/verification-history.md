@@ -1379,3 +1379,7 @@ Owner «да» разрешил единственную P2 отдельным c
 Перед backend restart установлен stale runtime по времени изменённых compiled modules (не по неизменённому Googlecontroller).69145→72834, ready200, Googleconfig/mail/push/storage сохранены в памяти, .env/секретные JSON не читались повторно и значения не выводились. Web72629 восстановлен после build. HTTP smoke через proxy: ready200, guest usernamePUT401/no-store/no Set-Cookie (route существует и не пишет), sign-in и callbacksuccess pages200, guestme401; пользовательская browser session не читалась. /private/tmp/username-runtime-check.cjs exit0. Browser automation/screenshots не выполнялись, owner должен обновить страницу/выбратьusername/проверитьprofile navigation и reload.
 
 OpenSpec23/24: новый source/review/fix/runtime готовы, pending5.4 — фактическая owner Google/username приёмка. Push/PR/merge/archive не выполнялись.
+
+### Username console fix1: notification cache isolation28.12
+
+Owner сообщил две React cross-render ошибки и запросил отдельные commits. Доказанная общая причина — synchronous глобальный QueryCache listener. Первый регрессионный тест создаёт/обновляет реальный notifications query во время имитации HeaderNotifications render: RED2Reactsetters→GREEN0 после exact ['me'] queryKey filter. Scoped hook/MJS ESLint2PASS, diff просмотрен координатором. Этот commit устраняет посторонние notification events; Header/me scheduling — следующий независимый пункт. Логи /private/tmp/username-notifications-render-{red,green}.log. Backend/schema/runtime settings не менялись.

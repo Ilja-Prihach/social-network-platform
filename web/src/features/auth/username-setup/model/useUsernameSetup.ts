@@ -20,7 +20,8 @@ export function useUsernameSetup(viewer: MeResponse) {
   useEffect(() => {
     const owner = { active: true, confirmed: client.getQueryData<MeResponse>(['me'])?.userId === viewer.userId };
     scope.current = owner;
-    const unsubscribe = client.getQueryCache().subscribe(() => {
+    const unsubscribe = client.getQueryCache().subscribe((event) => {
+      if (event.query.queryKey.length !== 1 || event.query.queryKey[0] !== 'me') return;
       const cached = client.getQueryData<MeResponse | null>(['me']);
       if (cached?.userId === viewer.userId && owner.active) {
         owner.confirmed = true;
