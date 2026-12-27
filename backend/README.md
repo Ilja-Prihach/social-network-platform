@@ -132,7 +132,7 @@ POST требуют точного `Origin`, равного `PUBLIC_WEB_URL`, з
 - `TEST_DATABASE_URL=... npm run test:integration:backend` — проверки реальной PostgreSQL: /ready, недоступность/исчерпание пула, закрытие соединений, миграции, ограничения identity, транзакции регистрации, публичные HTTP-контракты, одноразовое подтверждение, resend, SMTP-очередь, вход/отзыв/суточное продление сессии и гонки с выходом. Используйте отдельный тестовый сервер с правом создавать схемы и базы данных: тесты создают и удаляют только собственные случайно названные объекты. Почтовые интеграционные тесты запускают собственный локальный SMTP-приёмник; Mailpit для CI не требуется. Для identity проверяются реальные SQL-миграции в отдельной временной базе, включая повторное применение, правила регистра email, уникальность, внешние ключи и ограничения дат.
 - `npm run build:backend` — компиляция; выходные файлы и тесты находятся в dist, не отслеживаются Git.
 
-CI выполняет линтер, typecheck и тесты с компиляцией, а также интеграционные проверки на отдельной PostgreSQL service container. HTTP-тесты открывают локальные порты. Публичная регистрация и подтверждение подключены к web через BFF; вход и сессии используют прямой same-origin rewrite на NestJS. Полные профили, устройства и OAuth ещё не подключены.
+CI выполняет линтер, typecheck и тесты с компиляцией, а также интеграционные проверки на отдельной PostgreSQL service container. HTTP-тесты открывают локальные порты. Регистрация, подтверждение, recovery, вход, сессии и Google OAuth подключены через прямой same-origin rewrite на NestJS; актуальный состав legacy BFF приведён в BFF.md. Google требует настройки клиента и ручной приёмки владельца.
 
 ### Числовой номер профиля
 
@@ -157,7 +157,7 @@ Source implementation worker/API/subscriptions/settings подключена; Д
 
 ## Google OAuth: конфигурация (реализация по шагам)
 
-Backend использует официальную google-auth-library11.4.1 (Node>=22; проект Node24). Optional Google config, provider и4Nest endpoints реализованы в коде; итоговый review/build/runtime update и реальная приёмка ещё впереди.
+Backend использует официальную google-auth-library11.4.1 (Node>=22; проект Node24). Optional Google config, provider и4Nest endpoints реализованы в коде; итоговый review и согласованные fixes завершены; build/runtime update и реальная приёмка ещё впереди.
 
 - GOOGLE_CLIENT_ID и GOOGLE_CLIENT_SECRET задаются парой в окружении backend. Значения не сохраняйте в Git и не отправляйте в чат.
 - PUBLIC_WEB_URL — доверенный корневой origin. Callback вычисляется сервером: `<PUBLIC_WEB_URL>/api/v1/auth/google/callback`, для локальной разработки `http://localhost:3000/api/v1/auth/google/callback`.
@@ -166,4 +166,4 @@ Backend использует официальную google-auth-library11.4.1 (N
 
 Текущий результат и ограничения — [Google OAuth](../docs/features/google-oauth.md); единственный план — [OpenSpec](../openspec/changes/restore-google-oauth/tasks.md).
 
-Google schema: миграция0029_google_oauth добавляет только google_identities/google_oauth_intents. Пока проверена на изолированных БД и не применена к рабочему localhost. Выполнять отдельно после итогового review и одной verified backup; provider/routes/UI реализованы в ветке, до применения требуются итоговые review/builds.
+Google schema: миграция0029_google_oauth добавляет только google_identities/google_oauth_intents. Пока проверена на изолированных БД и не применена к рабочему localhost. Выполнять отдельно после итогового review и одной verified backup; provider/routes/UI реализованы в ветке, review завершён; до применения требуются production builds и проверенная backup.

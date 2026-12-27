@@ -1317,3 +1317,7 @@ Independent security reviewer проверил полный согласован
 ### Google OAuth: согласованный fix3 — оформление Google button27.12
 
 SignIn/SignUp используют уже существующий shared Button variant=text: без системного background/border, с имеющимися focus-visible/disabled styles. Native button/aria-label/async disabled сохранены, новая CSS abstraction не добавлена. Scoped ESLint2PASS; SCSS не менялся, Stylelint и зеркальные CSS-тесты не требуются. Actual browser/визуальную приёмку выполняет владелец, скриншоты агентом не запускались.
+
+### Google OAuth: согласованный fix4 — current-state docs27.12
+
+Feature guide приведён к подключённым source components/endpoints: удалены исторические «не подключён», сохранено различие source/проверки/live runtime/реальная Google приёмка. Project status, architecture, docs index/backend README и единственный OpenSpec checklist согласованы;5.1review и4.3integration закрыты по фактическим результатам/ownerapproval. Документация сама по себе не требует app tests; проверяются diff/ссылки/остаточные противоречия. Сборки следуют отдельным необходимым этапом5.2 после готового review/fix пакета.
