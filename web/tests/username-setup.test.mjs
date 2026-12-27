@@ -5,6 +5,8 @@ import { test } from 'node:test';
 import { runInNewContext } from 'node:vm';
 import { QueryClient } from '@tanstack/react-query';
 import ts from 'typescript';
+import React from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
 
 const require = createRequire(import.meta.url);
 function load(path, mocks, globals = {}) {
@@ -108,3 +110,38 @@ test('SSR unknown cache retries initial confirmation then allows first username 
   assert.equal(f.calls.filter((call) => call[0] === 'put').length, 1); f.h.unmount();
 });
 
+test('setup renders an empty username field and all six translated save controls', () => {
+  const { default: dictionary } = load('src/features/auth/username-setup/username-setup.content.ts', { intlayer: { t: (values) => values } });
+  for (const locale of ['en', 'ru', 'fr', 'es', 'it', 'he']) {
+    const { UsernameSetup } = load('src/features/auth/username-setup/ui/UsernameSetup.tsx', {
+      'next-intlayer': { useDictionary: () => Object.fromEntries(Object.entries(dictionary.content).map(([key, value]) => [key, { value: value[locale] }])) },
+      '../username-setup.content': { default: dictionary }, './UsernameSetup.module.scss': { default: {} },
+      '../model/useUsernameSetup': { useUsernameSetup: () => ({ userName: '', ready: true, busy: false, retryMe: false, setUserName() {}, submit() {} }) },
+      '@/features/auth/sign-out/model/useSignOut': { useSignOut: () => ({ signOut() {}, isLoading: false }) },
+      '@/shared/ui/Input': { Input: ({ label, value }) => React.createElement('label', null, label, React.createElement('input', { value, readOnly: true })) },
+      '@/shared/ui/Button': { Button: ({ children, variant: _variant, ...props }) => React.createElement('button', props, children) },
+    });
+    const html = renderToStaticMarkup(React.createElement(UsernameSetup, { viewer: me() }));
+    assert.ok(html.includes('value=""')); assert.ok(!html.includes('internal')); assert.ok(html.includes(dictionary.content.save[locale]));
+  }
+});
+test('AppShell resumes SSR setup, hides normal content and sidebar; established users retain both', () => {
+  for (const [cached, initial, required, ordinary] of [[undefined, me(), true, false], [me(), undefined, true, false], [me('A', false), undefined, false, true], [undefined, undefined, false, false]]) {
+    const pass = ({ children }) => children;
+    const empty = () => null;
+    const { AppShell } = load('src/app/providers/AppShell.tsx', {
+      '@layout-ui/app-frame': { AppFrame: ({ header, sidebar, children }) => React.createElement('div', null, header, sidebar, children) },
+      '@/app/providers/ReactQueryProvider': { ReactQueryProvider: pass },
+      '@/shared/ui/Alert/Alert': { Alert: empty }, '@/shared/ui/SvgSprite': { SvgSprite: empty }, '@/shared/ui/ModalWindow': { ModalWindow: empty },
+      '@/widgets/header/ui/Header': { Header: () => React.createElement('header', null, 'header') },
+      '@/widgets/sidebar/ui/Sidebar': { Sidebar: () => React.createElement('aside', null, 'sidebar') },
+      '@/features/auth/model/useMe': { useMe: () => ({ data: cached, isPending: cached === undefined }) },
+      '@/features/auth/model/useSessionActivity': { useSessionActivity() {} }, '@/features/push-notifications': { usePushSessionSync() {} },
+      '@/features/messaging': { MessagingRealtimeProvider: pass }, './AppShell.module.scss': { default: {} },
+      '@/features/auth/username-setup': { UsernameSetup: () => React.createElement('section', null, 'username form') },
+    });
+    const html = renderToStaticMarkup(React.createElement(AppShell, { initialMe: initial }, 'ordinary content'));
+    assert.equal(html.includes('username form'), required); assert.equal(html.includes('ordinary content'), ordinary);
+    assert.equal(html.includes('<aside>'), ordinary); assert.ok(html.includes('<header>'));
+  }
+});

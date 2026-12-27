@@ -12,6 +12,7 @@ import { useMe } from '@/features/auth/model/useMe';
 import { useSessionActivity } from '@/features/auth/model/useSessionActivity';
 import { usePushSessionSync } from '@/features/push-notifications';
 import { MessagingRealtimeProvider } from '@/features/messaging';
+import { UsernameSetup } from '@/features/auth/username-setup';
 import styles from './AppShell.module.scss';
 import type { MeResponse } from '@/entities/user/api/me';
 
@@ -31,7 +32,8 @@ const AppShellContent = ({ children, initialMe }: AppShellContentProps) => {
   const authResolved = initialMe !== undefined || !isPending;
   useSessionActivity(me);
   usePushSessionSync(me === undefined ? undefined : (me?.userId ?? null));
-  const showSidebar = Boolean(resolvedMe);
+  const needsUsername = resolvedMe?.usernameSetupRequired === true;
+  const showSidebar = Boolean(resolvedMe) && !needsUsername;
   const showSidebarSkeleton = !authResolved;
 
   return (
@@ -67,7 +69,9 @@ const AppShellContent = ({ children, initialMe }: AppShellContentProps) => {
             ) : undefined
           }
         >
-          {children}
+          {!authResolved ? null : needsUsername && resolvedMe ? (
+            <UsernameSetup key={resolvedMe.userId} viewer={resolvedMe} />
+          ) : children}
         </AppFrame>
       </div>
     </MessagingRealtimeProvider>

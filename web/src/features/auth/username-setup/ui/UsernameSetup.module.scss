@@ -1,0 +1,16 @@
+.setup {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  width: min(100%, 440px);
+  margin: 48px auto;
+  padding: 24px;
+}
+
+.form,
+.field,
+.actions {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}

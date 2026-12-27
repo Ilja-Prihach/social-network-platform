@@ -1355,3 +1355,7 @@ Targeted compile0→RED6 missing endpoint/privateflag→service/controller/priva
 ### Google username: web mutation/state27.12
 
 Independent Sol/medium worker реализовал actor-bound adapter/hook с проверкой реального me после PUT, no-double-submit, retry только me после успешного save, nested errors, confirmed actor и A→B→A/unmount guards. Пять hook/API сценариев входят в его GREEN7/7 вместе с UI2; исходники и meaningful tests прочитаны координатором, проверки переиспользованы. Для небольших commits UI-only2tests временно отделены от неизменённых API/hook5cases; scoped MJS ESLint после разделения PASS, без повторного прогона неизменённого поведения. API11/hook86/test~113строк — одна async boundary.
+
+### Google username: guided UI/resume27.12
+
+AppShell использует private flag и показывает UsernameSetup вместо ordinary content/sidebar для pending профиля, включая SSR initialMe/reload; Header/обычные аккаунты сохранены. Пустое поле, policy guidance, выбор/занятость/exit,6локалей и24/16gaps. После save реальный me и переход в профиль. UI2tests возвращены в исходный worker testfile, полный итоговый набор идентичен его GREEN7/7; UI/hook/adapter/content/MJS ESLint и SCSS Stylelint PASS по отчёту исполнителя, source читается координатором для review. Source/UI разнесены с async state на отдельные commits; новый ограниченный review onboarding diff впереди, owner manual не выполнялся.
