@@ -38,6 +38,48 @@ export const accounts = pgTable(
   ],
 );
 
+export const googleIdentities = pgTable('google_identities', {
+  sub: text('sub').primaryKey(),
+  accountId: uuid('account_id').notNull().references(() => accounts.id, { onDelete: 'restrict' }),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+}, table => [
+  uniqueIndex('google_identities_account_unique').on(table.accountId),
+  check('google_identities_sub_valid', sql`char_length(${table.sub}) BETWEEN 1 AND 255 AND ${table.sub} !~ '[[:space:][:cntrl:]]'`),
+]);
+
+export const googleOAuthIntents = pgTable('google_oauth_intents', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  stateHash: text('state_hash').notNull(),
+  browserHash: text('browser_hash').notNull(),
+  nonceHash: text('nonce_hash').notNull(),
+  codeVerifier: text('code_verifier'),
+  locale: text('locale').notNull(),
+  phase: text('phase').default('authorization').notNull(),
+  googleSub: text('google_sub'),
+  googleEmail: text('google_email'),
+  accountId: uuid('account_id').references(() => accounts.id, { onDelete: 'restrict' }),
+  linkAttempts: integer('link_attempts').default(0).notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  expiresAt: timestamp('expires_at', { withTimezone: true }).default(sql`now() + interval '10 minutes'`).notNull(),
+  consumedAt: timestamp('consumed_at', { withTimezone: true }),
+}, table => [
+  uniqueIndex('google_oauth_state_unique').on(table.stateHash),
+  uniqueIndex('google_oauth_browser_unique').on(table.browserHash),
+  index('google_oauth_expiry_idx').on(table.expiresAt),
+  check('google_oauth_hashes_valid', sql`${table.stateHash} ~ '^[0-9a-f]{64}$' AND ${table.browserHash} ~ '^[0-9a-f]{64}$' AND ${table.nonceHash} ~ '^[0-9a-f]{64}$'`),
+  check('google_oauth_locale_valid', sql`${table.locale} IN ('en','ru','fr','es','it','he')`),
+  check('google_oauth_expiry_valid', sql`${table.expiresAt} > ${table.createdAt}`),
+  check('google_oauth_consume_valid', sql`${table.consumedAt} IS NULL OR ${table.consumedAt} >= ${table.createdAt}`),
+  check('google_oauth_verifier_valid', sql`${table.codeVerifier} IS NULL OR ${table.codeVerifier} ~ '^[A-Za-z0-9._~-]{43,128}$'`),
+  check('google_oauth_claims_valid', sql`(${table.googleSub} IS NULL OR (char_length(${table.googleSub}) BETWEEN 1 AND 255 AND ${table.googleSub} !~ '[[:space:][:cntrl:]]')) AND (${table.googleEmail} IS NULL OR (${table.googleEmail} <> '' AND ${table.googleEmail}=btrim(${table.googleEmail})))`),
+  check('google_oauth_attempts_valid', sql`${table.linkAttempts} BETWEEN 0 AND 5 AND (${table.phase}='link' OR ${table.linkAttempts}=0)`),
+  check('google_oauth_phase_valid', sql`
+    (${table.phase}='authorization' AND ${table.consumedAt} IS NULL AND ${table.codeVerifier} IS NOT NULL AND ${table.googleSub} IS NULL AND ${table.googleEmail} IS NULL AND ${table.accountId} IS NULL)
+    OR (${table.phase}='exchanging' AND ${table.consumedAt} IS NOT NULL AND ${table.codeVerifier} IS NULL AND ${table.googleSub} IS NULL AND ${table.googleEmail} IS NULL AND ${table.accountId} IS NULL)
+    OR (${table.phase}='link' AND ${table.consumedAt} IS NOT NULL AND ${table.codeVerifier} IS NULL AND ${table.googleSub} IS NOT NULL AND ${table.googleEmail} IS NOT NULL AND ${table.accountId} IS NOT NULL)
+  `),
+]);
+
 export const conversations = pgTable('conversations', {
   id: uuid('id').defaultRandom().primaryKey(),
   kind: text('kind').notNull(),

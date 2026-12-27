@@ -165,3 +165,5 @@ Backend использует официальную google-auth-library11.4.1 (N
 - Google OAuth client типа web application настраивает владелец, используя фиксированный callback. Actual .env/CI/infra этим изменением не меняются, `.env` не читается автоматически.
 
 Текущий результат и ограничения — [Google OAuth](../docs/features/google-oauth.md); единственный план — [OpenSpec](../openspec/changes/restore-google-oauth/tasks.md).
+
+Google schema: миграция0029_google_oauth добавляет только google_identities/google_oauth_intents. Пока проверена на изолированных БД и не применена к рабочему localhost. Выполнять отдельно после итогового review и одной verified backup; provider/routes/UI готовятся следующими шагами.

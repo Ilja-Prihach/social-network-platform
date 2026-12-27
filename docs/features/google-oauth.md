@@ -1,6 +1,6 @@
 # Google OAuth
 
-Статус27.12: владелец выбрал Google + email/password, GitHub отложен. Реализация начата в feat/google-oauth от mainbea4a4c. Добавлены только официальная backend dependency и optional config/DI; Google provider/routes/таблицы/UI ещё не реализованы. Существующий legacy UI пока не заменён, реальный Google-вход не объявляется рабочим.
+Статус27.12: владелец выбрал Google + email/password, GitHub отложен. Реализация начата в feat/google-oauth от mainbea4a4c. Добавлены только официальная backend dependency и optional config/DI; Google routes/UI ещё не реализованы; additive schema описана и проверена в изолированных БД, к рабочей БД не применялась. Существующий legacy UI пока не заменён, реальный Google-вход не объявляется рабочим.
 
 ## Реализованный config
 
@@ -9,3 +9,7 @@ AppConfig.googleOAuth содержит clientId/clientSecret/webOrigin и фик
 Credentials вне Git/чата; локальный callback после реализации: http://localhost:3000/api/v1/auth/google/callback. Реальная приёмка зависит от Google OAuth client владельца, fake provider tests её не заменяют. Подробности setup — [backend README](../../backend/README.md#google-oauth-конфигурация-реализация-по-шагам).
 
 [Единственный план](../../openspec/changes/restore-google-oauth/tasks.md) и [результаты проверок](../verification-history.md). Новых Google API endpoints на этом шаге нет; schema/migration/runtime/actual .env/CI не менялись.
+
+## Схема27.12
+
+0029_google_oauth.sql добавляет google_identities (unique Google subject и local account FK) и google_oauth_intents (state/browser/nonce hashes, ephemeral verifier, locale, TTL/stage/link-attempt constraints). Accounts/passwords/profiles/sessions не меняются. Intent хранит server-only proof, не provider access/refresh tokens. SQL/schema и existing schema contract проверены на isolated PostgreSQL; generated snapshot сохранён для Drizzle и не читался в обычном review. Runtime migration/backup выполняются только перед фактическим применением после итогового review.
