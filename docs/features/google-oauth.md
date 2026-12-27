@@ -33,3 +33,7 @@ googleOAuthApi.ts содержит startGoogleSignIn(locale), getPendingGoogleLi
 ## Callback presentation27.12
 
 GoogleCallbackView — чистое представление pending/link/cancelled/expired/failed/retryMe без сетевых запросов и auth-state. Password field, submit/restart/retry и существующие sign-in/recovery ссылки блокируются при busy; пустой пароль не отправляется. Email экранируется React и отображается LTR, status/error объявляются assistive technology. google-oauth.content.ts содержит6локалей. Новый view ещё не заменяет действующую OAuthGooglePage; lifecycle будет подключён отдельным шагом. SCSS существующий, соседний auth layout не меняется.
+
+## Identity resolution27.12
+
+GoogleSigninService.resolve ищет существующую Google identity по sub, затем блокирует локальный account перед intent. Для известного sub email провайдера не меняет локальный email/профиль. Новый canonical email создаёт verified account, username user_<24independent-random-hex>, identity и сессию атомарно, без password credential. Существующий verified/unblocked email создаёт только pending link, без сессии. Named unique races повторяют всю транзакцию до5раз, проигравшие account/profile/session откатываются; TTL проверяется перед финальным изменением intent. Сервис пока не подключён к HTTP.
