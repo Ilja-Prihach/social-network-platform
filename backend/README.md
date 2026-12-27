@@ -157,7 +157,7 @@ Source implementation worker/API/subscriptions/settings подключена; Д
 
 ## Google OAuth: конфигурация (реализация по шагам)
 
-Backend использует официальную google-auth-library11.4.1 (Node>=22; проект Node24). Optional Google config, provider и4Nest endpoints реализованы в коде; итоговый review и согласованные fixes завершены; production build/runtime update завершены; реальная Google приёмка и конфигурация клиента ещё впереди.
+Backend использует официальную google-auth-library11.4.1 (Node>=22; проект Node24). Optional Google config, provider и4Nest endpoints реализованы в коде; итоговый review и согласованные fixes завершены; production build/runtime update завершены; Google-клиент настроен и подключён локально; реальная Google приёмка ещё впереди.
 
 - GOOGLE_CLIENT_ID и GOOGLE_CLIENT_SECRET задаются парой в окружении backend. Значения не сохраняйте в Git и не отправляйте в чат.
 - PUBLIC_WEB_URL — доверенный корневой origin. Callback вычисляется сервером: `<PUBLIC_WEB_URL>/api/v1/auth/google/callback`, для локальной разработки `http://localhost:3000/api/v1/auth/google/callback`.
@@ -166,4 +166,4 @@ Backend использует официальную google-auth-library11.4.1 (N
 
 Текущий результат и ограничения — [Google OAuth](../docs/features/google-oauth.md); единственный план — [OpenSpec](../openspec/changes/restore-google-oauth/tasks.md).
 
-Google schema: миграция0029_google_oauth добавляет только google_identities/google_oauth_intents. Проверена на изолированных БД и применена локально после production builds и одной backup с restore verification. Provider/routes/UI подключены, runtime обновлён с прежними mail/push/storage. Google config в текущем процессе отсутствует, start503 без session cookie; реальный вход пока не принят владельцем.
+Google schema: миграция0029_google_oauth добавляет только google_identities/google_oauth_intents. Проверена на изолированных БД и применена локально после production builds и одной backup с restore verification. Provider/routes/UI подключены, runtime обновлён с прежними mail/push/storage. Google config загружен в окружение текущего backend из выбранного владельцем JSON вне проекта, start200/cancel302 без session cookie; реальный вход пока не принят владельцем.

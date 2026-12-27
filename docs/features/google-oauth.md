@@ -1,6 +1,6 @@
 # Google OAuth
 
-Статус на 27.12: Google + email/password реализованы в `feat/google-oauth` от `bea4a4c`. GitHub отложен и удалён из OAuth UI. Один итоговый security review завершён; согласованные ошибки lifecycle и оформление кнопки исправлены отдельными коммитами. Production backend/web builds прошли;0029 применена локально после проверенного восстановления одной backup, runtime обновлён. Google config в текущем backend отсутствует: start503 без session cookie. Реальный Google-вход требует настройки клиента владельцем и ручной приёмки.
+Статус на 27.12: Google + email/password реализованы в `feat/google-oauth` от `bea4a4c`. GitHub отложен и удалён из OAuth UI. Один итоговый security review завершён; согласованные ошибки lifecycle и оформление кнопки исправлены отдельными коммитами. Production backend/web builds прошли;0029 применена локально после проверенного восстановления одной backup, runtime обновлён. Google config загружен из предоставленного владельцем локального JSON вне проекта: start200, fixed callback и локальный cancelled redirect проверены. Реальный вход в браузере ожидает владельца. Google-клиент настроен владельцем; реальный вход требует ручной приёмки.
 
 [Единственный план](../../openspec/changes/restore-google-oauth/tasks.md), [проверки и review](../verification-history.md), [настройка backend](../../backend/README.md#google-oauth-конфигурация-реализация-по-шагам).
 

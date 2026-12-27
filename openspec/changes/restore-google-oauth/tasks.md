@@ -29,7 +29,7 @@
 - [x] 4.3 Подключить Google-only start hook, SignInPage/SignUpPage без GitHub и OAuthGooglePage к новым APIs/me/cache lifecycle. Проверка: focused hook/state tests successful me before auth, transient me retry без logout/re-exchange, link submit/errors/duplicate prevention/late actor response, start pending/cancel/restart6locales; scoped TS/MJS lint. Отдельный integration commit со своими docs; actual flow без fake-working stub.
 - [x] 4.4 После tracing удалить obsolete Google BFF и GitHub-only callback/routes/API exports/hooks; общие helpers сохранить. Проверка: production callers старых OAuth URLs/tokens0, остальные payment/translation/BFF consumers прослежены, scoped diffcheck и current-state docs отражают итог. Один bounded removal commit; shared sprite icon не чистить ради косметики.
 
-Task4.3: implementation4c994d9; владелец согласовал review-пакет отдельными commits. Nested errors5470699 и initial actor исправлены, lifecycle11/11/scoped ESLint PASS; оформлениеf3474da и current-state docs исправлены отдельно. Итоговый review завершён, все4findings согласованы до fixes; 5.2builds/strict validation и5.3verified backup/migration/runtime завершены;5.4реальная Google конфигурация/ручная приёмка остаётся открытой.
+Task4.3: implementation4c994d9; владелец согласовал review-пакет отдельными commits. Nested errors5470699 и initial actor исправлены, lifecycle11/11/scoped ESLint PASS; оформлениеf3474da и current-state docs исправлены отдельно. Итоговый review завершён, все4findings согласованы до fixes; 5.2builds/strict validation и5.3verified backup/migration/runtime завершены;Google client создан и подключён из локального JSON, start200/cancel302;5.4реальная Google ручная приёмка остаётся открытой.
 
 ## 5. Итоговое review и проверка
 
