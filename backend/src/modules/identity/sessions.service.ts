@@ -26,6 +26,7 @@ export interface SessionUser {
   userName: string;
   email: string;
   isBlocked: false;
+  usernameSetupRequired: boolean;
 }
 
 export interface SessionSummary {
@@ -117,6 +118,7 @@ export class SessionsService {
         userId: accounts.id,
         profileId: profiles.publicId,
         userName: profiles.userName,
+        usernameSetupRequired: profiles.usernameSetupRequired,
         email: accounts.email,
         expiresAt: sessions.expiresAt,
         renewAfterSeconds: sql<number>`greatest(0, ceil(extract(epoch from (${sessions.lastActiveAt} + interval '1 day' - now()))))::int`,
@@ -145,6 +147,7 @@ export class SessionsService {
       userName: session.userName,
       email: session.email,
       isBlocked: false,
+      usernameSetupRequired: session.usernameSetupRequired,
     };
   }
 

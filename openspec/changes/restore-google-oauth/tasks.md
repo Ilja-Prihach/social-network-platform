@@ -43,7 +43,7 @@ Task4.3: implementation4c994d9; владелец согласовал review-п�
 Владелец «да давай» подтвердил сценарий/архитектуру и поэтапные commits; уточнение supersedes auto username→settings. Текущий план расширен, новый change/branch не создаётся.
 
 - [x] 6.1 Schema0030/defaultfalse + new Google true; PG TDD schema/new profile/existing unaffected, generated snapshot сохранить не читать; focused schema commit.
-- [ ] 6.2 Username-only own mutation + private me boolean + DTO consumers/exact assertions; PG/HTTP TDD validation/unique/CSRF/actor/replay/concurrency/established and sessions contract, scoped lint; focused backend commit.
+- [x] 6.2 Username-only own mutation + private me boolean + DTO consumers/exact assertions; PG/HTTP TDD validation/unique/CSRF/actor/replay/concurrency/established and sessions contract, scoped lint; focused backend commit.
 - [ ] 6.3 Typed web adapter/MeResponse +6locale UsernameSetup hook/presentation + AppShell resume guard; test actor/busy/occupied/transient me retry/navigation/requiredflag, TS/MJS lint/SCSS Stylelint. Небольшие API и UI commits.
 - [ ] 6.4 Review только onboarding diff, единый findings packet владельцу до fixes, affected builds/strict validation после review, без повторения прежних OAuth suites.
 - [ ] 6.5 Одна verified backup перед0030, apply + точечно отметить текущий уже созданный Google profile владельца, проверить сохранность данных; обновить stale runtime/сохранитьGoogle keys/mail/push/storage; owner ручная приёмка отдельно.

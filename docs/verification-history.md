@@ -1347,3 +1347,7 @@ HTTP smoke через same-origin rewrite: start200 private/no-store, selected c
 ### Google username: explicit setup flag27.12
 
 Plan уточнён по ownerapproval в c3431d4. Targetedcompile0→RED42703 missingcolumn→schema0030/newGoogletrue→GREEN9/9 GoogleSignin PG suite, scoped schema/service/test ESLint3PASS. Defaultfalse сохраняет existing профили, новыйGoogle profile true; returning/races/identity invariants прежнего suite проходят. SQL0030 — один ADD COLUMN boolean NOT NULL DEFAULTfalse. Generated snapshot/journal сохранены для Drizzle, snapshot не читался; actual migration/backup/runtime ещё впереди после onboarding review.
+
+### Google username: own mutation/me contract27.12
+
+Targeted compile0→RED6 missing endpoint/privateflag→service/controller/privateDTO→GREEN31/31 (username HTTP6 + exact sessions25). CSRF/session/actor mismatch/strictfields/validation/unique/idempotency/established invariant/concurrent names и sameactor single completion проверены, public DTO flag отсутствует. Scoped backend6+web me type1 ESLint PASS; private MeResponse/backend SessionUser и sessions exact assertion обновлены вместе, SSR mapper возвращает тот же DTO без reconstruction. Existing generalized profile PUT не менялся. Runtime ещё требует0030 после review, прежние OAuth suites не повторялись. Логи /private/tmp/username-endpoint-{red,green}.log.

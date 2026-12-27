@@ -7,6 +7,7 @@ export type MeResponse = {
   userName: string;
   email: string;
   isBlocked: false;
+  usernameSetupRequired: boolean;
 };
 
 export async function getMe(): Promise<MeResponse | null> {

@@ -25,6 +25,7 @@ import { SessionsService } from './sessions.service';
 import { SESSION_ORIGIN } from './session-http';
 import { ProfilesController } from './profiles.controller';
 import { ProfilesService } from './profiles.service';
+import { UsernameSetupService } from './username-setup.service';
 import { NotificationEventsModule } from '../notifications/notification-events.module';
 import { FollowsService } from '../follows/follows.service';
 
@@ -55,6 +56,7 @@ export class IdentityModule {
         RegistrationService,
         SessionsService,
         ProfilesService,
+        UsernameSetupService,
         FollowsService,
         { provide: SESSION_ORIGIN, useValue: webOrigin ?? config?.webUrl ?? null },
         VerificationTokens,
