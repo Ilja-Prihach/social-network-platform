@@ -31,18 +31,20 @@ export function GoogleCallbackView({
         <h2 className={styles.title}>{labels.title}</h2>
         <p role="status">{labels[screen]}</p>
         {screen === 'link' && (
-          <form onSubmit={(event) => { event.preventDefault(); if (!busy && password) onSubmit(); }}>
-            <p dir="ltr">{email}</p>
+          <form className={styles.form} onSubmit={(event) => { event.preventDefault(); if (!busy && password) onSubmit(); }}>
+            <p className={styles.email} dir="ltr">{email}</p>
             <InputPassword label={labels.password} value={password} onChange={onPasswordChange} disabled={busy} />
             {feedback && <p role="alert">{labels[feedback]}</p>}
-            <Button type="submit" disabled={busy || !password}>{labels.submit}</Button>
-            <Button href="/forgot-password" variant="text" disabled={busy}>{labels.forgotPassword}</Button>
+            <div className={styles.actions}>
+              <Button className={styles.action_button} type="submit" disabled={busy || !password}>{labels.submit}</Button>
+              <Button href="/forgot-password" variant="text" disabled={busy}>{labels.forgotPassword}</Button>
+            </div>
           </form>
         )}
-        {(screen === 'retryMe' || screen === 'retryLink') && <Button onClick={onRetry} disabled={busy}>{labels.retry}</Button>}
+        {(screen === 'retryMe' || screen === 'retryLink') && <Button className={styles.action_button} onClick={onRetry} disabled={busy}>{labels.retry}</Button>}
         {screen !== 'pending' && (
-          <div>
-            <Button onClick={onRestart} variant="outline" disabled={busy}>{labels.restart}</Button>
+          <div className={styles.actions}>
+            <Button className={styles.action_button} onClick={onRestart} variant="outline" disabled={busy}>{labels.restart}</Button>
             <Button href="/sign-in" variant="text" disabled={busy}>{labels.signIn}</Button>
           </div>
         )}
