@@ -457,3 +457,7 @@ UI09 owner clarification25.12: Instagram-style общий счётчик озн�
 ## 2026-12-27: Google OAuth через собственные серверные сессии
 
 Владелец выбрал Google + email/password, GitHub отложен и убран из UI. Согласованы official google-auth-library, fixed backend callback, state/browser binding/PKCE/nonce и Google sub как identity; совпадение email требует пароля confirmed local account, автоматического merge нет. Новому Google пользователю создаётся случайный username, который можно изменить в настройках; fake password credential не создаётся, первый пароль — через existing recovery. Согласованы2additive tables, shared session issuer и небольшие focused commits; live migration/runtime/Google setup остаются после review. [Design/tasks](../openspec/changes/restore-google-oauth/).
+
+## 2026-12-27: Google username onboarding вместо случайного публичного имени
+
+После реального Google login владелец отверг временный username как готовый результат и подтвердил «да давай» конкретный guided выбор/проверкузанятости/resume/переход в профиль. Прежнее auto-username→settings superseded в том же restore-google-oauth change. Выбран persistent profiles flag и узкий actor-bound PUTusername: общий PUTprofile требует first/lastName, которые не подставляются искусственно. Existing/linkednames сохраняются; текущий локальный новый Google profile отмечается точечно после verified backup. Новых dependencies/providers/.env/infra нет.

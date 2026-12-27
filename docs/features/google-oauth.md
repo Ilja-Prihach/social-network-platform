@@ -27,7 +27,7 @@ POST требует trusted Origin, JSON и `X-CSRF-Protection:1`. Responses pri
 
 ## Аккаунт, привязка и первый пароль
 
-Известный Google sub ведёт к исходному verified/unblocked аккаунту; изменённый provider email не переписывает локальный профиль. Новый canonical email создаёт verified account, username `user_<24randomhex>`, Google identity и сессию атомарно, без fake password credential. Локальная часть email чувствительна к регистру, домен — нет. Named unique races ограниченно повторяют всю транзакцию, откатывая проигравшие account/profile/session.
+Известный Google sub ведёт к исходному verified/unblocked аккаунту; изменённый provider email не переписывает локальный профиль. Новый canonical email создаёт verified account, внутренний временный username `user_<24randomhex>`, Google identity и сессию атомарно, без fake password credential. По уточнению владельца новый профиль проходит обязательный выбор собственного username; source изменения0030 ещё ожидают review/migration/runtime update. Локальная часть email чувствительна к регистру, домен — нет. Named unique races ограниченно повторяют всю транзакцию, откатывая проигравшие account/profile/session.
 
 Совпавший существующий email создаёт только pending link. `GoogleLinkService` резервирует одну из5browser-bound попыток, проверяет пароль вне locks, затем повторно сверяет account/credential/intent/binding/TTL и атомарно сохраняет identity/session. Пятая корректная попытка допустима; шестая429. Иная Google binding не заменяется; username, профиль и локальный email сохраняются. Account блокируется перед credential/intent. Shared `issueSession` используется password и Google flows, заменяет только предъявленную прежнюю сессию и откатывается вместе с caller transaction.
 
@@ -40,3 +40,9 @@ Google-only аккаунт может установить первый паро
 Реальный `me` проверяется до `setAuth(true)`. Первая загрузка из пустого cache устанавливает actor, последующие смены и поздние ответы отключают scope. При смене actor private cache отменяется/очищается. RetryMe повторяет только me, retryLink только GET challenge; успешный POST привязки повторно не вызывается. Неверный пароль и истёкший flow читаются из фактического `data.error.code`. Null-me не выдаёт auth; отдельная утечка прежнего actor на review не подтверждена.
 
 Obsolete Google BFF,3GitHub BFF, GitHub callback route/page и неиспользуемые token adapters удалены после tracing. Shared sprite и BFF helpers/auth-update сохранены для update, subscriptions/my-payments и public-user callers. Unit/integration проверки с mocked provider не подменяют реальный Google, браузерную проверку и ручную приёмку владельца.
+
+## Выбор собственного username (source ready,0030/runtime pending)
+
+Новый Google-only profile хранит явный username_setup_required=true, existing/linkeddefaultfalse. Private me.usernameSetupRequired возобновляет шаг в AppShell после reload/повторного входа. На шаге пустое поле с подсказкой3–30Latin/digits/underscore, ошибки занятости, сохранение/продолжение и выход;6локалей и отступы24/16px. Случайное имя не предлагается как выбранное пользователем.
+
+Username-only PUT описан в BFF.md: session/CSRF/expectedactor, атомарное имя+flagfalse, unique conflict и exact retry. Frontend подтверждает реальный me и переходит в профиль; transient me retry не повторяет успешный PUT, actor changes/unmount не применяют поздний ответ. Текущий уже созданный Google profile владельца будет отмечен точечно после verified backup перед0030, без массового определения по regex. Existing public profile/общая profile update не меняются. Текущий localhost пока без0030, ручная приёмка нового шага впереди.
