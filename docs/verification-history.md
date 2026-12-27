@@ -1351,3 +1351,7 @@ Plan уточнён по ownerapproval в c3431d4. Targetedcompile0→RED42703 m
 ### Google username: own mutation/me contract27.12
 
 Targeted compile0→RED6 missing endpoint/privateflag→service/controller/privateDTO→GREEN31/31 (username HTTP6 + exact sessions25). CSRF/session/actor mismatch/strictfields/validation/unique/idempotency/established invariant/concurrent names и sameactor single completion проверены, public DTO flag отсутствует. Scoped backend6+web me type1 ESLint PASS; private MeResponse/backend SessionUser и sessions exact assertion обновлены вместе, SSR mapper возвращает тот же DTO без reconstruction. Existing generalized profile PUT не менялся. Runtime ещё требует0030 после review, прежние OAuth suites не повторялись. Логи /private/tmp/username-endpoint-{red,green}.log.
+
+### Google username: web mutation/state27.12
+
+Independent Sol/medium worker реализовал actor-bound adapter/hook с проверкой реального me после PUT, no-double-submit, retry только me после успешного save, nested errors, confirmed actor и A→B→A/unmount guards. Пять hook/API сценариев входят в его GREEN7/7 вместе с UI2; исходники и meaningful tests прочитаны координатором, проверки переиспользованы. Для небольших commits UI-only2tests временно отделены от неизменённых API/hook5cases; scoped MJS ESLint после разделения PASS, без повторного прогона неизменённого поведения. API11/hook86/test~113строк — одна async boundary.
