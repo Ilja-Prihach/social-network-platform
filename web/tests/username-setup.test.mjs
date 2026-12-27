@@ -145,3 +145,71 @@ test('AppShell resumes SSR setup, hides normal content and sidebar; established 
     assert.equal(html.includes('<aside>'), ordinary); assert.ok(html.includes('<header>'));
   }
 });
+
+
+test('setup holds the old callback hidden through background me completion and delayed profile navigation', async () => {
+  let finishSave;
+  const saved = new Promise((done) => { finishSave = done; });
+  const setup = fixture({ put: () => saved });
+  const shell = harness();
+  const callback = harness();
+  let pathname = '/ru/oauth/google';
+  let children;
+  let callbackMounts = 0;
+  const callbackRoutes = [];
+  const callbackRouter = { replace: (target) => callbackRoutes.push(target) };
+  const oauth = load('src/entities/auth/api/googleOAuthApi.ts', { '@/shared/api/baseApi': {} });
+  const { useGoogleCallback } = load('src/features/auth/oauth/model/useGoogleCallback.ts', {
+    react: callback.react, '@tanstack/react-query': { useQueryClient: () => setup.client },
+    'next/navigation': { useRouter: () => callbackRouter, useSearchParams: () => new URLSearchParams('result=success') },
+    'next-intlayer': { useLocale: () => ({ locale: 'ru' }) },
+    '@/entities/auth/api/googleOAuthApi': oauth,
+    '@/entities/user/api/me': { getMe: async () => me('A', false) },
+    '@/features/auth/model/store': { useAuthStore: (select) => select({ setAuth() {} }) },
+    '@/shared/api/types': { isApiError: () => false },
+    './useOauthLogin': { useOauthLogin: () => ({ startGoogleLogin() {}, googlePending: false }) },
+  });
+  callback.bind(useGoogleCallback);
+  function CallbackPage() {
+    callbackMounts++;
+    callback.render();
+    return 'old callback';
+  }
+  const pass = ({ children }) => children;
+  const empty = () => null;
+  const { AppShell } = load('src/app/providers/AppShell.tsx', {
+    react: shell.react, 'next/navigation': { usePathname: () => pathname },
+    '@layout-ui/app-frame': { AppFrame: pass }, '@/app/providers/ReactQueryProvider': { ReactQueryProvider: pass },
+    '@/shared/ui/Alert/Alert': { Alert: empty }, '@/shared/ui/SvgSprite': { SvgSprite: empty },
+    '@/shared/ui/ModalWindow': { ModalWindow: empty }, '@/widgets/header/ui/Header': { Header: empty },
+    '@/widgets/sidebar/ui/Sidebar': { Sidebar: empty },
+    '@/features/auth/model/useMe': { useMe: () => ({ data: setup.client.getQueryData(['me']), isPending: false }) },
+    '@/features/auth/model/useSessionActivity': { useSessionActivity() {} }, '@/features/push-notifications': { usePushSessionSync() {} },
+    '@/features/messaging': { MessagingRealtimeProvider: pass }, './AppShell.module.scss': { default: {} },
+    '@/features/auth/username-setup': { UsernameSetup: () => { setup.h.render(); return 'username form'; } },
+  });
+  function renderTree(node) {
+    if (node == null || typeof node === 'boolean') return '';
+    if (Array.isArray(node)) return node.map(renderTree).join('');
+    if (!React.isValidElement(node)) return String(node);
+    if (typeof node.type === 'function') return renderTree(node.type(node.props));
+    return renderTree(node.props.children);
+  }
+  children = React.createElement(CallbackPage);
+  shell.bind(() => renderTree(React.createElement(AppShell, null, children)));
+  assert.equal(shell.render(), 'username form');
+  let view = setup.h.render(); view.setUserName('Alice'); view = setup.h.render(); view.submit();
+  // The observer can see the server commit before this PUT response reaches the hook.
+  setup.client.setQueryData(['me'], me('A', false));
+  assert.equal(shell.render(), 'username form');
+  finishSave(); await setup.h.settle();
+  assert.deepEqual(setup.calls.filter((call) => call[0] === 'route'), [['route', '/ru/profile/7']]);
+  assert.equal(shell.render(), 'username form');
+  await callback.settle();
+  assert.equal(callbackMounts, 0);
+  assert.deepEqual(callbackRoutes, []);
+  // Next commits both the pathname and the new children only after loading the destination.
+  pathname = '/ru/profile/7'; children = 'profile content';
+  assert.equal(shell.render(), 'profile content');
+  setup.h.unmount(); shell.unmount(); callback.unmount();
+});

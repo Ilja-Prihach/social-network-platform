@@ -1,6 +1,7 @@
 'use client';
 
-import type { PropsWithChildren } from 'react';
+import { useState, type PropsWithChildren } from 'react';
+import { usePathname } from 'next/navigation';
 import { AppFrame } from '@layout-ui/app-frame';
 import { ReactQueryProvider } from '@/app/providers/ReactQueryProvider';
 import { Alert } from '@/shared/ui/Alert/Alert';
@@ -27,12 +28,25 @@ export const AppShell = ({ children, initialMe }: AppShellProps) => (
 type AppShellContentProps = PropsWithChildren<{ initialMe?: MeResponse | null }>;
 
 const AppShellContent = ({ children, initialMe }: AppShellContentProps) => {
+  const pathname = usePathname();
   const { data: me, isPending } = useMe();
   const resolvedMe = me === undefined ? initialMe : me;
   const authResolved = initialMe !== undefined || !isPending;
   useSessionActivity(me);
   usePushSessionSync(me === undefined ? undefined : (me?.userId ?? null));
-  const needsUsername = resolvedMe?.usernameSetupRequired === true;
+  const required = resolvedMe?.usernameSetupRequired === true;
+  const [setupRoute, setSetupRoute] = useState(() => required && resolvedMe
+    ? { userId: resolvedMe.userId, pathname } : null);
+  const sameSetupRoute = Boolean(setupRoute && setupRoute.userId === resolvedMe?.userId &&
+    setupRoute.pathname === pathname);
+  // Keep the setup mounted after /me clears its flag, until Next commits the new route.
+  // Adjust only when actor/path changes, so stale OAuth children cannot remount in between.
+  if (required && resolvedMe && !sameSetupRoute) {
+    setSetupRoute({ userId: resolvedMe.userId, pathname });
+  } else if (setupRoute && !sameSetupRoute) {
+    setSetupRoute(null);
+  }
+  const needsUsername = required || sameSetupRoute;
   const showSidebar = Boolean(resolvedMe) && !needsUsername;
   const showSidebarSkeleton = !authResolved;
 
