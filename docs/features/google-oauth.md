@@ -1,6 +1,6 @@
 # Google OAuth
 
-Статус на 27.12: Google + email/password реализованы в `feat/google-oauth` от `bea4a4c`. GitHub отложен и удалён из OAuth UI. Один итоговый security review завершён; согласованные ошибки lifecycle и оформление кнопки исправлены отдельными коммитами. Production builds, локальная миграция и обновление runtime ещё впереди. Реальный Google-вход требует настройки клиента владельцем и ручной приёмки.
+Статус на 27.12: Google + email/password реализованы в `feat/google-oauth` от `bea4a4c`. GitHub отложен и удалён из OAuth UI. Один итоговый security review завершён; согласованные ошибки lifecycle и оформление кнопки исправлены отдельными коммитами. Production backend/web builds прошли;0029 применена локально после проверенного восстановления одной backup, runtime обновлён. Google config в текущем backend отсутствует: start503 без session cookie. Реальный Google-вход требует настройки клиента владельцем и ручной приёмки.
 
 [Единственный план](../../openspec/changes/restore-google-oauth/tasks.md), [проверки и review](../verification-history.md), [настройка backend](../../backend/README.md#google-oauth-конфигурация-реализация-по-шагам).
 
@@ -23,7 +23,7 @@ POST требует trusted Origin, JSON и `X-CSRF-Protection:1`. Responses pri
 
 `GoogleController` вызывает подключённые `GoogleProvider`, `GoogleIntentsService`, `GoogleSigninService` и `GoogleLinkService`. Scope только openid/email. Provider создаёт PKCE S256/nonce; official library проверяет ID token с pinned audience, приложение дополнительно проверяет nonce/email_verified/sub/azp/email. Возвращаются только sub/email; provider access/refresh tokens не сохраняются. Ошибки библиотеки заменяются безопасными400/503, transport timeout10с.
 
-Миграция0029 добавляет только `google_identities` и `google_oauth_intents`. State/browser/nonce хранятся как hashes; verifier очищается при atomic consume до remote exchange. Повторный start заменяет только прежний browser flow. Callback проверяет single state/code-or-error, browser binding и TTL; replay не обменивает код повторно. Cleanup удаляет до100просроченных строк в минуту с SKIP LOCKED. SQL/schema проверены в изолированных БД; generated snapshot сохранён для Drizzle и исключён из обычного review. Рабочая миграция пока не применялась.
+Миграция0029 добавляет только `google_identities` и `google_oauth_intents`. State/browser/nonce хранятся как hashes; verifier очищается при atomic consume до remote exchange. Повторный start заменяет только прежний browser flow. Callback проверяет single state/code-or-error, browser binding и TTL; replay не обменивает код повторно. Cleanup удаляет до100просроченных строк в минуту с SKIP LOCKED. SQL/schema проверены в изолированных БД; generated snapshot сохранён для Drizzle и исключён из обычного review. 0029 применена локально после проверенного restore backup; прежние данные и session bindings сохранены.
 
 ## Аккаунт, привязка и первый пароль
 
