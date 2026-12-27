@@ -13,3 +13,7 @@ Credentials вне Git/чата; локальный callback после реал
 ## Схема27.12
 
 0029_google_oauth.sql добавляет google_identities (unique Google subject и local account FK) и google_oauth_intents (state/browser/nonce hashes, ephemeral verifier, locale, TTL/stage/link-attempt constraints). Accounts/passwords/profiles/sessions не меняются. Intent хранит server-only proof, не provider access/refresh tokens. SQL/schema и existing schema contract проверены на isolated PostgreSQL; generated snapshot сохранён для Drizzle и не читался в обычном review. Runtime migration/backup выполняются только перед фактическим применением после итогового review.
+
+## Provider adapter27.12
+
+GoogleProvider.createAuthorization создаёт PKCE S256/nonce и authorizationUrl для openid/email с fixed callback; exchange передаёт codeVerifier, проверяет ID token через official library с pinned audience, затем nonce/email_verified/sub/azp/validEmail. Возвращает только {sub,email}. Library errors заменяются безопасным public400/503 без cause и raw tokens; transport timeout10s. Provider122строки и183строки тестов образуют отдельную security boundary, ещё не подключённую к HTTP flow. Google network не вызывался; fake library-boundary28кейсoв и scoped ESLint2 прошли.
