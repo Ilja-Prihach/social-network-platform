@@ -428,6 +428,7 @@ export const profiles = pgTable(
       .primaryKey()
       .references(() => accounts.id, { onDelete: 'restrict' }),
     userName: text('user_name').notNull(),
+    usernameSetupRequired: boolean('username_setup_required').default(false).notNull(),
     avatarUploadId: uuid('avatar_upload_id').references(() => postImageUploads.id, {
       onDelete: 'restrict',
     }),

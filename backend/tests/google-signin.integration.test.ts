@@ -41,7 +41,7 @@ test('Google signin resolves subjects atomically without merging local accounts'
         undefined, { ipAddress: '203.0.113.42', userAgent: 'Google browser' });
       assert.equal(result.kind, 'session');
       if (result.kind !== 'session') return;
-      const { rows: [account] } = await f.db.query(`SELECT a.*,p.user_name,p.public_id,
+      const { rows: [account] } = await f.db.query(`SELECT a.*,p.user_name,p.public_id,p.username_setup_required,
         (SELECT count(*)::int FROM password_credentials pc WHERE pc.account_id=a.id) AS credentials
         FROM accounts a JOIN profiles p ON p.account_id=a.id
         JOIN google_identities g ON g.account_id=a.id WHERE g.sub='first-sub'`);
@@ -51,6 +51,8 @@ test('Google signin resolves subjects atomically without merging local accounts'
       assert.match(account.user_name, /^user_[a-f0-9]{1,25}$/);
       assert.ok(account.public_id > 0);
       assert.equal(account.credentials, 0);
+      assert.equal(account.username_setup_required, true);
+      assert.equal((await f.db.query('SELECT username_setup_required FROM profiles WHERE account_id=$1', [f.owner.id])).rows[0].username_setup_required, false);
       assert.equal(account.user_name.includes(account.id.replaceAll('-', '')), false);
       const { rows: [session] } = await f.db.query('SELECT * FROM sessions WHERE token_hash=$1', [digest(result.secret)]);
       assert.equal(session.account_id, account.id);

@@ -74,7 +74,7 @@ export class GoogleSigninService {
             return { kind: 'link' };
           }
           if (!existing) {
-            await tx.insert(profiles).values({ accountId: account.id, userName: `user_${randomBytes(12).toString('hex')}` });
+            await tx.insert(profiles).values({ accountId: account.id, userName: `user_${randomBytes(12).toString('hex')}`, usernameSetupRequired: true });
             await tx.insert(googleIdentities).values({ sub: identity.sub, accountId: account.id });
           }
           const issued = await issueSession(tx, account.id, previousSecret, metadata);

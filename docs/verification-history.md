@@ -1343,3 +1343,7 @@ HTTP smoke через same-origin rewrite: start200 private/no-store, selected c
 ### Google OAuth: отступы формы привязки27.12
 
 Владелец при ручном Google flow дошёл до password-link экрана и сообщил, что кнопки слипаются с формой; явно запросил отдельный commit. Причина в source: новая link form/action groups не имели layout, прежний callback SCSS задавал только text-align/padding. Добавлены form/container gap24px, отдельные primary/recovery и secondary action groups gap16px, одинаковая ширина основных кнопок, max-width426px и перенос длинного email. Auth handlers/validation/cookie/API не менялись. Полный узкий diff проверен координатором, findings нет; scoped TSX ESLint1 и SCSS Stylelint1 PASS. Это обратимая layout правка: business tests/build/restart/browser automation не запускались, текущий Next dev подхватит изменение. Owner визуальная/полная Google приёмка5.4 ещё впереди.
+
+### Google username: explicit setup flag27.12
+
+Plan уточнён по ownerapproval в c3431d4. Targetedcompile0→RED42703 missingcolumn→schema0030/newGoogletrue→GREEN9/9 GoogleSignin PG suite, scoped schema/service/test ESLint3PASS. Defaultfalse сохраняет existing профили, новыйGoogle profile true; returning/races/identity invariants прежнего suite проходят. SQL0030 — один ADD COLUMN boolean NOT NULL DEFAULTfalse. Generated snapshot/journal сохранены для Drizzle, snapshot не читался; actual migration/backup/runtime ещё впереди после onboarding review.

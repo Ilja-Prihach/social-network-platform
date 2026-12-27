@@ -1,0 +1,1 @@
+ALTER TABLE "profiles" ADD COLUMN "username_setup_required" boolean DEFAULT false NOT NULL;
