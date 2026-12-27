@@ -36,7 +36,7 @@ Task4.3: implementation4c994d9; владелец согласовал review-п�
 - [x] 5.1 Один independent security review полного готового diff по state/PKCE/nonce/identity-link/password/session/recovery/privacy/races. Проверка: все findings тестов/lint/review одним списком владельцу до fixes; исправления только после согласования, повторять затронутые проверки, не создавать review/fix циклы.
 - [x] 5.2 После review выполнить affected production backend/web builds и strict OpenSpec/diffcheck. Проверка: прежние scoped GREEN reuse; failed/changed checks повторяются только с названной причиной. Без local full suites/CI duplicate/отдельного эквивалентного typecheck/browser automation.
 - [x] 5.3 Перед actual local migration сделать одну backup с реальной restore-проверкой, применить только additive migration и обновить устаревшие процессы с сохранением прежних mail/push/storage. Проверка: existing account/password/profile/session/content counts/invariants сохранены, ready и own API HTTP smoke; после ввода владельцем Google keys не объявлять отсутствующую конфигурацию рабочим OAuth. Backup раньше миграции не делать, actual .env не читать/менять без разрешения.
-- [ ] 5.4 Владелец создаёт Google test OAuth client с fixed callback, настраивает секреты вне Git и принимает реальные new/returning/password-link/cancel/error/reload/logout/device/recovery-first-password сценарии. Проверка: записать фактический ответ и ограничения, fake provider tests не подменяют Google/manual acceptance. Push/PR отдельно.
+- [ ] 5.4 Владелец создаёт Google test OAuth client с fixed callback, настраивает секреты вне Git и принимает реальные new/returning/password-link/cancel/error/reload/logout/device/recovery-first-password сценарии. Проверка: записать фактический ответ и ограничения, fake provider tests не подменяют Google/manual acceptance. После onboarding уточнения сюда входит выбор username/resume/profile navigation; реальный login подтверждён, остальные сценарии не объявляются проверенными без ответа владельца. Push/PR отдельно.
 
 ## 6. Согласованный username onboarding27.12
 
@@ -45,10 +45,10 @@ Task4.3: implementation4c994d9; владелец согласовал review-п�
 - [x] 6.1 Schema0030/defaultfalse + new Google true; PG TDD schema/new profile/existing unaffected, generated snapshot сохранить не читать; focused schema commit.
 - [x] 6.2 Username-only own mutation + private me boolean + DTO consumers/exact assertions; PG/HTTP TDD validation/unique/CSRF/actor/replay/concurrency/established and sessions contract, scoped lint; focused backend commit.
 - [x] 6.3 Typed web adapter/MeResponse +6locale UsernameSetup hook/presentation + AppShell resume guard; test actor/busy/occupied/transient me retry/navigation/requiredflag, TS/MJS lint/SCSS Stylelint. Небольшие API и UI commits.
-- [ ] 6.4 Review только onboarding diff, единый findings packet владельцу до fixes, affected builds/strict validation после review, без повторения прежних OAuth suites.
-- [ ] 6.5 Одна verified backup перед0030, apply + точечно отметить текущий уже созданный Google profile владельца, проверить сохранность данных; обновить stale runtime/сохранитьGoogle keys/mail/push/storage; owner ручная приёмка отдельно.
+- [x] 6.4 Review только onboarding diff, единый findings packet владельцу до fixes, affected builds/strict validation после review, без повторения прежних OAuth suites.
+- [x] 6.5 Одна verified backup перед0030, apply + точечно отметить текущий уже созданный Google profile владельца, проверить сохранность данных; обновить stale runtime/сохранитьGoogle keys/mail/push/storage; owner ручная приёмка отдельно.
 
-Onboarding implementation commits:8397864 schema,4417cc8 backend,21f115c web state,e5fc76c UI. Review6.4 завершён с однойP2 shell/callback navigation race;владелец согласовал P2, actor/path-bound fix и delayed-navigation integrationtest выполнены (web8PASS/lint2).6.3закрыта;6.4builds и6.5runtime — следующие шаги. Источник/предложение — docs/verification-history.md, последняя секция.
+Onboarding implementation commits:8397864 schema,4417cc8 backend,21f115c web state,e5fc76c UI. Review6.4 завершён с однойP2 shell/callback navigation race;владелец согласовал P2, actor/path-bound fix и delayed-navigation integrationtest выполнены (web8PASS/lint2).6.3закрыта;6.4builds/strict validation и6.5verifiedbackup0030/targetmark/runtime завершены28.12. Ручная приёмка username остаётся в5.4, отдельно от готовности runtime. Источник/предложение — docs/verification-history.md, последняя секция.
 
 ## Workflow follow-up
 
