@@ -1,6 +1,6 @@
 # Google OAuth
 
-Статус27.12: владелец выбрал Google + email/password, GitHub отложен. Реализация начата в feat/google-oauth от mainbea4a4c. Добавлены официальная backend dependency, config/DI и проверяющий provider adapter; Google UI подключён к новым API contracts, password-link/HTTP wiring ещё впереди; additive schema описана и проверена в изолированных БД, к рабочей БД не применялась. Google-only controls заменяют legacy UI; живой Google-вход пока не объявляется рабочим.
+Статус27.12: владелец выбрал Google + email/password, GitHub отложен. Реализация начата в feat/google-oauth от mainbea4a4c. Добавлены официальная backend dependency, config/DI и проверяющий provider adapter; Google UI подключён к новым API contracts, password-link и HTTP wiring реализованы в коде; additive schema описана и проверена в изолированных БД, к рабочей БД не применялась. Google-only controls заменяют legacy UI; живой Google-вход пока не объявляется рабочим.
 
 ## Реализованный config
 
@@ -8,7 +8,7 @@ AppConfig.googleOAuth содержит clientId/clientSecret/webOrigin и фик
 
 Credentials вне Git/чата; локальный callback после реализации: http://localhost:3000/api/v1/auth/google/callback. Реальная приёмка зависит от Google OAuth client владельца, fake provider tests её не заменяют. Подробности setup — [backend README](../../backend/README.md#google-oauth-конфигурация-реализация-по-шагам).
 
-[Единственный план](../../openspec/changes/restore-google-oauth/tasks.md) и [результаты проверок](../verification-history.md). Новых Google API endpoints на этом шаге нет; schema/migration/runtime/actual .env/CI не менялись.
+[Единственный план](../../openspec/changes/restore-google-oauth/tasks.md) и [результаты проверок](../verification-history.md). Новые Google API endpoints реализованы в ветке, локальный runtime пока прежний; schema/migration/runtime/actual .env/CI не менялись.
 
 ## Схема27.12
 
@@ -51,3 +51,7 @@ useOauthLogin вызывает собственный start endpoint с locale, 
 ## Подтверждённая паролем привязка27.12
 
 GoogleLinkService.complete сначала резервирует browser-bound попытку, проверяет существующий password hash вне locks (dummy при отсутствии credential), затем блокирует account→credential→intent. Повторно проверяются email/hash/status/proof/binding/TTL и номер попытки. Google identity, session и удаление intent атомарны; существующая иная binding не заменяется. Пятая корректная попытка допустима, шестая429; неверный пароль400 GOOGLE_LINK_PASSWORD_INVALID, изменённый proof400 GOOGLE_FLOW_INVALID, конфликт409 GOOGLE_IDENTITY_CONFLICT. Ни username, ни профиль, ни локальный email при привязке не меняются.
+
+## Nest HTTP27.12
+
+Зарегистрированы POST start, GET callback, GET/POST link под /api/v1/auth/google. POST требует trusted Origin/JSON/X-CSRF-Protection:1, все responses private no-store/nosniff/no-referrer. Start принимает одну из6locale, создаёт intent и HttpOnly Lax cookie на10мин (__Host- +Secure при HTTPS); JSON содержит только authorizationUrl. Callback проверяет single state/code-or-error и browser binding, потребляет proof до remote exchange и возвращает только фиксированный /locale/oauth/google?result=enum. Pending link оставляет flow cookie; success/cancel/provider failure очищает её. Session выдаётся только HttpOnly cookie с прежними metadata/TTL; GET link отдаёт только email. Rate limits отдельные per-process IP keys, shared deployment limiter вне scope. Missing config503 без intent/session writes.

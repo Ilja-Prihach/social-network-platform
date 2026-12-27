@@ -7,6 +7,11 @@ import { Module } from '@nestjs/common';
 import type { DynamicModule } from '@nestjs/common';
 import type { RegistrationConfig } from '../../config/env';
 import { GOOGLE_OAUTH_CONFIG, type GoogleOAuthConfig } from '../../config/google-oauth-config';
+import { GoogleController } from './google.controller';
+import { GoogleProvider } from './google-provider';
+import { GoogleIntentsService } from './google-intents.service';
+import { GoogleSigninService } from './google-signin.service';
+import { GoogleLinkService } from './google-link.service';
 import { REGISTRATION_CONFIG } from '../../infrastructure/mail/registration-config';
 import { VerificationTokens } from '../../infrastructure/mail/verification-tokens';
 import { RegistrationMailWorker } from '../../infrastructure/mail/registration-mail.worker';
@@ -36,6 +41,10 @@ export class IdentityModule {
       imports: [NotificationEventsModule],
       providers: [
         { provide: GOOGLE_OAUTH_CONFIG, useValue: googleOAuth ?? null },
+        GoogleProvider,
+        GoogleIntentsService,
+        GoogleSigninService,
+        GoogleLinkService,
         PasswordRecoveryService,
         RecoveryCaptcha,
         RecoveryTokens,
@@ -54,6 +63,7 @@ export class IdentityModule {
         { provide: REGISTRATION_CONFIG, useValue: config ?? null },
       ],
       controllers: [
+        GoogleController,
         PasswordRecoveryController,
         RegistrationController,
         SessionsController,

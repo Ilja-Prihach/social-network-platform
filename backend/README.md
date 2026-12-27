@@ -157,13 +157,13 @@ Source implementation worker/API/subscriptions/settings подключена; Д
 
 ## Google OAuth: конфигурация (реализация по шагам)
 
-Backend использует официальную google-auth-library11.4.1 (Node>=22; проект Node24). Optional Google config уже добавлен; provider/endpoints и реальная приёмка ещё впереди.
+Backend использует официальную google-auth-library11.4.1 (Node>=22; проект Node24). Optional Google config, provider и4Nest endpoints реализованы в коде; итоговый review/build/runtime update и реальная приёмка ещё впереди.
 
 - GOOGLE_CLIENT_ID и GOOGLE_CLIENT_SECRET задаются парой в окружении backend. Значения не сохраняйте в Git и не отправляйте в чат.
 - PUBLIC_WEB_URL — доверенный корневой origin. Callback вычисляется сервером: `<PUBLIC_WEB_URL>/api/v1/auth/google/callback`, для локальной разработки `http://localhost:3000/api/v1/auth/google/callback`.
-- При отсутствии обоих Google keys конфигурация отсутствует и прежние способы входа не меняются; частичная/невалидная конфигурация отклоняется без вывода значений. Наличие keys пока не означает готовность OAuth endpoints.
+- При отсутствии обоих Google keys конфигурация отсутствует и прежние способы входа не меняются; частичная/невалидная конфигурация отклоняется без вывода значений. При отсутствии config endpoints возвращают безопасный503; наличие keys не подменяет реальную приёмку.
 - Google OAuth client типа web application настраивает владелец, используя фиксированный callback. Actual .env/CI/infra этим изменением не меняются, `.env` не читается автоматически.
 
 Текущий результат и ограничения — [Google OAuth](../docs/features/google-oauth.md); единственный план — [OpenSpec](../openspec/changes/restore-google-oauth/tasks.md).
 
-Google schema: миграция0029_google_oauth добавляет только google_identities/google_oauth_intents. Пока проверена на изолированных БД и не применена к рабочему localhost. Выполнять отдельно после итогового review и одной verified backup; provider/routes/UI готовятся следующими шагами.
+Google schema: миграция0029_google_oauth добавляет только google_identities/google_oauth_intents. Пока проверена на изолированных БД и не применена к рабочему localhost. Выполнять отдельно после итогового review и одной verified backup; provider/routes/UI реализованы в ветке, до применения требуются итоговые review/builds.
