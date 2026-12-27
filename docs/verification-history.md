@@ -1294,3 +1294,18 @@ Targeted compile0 → RED5 missing routes404 → controller/cookiehelper/DI → 
 ### Google OAuth: legacy cleanup27.12
 
 Tracing до удаления показал callers только старых Google/GitHub adapters/pages/start и4handlers; после замены removed8obsoletefiles плюс неиспользуемые exports/hook. rg по web/src/app/tests для старых OAuth URLs/functions/types вернул0matches (exit1 ожидаемый); shared BFF helpers остаются у auth/update, subscriptions/my-payments, public-user. Scoped authApi/startHook ESLint2PASS, diffcheckPASS. Source Google behavior не менялся, повтор7lifecycle/4API suite не нужен. Исторический RouteMap BFF.md приведён к фактически оставшемуся auth/update, ранее migrated registration/recovery entries также убраны из неверного remaining inventory (app files не затрагивались). Build/browser/runtime ещё не выполнялись.
+
+### Google OAuth: единый итоговый review27.12
+
+Independent security reviewer проверил полный согласованный diff bea4a4c..5a670f1 (generated snapshots исключены, проверки не запускал). Координатор сверил доказательства, сохранил прежние GREEN и проверил конкретный риск оформления заменённой native кнопки по JSX/CSS. Единый пакет владельцу до любых исправлений:
+
+1. P2, reviewer/root: web/src/features/auth/oauth/model/useGoogleCallback.ts:72 читает data.code вместо фактического data.error.code; web/tests/google-oauth-lifecycle.test.mjs:111 использует неверный flat envelope. Wrong password становится unavailable, expired flow не уводит к новому входу. Предлагается nested mapping + реальные HTTP fixtures и обе ветки.
+2. P2, reviewer: useGoogleCallback.ts:92/97 фиксирует undefined actor при новом документе и считает initial me→A сменой пользователя. ReactQueryProvider.tsx:8 создаёт пустой cache, AppShell.tsx:29 независимо загружает me; valid result=link signed-in A превращается в failed, возможно перезаписывается cancelled. Предлагается отделить начальное определение actor от последующей смены, сохранить A→B→A/unmount guards, добавить empty-cache startup test.
+3. P3, reviewer: docs/features/google-oauth.md:19/23/27/31/35/39 оставляет историческое «не подключён», конфликтующее с итоговой реализацией ниже. Предлагается единый current-state, отдельно pending runtime/manual Google.
+4. P3, coordinator UI source inspection: SignInPage.tsx:20 и аналогичный SignUpPage используют native button без оформления; globals.scss:53 задаёт только cursor, AuthPageShell.module.scss:53 только flex. В отличие от прежней ссылки остаются системные button background/border. Предлагается явное оформление иконки без фона/рамки с сохранением focus/disabled. Browser screenshot не выполнялся, оценка по source/CSS.
+
+Других подтверждённых state/identity/session/recovery/privacy нарушений reviewer не нашёл; отдельный leak через null-me не доказан и не включён в пакет. Никаких fixes по findings до ownerapproval. Build/OpenSpec finalcheck/local migration/runtime/realGoogle acceptance остаются следующими gated шагами; .env/секреты/CI не трогались. Более10файлов обусловлены единым Google OAuth flow (backend storage/auth/tests, web consumers/UI, согласованная legacy очистка и документы), а не соседними задачами.
+
+### Google OAuth: согласованный fix1 — nested error27.12
+
+Владелец согласовал весь пакет («да всё разными коммитами»), каждый пункт сохраняется отдельно. Реальный nested PublicHttpError fixture дал RED2: wrongPassword→unavailable и expired GET→retryLink. После чтения data.error.code вместо data.code GREEN8/8 lifecycle, scoped TS/MJS ESLint2PASS (прежние boundaries warnings). Добавлен expired pending GET без повторного lookup; прежние status429/503 и me-retry сохраняются. Логи /private/tmp/google-review-errors-{red,green}.log. Другие находки этим коммитом не исправляются; прежние backend suites не повторялись.

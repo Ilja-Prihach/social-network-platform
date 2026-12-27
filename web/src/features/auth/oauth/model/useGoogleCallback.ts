@@ -69,12 +69,12 @@ export function useGoogleCallback() {
     } catch (error) {
       if (!current()) return;
       const status = isApiError(error) ? error.status : 0;
-      const data = isApiError<{ code?: string }>(error) ? error.data : undefined;
+      const code = isApiError<{ error?: { code?: string } } | null>(error) ? error.data?.error?.code : undefined;
       if (stage === 'me') setScreen('retryMe');
-      else if (data?.code === 'GOOGLE_FLOW_INVALID' || status === 401 || status === 410) {
+      else if (code === 'GOOGLE_FLOW_INVALID' || status === 401 || status === 410) {
         setScreen('expired');
       } else if (stage === 'link') setScreen('retryLink');
-      else if (data?.code === 'GOOGLE_LINK_PASSWORD_INVALID') setFeedback('wrongPassword');
+      else if (code === 'GOOGLE_LINK_PASSWORD_INVALID') setFeedback('wrongPassword');
       else if (status === 429) setFeedback('rateLimited');
       else setFeedback('unavailable');
     } finally {

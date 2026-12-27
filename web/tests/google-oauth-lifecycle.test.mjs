@@ -108,12 +108,23 @@ test('password errors preserve link form and clear password; flow expiration sto
     [503, 'UNAVAILABLE', 'link', 'unavailable'],
     [400, 'GOOGLE_FLOW_INVALID', 'expired', undefined],
   ]) {
-    const f = fixture('result=link', { link: async () => { throw { status, data: { code } }; } });
+    const f = fixture('result=link', { link: async () => { throw { status, data: { error: { code } } }; } });
     let view = await f.h.settle(); view.onPasswordChange('password8'); view = f.h.render();
     view.onSubmit(); view = await f.h.settle();
     assert.equal(view.screen, screen, code); assert.equal(view.feedback, feedback, code); assert.equal(view.password, '');
     assert.ok(!f.calls.includes('me')); f.h.unmount();
   }
+});
+
+test('expired pending-link proof requires a new flow instead of retrying the lookup', async () => {
+  const f = fixture('result=link', { pending: async () => {
+    throw { status: 400, data: { error: { code: 'GOOGLE_FLOW_INVALID' } } };
+  } });
+  const view = await f.h.settle();
+  assert.equal(view.screen, 'expired');
+  view.onRetry(); await f.h.settle();
+  assert.equal(f.calls.filter((call) => call === 'linkGet').length, 1);
+  assert.ok(!f.calls.includes('me')); f.h.unmount();
 });
 
 test('transient pending-link lookup retries lookup and never starts another flow', async () => {
