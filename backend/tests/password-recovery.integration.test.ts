@@ -247,6 +247,77 @@ test('password recovery: neutral requests, one-time reset and durable delivery',
         }
       },
     );
+    await t.test('Google-only account sets its first password once and revokes existing sessions', async () => {
+      const service = app!.get(PasswordRecoveryService);
+      const sessions = app!.get(SessionsService);
+      const { rows: [google] } = await db.query(`INSERT INTO accounts(email,email_verified_at)
+        VALUES('GoogleRecovery@example.test',now()) RETURNING id`);
+      await db.query("INSERT INTO profiles(account_id,user_name) VALUES($1,'GoogleRecovery')", [google.id]);
+      await db.query("INSERT INTO google_identities(sub,account_id) VALUES('recovery-sub',$1)", [google.id]);
+      const secret = randomBytes(32).toString('base64url');
+      await db.query('INSERT INTO sessions(account_id,token_hash) VALUES($1,$2)',
+        [google.id, createHash('sha256').update(secret).digest('hex')]);
+      await service.request('GoogleRecovery@EXAMPLE.TEST', 'ru');
+      const outbox = () => db.query(`SELECT r.*,o.encrypted_payload FROM password_recoveries r
+        JOIN password_recovery_mail_outbox o ON o.recovery_id=r.id WHERE r.account_id=$1`, [google.id]);
+      assert.equal((await outbox()).rowCount, 1);
+      await service.request('GoogleRecovery@example.test', 'ru');
+      assert.equal((await outbox()).rowCount, 1);
+      const code = token((await outbox()).rows[0].encrypted_payload);
+      // The first credential must roll back together with a failed session revocation.
+      await db.query(`CREATE FUNCTION fail_google_reset() RETURNS trigger LANGUAGE plpgsql AS $$
+        BEGIN RAISE EXCEPTION 'test first password rollback'; END $$`);
+      await db.query('CREATE TRIGGER google_reset_failure BEFORE UPDATE ON sessions FOR EACH ROW EXECUTE FUNCTION fail_google_reset()');
+      try { await assert.rejects(service.complete(code, 'FirstGooglePassword1', secret)); }
+      finally {
+        await db.query('DROP TRIGGER google_reset_failure ON sessions');
+        await db.query('DROP FUNCTION fail_google_reset()');
+      }
+      assert.equal((await db.query('SELECT 1 FROM password_credentials WHERE account_id=$1', [google.id])).rowCount, 0);
+      assert.equal((await outbox()).rows[0].consumed_at, null);
+      assert.equal((await sessions.me(secret)).userId, google.id);
+      const results = await Promise.allSettled([
+        service.complete(code, 'FirstGooglePassword1', secret),
+        service.complete(code, 'OtherGooglePassword2', secret),
+      ]);
+      assert.equal(results.filter((result) => result.status === 'fulfilled').length, 1);
+      assert.ok(results.some((result) => result.status === 'fulfilled' && result.value === true));
+      const { rows: credentials } = await db.query('SELECT password_hash FROM password_credentials WHERE account_id=$1', [google.id]);
+      assert.equal(credentials.length, 1);
+      const hasher = app!.get(PasswordHasher);
+      const firstWon = await hasher.verify('FirstGooglePassword1', credentials[0].password_hash);
+      const password = firstWon ? 'FirstGooglePassword1' : 'OtherGooglePassword2';
+      assert.equal(await hasher.verify(password, credentials[0].password_hash), true);
+      await assert.rejects(sessions.me(secret));
+      await assert.rejects(service.complete(code, 'ReplayedPassword3'));
+      assert.equal((await sessions.me((await sessions.login({ email: 'GoogleRecovery@example.test', password })).secret)).userId, google.id);
+      assert.equal((await db.query('SELECT sub FROM google_identities WHERE account_id=$1', [google.id])).rows[0].sub, 'recovery-sub');
+    });
+    await t.test('Google-only recovery rejects blocked, pending and unbound accounts', async () => {
+      const service = app!.get(PasswordRecoveryService);
+      const { rows: [google] } = await db.query(`INSERT INTO accounts(email,email_verified_at)
+        VALUES('GoogleGuard@example.test',now()) RETURNING id`);
+      const requestsFor = () => db.query('SELECT * FROM password_recoveries WHERE account_id=$1', [google.id]);
+      await service.request('GoogleGuard@example.test', 'ru');
+      assert.equal((await requestsFor()).rowCount, 0); // No password or Google binding.
+      await db.query("INSERT INTO google_identities(sub,account_id) VALUES('guard-sub',$1)", [google.id]);
+      for (const assignment of ['blocked_at=now()', 'blocked_at=NULL,email_verified_at=NULL']) {
+        await db.query(`UPDATE accounts SET ${assignment} WHERE id=$1`, [google.id]);
+        await service.request('GoogleGuard@example.test', 'ru');
+        assert.equal((await requestsFor()).rowCount, 0);
+      }
+      await db.query('UPDATE accounts SET email_verified_at=now() WHERE id=$1', [google.id]);
+      await service.request('GoogleGuard@example.test', 'ru');
+      const { rows: [mail] } = await db.query(`SELECT o.encrypted_payload FROM password_recoveries r
+        JOIN password_recovery_mail_outbox o ON o.recovery_id=r.id WHERE r.account_id=$1`, [google.id]);
+      const code = token(mail.encrypted_payload);
+      await db.query('UPDATE accounts SET blocked_at=now() WHERE id=$1', [google.id]);
+      await assert.rejects(service.complete(code, 'BlockedPassword1'));
+      await db.query('UPDATE accounts SET blocked_at=NULL,email_verified_at=NULL WHERE id=$1', [google.id]);
+      await assert.rejects(service.complete(code, 'PendingPassword1'));
+      assert.equal((await requestsFor()).rows[0].consumed_at, null);
+      assert.equal((await db.query('SELECT 1 FROM password_credentials WHERE account_id=$1', [google.id])).rowCount, 0);
+    });
     await t.test(
       'eligibility, expiry, SMTP retry, rollback and foreign cookie preservation',
       async () => {

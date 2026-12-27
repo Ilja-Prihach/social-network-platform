@@ -37,3 +37,7 @@ GoogleCallbackView — чистое представление pending/link/canc
 ## Identity resolution27.12
 
 GoogleSigninService.resolve ищет существующую Google identity по sub, затем блокирует локальный account перед intent. Для известного sub email провайдера не меняет локальный email/профиль. Новый canonical email создаёт verified account, username user_<24independent-random-hex>, identity и сессию атомарно, без password credential. Существующий verified/unblocked email создаёт только pending link, без сессии. Named unique races повторяют всю транзакцию до5раз, проигравшие account/profile/session откатываются; TTL проверяется перед финальным изменением intent. Сервис пока не подключён к HTTP.
+
+## Первый пароль27.12
+
+PasswordRecoveryService допускает verified/unblocked аккаунт с password credential или Google binding. Остальные получают прежний нейтральный204 без письма. После recovery proof credential вставляется/обновляется в общей транзакции account→recovery, погашающей ссылку и отзывающей все сессии; Google binding сохраняется. Cooldown/CAPTCHA/TTL/DTO и WS/SSE revoke не меняются. Рабочий runtime ещё не обновлён.
