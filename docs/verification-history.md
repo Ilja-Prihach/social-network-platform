@@ -1313,3 +1313,7 @@ Independent security reviewer проверил полный согласован
 ### Google OAuth: согласованный fix2 — initial actor27.12
 
 Три cold-cache сценария сначала RED: initial me→A ломал link/cancelled, baseline pending становился failed. Scope теперь отдельно помнит наличие первого resolved me (включая null guest); первая загрузка устанавливает actor, последующие изменения по-прежнему навсегда отключают scope. GREEN11/11 lifecycle, включая pending link→password completion, cancelled, cold guest и subsequent changes, прежние A→B→A/unmount/me retry; scoped TS/MJS ESLint2PASS. Повтор lifecycle обоснован изменением subscriber/callback guard; backend/прочие web checks не повторялись. Логи /private/tmp/google-review-startup-{red,green}.log.
+
+### Google OAuth: согласованный fix3 — оформление Google button27.12
+
+SignIn/SignUp используют уже существующий shared Button variant=text: без системного background/border, с имеющимися focus-visible/disabled styles. Native button/aria-label/async disabled сохранены, новая CSS abstraction не добавлена. Scoped ESLint2PASS; SCSS не менялся, Stylelint и зеркальные CSS-тесты не требуются. Actual browser/визуальную приёмку выполняет владелец, скриншоты агентом не запускались.

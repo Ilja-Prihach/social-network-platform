@@ -17,9 +17,9 @@ export function SignInPage() {
       variant="sign-in"
       title={content.title}
       social={
-        <button type="button" aria-label="Google" onClick={startGoogleLogin} disabled={googlePending}>
+        <Button type="button" variant="text" aria-label="Google" onClick={startGoogleLogin} disabled={googlePending}>
           <Icon iconId={'google-svgrepo-com 1'} width={'36px'} height={'36px'} />
-        </button>
+        </Button>
       }
       form={<SignInForm />}
       footerText={content.noAccount}
