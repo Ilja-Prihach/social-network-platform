@@ -29,3 +29,7 @@ GoogleIntentsService связывает state и browser cookie по hashes, х�
 ## Browser adapters27.12
 
 googleOAuthApi.ts содержит startGoogleSignIn(locale), getPendingGoogleLink() и linkGoogleAccount(password) для same-origin Nest paths. POST передаёт X-CSRF-Protection:1; start допускает только HTTPS accounts.google.com/o/oauth2/v2/auth без userinfo/hash. read возвращает только email, link completion не получает token. parseGoogleOutcome допускает success/link/cancelled/expired/failed, всё неизвестное становится failed. Адаптеры проверены с настоящим baseApi/fakefetch, но ещё не подключены к UI; соответствующие Nest HTTP endpoints пока не зарегистрированы.
+
+## Callback presentation27.12
+
+GoogleCallbackView — чистое представление pending/link/cancelled/expired/failed/retryMe без сетевых запросов и auth-state. Password field, submit/restart/retry и существующие sign-in/recovery ссылки блокируются при busy; пустой пароль не отправляется. Email экранируется React и отображается LTR, status/error объявляются assistive technology. google-oauth.content.ts содержит6локалей. Новый view ещё не заменяет действующую OAuthGooglePage; lifecycle будет подключён отдельным шагом. SCSS существующий, соседний auth layout не меняется.

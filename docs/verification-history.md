@@ -1264,3 +1264,7 @@ Targeted compile0 → RED отсутствующего GoogleIntentsService → 
 ### Google OAuth: browser API adapters27.12
 
 Node RED4 missing module → GREEN4/4: real baseApi/fakefetch verifies same-origin paths, CSRF/minimal POST bodies/no token transport, Google redirect endpoint allowlist, structured error preservation, malformed link read rejection and closed callback outcomes. Scoped ESLint TS/newMJS2 PASS (existing boundaries deprecation notices only). Source44/test87lines plus docs form one API commit; UI unchanged and backend HTTP registration still pending. Logs /private/tmp/google-web-api-{red,green}.log.
+
+### Google OAuth: callback presentation27.12
+
+Focused render/interaction4/4 PASS: pending без password form, escaped email/password/error/recovery links, submit preventDefault и busy/empty gating, отдельные me-retry/restart и terminal outcomes. Scoped ESLint view/content/newMJS3 PASS с прежними boundaries notices. Это pure presentation, business logic/async здесь нет; TDD RED не требовался. Log /private/tmp/google-callback-view.log. Browser automation/manual acceptance не выполнялись.
