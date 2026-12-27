@@ -8,7 +8,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import ts from 'typescript';
 
 const require = createRequire(import.meta.url);
-const labels = Object.fromEntries(['title', 'pending', 'link', 'password', 'submit', 'cancelled', 'expired', 'failed', 'retryMe', 'retry', 'restart', 'signIn', 'forgotPassword', 'wrongPassword', 'rateLimited', 'unavailable'].map((key) => [key, key]));
+const labels = Object.fromEntries(['title', 'pending', 'link', 'password', 'submit', 'cancelled', 'expired', 'failed', 'retryMe', 'retryLink', 'retry', 'restart', 'signIn', 'forgotPassword', 'wrongPassword', 'rateLimited', 'unavailable'].map((key) => [key, key]));
 const exports = {};
 const code = ts.transpileModule(readFileSync(new URL('../src/pages/oauth/google/ui/GoogleCallbackView.tsx', import.meta.url), 'utf8'), {
   compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX },
@@ -68,6 +68,9 @@ test('me retry stays distinct from a new Google flow and terminal outcomes offer
   find(view, (element) => element.props.children === 'restart').props.onClick();
   assert.equal(retry, 1);
   assert.equal(restart, 1);
+  const retryLink = tree({ screen: 'retryLink', onRetry: () => retry++ });
+  find(retryLink, (element) => element.props.children === 'retry').props.onClick();
+  assert.equal(retry, 2);
   for (const screen of ['cancelled', 'expired', 'failed']) {
     const html = renderToStaticMarkup(tree({ screen }));
     assert.match(html, new RegExp(`role="status">${screen}`));

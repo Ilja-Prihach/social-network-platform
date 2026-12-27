@@ -4,7 +4,7 @@ import { Button } from '@/shared/ui/Button';
 import { InputPassword } from '@/features/auth/input-password/ui/InputPassword';
 import styles from './OAuthGooglePage.module.scss';
 
-export type GoogleScreen = 'pending' | 'link' | 'cancelled' | 'expired' | 'failed' | 'retryMe';
+export type GoogleScreen = 'pending' | 'link' | 'cancelled' | 'expired' | 'failed' | 'retryMe' | 'retryLink';
 export type GoogleFeedback = 'wrongPassword' | 'rateLimited' | 'unavailable';
 export type GoogleLabels = Record<GoogleScreen | GoogleFeedback | 'title' | 'password' | 'submit' | 'restart' | 'retry' | 'signIn' | 'forgotPassword', string>;
 
@@ -39,7 +39,7 @@ export function GoogleCallbackView({
             <Button href="/forgot-password" variant="text" disabled={busy}>{labels.forgotPassword}</Button>
           </form>
         )}
-        {screen === 'retryMe' && <Button onClick={onRetry} disabled={busy}>{labels.retry}</Button>}
+        {(screen === 'retryMe' || screen === 'retryLink') && <Button onClick={onRetry} disabled={busy}>{labels.retry}</Button>}
         {screen !== 'pending' && (
           <div>
             <Button onClick={onRestart} variant="outline" disabled={busy}>{labels.restart}</Button>

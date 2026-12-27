@@ -1,6 +1,6 @@
 # Google OAuth
 
-Статус27.12: владелец выбрал Google + email/password, GitHub отложен. Реализация начата в feat/google-oauth от mainbea4a4c. Добавлены официальная backend dependency, config/DI и проверяющий provider adapter; Google routes/UI ещё не реализованы; additive schema описана и проверена в изолированных БД, к рабочей БД не применялась. Существующий legacy UI пока не заменён, реальный Google-вход не объявляется рабочим.
+Статус27.12: владелец выбрал Google + email/password, GitHub отложен. Реализация начата в feat/google-oauth от mainbea4a4c. Добавлены официальная backend dependency, config/DI и проверяющий provider adapter; Google UI подключён к новым API contracts, password-link/HTTP wiring ещё впереди; additive schema описана и проверена в изолированных БД, к рабочей БД не применялась. Google-only controls заменяют legacy UI; живой Google-вход пока не объявляется рабочим.
 
 ## Реализованный config
 
@@ -41,3 +41,9 @@ GoogleSigninService.resolve ищет существующую Google identity п
 ## Первый пароль27.12
 
 PasswordRecoveryService допускает verified/unblocked аккаунт с password credential или Google binding. Остальные получают прежний нейтральный204 без письма. После recovery proof credential вставляется/обновляется в общей транзакции account→recovery, погашающей ссылку и отзывающей все сессии; Google binding сохраняется. Cooldown/CAPTCHA/TTL/DTO и WS/SSE revoke не меняются. Рабочий runtime ещё не обновлён.
+
+## Browser lifecycle27.12
+
+useOauthLogin вызывает собственный start endpoint с locale, блокирует double-click и переходит по проверенному authorizationUrl; ошибки локализованы. OAuthGooglePage принимает ровно один allowlisted result, не provider code. Callback проверяет me до setAuth(true), при смене actor отменяет запросы/удаляет private cache, отслеживает поздний ответ и unmount. RetryMe повторяет только me, retryLink только GET challenge; POST привязки повторно не вызывается после успеха. Google-only SignIn/SignUp сохраняют формы email/password. Native Google button нужен для keyboard/pending semantics.
+
+Результат ещё не готов к приёмке: при интеграционном чтении найдено чтение error.data.code вместо фактического error.data.error.code в callback hook/test fixtures. Это включено в единый итоговый findings packet для согласования исправлений, код по находке пока не менялся. null-me сохраняет прежний store/cache и отдельно передаётся final security review.
