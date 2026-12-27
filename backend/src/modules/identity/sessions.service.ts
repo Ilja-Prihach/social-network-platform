@@ -1,6 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { createHash, randomBytes } from 'node:crypto';
-import { isIP } from 'node:net';
+import { createHash } from 'node:crypto';
 import { and, asc, desc, eq, gt, isNotNull, isNull, ne, sql } from 'drizzle-orm';
 import { DatabaseService } from '../../infrastructure/database/database.service';
 import {
@@ -11,6 +10,7 @@ import {
 } from '../../infrastructure/database/schema';
 import { PublicHttpError } from '../../shared/public-http-error';
 import { PasswordHasher } from './password-hasher';
+import { issueSession } from './session-issuer';
 
 // A fixed noncredential verifier performs the same scrypt work for an unknown account.
 const dummyHash = `scrypt$131072$8$1$${Buffer.alloc(16).toString('base64url')}$${Buffer.alloc(64).toString('base64url')}`;
@@ -89,7 +89,6 @@ export class SessionsService {
     );
     if (!matches || !candidate || !candidate.verifiedAt || candidate.blockedAt)
       throw invalidCredentials();
-    const secret = randomBytes(32).toString('base64url');
     return this.database.db.transaction(async (tx) => {
       // Account/credentials first; no scrypt or remote work while rows are locked.
       const [current] = await tx
@@ -106,26 +105,7 @@ export class SessionsService {
         current.email !== candidate.email
       )
         throw invalidCredentials();
-      // Only the presented previous session is replaced, not other devices. Logout/renew
-      // never lock account rows, so cross-account replacement cannot invert their order.
-      if (previousSecret) {
-        await tx
-          .update(sessions)
-          .set({ revokedAt: sql`now()` })
-          .where(
-            and(eq(sessions.tokenHash, tokenHash(previousSecret)), isNull(sessions.revokedAt)),
-          );
-      }
-      const [created] = await tx
-        .insert(sessions)
-        .values({
-          accountId: current.id,
-          tokenHash: tokenHash(secret),
-          ipAddress: metadata.ipAddress && isIP(metadata.ipAddress) ? metadata.ipAddress : null,
-          userAgent: metadata.userAgent?.slice(0, 512) || null,
-        })
-        .returning({ expiresAt: sessions.expiresAt });
-      return { secret, expiresAt: created.expiresAt };
+      return issueSession(tx, current.id, previousSecret, metadata);
     });
   }
 

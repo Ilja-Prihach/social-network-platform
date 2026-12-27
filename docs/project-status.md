@@ -1,6 +1,6 @@
 # Состояние проекта
 
-Обновлено: 2026-12-27. PR57 регистрации вмержен по сообщению владельца, CI прошёл. Текущая задача — Google-only OAuth, feat/google-oauth от mainbea4a4c. Plan/main update/новая ветка/google-auth-library и небольшие commits разрешены; config/DI и dependency11.4.1 добавлены. Новые config+existing config tests9/9 и scoped ESLint5 PASS. Google provider/SQL/routes/UI ещё впереди; прежний runtime не менялся. [План](../openspec/changes/restore-google-oauth/tasks.md), [текущее состояние](features/google-oauth.md).
+Обновлено: 2026-12-27. PR57 регистрации вмержен по сообщению владельца, CI прошёл. Текущая задача — Google-only OAuth, feat/google-oauth от mainbea4a4c. Plan/main update/новая ветка/google-auth-library и небольшие commits разрешены; config/DI/dependency11.4.1, additive schema0029 и проверяющий GoogleProvider добавлены. Config9/9, schema+identity16/16, provider28tests и scoped ESLint PASS. Google intents/session integration/routes/UI ещё впереди; прежний runtime не менялся. [План](../openspec/changes/restore-google-oauth/tasks.md), [текущее состояние](features/google-oauth.md).
 
 Уточнение UI-06: владелец согласовал единый composer по референсу. Новый незакоммиченный diff реализует основной экран и вход в photo editor; ESLint3 PASS. Все4findings исправлены после согласования24.12: подтверждение замены черновиком, DOM/tab order, CSS specificity и token. Адресные ESLint/Stylelint/OpenSpec и новая web build PASS; визуальное сравнение нового композера и ручная приёмка ещё не подтверждены. Подробности — verification-history.
 

@@ -1252,3 +1252,7 @@ Bounded review только нового backend contract/privacy/UI scope (ис
 ### Google OAuth: provider verification adapter27.12
 
 Отдельному Sol/medium worker с ownership2файлами передан независимый security-risk компонент, без DI/schema/docs/Git edits. Targeted compile PASS; Node RED28 на отсутствующей реализации → GREEN28, scoped ESLint2 PASS. Координатор прочёл production adapter для интеграции и переиспользовал результаты без повторных прогонов. Проверены PKCE/scopes/fixed redirect/nonce/audience/options/verified email/sub/azp/ошибки/token-redaction; mocked OAuth2Client boundary, не реальные Google calls или собственная проверка криптографических алгоритмов. Source122+test183=305строк: один законченный проверяемый provider module с28кейсами, без смешивания с account/session logic; превышение ориентира100–200 обосновано этим bounded security contract. Итоговый full feature security review остаётся обязательным.
+
+### Google OAuth: shared session issuance27.12
+
+Узкое выделение прежнего issuance из password login: helper41строка, тест88строк, sessions.service3добавления/23удаления. Compile PASS → RED4новых сценария и parent на заглушке → GREEN30/30 с existing sessions suite под Node24.18.0; scoped ESLint3 PASS. Проверены hash-only/TTL/metadata, previous-session-only replacement и общий rollback; password verification/row locks не переносились. Результаты исполнителя переиспользованы без повторного запуска, координатор прочёл helper и diff для будущего Google caller. GREEN /private/tmp/session-issuer-green.log.

@@ -1,6 +1,6 @@
 # Google OAuth
 
-Статус27.12: владелец выбрал Google + email/password, GitHub отложен. Реализация начата в feat/google-oauth от mainbea4a4c. Добавлены только официальная backend dependency и optional config/DI; Google routes/UI ещё не реализованы; additive schema описана и проверена в изолированных БД, к рабочей БД не применялась. Существующий legacy UI пока не заменён, реальный Google-вход не объявляется рабочим.
+Статус27.12: владелец выбрал Google + email/password, GitHub отложен. Реализация начата в feat/google-oauth от mainbea4a4c. Добавлены официальная backend dependency, config/DI и проверяющий provider adapter; Google routes/UI ещё не реализованы; additive schema описана и проверена в изолированных БД, к рабочей БД не применялась. Существующий legacy UI пока не заменён, реальный Google-вход не объявляется рабочим.
 
 ## Реализованный config
 
@@ -17,3 +17,7 @@ Credentials вне Git/чата; локальный callback после реал
 ## Provider adapter27.12
 
 GoogleProvider.createAuthorization создаёт PKCE S256/nonce и authorizationUrl для openid/email с fixed callback; exchange передаёт codeVerifier, проверяет ID token через official library с pinned audience, затем nonce/email_verified/sub/azp/validEmail. Возвращает только {sub,email}. Library errors заменяются безопасным public400/503 без cause и raw tokens; transport timeout10s. Provider122строки и183строки тестов образуют отдельную security boundary, ещё не подключённую к HTTP flow. Google network не вызывался; fake library-boundary28кейсoв и scoped ESLint2 прошли.
+
+## Общая выдача сессии27.12
+
+issueSession принимает уже проверенный account внутри транзакции caller. Password login сохраняет прежнюю проверку пароля и блокировку строк; общий helper генерирует случайный secret, хранит только hash, сохраняет TTL90дней и ограниченные metadata. Заменяется только предъявленная прежняя сессия; rollback caller откатывает и выдачу, и отзыв. Google caller ещё не подключён.
