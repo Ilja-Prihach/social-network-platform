@@ -38,6 +38,16 @@ Task4.3: implementation4c994d9; владелец согласовал review-п�
 - [x] 5.3 Перед actual local migration сделать одну backup с реальной restore-проверкой, применить только additive migration и обновить устаревшие процессы с сохранением прежних mail/push/storage. Проверка: existing account/password/profile/session/content counts/invariants сохранены, ready и own API HTTP smoke; после ввода владельцем Google keys не объявлять отсутствующую конфигурацию рабочим OAuth. Backup раньше миграции не делать, actual .env не читать/менять без разрешения.
 - [ ] 5.4 Владелец создаёт Google test OAuth client с fixed callback, настраивает секреты вне Git и принимает реальные new/returning/password-link/cancel/error/reload/logout/device/recovery-first-password сценарии. Проверка: записать фактический ответ и ограничения, fake provider tests не подменяют Google/manual acceptance. Push/PR отдельно.
 
+## 6. Согласованный username onboarding27.12
+
+Владелец «да давай» подтвердил сценарий/архитектуру и поэтапные commits; уточнение supersedes auto username→settings. Текущий план расширен, новый change/branch не создаётся.
+
+- [ ] 6.1 Schema0030/defaultfalse + new Google true; PG TDD schema/new profile/existing unaffected, generated snapshot сохранить не читать; focused schema commit.
+- [ ] 6.2 Username-only own mutation + private me boolean + DTO consumers/exact assertions; PG/HTTP TDD validation/unique/CSRF/actor/replay/concurrency/established and sessions contract, scoped lint; focused backend commit.
+- [ ] 6.3 Typed web adapter/MeResponse +6locale UsernameSetup hook/presentation + AppShell resume guard; test actor/busy/occupied/transient me retry/navigation/requiredflag, TS/MJS lint/SCSS Stylelint. Небольшие API и UI commits.
+- [ ] 6.4 Review только onboarding diff, единый findings packet владельцу до fixes, affected builds/strict validation после review, без повторения прежних OAuth suites.
+- [ ] 6.5 Одна verified backup перед0030, apply + точечно отметить текущий уже созданный Google profile владельца, проверить сохранность данных; обновить stale runtime/сохранитьGoogle keys/mail/push/storage; owner ручная приёмка отдельно.
+
 ## Workflow follow-up
 
 - Предпочтение100–200ручных строк на independently useful commit; source/tests/docs каждого шага вместе, generated snapshot/lockfile учитывать отдельно. Если логичный шаг больше — обосновать, не дробить ради числа commits и не копить несколько подсистем.

@@ -21,7 +21,7 @@
 - **THEN** аккаунт/identity/session не создаются и прежняя пользовательская сессия сохраняется
 
 ### Requirement: Subject-based account resolution
-Google subject SHALL определять привязанный account независимо от нового email claim. Новый subject с новым email SHALL создать ровно один профиль с уникальным автоматически выделенным username, доступным для последующей смены.
+Google subject SHALL определять привязанный account независимо от нового email claim. Новый subject с новым email SHALL создать ровно один профиль с внутренним временным username и явным незавершённым шагом выбора собственного username.
 
 #### Scenario: First and returning login
 - **WHEN** новый пользователь завершает Google-вход, а затем входит повторно с тем же subject
@@ -65,3 +65,14 @@ Google flow SHALL иметь6локалей и различимые pending/succ
 #### Scenario: Other functions after cleanup
 - **WHEN** OAuth legacy handlers удалены после tracing
 - **THEN** Google использует own API, GitHub отсутствует в UI, а действующие payment/translation и прочие consumers общих helpers сохранены
+
+### Requirement: Guided username setup
+Новый Google профиль SHALL пройти шаг выбора username с проверкой текущей policy и занятости перед обычным UI. Состояние SHALL храниться явно на сервере и возвращаться только в private me; reload/повторный login MUST возобновлять незавершённый шаг. Established/linked аккаунты MUST сохранять выбранный username.
+
+#### Scenario: Choose and resume username
+- **WHEN** новый Google пользователь входит впервые либо возвращается до завершения выбора
+- **THEN** видит локализованный шаг выбора username, вводит своё имя и после успешного сохранения/rechecked me переходит в профиль
+
+#### Scenario: Occupied name or interrupted save
+- **WHEN** имя невалидно/занято, запрос повторён или actor сменился во время сохранения
+- **THEN** сохраняются форма и понятная ошибка, чужой профиль не меняется; exact retry уже сохранённого имени идемпотентен, второй другой username не перезаписывает первый
