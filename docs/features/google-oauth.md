@@ -8,7 +8,7 @@ AppConfig.googleOAuth содержит clientId/clientSecret/webOrigin и фик
 
 Credentials вне Git/чата; локальный callback после реализации: http://localhost:3000/api/v1/auth/google/callback. Реальная приёмка зависит от Google OAuth client владельца, fake provider tests её не заменяют. Подробности setup — [backend README](../../backend/README.md#google-oauth-конфигурация-реализация-по-шагам).
 
-[Единственный план](../../openspec/changes/restore-google-oauth/tasks.md) и [результаты проверок](../verification-history.md). Новые Google API endpoints реализованы в ветке, локальный runtime пока прежний; schema/migration/runtime/actual .env/CI не менялись.
+[Единственный план](../../openspec/changes/restore-google-oauth/tasks.md) и [результаты проверок](../verification-history.md). Новые Google API endpoints реализованы в ветке, локальный runtime пока прежний; рабочая миграция/runtime/actual .env/CI не менялись.
 
 ## Схема27.12
 
@@ -55,3 +55,7 @@ GoogleLinkService.complete сначала резервирует browser-bound �
 ## Nest HTTP27.12
 
 Зарегистрированы POST start, GET callback, GET/POST link под /api/v1/auth/google. POST требует trusted Origin/JSON/X-CSRF-Protection:1, все responses private no-store/nosniff/no-referrer. Start принимает одну из6locale, создаёт intent и HttpOnly Lax cookie на10мин (__Host- +Secure при HTTPS); JSON содержит только authorizationUrl. Callback проверяет single state/code-or-error и browser binding, потребляет proof до remote exchange и возвращает только фиксированный /locale/oauth/google?result=enum. Pending link оставляет flow cookie; success/cancel/provider failure очищает её. Session выдаётся только HttpOnly cookie с прежними metadata/TTL; GET link отдаёт только email. Rate limits отдельные per-process IP keys, shared deployment limiter вне scope. Missing config503 без intent/session writes.
+
+## Legacy cleanup27.12
+
+После tracing удалены только obsolete Google login BFF,3GitHub BFF, GitHub callback route/page/styles и неиспользуемые token types/adapters/start hook. Production consumers старыхOAuth URLs/API exports отсутствуют. Shared sprite и bffFetch/cookies/bffResponse/auth-update сохранены: остаются update, subscriptions/my-payments и public-user callers. Google callback route использует новую реализацию, существующие payment/translation и email/password сценарии не удалялись.

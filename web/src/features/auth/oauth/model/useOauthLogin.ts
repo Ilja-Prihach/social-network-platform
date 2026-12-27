@@ -5,8 +5,6 @@ import { useEffect, useRef, useState } from 'react';
 import { startGoogleSignIn } from '@/entities/auth/api/googleOAuthApi';
 import { showAlert } from '@/shared/ui/Alert';
 import oauthContent from '../oauth.content';
-const buildRedirectUrl = (origin: string, locale: string, provider: 'github' | 'google') =>
-  `${origin}/${locale}/oauth/${provider}`;
 
 export const useOauthLogin = () => {
   const { locale } = useLocale();
@@ -18,16 +16,6 @@ export const useOauthLogin = () => {
     mounted.current = true;
     return () => { mounted.current = false; };
   }, []);
-
-  const startGithubLogin = () => {
-    if (typeof window === 'undefined') return;
-    const origin = window.location.origin;
-    const redirectUrl = buildRedirectUrl(origin, locale, 'github');
-    const url = new URL('/api/auth/github/login', origin);
-    url.searchParams.set('redirect_url', redirectUrl);
-    // OAuth is a full-document redirect through the API to the provider.
-    window.location.assign(url.href);
-  };
 
   const startGoogleLogin = async () => {
     if (typeof window === 'undefined' || pending.current || !mounted.current) return;
@@ -44,5 +32,5 @@ export const useOauthLogin = () => {
     }
   };
 
-  return { startGithubLogin, startGoogleLogin, googlePending };
+  return { startGoogleLogin, googlePending };
 };

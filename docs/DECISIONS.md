@@ -453,3 +453,7 @@ UI09 owner clarification25.12: Instagram-style общий счётчик озн�
 ## 2026-12-26: явная ошибка повторной регистрации email
 
 После показа прежнего нейтрального202 и последствия раскрытия наличия email владелец подтвердил «добавляй». Публичный signup теперь возвращает409 EMAIL_ALREADY_REGISTERED с полем email; frontend показывает локализованную ошибку без ожидания нового письма. Это осознанное отличие от account-enumeration-neutral ответа; verified/blocked/ID не раскрываются, пароль/профиль/сессии не меняются. Нейтральный resend/recovery и прежний username conflict сохранены.
+
+## 2026-12-27: Google OAuth через собственные серверные сессии
+
+Владелец выбрал Google + email/password, GitHub отложен и убран из UI. Согласованы official google-auth-library, fixed backend callback, state/browser binding/PKCE/nonce и Google sub как identity; совпадение email требует пароля confirmed local account, автоматического merge нет. Новому Google пользователю создаётся случайный username, который можно изменить в настройках; fake password credential не создаётся, первый пароль — через existing recovery. Согласованы2additive tables, shared session issuer и небольшие focused commits; live migration/runtime/Google setup остаются после review. [Design/tasks](../openspec/changes/restore-google-oauth/).

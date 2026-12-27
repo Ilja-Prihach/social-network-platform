@@ -59,15 +59,6 @@ The remaining BFF map records legacy frontend contracts plus implemented public 
 Remaining BFF auth routes:
 
 - `POST /api/auth/update` -> backend `/api/v1/auth/update`
-- `POST /api/auth/registration` -> backend `/api/v1/auth/registration`
-- `POST /api/auth/registration-email-resending` -> backend `/api/v1/auth/registration-email-resending`
-- `POST /api/auth/registration-confirmation` -> backend `/api/v1/auth/registration-confirmation`
-- `POST /api/auth/password-recovery` -> backend `/api/v1/auth/password-recovery`
-- `POST /api/auth/new-password` -> backend `/api/v1/auth/new-password`
-- `GET /api/auth/github/login` -> backend OAuth entrypoint
-- `POST /api/auth/github/update-tokens` -> backend `/api/v1/auth/github/update-tokens`
-- `POST /api/auth/github/accept` -> local cookie set from provided access token
-- `POST /api/auth/google/login` -> backend `/api/v1/auth/google/login`
 
 ### Session API through the same-origin rewrite
 
@@ -529,6 +520,6 @@ Browser adapters signUp, confirmRegistration and resendVerification now POST dir
 
 ## Google OAuth direct transport (implementation in progress, 27.12)
 
-New browser adapters target POST `/api/v1/auth/google/start` `{locale}` → `{authorizationUrl}`, GET `/api/v1/auth/google/link` → `{email}`, and POST the same link path `{password}` →204. Both POSTs send X-CSRF-Protection:1. These adapters are connected to Google-only UI; Nest endpoints and the provider callback are registered in source, not yet deployed to local runtime. The provider callback is fixed `/api/v1/auth/google/callback`, redirecting only to locale Google page with an allowlisted result. No Next handler or browser access-token storage is added. Legacy Google/GitHub callers remain until complete replacement is connected and traced.
+New browser adapters target POST `/api/v1/auth/google/start` `{locale}` → `{authorizationUrl}`, GET `/api/v1/auth/google/link` → `{email}`, and POST the same link path `{password}` →204. Both POSTs send X-CSRF-Protection:1. These adapters are connected to Google-only UI; Nest endpoints and the provider callback are registered in source, not yet deployed to local runtime. The provider callback is fixed `/api/v1/auth/google/callback`, redirecting only to locale Google page with an allowlisted result. No Next handler or browser access-token storage is added. The obsolete Google BFF and three GitHub BFF handlers, GitHub callback route/page and unused token adapters/start hook are removed after tracing. Shared bffFetch/cookies/bffResponse and auth/update remain for existing update, subscriptions/my-payments and public-user consumers.
 
 Google-only recovery compatibility is implemented in feat/google-oauth but not yet deployed to local runtime: verified/unblocked accounts with a Google identity can use the existing neutral request and one-time recovery completion to create their first password. The same account lock, token consume, all-session/WS/SSE revoke and foreign-cookie preservation apply. No new recovery DTO/endpoint or BFF handler is added; schema0029 must precede runtime update.
