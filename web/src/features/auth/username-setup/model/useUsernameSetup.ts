@@ -20,19 +20,36 @@ export function useUsernameSetup(viewer: MeResponse) {
   useEffect(() => {
     const owner = { active: true, confirmed: client.getQueryData<MeResponse>(['me'])?.userId === viewer.userId };
     scope.current = owner;
+    let subscribed = true;
+    let queued = false;
+    const updateUi = () => {
+      if (queued) return;
+      queued = true;
+      // Cache/observer notifications can run inside another component's render.
+      Promise.resolve().then(() => {
+        queued = false;
+        if (!subscribed || scope.current !== owner) return;
+        setReady(owner.active && owner.confirmed);
+        if (!owner.active) setError('changed');
+      });
+    };
     const unsubscribe = client.getQueryCache().subscribe((event) => {
       if (event.query.queryKey.length !== 1 || event.query.queryKey[0] !== 'me') return;
+      if (!owner.active) return;
       const cached = client.getQueryData<MeResponse | null>(['me']);
-      if (cached?.userId === viewer.userId && owner.active) {
-        owner.confirmed = true;
-        setReady(true);
+      if (cached?.userId === viewer.userId) {
+        if (!owner.confirmed) {
+          owner.confirmed = true;
+          updateUi();
+        }
       } else if (owner.confirmed || cached !== undefined) {
+        // Invalidate immediately: deferring this proof would miss A→B→A transitions.
         owner.active = false;
-        setReady(false);
-        setError('changed');
+        updateUi();
       }
     });
-    return () => { owner.active = false; unsubscribe(); };
+    updateUi();
+    return () => { subscribed = false; owner.active = false; unsubscribe(); };
   }, [client, viewer.userId]);
 
   const run = async (verifyOnly: boolean) => {

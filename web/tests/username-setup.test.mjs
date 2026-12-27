@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { test } from 'node:test';
 import { runInNewContext } from 'node:vm';
-import { QueryClient } from '@tanstack/react-query';
+import { QueryClient, QueryObserver } from '@tanstack/react-query';
 import ts from 'typescript';
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
@@ -20,12 +20,12 @@ function load(path, mocks, globals = {}) {
 }
 function harness() {
   const slots = []; let index = 0; let effects = []; let hook;
-  let siblingRender = false; let renderStateWrites = 0;
+  let siblingRender = false; let renderStateWrites = 0; let stateWrites = 0;
   const changed = (a, b) => !a || a.some((value, i) => value !== b[i]);
   function useTestState(initial) {
     const position = index++;
     if (!(position in slots)) slots[position] = typeof initial === 'function' ? initial() : initial;
-    return [slots[position], (next) => { if (siblingRender) renderStateWrites++; slots[position] = typeof next === 'function' ? next(slots[position]) : next; }];
+    return [slots[position], (next) => { stateWrites++; if (siblingRender) renderStateWrites++; slots[position] = typeof next === 'function' ? next(slots[position]) : next; }];
   }
   function useTestRef(initial) {
     const [value] = useTestState(() => ({ current: initial })); return value;
@@ -47,6 +47,7 @@ function harness() {
     bind(next) { hook = next; },
     whileSiblingRenders(action) { siblingRender = true; try { action(); } finally { siblingRender = false; } },
     renderStateWrites: () => renderStateWrites,
+    stateWrites: () => stateWrites,
     render() { index = 0; const result = hook(); const queued = effects; effects = []; queued.forEach((effect) => effect()); return result; },
     async settle() { await new Promise(setImmediate); return this.render(); },
     unmount() { slots.forEach((slot) => slot?.cleanup?.()); },
@@ -227,4 +228,43 @@ test('HeaderNotifications query creation cannot update UsernameSetup during its 
   assert.equal(f.h.renderStateWrites(), 0, 'unrelated notification events must not call setup state setters');
   assert.equal((await f.h.settle()).ready, true);
   f.h.unmount();
+});
+
+
+test('Header me observer creation cannot synchronously update UsernameSetup', async () => {
+  const f = fixture();
+  let observer;
+  f.h.whileSiblingRenders(() => {
+    observer = new QueryObserver(f.client, { queryKey: ['me'], queryFn: async () => me() });
+    observer.setOptions({ queryKey: ['me'], staleTime: 1000 });
+  });
+  assert.equal(f.h.renderStateWrites(), 0, 'me observer lifecycle must not set state while Header renders');
+  assert.equal((await f.h.settle()).ready, true);
+  observer.destroy(); f.h.unmount();
+});
+
+test('me data events defer React writes while actor invalidation stays synchronous', async () => {
+  const f = fixture({ initialUnknown: true });
+  f.h.whileSiblingRenders(() => f.client.setQueryData(['me'], me()));
+  assert.equal(f.h.renderStateWrites(), 0);
+  let view = await f.h.settle(); assert.equal(view.ready, true);
+  view.setUserName('Alice'); view = f.h.render();
+  f.h.whileSiblingRenders(() => {
+    f.client.setQueryData(['me'], me('B'));
+    f.client.setQueryData(['me'], me());
+    view.submit();
+  });
+  assert.deepEqual(f.calls, [], 'an A→B→A transition must block PUT immediately');
+  assert.equal(f.h.renderStateWrites(), 0);
+  view = await f.h.settle(); assert.equal(view.ready, false); assert.equal(view.error, 'changed');
+  f.h.unmount();
+});
+
+test('queued readiness notification cannot update an unmounted setup', async () => {
+  const f = fixture({ initialUnknown: true });
+  const before = f.h.stateWrites();
+  f.client.setQueryData(['me'], me());
+  f.h.unmount();
+  await new Promise(setImmediate);
+  assert.equal(f.h.stateWrites(), before);
 });
