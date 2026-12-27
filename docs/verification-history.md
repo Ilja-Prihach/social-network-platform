@@ -1256,3 +1256,7 @@ Bounded review только нового backend contract/privacy/UI scope (ис
 ### Google OAuth: shared session issuance27.12
 
 Узкое выделение прежнего issuance из password login: helper41строка, тест88строк, sessions.service3добавления/23удаления. Compile PASS → RED4новых сценария и parent на заглушке → GREEN30/30 с existing sessions suite под Node24.18.0; scoped ESLint3 PASS. Проверены hash-only/TTL/metadata, previous-session-only replacement и общий rollback; password verification/row locks не переносились. Результаты исполнителя переиспользованы без повторного запуска, координатор прочёл helper и diff для будущего Google caller. GREEN /private/tmp/session-issuer-green.log.
+
+### Google OAuth: intent store27.12
+
+Targeted compile0 → RED отсутствующего GoogleIntentsService → GREEN5/5 на изолированной PostgreSQL под Node24.18.0, scoped ESLint2 PASS. Проверены wrong state/browser, два concurrent consume с одним победителем, replay/verifier clearing, supersede и rollback некорректного replacement, browser-bound link proof и попытки1–5/429, expiry и bounded cleanup100без удаления live flow. Первый sandbox runner остановился на Docker permission, затем выполнен с escalation; этот infrastructure failure не считался TDD RED. Логи /private/tmp/google-intents-{red,green}.log. Timer/HTTP ещё не подключены к runtime, рабочая БД не менялась.

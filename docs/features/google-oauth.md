@@ -21,3 +21,7 @@ GoogleProvider.createAuthorization создаёт PKCE S256/nonce и authorizati
 ## Общая выдача сессии27.12
 
 issueSession принимает уже проверенный account внутри транзакции caller. Password login сохраняет прежнюю проверку пароля и блокировку строк; общий helper генерирует случайный secret, хранит только hash, сохраняет TTL90дней и ограниченные metadata. Заменяется только предъявленная прежняя сессия; rollback caller откатывает и выдачу, и отзыв. Google caller ещё не подключён.
+
+## Одноразовые intents27.12
+
+GoogleIntentsService связывает state и browser cookie по hashes, хранит verifier только до однократного atomic consume и проверяет TTL по PostgreSQL clock. Повторный start заменяет только прежний browser flow в одной транзакции. Link proof доступен только связанному браузеру; каждая password-попытка резервируется атомарно, максимум5. Cleanup раз в минуту удаляет до100просроченных строк с SKIP LOCKED и останавливается при shutdown. К HTTP сервис пока не подключён.
