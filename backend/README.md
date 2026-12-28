@@ -132,7 +132,7 @@ POST требуют точного `Origin`, равного `PUBLIC_WEB_URL`, з
 - `TEST_DATABASE_URL=... npm run test:integration:backend` — проверки реальной PostgreSQL: /ready, недоступность/исчерпание пула, закрытие соединений, миграции, ограничения identity, транзакции регистрации, публичные HTTP-контракты, одноразовое подтверждение, resend, SMTP-очередь, вход/отзыв/суточное продление сессии и гонки с выходом. Используйте отдельный тестовый сервер с правом создавать схемы и базы данных: тесты создают и удаляют только собственные случайно названные объекты. Почтовые интеграционные тесты запускают собственный локальный SMTP-приёмник; Mailpit для CI не требуется. Для identity проверяются реальные SQL-миграции в отдельной временной базе, включая повторное применение, правила регистра email, уникальность, внешние ключи и ограничения дат.
 - `npm run build:backend` — компиляция; выходные файлы и тесты находятся в dist, не отслеживаются Git.
 
-CI выполняет линтер, typecheck и тесты с компиляцией, а также интеграционные проверки на отдельной PostgreSQL service container. HTTP-тесты открывают локальные порты. Публичная регистрация и подтверждение подключены к web через BFF; вход и сессии используют прямой same-origin rewrite на NestJS. Полные профили, устройства и OAuth ещё не подключены.
+CI выполняет линтер, typecheck и тесты с компиляцией, а также интеграционные проверки на отдельной PostgreSQL service container. HTTP-тесты открывают локальные порты. Регистрация, подтверждение, recovery, вход, сессии и Google OAuth подключены через прямой same-origin rewrite на NestJS; актуальный состав legacy BFF приведён в BFF.md. Google требует настройки клиента и ручной приёмки владельца.
 
 ### Числовой номер профиля
 
@@ -154,3 +154,18 @@ Backend использует web-push4.0.0 для стандартного aes12
 Source implementation worker/API/subscriptions/settings подключена; Для текущей локальной приёмки0026 применена, VAPID-конфигурация разрешена владельцем и передана в окружение backend из приватного local-push-vapid.json вне Git. Transport шифрует только version/deliveryId, TTL≤300sec и общий network deadline5sec; проверяет HTTPS provider allowlist и все DNS IP, соединяется с проверенным numeric IP с исходным TLS name, без redirect/proxy. Ответ провайдера не сохраняется.404/410→отзыв,429/5xx/network→bounded retry, прочие non2xx→permanent failure. Очередь ограничивает отправку тремя попытками; при отключённой конфигурации новые jobs не создаются, старые очищаются без dispatch.
 
 Локальные VAPID ключи сгенерированы один раз, файл0600 вне репозитория; при повторном запуске использовать существующую пару, не ротировать её ради проверок. Ключи передаются процессу через env и не попадают в .env* или клиент (кроме публичного ключа). Обычный npm start не загружает приватный файл автоматически: при новом runtime launch нужно сохранить эту конфигурацию. Runtime state содержит push_enabled=true и backend code revision, не значения ключей. На localhost можно проверить текущий браузер без HTTPS tunnel; проверка удалённых устройств/production требует отдельного окружения. Local VAPID contact — только тестовый, перед production согласовать настоящий публичный контакт.
+
+## Google OAuth: конфигурация (реализация по шагам)
+
+Backend использует официальную google-auth-library11.4.1 (Node>=22; проект Node24). Optional Google config, provider и4Nest endpoints реализованы в коде; итоговый review и согласованные fixes завершены; production build/runtime update завершены; Google-клиент настроен и подключён локально; реальная Google приёмка ещё впереди.
+
+- GOOGLE_CLIENT_ID и GOOGLE_CLIENT_SECRET задаются парой в окружении backend. Значения не сохраняйте в Git и не отправляйте в чат.
+- PUBLIC_WEB_URL — доверенный корневой origin. Callback вычисляется сервером: `<PUBLIC_WEB_URL>/api/v1/auth/google/callback`, для локальной разработки `http://localhost:3000/api/v1/auth/google/callback`.
+- При отсутствии обоих Google keys конфигурация отсутствует и прежние способы входа не меняются; частичная/невалидная конфигурация отклоняется без вывода значений. При отсутствии config endpoints возвращают безопасный503; наличие keys не подменяет реальную приёмку.
+- Google OAuth client типа web application настраивает владелец, используя фиксированный callback. Actual .env/CI/infra этим изменением не меняются, `.env` не читается автоматически.
+
+Текущий результат и ограничения — [Google OAuth](../docs/features/google-oauth.md); единственный план — [OpenSpec](../openspec/changes/restore-google-oauth/tasks.md).
+
+Google schema: миграция0029_google_oauth добавляет только google_identities/google_oauth_intents. Проверена на изолированных БД и применена локально после production builds и одной backup с restore verification. Provider/routes/UI подключены, runtime обновлён с прежними mail/push/storage. Google config загружен в окружение текущего backend из выбранного владельцем JSON вне проекта, start200/cancel302 без session cookie; базовый Google вход подтверждён владельцем, полная Google/username приёмка ещё впереди.
+
+Google username onboarding28.12:0030 добавляет explicit profiles.username_setup_required, new Google true/existingfalse. Private me.usernameSetupRequired и actor-bound PUTusername описаны в BFF.md. Миграция применена локально после checkedrestorebackup, текущий Google profile владельца отмечен точечно для выбора без изменения username/identity/session. Backend72834 актуален с прежними Google/mail/push/storage; в остальных окружениях0030 нужна до нового backend. Manual UI приёмка впереди.

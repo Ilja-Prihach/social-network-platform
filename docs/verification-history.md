@@ -1238,3 +1238,152 @@ Bounded review только нового backend contract/privacy/UI scope (ис
 После review новые исходники service/hook/content обесценили прежние transport builds: выполнены по одному affected production backend/web build, оба PASS (/private/tmp/registration-feedback-{backend,web}-build.log). Backend обновлён до PID10402 с прежними mail/push/storage settings, ready200; web npm parent10292, прежний API origin сохранён. HTTP на localhost с существующим локальным pending test account:409 EMAIL_ALREADY_REGISTERED, exact code/message/fields.email, без Set-Cookie; /ru/sign-up200. Новых аккаунтов/писем/миграций/backup для проверки conflict не создавалось. Изменение имени тестового renderer после этих builds/HTTP не меняет приложение, повтор сборок/runtime не нужен.
 
 Новых функциональных findings нет. OpenSpec11/12: новая ручная приёмка уведомления4.5 впереди. Браузерный прогон был отменён владельцем до запуска; новых browser/screenshot действий не было. Push/PR/merge/archive не выполнялись.
+
+### Google OAuth: config/dependency27.12
+
+По «приступай» main обновлён fast-forward доbea4a4c, создана feat/google-oauth, согласованный план сохранён8d2ee5c. Merge PR57 повторно не проверялся. npm registry metadata: google-auth-library11.4.1/node>=22, добавлена только эта direct backend dependency с exact version; lock +212generated lines, без соседних dependency updates. npm reported5low/moderate/no high/critical; pending install-script warnings не обходились и allowScripts не менялись.
+
+Новый config test: compile PASS → RED2 (keys ignored/partial accepted) → после readGoogleOAuthConfig/config DI GREEN9/9 вместе с existing config suite. Адресный ESLint5 PASS. Defaults exact shape без Google сохраняется, partial/unsafe/missing origin отклонены без значений, callback закреплён на trusted origin. Никаких Google network requests/endpoints/schema/migration/backup/runtime/env/CI изменений или full suites/build. Следующий шаг — additive schema и provider verification; готовый config не означает Google sign-in readiness.
+
+### Google OAuth: additive schema27.12
+
+Новый schema suite: compile PASS → RED отсутствующих google_identities/google_oauth_intents → после schema/генерации0029 GREEN16/16 вместе с затронутым identity-schema suite. Проверены subject/account unique/FK, hashes/locale/verifier/expiry/stage/link-attempt constraints и прежняя account/credential integrity, migrations journal и exact table allowlist обновлены на2таблицы. Scoped ESLint schema/2tests PASS. Generator использовал dummy local DATABASE_URL только для config parsing, рабочая БД не подключалась. SQL и schema прочитаны, generated snapshot не читался; SQL/snapshot/journal сохраняются вместе. Backup/migration/runtime/full builds ещё не выполнялись.
+
+### Google OAuth: provider verification adapter27.12
+
+Отдельному Sol/medium worker с ownership2файлами передан независимый security-risk компонент, без DI/schema/docs/Git edits. Targeted compile PASS; Node RED28 на отсутствующей реализации → GREEN28, scoped ESLint2 PASS. Координатор прочёл production adapter для интеграции и переиспользовал результаты без повторных прогонов. Проверены PKCE/scopes/fixed redirect/nonce/audience/options/verified email/sub/azp/ошибки/token-redaction; mocked OAuth2Client boundary, не реальные Google calls или собственная проверка криптографических алгоритмов. Source122+test183=305строк: один законченный проверяемый provider module с28кейсами, без смешивания с account/session logic; превышение ориентира100–200 обосновано этим bounded security contract. Итоговый full feature security review остаётся обязательным.
+
+### Google OAuth: shared session issuance27.12
+
+Узкое выделение прежнего issuance из password login: helper41строка, тест88строк, sessions.service3добавления/23удаления. Compile PASS → RED4новых сценария и parent на заглушке → GREEN30/30 с existing sessions suite под Node24.18.0; scoped ESLint3 PASS. Проверены hash-only/TTL/metadata, previous-session-only replacement и общий rollback; password verification/row locks не переносились. Результаты исполнителя переиспользованы без повторного запуска, координатор прочёл helper и diff для будущего Google caller. GREEN /private/tmp/session-issuer-green.log.
+
+### Google OAuth: intent store27.12
+
+Targeted compile0 → RED отсутствующего GoogleIntentsService → GREEN5/5 на изолированной PostgreSQL под Node24.18.0, scoped ESLint2 PASS. Проверены wrong state/browser, два concurrent consume с одним победителем, replay/verifier clearing, supersede и rollback некорректного replacement, browser-bound link proof и попытки1–5/429, expiry и bounded cleanup100без удаления live flow. Первый sandbox runner остановился на Docker permission, затем выполнен с escalation; этот infrastructure failure не считался TDD RED. Логи /private/tmp/google-intents-{red,green}.log. Timer/HTTP ещё не подключены к runtime, рабочая БД не менялась.
+
+### Google OAuth: browser API adapters27.12
+
+Node RED4 missing module → GREEN4/4: real baseApi/fakefetch verifies same-origin paths, CSRF/minimal POST bodies/no token transport, Google redirect endpoint allowlist, structured error preservation, malformed link read rejection and closed callback outcomes. Scoped ESLint TS/newMJS2 PASS (existing boundaries deprecation notices only). Source44/test87lines plus docs form one API commit; UI unchanged and backend HTTP registration still pending. Logs /private/tmp/google-web-api-{red,green}.log.
+
+### Google OAuth: callback presentation27.12
+
+Focused render/interaction4/4 PASS: pending без password form, escaped email/password/error/recovery links, submit preventDefault и busy/empty gating, отдельные me-retry/restart и terminal outcomes. Scoped ESLint view/content/newMJS3 PASS с прежними boundaries notices. Это pure presentation, business logic/async здесь нет; TDD RED не требовался. Log /private/tmp/google-callback-view.log. Browser automation/manual acceptance не выполнялись.
+
+### Google OAuth: identity resolution27.12
+
+Independent worker source92/test165строк, одна transactional boundary. Targeted compile0 → RED9 наstub (после исправления fixture: consumed_at через SQLnow вместо JSDate из-за microseconds) → GREEN9/9 realPG Node24, scoped ESLint2PASS. New/returning, changed provider email, canonical existing-email link/no session, case-sensitive local part, blocked/pending, invalid/expired intent rollback, concurrent same subject/email и deterministic usernamecollision. Account→intent lock, finalTTL и bounded namedconflict retries. Координатор прочёл production source для link/controller integration, проверки не повторял. Логи /private/tmp/google-signin-{red,green}.log. Реальный Google/HTTP/passwordlink не входили в этот шаг; exhaustiveinterleavings не заявляются.
+
+### Google OAuth: recovery first password27.12
+
+Existing recovery suite расширен двумя Google-only сценариями. Targeted compile0 → RED2новых(+parent): отсутствие письма → после eligibility EXISTS(password|Google)/account lock и atomic credential UPSERT GREEN7/7 под Node24.18.0, scoped ESLint2PASS. Проверены request cooldown, first credential rollback при failed revoke, один concurrent reset winner/replay, credential uniqueness/new password login/Googlebinding сохранён, blocked/pending/unbound и completion recheck; прежние neutral/TTL/SMTP retry/password races/foreign cookie/WS/SSE tests того же suite прошли. Temporary emitted build вне backend/dist исключил конфликт с worker; dependencies/migrations доступны через NODE_PATH и symlink, проект/данные не копировались. Первое выполнение не нашло nested backend dependency, затем исправлен NODE_PATH до валидного RED; infrastructure failure не считается business RED. Логи /private/tmp/google-recovery-{red,green}.log.
+
+### Google OAuth: browser lifecycle27.12
+
+Independent worker actualhooks/realQueryClient/mockReact harness: RED→GREEN7/7, scoped ESLint6ownedTS/TSX/MJS PASS. Проверены me-before-auth, private actor cache cancellation/cleanup, retry без повторного linkPOST, linkGET retry, duplicate submit/start, late A→B→A/unmount, strict callback parameters и6locale start. После завершения предусмотренной localised start ошибки testRED6/7→GREEN7/7; повторён только изменённый hook/test ESLint2PASS. Root добавил retryLink view/text (прежний retryMe обещал completedsignin): повтор meaningful view4/4 + scoped view/content/newdictionary/test ESLint4PASS.
+
+Sourcehook126/test164+start46 и page/button wiring образуют один законченный lifecycle step; превышение100–200ручных строк обусловлено async/race coverage, соседний layout/CSS не рефакторились. Source прочитан координатором для интеграции, успешные worker checks не повторялись. Обнаружен реальный nestederror contract mismatch (data.code vs data.error.code); это queued finding, не скрыто за GREEN mock tests, исправления после owner approval единого пакета. Nullme stale state также передаётся review. Production builds/browser/full suites не выполнялись.
+
+### Google OAuth: explicit password link27.12
+
+Independent worker source73/test194строки: одна security boundary с12сценариями. Targeted compile0 → RED13stub → GREEN13/13 на realPG Node24.18.0, scoped ESLint2PASS. Correctactualscrypt/dummycredential, fifthsuccess/sixth429, wrongbrowser/expired/replay, blockedpending, controlled hash/email/block change duringverify, existing exactbinding/conflict, sameintent one winner/concurrentdifferentaccounts samesubject409, AUTH_BUSY и DB-trigger expiry rollback session/binding/previousrevoke. Координатор прочёл production source для HTTP integration, checks переиспользовал. Логи /private/tmp/google-link-{red,green}.log. Реальный Google/HTTP/UI не проверялись исполнителем; финальный independentsecurityreview впереди.
+
+### Google OAuth: Nest HTTP wiring27.12
+
+Targeted compile0 → RED5 missing routes404 → controller/cookiehelper/DI → GREEN7/7 realNest+isolatedPG Node24.18.0; scoped ESLint4PASS. CookieHTTPS __Host/Secure/host-only и clear, missingconfig503/no writes, Origin/CSRF/locale, fixedcallback/scopes/minimalJSON, wrongbrowser/duplicateparams/noexchange, validcallbacksession/me/replay, cancellation/providererror безsessionchange, supersede/expiry/noforeignredirect, browser-bound email-only linkGET и wrong/correctpassword link204/session/me. Provider.exchange mocked наverifiedidentity boundary, actual Google network не выполнялся. Cookie/HTTP/DI+их contracttests сохраняются одной законченной boundary; объём выше100–200ручных строк обусловлен контроллером и7security cases, без mixed frontend/recovery refactor. Логи /private/tmp/google-http-{red,green}.log, временная compile directory общая с recovery, fixtures мигрировали только isolatedDB. Runtime migration/restart/build ещё не выполнялись.
+
+### Google OAuth: legacy cleanup27.12
+
+Tracing до удаления показал callers только старых Google/GitHub adapters/pages/start и4handlers; после замены removed8obsoletefiles плюс неиспользуемые exports/hook. rg по web/src/app/tests для старых OAuth URLs/functions/types вернул0matches (exit1 ожидаемый); shared BFF helpers остаются у auth/update, subscriptions/my-payments, public-user. Scoped authApi/startHook ESLint2PASS, diffcheckPASS. Source Google behavior не менялся, повтор7lifecycle/4API suite не нужен. Исторический RouteMap BFF.md приведён к фактически оставшемуся auth/update, ранее migrated registration/recovery entries также убраны из неверного remaining inventory (app files не затрагивались). Build/browser/runtime ещё не выполнялись.
+
+### Google OAuth: единый итоговый review27.12
+
+Independent security reviewer проверил полный согласованный diff bea4a4c..5a670f1 (generated snapshots исключены, проверки не запускал). Координатор сверил доказательства, сохранил прежние GREEN и проверил конкретный риск оформления заменённой native кнопки по JSX/CSS. Единый пакет владельцу до любых исправлений:
+
+1. P2, reviewer/root: web/src/features/auth/oauth/model/useGoogleCallback.ts:72 читает data.code вместо фактического data.error.code; web/tests/google-oauth-lifecycle.test.mjs:111 использует неверный flat envelope. Wrong password становится unavailable, expired flow не уводит к новому входу. Предлагается nested mapping + реальные HTTP fixtures и обе ветки.
+2. P2, reviewer: useGoogleCallback.ts:92/97 фиксирует undefined actor при новом документе и считает initial me→A сменой пользователя. ReactQueryProvider.tsx:8 создаёт пустой cache, AppShell.tsx:29 независимо загружает me; valid result=link signed-in A превращается в failed, возможно перезаписывается cancelled. Предлагается отделить начальное определение actor от последующей смены, сохранить A→B→A/unmount guards, добавить empty-cache startup test.
+3. P3, reviewer: docs/features/google-oauth.md:19/23/27/31/35/39 оставляет историческое «не подключён», конфликтующее с итоговой реализацией ниже. Предлагается единый current-state, отдельно pending runtime/manual Google.
+4. P3, coordinator UI source inspection: SignInPage.tsx:20 и аналогичный SignUpPage используют native button без оформления; globals.scss:53 задаёт только cursor, AuthPageShell.module.scss:53 только flex. В отличие от прежней ссылки остаются системные button background/border. Предлагается явное оформление иконки без фона/рамки с сохранением focus/disabled. Browser screenshot не выполнялся, оценка по source/CSS.
+
+Других подтверждённых state/identity/session/recovery/privacy нарушений reviewer не нашёл; отдельный leak через null-me не доказан и не включён в пакет. Никаких fixes по findings до ownerapproval. Build/OpenSpec finalcheck/local migration/runtime/realGoogle acceptance остаются следующими gated шагами; .env/секреты/CI не трогались. Более10файлов обусловлены единым Google OAuth flow (backend storage/auth/tests, web consumers/UI, согласованная legacy очистка и документы), а не соседними задачами.
+
+### Google OAuth: согласованный fix1 — nested error27.12
+
+Владелец согласовал весь пакет («да всё разными коммитами»), каждый пункт сохраняется отдельно. Реальный nested PublicHttpError fixture дал RED2: wrongPassword→unavailable и expired GET→retryLink. После чтения data.error.code вместо data.code GREEN8/8 lifecycle, scoped TS/MJS ESLint2PASS (прежние boundaries warnings). Добавлен expired pending GET без повторного lookup; прежние status429/503 и me-retry сохраняются. Логи /private/tmp/google-review-errors-{red,green}.log. Другие находки этим коммитом не исправляются; прежние backend suites не повторялись.
+
+### Google OAuth: согласованный fix2 — initial actor27.12
+
+Три cold-cache сценария сначала RED: initial me→A ломал link/cancelled, baseline pending становился failed. Scope теперь отдельно помнит наличие первого resolved me (включая null guest); первая загрузка устанавливает actor, последующие изменения по-прежнему навсегда отключают scope. GREEN11/11 lifecycle, включая pending link→password completion, cancelled, cold guest и subsequent changes, прежние A→B→A/unmount/me retry; scoped TS/MJS ESLint2PASS. Повтор lifecycle обоснован изменением subscriber/callback guard; backend/прочие web checks не повторялись. Логи /private/tmp/google-review-startup-{red,green}.log.
+
+### Google OAuth: согласованный fix3 — оформление Google button27.12
+
+SignIn/SignUp используют уже существующий shared Button variant=text: без системного background/border, с имеющимися focus-visible/disabled styles. Native button/aria-label/async disabled сохранены, новая CSS abstraction не добавлена. Scoped ESLint2PASS; SCSS не менялся, Stylelint и зеркальные CSS-тесты не требуются. Actual browser/визуальную приёмку выполняет владелец, скриншоты агентом не запускались.
+
+### Google OAuth: согласованный fix4 — current-state docs27.12
+
+Feature guide приведён к подключённым source components/endpoints: удалены исторические «не подключён», сохранено различие source/проверки/live runtime/реальная Google приёмка. Project status, architecture, docs index/backend README и единственный OpenSpec checklist согласованы;5.1review и4.3integration закрыты по фактическим результатам/ownerapproval. Документация сама по себе не требует app tests; проверяются diff/ссылки/остаточные противоречия. Сборки следуют отдельным необходимым этапом5.2 после готового review/fix пакета.
+
+### Google OAuth: production builds и актуальный localhost27.12
+
+После согласованного пакета четыре отдельных fix commits:5470699 nested errors, d49c2e3 initial actor, f3474da icon button, f5d3334 current-state docs. Последний lifecycle11/11 и scoped lint GREEN переиспользованы; прежние backend suites не менялись и не повторялись. Production backend tsc и Next build на Node24.18.0 завершились exit0, strict OpenSpec и diffcheck PASS. Логи /private/tmp/google-oauth-backend-build.log и google-oauth-web-build.log. Ни full suites, ни отдельного эквивалентного typecheck, ни повторного review/browser automation не было.
+
+Одна backup /private/tmp/google-before-0029.dump (136948байт,0600, SHA2561dd2e925fe148f8b1ae140af2d418e8a6150e618066505ce21beb7a12b94dc92) создана с PostgreSQL exported snapshot; восстановлена в временную отдельную БД. Counts и fingerprints account/credential/profile/content + неизменяемые session bindings совпали; временная БД удалена после закрытия соединений. Затем применена только pending additive0029, migration ledger30. Сохранены21accounts/credentials/profiles,15sessions,50posts,66images,292likes,137comments,32follows,1saved; новые Google tables пусты. Volatile session timestamps не сравнивались как immutable data. Evidence /private/tmp/google-migration-result.json, restore log google-backup-restore.log.
+
+Перед restart установлено, что backend10402 запущен раньше новой сборки. Обновлён до66057, ready200, прежние mail/push/storage и config сохранены без вывода секретов. Web parent65726 восстановлен после build с прежним API origin. HTTP smoke: same-origin Google start503 GOOGLE_OAUTH_UNAVAILABLE/no-store/no Set-Cookie (Google keys отсутствуют), sign-in/sign-up/callback cancelled200, старые Google login/GitHub login/callback404, guest me401. Helper /private/tmp/google-runtime-check.cjs завершился exit0. Google network не вызывался; эта503 проверка не объявляется успешным OAuth входом. Actual .env/CI/infra не читались/не менялись, секретные значения не печатались.
+
+OpenSpec18/19: все implementation/review/local-runtime шаги готовы,5.4остаётся до Google client setup и фактической ручной приёмки владельца. Push/PR/merge/archive не выполнялись. Для ручной проверки доступны auth pages/Google error/cancelled; реальные new/returning/password-link/logout/recovery-first-password требуют настроенного Google test client.
+
+### Google OAuth: локальная конфигурация клиента27.12
+
+Владелец создал Web OAuth client, настроил exact localhost callback и предоставил имя скачанного credentials JSON. Файл найден в Downloads и прочитан только для этой настройки, значения в Git/чат/логи не выводились. Проверены web client shape, обе keys и exact redirect URI; Google pair передана в память нового backend через environment с сохранением прежних mail/push/storage. Actual .env/CI/infra не читались/не менялись, секретные копии не создавались. Существующий process66057 обновлён из-за изменения config до69145, ready200. Код приложения/зависимости/БД schema не менялись; повторные builds/tests/backup не нужны.
+
+HTTP smoke через same-origin rewrite: start200 private/no-store, selected client/fixed callback/openid+email/PKCE/nonce/browser-bound cookie проверены в памяти без вывода URL/state/cookie/secret. Own diagnostic intent погашен локальным error=access_denied callback:302 к /ru/oauth/google?result=cancelled, session не создавалась; Google network не вызывался. Helper /private/tmp/google-configured-http-check.cjs завершился exit0. Это проверка подключения config, не доказательство реального Google token exchange.
+
+5.4 остаётся открытым до ручного Google new/returning/password-link/cancel/error/logout/recovery-first-password. Локальный JSON остаётся вне проекта; при полностью новом запуске backend Google pair должна попасть в process environment, файл автоматически backend не читает. Текущие runtime maintenance helpers сохраняют существующие Google env keys при перезапуске. Push/PR/merge/archive не выполнялись.
+
+### Google OAuth: отступы формы привязки27.12
+
+Владелец при ручном Google flow дошёл до password-link экрана и сообщил, что кнопки слипаются с формой; явно запросил отдельный commit. Причина в source: новая link form/action groups не имели layout, прежний callback SCSS задавал только text-align/padding. Добавлены form/container gap24px, отдельные primary/recovery и secondary action groups gap16px, одинаковая ширина основных кнопок, max-width426px и перенос длинного email. Auth handlers/validation/cookie/API не менялись. Полный узкий diff проверен координатором, findings нет; scoped TSX ESLint1 и SCSS Stylelint1 PASS. Это обратимая layout правка: business tests/build/restart/browser automation не запускались, текущий Next dev подхватит изменение. Owner визуальная/полная Google приёмка5.4 ещё впереди.
+
+### Google username: explicit setup flag27.12
+
+Plan уточнён по ownerapproval в c3431d4. Targetedcompile0→RED42703 missingcolumn→schema0030/newGoogletrue→GREEN9/9 GoogleSignin PG suite, scoped schema/service/test ESLint3PASS. Defaultfalse сохраняет existing профили, новыйGoogle profile true; returning/races/identity invariants прежнего suite проходят. SQL0030 — один ADD COLUMN boolean NOT NULL DEFAULTfalse. Generated snapshot/journal сохранены для Drizzle, snapshot не читался; actual migration/backup/runtime ещё впереди после onboarding review.
+
+### Google username: own mutation/me contract27.12
+
+Targeted compile0→RED6 missing endpoint/privateflag→service/controller/privateDTO→GREEN31/31 (username HTTP6 + exact sessions25). CSRF/session/actor mismatch/strictfields/validation/unique/idempotency/established invariant/concurrent names и sameactor single completion проверены, public DTO flag отсутствует. Scoped backend6+web me type1 ESLint PASS; private MeResponse/backend SessionUser и sessions exact assertion обновлены вместе, SSR mapper возвращает тот же DTO без reconstruction. Existing generalized profile PUT не менялся. Runtime ещё требует0030 после review, прежние OAuth suites не повторялись. Логи /private/tmp/username-endpoint-{red,green}.log.
+
+### Google username: web mutation/state27.12
+
+Independent Sol/medium worker реализовал actor-bound adapter/hook с проверкой реального me после PUT, no-double-submit, retry только me после успешного save, nested errors, confirmed actor и A→B→A/unmount guards. Пять hook/API сценариев входят в его GREEN7/7 вместе с UI2; исходники и meaningful tests прочитаны координатором, проверки переиспользованы. Для небольших commits UI-only2tests временно отделены от неизменённых API/hook5cases; scoped MJS ESLint после разделения PASS, без повторного прогона неизменённого поведения. API11/hook86/test~113строк — одна async boundary.
+
+### Google username: guided UI/resume27.12
+
+AppShell использует private flag и показывает UsernameSetup вместо ordinary content/sidebar для pending профиля, включая SSR initialMe/reload; Header/обычные аккаунты сохранены. Пустое поле, policy guidance, выбор/занятость/exit,6локалей и24/16gaps. После save реальный me и переход в профиль. UI2tests возвращены в исходный worker testfile, полный итоговый набор идентичен его GREEN7/7; UI/hook/adapter/content/MJS ESLint и SCSS Stylelint PASS по отчёту исполнителя, source читается координатором для review. Source/UI разнесены с async state на отдельные commits; новый ограниченный review onboarding diff впереди, owner manual не выполнялся.
+
+### Google username: единый onboarding review27.12
+
+Один independent security review нового scope294c4ba..e5fc76c завершён, generated snapshots исключены, проверки не запускались. Одна P2: useUsernameSetup.ts:70 снимает flag через setQueryData до завершения router.replace; AppShell.tsx:72 снова монтирует прежний OAuthGooglePage на /oauth/google?result=success. При медленной загрузке профиля callback useGoogleCallback.ts:123/67 повторяет me и redirect в /locale/, перебивая profile destination. Фоновый me после server save может так же снять guard. Причина установлена по source flow, runtime reproduction не выполнялось; отдельные hook/shell7tests этот стык не покрывают.
+
+Предлагается удержать onboarding completion до route change/исключить повторное монтирование исходного callback и добавить integration case setup→shell→callback с задержанным переходом. До показа пакета владельцу/его согласования код не исправляется. Других подтверждённых проблем reviewer не нашёл: actor/CSRF/recheck/atomic uniqueness/idempotence/established invariant/private flag корректны. Current runtime69145 с Google config остаётся прежним;0030/targetmark/backups/builds нового scope ещё не выполнялись. Новая backup не создавалась заранее.
+
+### Google username: согласованный navigation fix27.12
+
+Owner «да» разрешил единственную P2 отдельным commit. Новый интеграционный тест соединяет AppShell, фактические setup/callback hooks и QueryClient: observer очищает serverflag до получения PUTresponse, переход в профиль задержан. RED вернул oldcallback вместо usernameform; после actor/path-bound удержания шага до committed pathname GREEN8/8, scoped shell/MJS ESLint2PASS. Старый callback не монтируется и не делает home redirect; после загрузки profile route guard снимается. Actor/path смена не переносит прежний setup на новый scope. Новый review не запускался: исправлена согласованная находка, прежние backend/Google suites не изменились и переиспользуются. Логи /private/tmp/username-navigation-{red,green}.log.
+
+### Google username: актуальный runtime28.12
+
+После owner-approved navigation fix8aaa981 production backend tsc и Next build завершились exit0, strict OpenSpec/diffcheck PASS. Логи /private/tmp/username-setup-{backend,web}-build.log. Последние web8PASS/lint2 и прежние new-scope PG9 +username/session31/ownedlint/style reuse; полный OAuth/suites/typecheck/review повторно не запускались.
+
+Непосредственно перед0030 одна backup /private/tmp/username-before-0030.dump,143877байт/0600/SHA2562c7caea18ea3781402b112c10def9b4e567c94dec11cb6e8d53a88062dad89cb. Exported snapshot восстановлен в отдельную временную БД, counts/fingerprints (включая Googleidentity) совпали, verifyDB удалена после закрытия соединений. После0030 точечно отмечен ранее диагностированный новый Google profile владельца: изменён только username_setup_required=true. Прежние fields профиля, username, identity, credentials и session bindings сохранены; новый flag исключён из сравнения старых fields, volatile session timestamps также не сравнивались. Сохранены22accounts/22profiles/21credentials/16sessions/50posts/66images/292likes/137comments/32follows/1saved. Ledger31, pendingprofiles1, Googleidentities1. Evidence /private/tmp/username-migration-result.json.
+
+Перед backend restart установлен stale runtime по времени изменённых compiled modules (не по неизменённому Googlecontroller).69145→72834, ready200, Googleconfig/mail/push/storage сохранены в памяти, .env/секретные JSON не читались повторно и значения не выводились. Web72629 восстановлен после build. HTTP smoke через proxy: ready200, guest usernamePUT401/no-store/no Set-Cookie (route существует и не пишет), sign-in и callbacksuccess pages200, guestme401; пользовательская browser session не читалась. /private/tmp/username-runtime-check.cjs exit0. Browser automation/screenshots не выполнялись, owner должен обновить страницу/выбратьusername/проверитьprofile navigation и reload.
+
+OpenSpec23/24: новый source/review/fix/runtime готовы, pending5.4 — фактическая owner Google/username приёмка. Push/PR/merge/archive не выполнялись.
+
+### Username console fix1: notification cache isolation28.12
+
+Owner сообщил две React cross-render ошибки и запросил отдельные commits. Доказанная общая причина — synchronous глобальный QueryCache listener. Первый регрессионный тест создаёт/обновляет реальный notifications query во время имитации HeaderNotifications render: RED2Reactsetters→GREEN0 после exact ['me'] queryKey filter. Scoped hook/MJS ESLint2PASS, diff просмотрен координатором. Этот commit устраняет посторонние notification events; Header/me scheduling — следующий независимый пункт. Логи /private/tmp/username-notifications-render-{red,green}.log. Backend/schema/runtime settings не менялись.
+
+### Username console fix2: me observer scheduling28.12
+
+Три регрессионных случая дали RED: real QueryObserver lifecycle во время Header render, me-data event в чужом render и readiness до unmount. React updates теперь coalesced microtask с owner/subscription cleanup guard; cache proof инвалидируется синхронно и не восстанавливается после A→B→A. Повторные подтверждения того же actor не вызывают setters, initial snapshot синхронизируется после effect. GREEN12/12 единственного затронутого web suite, scoped hook/MJS ESLint2PASS и diffcheckPASS. Source diff просмотрен координатором, новых findings нет. Логи /private/tmp/username-me-render-{red,green}.log. Контекст TanStack Query subscribe/queryObserver сопоставлен с установленным исходником и Context7: cache notifications синхронные, не React subscription scheduling. Backend/schema/API/style не менялись; повторные builds/migration/restart/browser не требовались, Next dev подхватит изменение. Owner console/manual acceptance остаётся открытой.

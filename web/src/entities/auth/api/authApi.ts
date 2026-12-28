@@ -25,24 +25,6 @@ export type SessionsResponse = {
   others: SessionItem[];
 };
 
-export type GithubUpdateTokensResponse = {
-  accessToken: string;
-};
-
-export type GithubAcceptRequest = {
-  accessToken: string;
-};
-
-export type GoogleLoginRequest = {
-  redirectUrl: string;
-  code: string;
-};
-
-export type GoogleLoginResponse = {
-  accessToken: string;
-  email: string;
-};
-
 export interface RegistrationConfirmationRequest {
   code: string;
 }
@@ -88,26 +70,6 @@ export async function renewSession(): Promise<{ renewAfterSeconds: number }> {
     throw new Error('Invalid session renewal response');
   }
   return result;
-}
-
-export function acceptGithubAccessToken(data: GithubAcceptRequest) {
-  return baseApi<{ ok: boolean }>('/api/auth/github/accept', {
-    method: 'POST',
-    body: data,
-  });
-}
-
-export function githubUpdateTokens() {
-  return baseApi<GithubUpdateTokensResponse>('/api/auth/github/update-tokens', {
-    method: 'POST',
-  });
-}
-
-export function googleLogin(data: GoogleLoginRequest) {
-  return baseApi<GoogleLoginResponse>('/api/auth/google/login', {
-    method: 'POST',
-    body: data,
-  });
 }
 
 export function confirmRegistration(data: RegistrationConfirmationRequest) {

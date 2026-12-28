@@ -1,5 +1,6 @@
 import { readPushConfig, type PushConfig } from './push-config';
 import { isAbsolute, resolve } from 'node:path';
+import { readGoogleOAuthConfig, type GoogleOAuthConfig } from './google-oauth-config';
 
 export interface RegistrationConfig {
   webUrl: string;
@@ -9,6 +10,7 @@ export interface RegistrationConfig {
 }
 
 export interface AppConfig {
+  googleOAuth?: GoogleOAuthConfig;
   recoveryCaptcha?: { required: boolean; secret?: string; hostname?: string };
   push?: PushConfig;
   port: number;
@@ -120,10 +122,12 @@ export function readConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
   const push = readPushConfig(env);
   const registration = readRegistrationConfig(env);
   const webOrigin = readWebOrigin(env);
+  const googleOAuth = readGoogleOAuthConfig(env, webOrigin);
   return {
     port: Number(rawPort),
     host,
     databaseUrl: readDatabaseUrl(env),
+    ...(googleOAuth ? { googleOAuth } : {}),
     ...(env.RECAPTCHA_SECRET_KEY || env.NEXT_PUBLIC_RECAPTCHA_SITE_KEY
       ? {
           recoveryCaptcha: {

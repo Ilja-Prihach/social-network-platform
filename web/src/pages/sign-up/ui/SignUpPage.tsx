@@ -10,38 +10,16 @@ import { AuthPageShell } from '@auth-ui/auth-page-shell';
 
 export function SignUpPage() {
   const content = useDictionary(signUpContent);
-  const { startGithubLogin, startGoogleLogin } = useOauthLogin();
+  const { startGoogleLogin, googlePending } = useOauthLogin();
 
   return (
     <AuthPageShell
       variant="sign-up"
       title={content.title}
       social={
-        <>
-          <a
-            href="#"
-            onClick={(event) => {
-              event.preventDefault();
-              startGoogleLogin();
-            }}
-          >
-            <Icon iconId={'google-svgrepo-com 1'} width={'36px'} height={'36px'} />
-          </a>
-          <a
-            href="#"
-            onClick={(event) => {
-              event.preventDefault();
-              startGithubLogin();
-            }}
-          >
-            <Icon
-              iconId={'github-svgrepo-com (3) 1'}
-              width={'36px'}
-              height={'36px'}
-              style={{ color: 'var(--web-text)' }}
-            />
-          </a>
-        </>
+        <Button type="button" variant="text" aria-label="Google" onClick={startGoogleLogin} disabled={googlePending}>
+          <Icon iconId={'google-svgrepo-com 1'} width={'36px'} height={'36px'} />
+        </Button>
       }
       form={<SignUpForm />}
       footerText={content.hasAccount}

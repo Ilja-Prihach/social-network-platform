@@ -20,6 +20,7 @@
     "@nestjs/platform-socket.io": "^12.6.3",
     "@nestjs/websockets": "^12.6.3",
     "drizzle-orm": "^0.45.4",
+    "google-auth-library": "11.4.1",
     "music-metadata": "13.3.0",
     "nodemailer": "^10.6.1",
     "pg": "^8.23.1",

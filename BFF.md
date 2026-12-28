@@ -59,22 +59,13 @@ The remaining BFF map records legacy frontend contracts plus implemented public 
 Remaining BFF auth routes:
 
 - `POST /api/auth/update` -> backend `/api/v1/auth/update`
-- `POST /api/auth/registration` -> backend `/api/v1/auth/registration`
-- `POST /api/auth/registration-email-resending` -> backend `/api/v1/auth/registration-email-resending`
-- `POST /api/auth/registration-confirmation` -> backend `/api/v1/auth/registration-confirmation`
-- `POST /api/auth/password-recovery` -> backend `/api/v1/auth/password-recovery`
-- `POST /api/auth/new-password` -> backend `/api/v1/auth/new-password`
-- `GET /api/auth/github/login` -> backend OAuth entrypoint
-- `POST /api/auth/github/update-tokens` -> backend `/api/v1/auth/github/update-tokens`
-- `POST /api/auth/github/accept` -> local cookie set from provided access token
-- `POST /api/auth/google/login` -> backend `/api/v1/auth/google/login`
 
 ### Session API through the same-origin rewrite
 
 | Browser/backend endpoint          | Response                                                                                                               |
 | --------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
 | `POST /api/v1/auth/login`         | `200 {ok:true}` + new session cookie; generic `401 INVALID_CREDENTIALS` for invalid credentials or unavailable account |
-| `GET /api/v1/auth/me`             | `{userId:string,profileId:number,userName,email,isBlocked:false}`; no access is `401 UNAUTHENTICATED`                  |
+| `GET /api/v1/auth/me`             | `{userId:string,profileId:number,userName,email,isBlocked:false,usernameSetupRequired:boolean}`; no access is `401 UNAUTHENTICATED`                  |
 | `POST /api/v1/auth/logout`        | Idempotent `204`, current-session revocation and expired cookie; database failure is not successful logout             |
 | `POST /api/v1/auth/session/renew` | `200 {renewAfterSeconds}`; `Set-Cookie` only when the server actually extends the session                              |
 
@@ -526,3 +517,13 @@ The `entities/statistics` adapter uses baseApi and forwards X-Expected-Viewer/Ab
 ## Registration direct API migration (26.12)
 
 Browser adapters signUp, confirmRegistration and resendVerification now POST directly to same-origin `/api/v1/auth/{registration,registration-confirmation,registration-email-resending}` through the existing Nest rewrite. Payloads and202{ok:true}/204/structured errors are unchanged; no session/token refresh logic is introduced. The transport preserves existing HTTP policies; the approved26.12 refinement adds explicit duplicate-email409. Resend remains neutral. The three replaced Next handlers have been removed after tracing all consumers; shared helpers and other BFF routes still have consumers.
+
+## Google OAuth direct transport (source/local runtime configured, real provider acceptance pending, 27.12)
+
+New browser adapters target POST `/api/v1/auth/google/start` `{locale}` → `{authorizationUrl}`, GET `/api/v1/auth/google/link` → `{email}`, and POST the same link path `{password}` →204. Both POSTs send X-CSRF-Protection:1. These adapters are connected to Google-only UI; Nest endpoints and the provider callback are registered and deployed to local runtime after verified-backup migration0029. Google config is loaded into that process from the owner-selected local credentials JSON outside the repository. Start now returns200 and the fixed local cancellation returns302 without a session cookie; actual Google browser acceptance is pending. The provider callback is fixed `/api/v1/auth/google/callback`, redirecting only to locale Google page with an allowlisted result. No Next handler or browser access-token storage is added. The obsolete Google BFF and three GitHub BFF handlers, GitHub callback route/page and unused token adapters/start hook are removed after tracing. Shared bffFetch/cookies/bffResponse and auth/update remain for existing update, subscriptions/my-payments and public-user consumers.
+
+Google-only recovery compatibility is implemented in feat/google-oauth and deployed to local runtime: verified/unblocked accounts with a Google identity can use the existing neutral request and one-time recovery completion to create their first password. The same account lock, token consume, all-session/WS/SSE revoke and foreign-cookie preservation apply. No new recovery DTO/endpoint or BFF handler is added; schema0029 was applied before the runtime update; real Google/manual acceptance is still pending.
+
+## Guided Google username (implemented/local runtime updated28.12, manual pending)
+
+Private GET `/api/v1/auth/me` adds required boolean `usernameSetupRequired`; SSR forwards the unchanged session cookie, public profile DTOs remain unchanged. PUT `/api/v1/users/profile/username` accepts only `{userName}` with session, trusted Origin/JSON/CSRF and exact `X-Expected-Viewer`. Username policy reuses registration, case-insensitive uniqueness;204 atomically sets name/clears pending flag. Exact retry204, occupied409 USERNAME_UNAVAILABLE, completed different name409 USERNAME_SETUP_COMPLETED, actor mismatch409 VIEWER_CHANGED, invalid400 VALIDATION_ERROR/fields.userName. Existing profile PUT remains unchanged and is not used to invent first/last names. 0030 was applied locally after a verified restore backup, then backend/runtime updated. Other environments must apply0030 before this backend. The owner’s existing Google-only profile is explicitly pending, without renaming or recreating it; manual username selection is still pending.

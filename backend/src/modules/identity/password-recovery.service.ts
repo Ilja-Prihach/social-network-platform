@@ -43,9 +43,10 @@ export class PasswordRecoveryService {
         rows: [account],
       } = await client.query(
         `SELECT a.id,a.email FROM accounts a
-        JOIN password_credentials c ON c.account_id=a.id
         WHERE regexp_replace(a.email,'@[^@]*$','')=$1 AND lower(substring(a.email from '[^@]*$'))=$2
-        AND a.email_verified_at IS NOT NULL AND a.blocked_at IS NULL FOR UPDATE OF a,c`,
+        AND a.email_verified_at IS NOT NULL AND a.blocked_at IS NULL
+        AND (EXISTS(SELECT 1 FROM password_credentials c WHERE c.account_id=a.id)
+          OR EXISTS(SELECT 1 FROM google_identities g WHERE g.account_id=a.id)) FOR UPDATE OF a`,
         [email.slice(0, split), email.slice(split + 1).toLowerCase()],
       );
       if (!account) return;
@@ -89,7 +90,8 @@ export class PasswordRecoveryService {
         rows: [account],
       } = await client.query(
         `SELECT a.email,a.blocked_at,a.email_verified_at FROM accounts a
-        JOIN password_credentials c ON c.account_id=a.id WHERE a.id=$1 FOR UPDATE OF a,c`,
+        WHERE a.id=$1 AND (EXISTS(SELECT 1 FROM password_credentials c WHERE c.account_id=a.id)
+          OR EXISTS(SELECT 1 FROM google_identities g WHERE g.account_id=a.id)) FOR UPDATE OF a`,
         [candidate.account_id],
       );
       const {
@@ -114,7 +116,8 @@ export class PasswordRecoveryService {
           ])
         : undefined;
       await client.query(
-        'UPDATE password_credentials SET password_hash=$2,updated_at=now() WHERE account_id=$1',
+        `INSERT INTO password_credentials(account_id,password_hash) VALUES($1,$2)
+        ON CONFLICT(account_id) DO UPDATE SET password_hash=EXCLUDED.password_hash,updated_at=now()`,
         [candidate.account_id, passwordHash],
       );
       await client.query('UPDATE password_recoveries SET consumed_at=now() WHERE id=$1', [

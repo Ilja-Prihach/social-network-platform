@@ -462,6 +462,7 @@ test('server sessions: authentication, expiry, renewal, revocation and HTTP boun
           userName: account.userName,
           email: account.email,
           isBlocked: false,
+          usernameSetupRequired: false,
         });
         const signup = await post('registration', {
           email: 'NoMail@example.test',

@@ -25,6 +25,7 @@ import {
   sessionCookieName,
 } from './session-http';
 import { validateProfileUpdate } from './profile.validation';
+import { UsernameSetupService, validateUsernameSetup } from './username-setup.service';
 import { FollowsService } from '../follows/follows.service';
 import type { FollowPage } from '../follows/follows.service';
 import { followPage, type FollowListKind } from '../follows/follows.validation';
@@ -38,6 +39,7 @@ export class ProfilesController {
     private readonly profiles: ProfilesService,
     private readonly sessions: SessionsService,
     private readonly follows: FollowsService,
+    private readonly usernameSetup: UsernameSetupService,
     @Inject(SESSION_ORIGIN) private readonly webOrigin: string | null,
   ) {}
 
@@ -64,6 +66,20 @@ export class ProfilesController {
     const user = await this.currentUser(request, response);
     assertSessionMutation(request.headers, this.origin());
     await this.profiles.updateOwnProfile(user.userId, validateProfileUpdate(body));
+  }
+
+  @Put('users/profile/username')
+  @HttpCode(204)
+  async completeUsername(
+    @Body() body: unknown,
+    @Req() request: ProfileRequest,
+    @Res({ passthrough: true }) response: ProfileResponse,
+  ): Promise<void> {
+    const user = await this.currentUser(request, response);
+    assertSessionMutation(request.headers, this.origin());
+    if (request.headers['x-expected-viewer'] !== user.userId)
+      throw new PublicHttpError(409, 'VIEWER_CHANGED', 'The active account has changed');
+    await this.usernameSetup.complete(user.userId, validateUsernameSetup(body));
   }
 
   @Get('users/profile')
